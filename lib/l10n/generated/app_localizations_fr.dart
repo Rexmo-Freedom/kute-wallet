@@ -9,6 +9,18 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Cet ordre n\'est pas en réduction seule : il ne peut pas être déplacé tant que votre position ici utilise un levier ou un solde partagé. Annulez-le et passez un ordre en réduction seule.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Dépend des autres positions qui partagent ce solde';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Les grandes positions sont liquidées plus tôt (les paliers de marge de la plateforme).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Un ordre qui réduit cette position part en réduction seule : il ne peut pas porter de take profit ni de stop loss. Retirez-les pour le passer.';
 

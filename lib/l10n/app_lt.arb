@@ -1,5 +1,8 @@
 {
   "@@locale": "lt",
+  "hlExpoMoveNotReduceOnly": "Šis pavedimas nėra tik mažinimui, todėl jo negalima perkelti, kol jūsų pozicija čia naudoja svertą arba bendrą likutį. Atšaukite jį ir pateikite pavedimą tik mažinimui.",
+  "slipLiqDependsOnShared": "Priklauso nuo kitų pozicijų, dalijančių šį likutį",
+  "slipLiqNoteTiers": "Didelės pozicijos likviduojamos anksčiau (platformos maržos pakopos).",
   "hlExpoReductionNoBracket": "Pavedimas, mažinantis šią poziciją, siunčiamas tik mažinimui, todėl jame negali būti take profit ar stop loss. Pašalinkite juos, kad jį pateiktumėte.",
   "hlLeverageNotAvailable": "Svertas šiuo metu negalimas.",
   "hlExpoAboveOffer": "Ši pozicija naudoja didesnį svertą, nei čia siūloma, todėl galite ją tik sumažinti arba uždaryti.",

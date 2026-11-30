@@ -1,5 +1,8 @@
 {
   "@@locale": "fi",
+  "hlExpoMoveNotReduceOnly": "Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.",
+  "slipLiqDependsOnShared": "Riippuu muista positioista, jotka jakavat tämän saldon",
+  "slipLiqNoteTiers": "Suuret positiot likvidoidaan aiemmin (alustan marginaaliportaat).",
   "hlExpoReductionNoBracket": "Tätä positiota pienentävä toimeksianto lähetetään vain pienentävänä, joten siinä ei voi olla take profitia tai stop lossia. Poista ne lähettääksesi sen.",
   "hlLeverageNotAvailable": "Vipu ei ole juuri nyt käytettävissä.",
   "hlExpoAboveOffer": "Tämä positio käyttää enemmän vipua kuin täällä tarjotaan, joten voit vain pienentää tai sulkea sen.",

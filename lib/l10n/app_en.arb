@@ -1,5 +1,8 @@
 {
   "@@locale": "en",
+  "hlExpoMoveNotReduceOnly": "This order isn't reduce-only, so it can't be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.",
+  "slipLiqDependsOnShared": "Depends on the other positions sharing this balance",
+  "slipLiqNoteTiers": "Large positions are liquidated earlier (the venue's margin tiers).",
   "hlExpoReductionNoBracket": "An order that reduces this position goes out reduce-only, so it can't carry a take profit or stop loss. Remove them to place it.",
   "hlLeverageNotAvailable": "Leverage isn't available right now.",
   "hlExpoAboveOffer": "This position uses more leverage than is offered here, so you can only reduce or close it.",

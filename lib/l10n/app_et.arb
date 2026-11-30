@@ -1,5 +1,8 @@
 {
   "@@locale": "et",
+  "hlExpoMoveNotReduceOnly": "See order pole ainult vähendav, seega ei saa seda liigutada, kuni sinu positsioon siin kasutab finantsvõimendust või jagatud saldot. Tühista see ja esita ainult vähendav order.",
+  "slipLiqDependsOnShared": "Sõltub teistest positsioonidest, mis seda saldot jagavad",
+  "slipLiqNoteTiers": "Suured positsioonid likvideeritakse varem (platvormi tagatisastmed).",
   "hlExpoReductionNoBracket": "Seda positsiooni vähendav order saadetakse ainult vähendavana, seega ei saa sellel olla take profiti ega stop lossi. Eemalda need, et order esitada.",
   "hlLeverageNotAvailable": "Finantsvõimendus pole praegu saadaval.",
   "hlExpoAboveOffer": "See positsioon kasutab rohkem finantsvõimendust, kui siin pakutakse, seega saad seda ainult vähendada või sulgeda.",

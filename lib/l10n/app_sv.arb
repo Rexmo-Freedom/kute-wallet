@@ -1,5 +1,8 @@
 {
   "@@locale": "sv",
+  "hlExpoMoveNotReduceOnly": "Den här ordern är inte endast minskande, så den kan inte flyttas medan din position här använder hävstång eller ett delat saldo. Avbryt den och lägg en endast minskande order.",
+  "slipLiqDependsOnShared": "Beror på de andra positionerna som delar det här saldot",
+  "slipLiqNoteTiers": "Stora positioner likvideras tidigare (plattformens marginalnivåer).",
   "hlExpoReductionNoBracket": "En order som minskar den här positionen skickas som endast minskande, så den kan inte ha take profit eller stop loss. Ta bort dem för att lägga den.",
   "hlLeverageNotAvailable": "Hävstång är inte tillgänglig just nu.",
   "hlExpoAboveOffer": "Den här positionen använder mer hävstång än vad som erbjuds här, så du kan bara minska eller stänga den.",

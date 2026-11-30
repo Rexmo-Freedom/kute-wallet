@@ -1,5 +1,8 @@
 {
   "@@locale": "fr",
+  "hlExpoMoveNotReduceOnly": "Cet ordre n'est pas en réduction seule : il ne peut pas être déplacé tant que votre position ici utilise un levier ou un solde partagé. Annulez-le et passez un ordre en réduction seule.",
+  "slipLiqDependsOnShared": "Dépend des autres positions qui partagent ce solde",
+  "slipLiqNoteTiers": "Les grandes positions sont liquidées plus tôt (les paliers de marge de la plateforme).",
   "hlExpoReductionNoBracket": "Un ordre qui réduit cette position part en réduction seule : il ne peut pas porter de take profit ni de stop loss. Retirez-les pour le passer.",
   "hlLeverageNotAvailable": "Le levier n'est pas disponible pour le moment.",
   "hlExpoAboveOffer": "Cette position utilise plus de levier que ce qui est proposé ici : vous pouvez seulement la réduire ou la clôturer.",

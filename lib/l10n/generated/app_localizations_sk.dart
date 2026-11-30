@@ -9,6 +9,18 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Tento príkaz nie je iba na zníženie, preto ho nemožno presunúť, kým vaša pozícia tu používa pákový efekt alebo spoločný zostatok. Zrušte ho a zadajte príkaz iba na zníženie.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Závisí od ďalších pozícií, ktoré zdieľajú tento zostatok';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Veľké pozície sa likvidujú skôr (maržové stupne platformy).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Príkaz, ktorý túto pozíciu znižuje, sa odosiela iba na zníženie, preto nemôže mať take profit ani stop loss. Odstráňte ich, aby ste ho mohli zadať.';
 

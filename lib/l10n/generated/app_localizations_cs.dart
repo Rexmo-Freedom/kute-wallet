@@ -9,6 +9,18 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Závisí na dalších pozicích, které sdílejí tento zůstatek';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Velké pozice jsou likvidovány dříve (maržové stupně platformy).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Příkaz, který tuto pozici snižuje, se odesílá pouze ke snížení, a proto nemůže mít take profit ani stop loss. Odeberte je, abyste ho mohli zadat.';
 

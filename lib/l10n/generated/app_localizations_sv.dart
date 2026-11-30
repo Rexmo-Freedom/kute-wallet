@@ -9,6 +9,18 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Den här ordern är inte endast minskande, så den kan inte flyttas medan din position här använder hävstång eller ett delat saldo. Avbryt den och lägg en endast minskande order.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Beror på de andra positionerna som delar det här saldot';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Stora positioner likvideras tidigare (plattformens marginalnivåer).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'En order som minskar den här positionen skickas som endast minskande, så den kan inte ha take profit eller stop loss. Ta bort dem för att lägga den.';
 

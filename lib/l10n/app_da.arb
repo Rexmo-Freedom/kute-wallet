@@ -1,5 +1,8 @@
 {
   "@@locale": "da",
+  "hlExpoMoveNotReduceOnly": "Denne ordre er ikke kun-reducerende, så den kan ikke flyttes, mens din position her bruger gearing eller en fælles saldo. Annullér den, og læg en kun-reducerende ordre.",
+  "slipLiqDependsOnShared": "Afhænger af de andre positioner, der deler denne saldo",
+  "slipLiqNoteTiers": "Store positioner likvideres tidligere (platformens marginniveauer).",
   "hlExpoReductionNoBracket": "En ordre, der reducerer denne position, sendes som kun-reducerende, så den kan ikke have take profit eller stop loss. Fjern dem for at lægge den.",
   "hlLeverageNotAvailable": "Gearing er ikke tilgængelig lige nu.",
   "hlExpoAboveOffer": "Denne position bruger mere gearing, end der tilbydes her, så du kan kun reducere eller lukke den.",

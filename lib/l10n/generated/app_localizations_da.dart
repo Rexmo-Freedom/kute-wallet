@@ -9,6 +9,18 @@ class AppLocalizationsDa extends AppLocalizations {
   AppLocalizationsDa([String locale = 'da']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Denne ordre er ikke kun-reducerende, så den kan ikke flyttes, mens din position her bruger gearing eller en fælles saldo. Annullér den, og læg en kun-reducerende ordre.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Afhænger af de andre positioner, der deler denne saldo';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Store positioner likvideres tidligere (platformens marginniveauer).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'En ordre, der reducerer denne position, sendes som kun-reducerende, så den kan ikke have take profit eller stop loss. Fjern dem for at lægge den.';
 

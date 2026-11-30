@@ -9,6 +9,18 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Acest ordin nu este doar pentru reducere, așa că nu poate fi mutat cât timp poziția ta de aici folosește levier sau un sold comun. Anulează-l și plasează un ordin doar pentru reducere.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Depinde de celelalte poziții care împart acest sold';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Pozițiile mari sunt lichidate mai devreme (treptele de marjă ale platformei).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Un ordin care reduce această poziție pleacă doar pentru reducere, așa că nu poate avea take profit sau stop loss. Elimină-le ca să-l plasezi.';
 

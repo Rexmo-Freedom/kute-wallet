@@ -9,6 +9,18 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Deze order is niet alleen-verkleinend, dus hij kan niet worden verplaatst zolang je positie hier hefboom of een gedeeld saldo gebruikt. Annuleer hem en plaats een alleen-verkleinende order.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Hangt af van de andere posities die dit saldo delen';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Grote posities worden eerder geliquideerd (de margeniveaus van het platform).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Een order die deze positie verkleint, gaat alleen-verkleinend uit en kan dus geen take profit of stop loss hebben. Verwijder ze om hem te plaatsen.';
 

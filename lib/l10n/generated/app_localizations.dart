@@ -140,6 +140,24 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @hlExpoMoveNotReduceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This order isn\'t reduce-only, so it can\'t be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.'**
+  String get hlExpoMoveNotReduceOnly;
+
+  /// No description provided for @slipLiqDependsOnShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Depends on the other positions sharing this balance'**
+  String get slipLiqDependsOnShared;
+
+  /// No description provided for @slipLiqNoteTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Large positions are liquidated earlier (the venue\'s margin tiers).'**
+  String get slipLiqNoteTiers;
+
   /// No description provided for @hlExpoReductionNoBracket.
   ///
   /// In en, this message translates to:

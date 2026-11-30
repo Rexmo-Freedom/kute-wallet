@@ -9,6 +9,18 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Šis rīkojums nav tikai samazināšanai, tāpēc to nevar pārvietot, kamēr jūsu pozīcija šeit izmanto sviru vai kopīgu atlikumu. Atceliet to un izvietojiet rīkojumu tikai samazināšanai.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Atkarīgs no citām pozīcijām, kas dala šo atlikumu';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Lielas pozīcijas tiek likvidētas agrāk (platformas nodrošinājuma līmeņi).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Rīkojums, kas samazina šo pozīciju, tiek nosūtīts tikai samazināšanai, tāpēc tam nevar būt take profit vai stop loss. Noņemiet tos, lai to izvietotu.';
 

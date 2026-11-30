@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'This order isn\'t reduce-only, so it can\'t be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Depends on the other positions sharing this balance';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Large positions are liquidated earlier (the venue\'s margin tiers).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'An order that reduces this position goes out reduce-only, so it can\'t carry a take profit or stop loss. Remove them to place it.';
 

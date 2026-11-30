@@ -1,5 +1,8 @@
 {
   "@@locale": "ro",
+  "hlExpoMoveNotReduceOnly": "Acest ordin nu este doar pentru reducere, așa că nu poate fi mutat cât timp poziția ta de aici folosește levier sau un sold comun. Anulează-l și plasează un ordin doar pentru reducere.",
+  "slipLiqDependsOnShared": "Depinde de celelalte poziții care împart acest sold",
+  "slipLiqNoteTiers": "Pozițiile mari sunt lichidate mai devreme (treptele de marjă ale platformei).",
   "hlExpoReductionNoBracket": "Un ordin care reduce această poziție pleacă doar pentru reducere, așa că nu poate avea take profit sau stop loss. Elimină-le ca să-l plasezi.",
   "hlLeverageNotAvailable": "Levierul nu este disponibil acum.",
   "hlExpoAboveOffer": "Această poziție folosește un levier mai mare decât cel oferit aici, așa că o poți doar reduce sau închide.",

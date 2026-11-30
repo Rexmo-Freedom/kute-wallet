@@ -1,5 +1,8 @@
 {
   "@@locale": "hr",
+  "hlExpoMoveNotReduceOnly": "Ovaj nalog nije samo za smanjenje pa ga nije moguće pomaknuti dok vaša pozicija ovdje koristi polugu ili zajednički saldo. Otkažite ga i postavite nalog samo za smanjenje.",
+  "slipLiqDependsOnShared": "Ovisi o drugim pozicijama koje dijele ovaj saldo",
+  "slipLiqNoteTiers": "Velike pozicije likvidiraju se ranije (razine marže platforme).",
   "hlExpoReductionNoBracket": "Nalog koji smanjuje ovu poziciju šalje se samo za smanjenje pa ne može imati take profit ni stop loss. Uklonite ih da biste ga postavili.",
   "hlLeverageNotAvailable": "Poluga trenutačno nije dostupna.",
   "hlExpoAboveOffer": "Ova pozicija koristi veću polugu nego što se ovdje nudi pa je možete samo smanjiti ili zatvoriti.",

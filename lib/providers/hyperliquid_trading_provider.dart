@@ -1706,7 +1706,12 @@ class HyperliquidTradingNotifier
 
           // 1) Only the leverage write the decision above made, on a flat
           //    market only; never on a held position.
-          await _applyLeverageWrite(market, write);
+          await _applyLeverageWrite(market, write,
+              isBuy: isLong,
+              size: sizeFromUsd(
+                  usd: marginUsd * lev,
+                  px: _referencePx(market),
+                  szDecimals: market.szDecimals));
         }
 
         // 2) Size from margin × leverage at the live reference price.
@@ -2547,22 +2552,59 @@ class HyperliquidTradingNotifier
     return _leveragePlan(market, fresh, lev, isCross, sizedUnder: sizedUnder);
   }
 
-  /// The leverage write [_decideInLock] decided, made after funding: the
-  /// position read once more (funding can take a while) and the write made
-  /// only while the market is still flat; a position that appeared
-  /// meanwhile (opened elsewhere) is never written over: refused.
+  /// The leverage write [_decideInLock] decided, made AFTER funding and
+  /// right before the send: the position read once more (funding can take
+  /// a while, a builder dex's credit up to half a minute).
+  /// * Still flat: the write, through the one door. The offer is checked
+  ///   first, so Advanced withdrawn while the cash moved is a refusal in
+  ///   the app's words ("not available right now"), never a bare error;
+  ///   the cash stays in Investing.
+  /// * A position appeared meanwhile (a resting order filled, one opened
+  ///   elsewhere) at EXACTLY the leverage and margin mode this order asks,
+  ///   and the exposure rule takes this order as an add on it: no write,
+  ///   the order goes (as before this feature, when every write was 1x
+  ///   isolated and a 1x isolated position meant no write).
+  /// * Any other position: refused, nothing written over it.
   Future<void> _applyLeverageWrite(
-      HlMarket market, ({int leverage, bool isCross})? write) async {
+    HlMarket market,
+    ({int leverage, bool isCross})? write, {
+    required bool isBuy,
+    required double size,
+  }) async {
     if (write == null || market.isSpot) return;
     final now = await _readHeldNow(market);
     if (!now.known) {
       throw const HlExposureRefusedException(
           HlExposureRefusal.positionUnknown);
     }
-    if (now.position != null) {
-      throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
-          leverage: write.leverage, isCross: write.isCross);
+    final pos = now.position;
+    if (pos != null && pos.szi != 0) {
+      if (pos.leverageValue != write.leverage ||
+          pos.isCross != write.isCross) {
+        throw HlLeverageSettingException(HlLeverageSettingRefusal.position,
+            leverage: pos.leverageValue, isCross: pos.isCross);
+      }
+      final check = hlExposureCheck(
+          market: market,
+          held: now,
+          isBuy: isBuy,
+          size: size,
+          limits:
+              RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market));
+      if (check.verdict != HlExposureVerdict.allowed) {
+        final refusal = check.refusal;
+        if (refusal != null && check.isRefused) {
+          throw HlExposureRefusedException(refusal);
+        }
+        // Now only a reduction: not what was approved and funded.
+        throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
+            leverage: write.leverage, isCross: write.isCross);
+      }
+      return;
     }
+    // The offer in force now, in the app's own words, before the door.
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, write.leverage, isCross: write.isCross);
     try {
       await _exchange!.updateLeverage(
         assetId: market.assetId,
@@ -2571,6 +2613,16 @@ class HyperliquidTradingNotifier
         venueMaxLeverage: market.maxLeverage,
         onlyIsolated: market.onlyIsolated,
       );
+    } on ArgumentError {
+      // The door refused (the offer changed between the check above and
+      // it): the same refusal, never a bare error.
+      final limits =
+          RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market);
+      if (write.isCross && !limits.crossAllowed) {
+        throw const CrossMarginUnavailableException();
+      }
+      throw LeverageCapExceededException(limits.maxLeverage,
+          marketMaximum: limits.unlocked);
     } finally {
       final address = _address ?? _current?.walletAddress;
       if (address != null) _settingReads.remove(_settingKey(address, market));
@@ -2874,11 +2926,13 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
-      await _applyLeverageWrite(market, write);
+      // Funded first, then the write, then the send (as openPosition): a
+      // funding that fails leaves the market's setting as it was.
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, marginUsd ?? coinSize * px / lev,
             leverage: lev);
       }
+      await _applyLeverageWrite(market, write, isBuy: isLong, size: coinSize);
       final builder = await _builderFee();
       final wantsTpsl = !sendReduceOnly && asksTpsl;
       // TP/SL rides in the SAME 'normalTpsl'-grouped action (see
@@ -3323,10 +3377,11 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
-      await _applyLeverageWrite(market, write);
+      // Funded first, then the write, then the send (see placeLimit).
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, totalUsd, leverage: lev);
       }
+      await _applyLeverageWrite(market, write, isBuy: isLong, size: totalSize);
       final builder = await _builderFee();
       // Every leg carries its own cloid (derived from one base), so a send
       // with no answer is looked up on the account by all of them before
@@ -3537,12 +3592,14 @@ class HyperliquidTradingNotifier
         ensureCurrent: ensureSubmissionCurrent,
         send: (beforeSubmit, beforeSend) async {
           ensureSubmissionCurrent();
-          await _applyLeverageWrite(market, write);
-          ensureSubmissionCurrent();
+          // Funded first, then the write, then the send (see placeLimit).
           if (!market.isSpot && !sendReduceOnly) {
             await _fundPerpAction(market, marginUsd ?? coinSize * refPx / lev,
                 leverage: lev);
           }
+          ensureSubmissionCurrent();
+          await _applyLeverageWrite(market, write,
+              isBuy: isLong, size: coinSize);
           ensureSubmissionCurrent();
           return ex.placeTwapOrder(
             market: market,
@@ -3725,14 +3782,15 @@ class HyperliquidTradingNotifier
       );
       verifyAccount();
       if (!sendReduceOnly) {
-        await _applyLeverageWrite(market, write);
-        verifyAccount();
+        // Funded first, then the write, then the send (see placeLimit).
         await _fundPerpAction(
           market,
           size * _referencePx(market) / lev,
           leverage: lev,
           includeBuilderFee: false,
         );
+        verifyAccount();
+        await _applyLeverageWrite(market, write, isBuy: isLong, size: size);
       }
       verifyAccount();
       await RuntimeCapabilitiesService.instance.ensureAllowed(

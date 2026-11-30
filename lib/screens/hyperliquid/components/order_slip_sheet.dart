@@ -1894,14 +1894,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   /// A limit, scale or TWAP the order path will send reduce-only although
   /// Reduce only is off: on the closing side of a position above 1x or in
-  /// cross (never a TP/SL bracket then: that is refused instead). Said in
-  /// the Details card.
+  /// cross, within what the app offers or outside it, exactly where the
+  /// order path forces it (never with a TP/SL bracket: that is refused
+  /// instead). Said in the Details card.
   bool _forcedReduceOnlyBy(HlExposureCheck check) {
     if (_mode == _OrderMode.market || _reduceOnly) return false;
-    if (!check.mustReduceOnly ||
-        check.refusal != HlExposureRefusal.reductionWithBracket) {
-      return false;
-    }
+    if (!check.mustReduceOnly) return false;
     final bracket = _mode == _OrderMode.limit &&
         _attachTpSl &&
         (_parsePx(_tpController) != null || _parsePx(_slController) != null);
@@ -2390,12 +2388,18 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final combinedEntry = combinedNotional / combinedSize;
     final double? price;
     if (_isCross) {
-      // Cross margin is per dex: the equity of THIS market's dex (less the
-      // margin its isolated positions hold, which backs nothing else), plus
-      // only what the order will actually move into it (the funding moves
-      // the shortfall, never cash already there), less the most its fees
-      // can take. Every approximation leans to a closer liquidation, never
-      // a further one. Without that dex's read: not estimated.
+      // Cross margin is per dex. A figure only when this would be the ONLY
+      // cross position on THIS market's dex: with others sharing the
+      // balance, its liquidation depends on how they move too, and holding
+      // them constant can put the figure far from the real one, so none is
+      // shown (and no stop-loss warning leans on one). The figure: the
+      // dex's equity (less the margin its isolated positions hold, which
+      // backs nothing else), plus only what the order will actually move
+      // into it (the funding moves the shortfall, never cash already
+      // there), less the most its fees can take. It uses the maintenance
+      // margin of the venue's first tier: a large position, held to a
+      // higher tier, is liquidated earlier than this says (the note says
+      // so). Without that dex's read: not estimated.
       final address =
           ref.read(hyperliquidTradingProvider.notifier).accountAddress;
       final dexRead = address == null
@@ -2404,6 +2408,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               .watch(hlDexClearinghouseProvider((address, market.dex)))
               .valueOrNull;
       if (dexRead == null) return (price: null, blocker: null);
+      for (final p in dexRead.positions) {
+        if (p.isCross && p.szi != 0 && p.coin != market.wireCoin) {
+          return (price: null, blocker: _strings.slipLiqDependsOnShared);
+        }
+      }
       var isolatedMargin = 0.0;
       for (final p in dexRead.positions) {
         if (!p.isCross && p.szi != 0) isolatedMargin += p.marginUsed;
@@ -2508,6 +2517,13 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       return;
     }
     if (_orderInFlight || _isPlacing || _unconfirmedLock) return;
+    // An order tapped on the Advanced page that is still underway (its
+    // Dollars still crossing, say) keeps its captured setting, and the
+    // ticket shows it. A tap off the Advanced page meanwhile takes no new
+    // order: it would otherwise be sent at that captured setting, or show
+    // one setting while another order is on its way.
+    if (_advancedTap != null && !_advancedOrderUnderway) _advancedTap = null;
+    if (_advancedTap != null && !_advancedRouteOpen) return;
     // A new try: an earlier funded order's stop gives way to it, and the
     // ticket is locked while it places until its own accept.
     _clearFundedStop();
@@ -2541,9 +2557,13 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       }
     } finally {
       _orderInFlight = false;
-      final fromAdvanced = _advancedTap != null;
-      _advancedTap = null;
       if (mounted) _updateDraft(() => _preparing = false);
+      final fromAdvanced = _advancedTap != null;
+      // The captured setting stays while the order is still underway (a
+      // funded order waits for its money after this returns): what the
+      // ticket shows is what that order sends. It goes when the order
+      // does ([build]).
+      if (!_advancedOrderUnderway) _advancedTap = null;
       // Tapped on the Advanced page and the page is gone (Back while it
       // prepared): once nothing of the order remains on the ticket, every
       // Advanced setting goes back, so the simple ticket never sends it.
@@ -2586,6 +2606,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         HlExposureRefusal.aboveOffer => 'above_offer',
         HlExposureRefusal.flipLeveraged => 'flip_leveraged',
         HlExposureRefusal.reductionWithBracket => 'reduction_with_bracket',
+        HlExposureRefusal.moveNotReduceOnly => 'move_not_reduce_only',
         HlExposureRefusal.nothingToReduce => 'nothing_to_reduce',
       });
       _updateDraft(() => _errorText = hlExposureRefusalText(_strings, exposure));
@@ -5891,17 +5912,23 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // An order tapped on the Advanced page that ended (failed, declined)
     // after the person went Back: the page's every setting goes now, so
     // the simple ticket's next tap is a plain 1x Separate market order.
-    if (_leverageOnAdvanced &&
-        !_advancedRouteOpen &&
-        _advancedTap == null &&
-        !_advancedOrderUnderway) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            _leverageOnAdvanced &&
+    // The captured setting of an Advanced order that is no longer
+    // underway goes too.
+    final tapEnded = _advancedTap != null &&
+        !_orderInFlight &&
+        !_advancedOrderUnderway;
+    if (tapEnded ||
+        (_leverageOnAdvanced &&
             !_advancedRouteOpen &&
             _advancedTap == null &&
-            !_advancedOrderUnderway) {
+            !_advancedOrderUnderway)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _orderInFlight || _advancedOrderUnderway) return;
+        _advancedTap = null;
+        if (_leverageOnAdvanced && !_advancedRouteOpen) {
           _resetAdvanced();
+        } else {
+          _updateDraft(() {});
         }
       });
     }
@@ -8884,7 +8911,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         if (!isSpot && _isOpening && entry > 0 && _marginUsd > 0) ...[
           SizedBox(height: 8.h),
           Text(
-            _isCross ? context.l10n.slipLiqNoteCross : context.l10n.slipLiqNoteIsolated,
+            _isCross
+                ? '${context.l10n.slipLiqNoteCross} ${context.l10n.slipLiqNoteTiers}'
+                : context.l10n.slipLiqNoteIsolated,
             style: note(12.sp),
           ),
         ],

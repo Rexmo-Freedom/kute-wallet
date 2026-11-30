@@ -9,6 +9,18 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Az ezen az egyenlegen osztozó többi pozíciótól függ';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'A nagy pozíciókat hamarabb likvidálják (a platform fedezeti sávjai).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'A pozíciót csökkentő megbízás csak csökkentő megbízásként megy ki, ezért nem lehet rajta take profit vagy stop loss. Távolítsd el őket a megbízáshoz.';
 

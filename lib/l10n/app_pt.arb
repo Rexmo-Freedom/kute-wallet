@@ -1,5 +1,8 @@
 {
   "@@locale": "pt",
+  "hlExpoMoveNotReduceOnly": "Esta ordem não é só para reduzir, por isso não pode ser movida enquanto a sua posição aqui usa alavancagem ou um saldo partilhado. Cancele-a e coloque uma ordem só para reduzir.",
+  "slipLiqDependsOnShared": "Depende das outras posições que partilham este saldo",
+  "slipLiqNoteTiers": "Posições grandes são liquidadas mais cedo (os escalões de margem da plataforma).",
   "hlExpoReductionNoBracket": "Uma ordem que reduz esta posição é enviada só para reduzir, por isso não pode ter take profit nem stop loss. Remova-os para a colocar.",
   "hlLeverageNotAvailable": "A alavancagem não está disponível neste momento.",
   "hlExpoAboveOffer": "Esta posição usa mais alavancagem do que a oferecida aqui, por isso só pode reduzi-la ou fechá-la.",

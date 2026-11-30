@@ -9,6 +9,18 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Diese Order ist nicht nur reduzierend, daher kann sie nicht verschoben werden, solange deine Position hier einen Hebel oder ein gemeinsames Guthaben nutzt. Storniere sie und platziere eine nur reduzierende Order.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Hängt von den anderen Positionen ab, die dieses Guthaben teilen';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Große Positionen werden früher liquidiert (die Margin-Stufen der Plattform).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Eine Order, die diese Position verkleinert, geht nur reduzierend raus und kann daher keinen Take-Profit oder Stop-Loss tragen. Entferne sie, um sie zu platzieren.';
 

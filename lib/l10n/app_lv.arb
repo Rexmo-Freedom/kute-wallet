@@ -1,5 +1,8 @@
 {
   "@@locale": "lv",
+  "hlExpoMoveNotReduceOnly": "Šis rīkojums nav tikai samazināšanai, tāpēc to nevar pārvietot, kamēr jūsu pozīcija šeit izmanto sviru vai kopīgu atlikumu. Atceliet to un izvietojiet rīkojumu tikai samazināšanai.",
+  "slipLiqDependsOnShared": "Atkarīgs no citām pozīcijām, kas dala šo atlikumu",
+  "slipLiqNoteTiers": "Lielas pozīcijas tiek likvidētas agrāk (platformas nodrošinājuma līmeņi).",
   "hlExpoReductionNoBracket": "Rīkojums, kas samazina šo pozīciju, tiek nosūtīts tikai samazināšanai, tāpēc tam nevar būt take profit vai stop loss. Noņemiet tos, lai to izvietotu.",
   "hlLeverageNotAvailable": "Svira pašlaik nav pieejama.",
   "hlExpoAboveOffer": "Šī pozīcija izmanto lielāku sviru, nekā šeit tiek piedāvāts, tāpēc to var tikai samazināt vai slēgt.",

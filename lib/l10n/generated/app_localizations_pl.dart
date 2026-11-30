@@ -9,6 +9,18 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'To zlecenie nie jest tylko do redukcji, więc nie można go przesunąć, dopóki Twoja pozycja tutaj korzysta z dźwigni lub wspólnego salda. Anuluj je i złóż zlecenie tylko do redukcji.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Zależy od innych pozycji dzielących to saldo';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Duże pozycje są likwidowane wcześniej (progi depozytu platformy).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Zlecenie zmniejszające tę pozycję jest wysyłane tylko do redukcji, więc nie może mieć take profit ani stop loss. Usuń je, aby je złożyć.';
 

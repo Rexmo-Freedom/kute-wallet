@@ -178,6 +178,11 @@ enum HlExposureRefusal {
   /// a reduce-only order cannot.
   reductionWithBracket,
 
+  /// Moving a resting order on the closing side of a position above 1x or
+  /// in cross that is not reduce-only (a move keeps its flags): it could
+  /// open the other side once the position is gone.
+  moveNotReduceOnly,
+
   /// A reduce-only order, and nothing held on its closing side.
   nothingToReduce,
 }
@@ -313,13 +318,18 @@ HlExposureRefusal? hlMoveExposureRefusal(
     HlMarket market, HlOpenOrder order, HlHeldPosition held,
     {required HlLeverageLimits limits}) {
   if (market.isSpot || order.reduceOnly || order.isPositionTpsl) return null;
-  return hlExposureCheck(
+  final refusal = hlExposureCheck(
           market: market,
           held: held,
           isBuy: order.isBuy,
           size: order.sz,
           limits: limits)
       .refusalFor(sentReduceOnly: false);
+  // A move keeps the order's flags: a closing-side order that is not
+  // reduce-only cannot become one by moving, whatever brackets it has.
+  return refusal == HlExposureRefusal.reductionWithBracket
+      ? HlExposureRefusal.moveNotReduceOnly
+      : refusal;
 }
 
 /// Whether moving [order] asks [hlMoveExposureRefusal] at all (so needs
@@ -352,6 +362,9 @@ class HlExposureRefusedException implements Exception {
         HlExposureRefusal.reductionWithBracket =>
           'An order that reduces this position goes out reduce-only and '
               'cannot carry a take profit or stop loss',
+        HlExposureRefusal.moveNotReduceOnly =>
+          'This order is not reduce-only, so it cannot be moved while the '
+              'position uses leverage or cross margin',
         HlExposureRefusal.nothingToReduce =>
           'Reduce-only order with no position on its closing side',
       };
@@ -367,6 +380,7 @@ String hlExposureRefusalText(AppLocalizations l10n, HlExposureRefusal refusal) =
       HlExposureRefusal.flipLeveraged => l10n.hlExpoCloseFirst,
       HlExposureRefusal.reductionWithBracket =>
         l10n.hlExpoReductionNoBracket,
+      HlExposureRefusal.moveNotReduceOnly => l10n.hlExpoMoveNotReduceOnly,
       HlExposureRefusal.nothingToReduce => l10n.hlExpoNothingToReduce,
     };
 

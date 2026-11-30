@@ -9,6 +9,18 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Ta nalog ni samo za zmanjšanje, zato ga ni mogoče premakniti, dokler vaša pozicija tukaj uporablja vzvod ali skupno stanje. Prekličite ga in oddajte nalog samo za zmanjšanje.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Odvisno od drugih pozicij, ki si delijo to stanje';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Velike pozicije so likvidirane prej (stopnje kritja platforme).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Nalog, ki zmanjšuje to pozicijo, se pošlje samo za zmanjšanje, zato ne more imeti take profit ali stop loss. Odstranite ju, da ga oddate.';
 

@@ -9,6 +9,16 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'この注文は縮小専用ではないため、この市場のポジションがレバレッジまたは共有残高を使用している間は移動できません。キャンセルして縮小専用の注文を出してください。';
+
+  @override
+  String get slipLiqDependsOnShared => 'この残高を共有する他のポジション次第です';
+
+  @override
+  String get slipLiqNoteTiers => '大きなポジションはより早く清算されます（プラットフォームの証拠金段階）。';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'このポジションを縮小する注文は縮小専用で送信されるため、利確や損切りを付けられません。注文するにはそれらを外してください。';
 

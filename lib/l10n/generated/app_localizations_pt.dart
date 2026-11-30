@@ -9,6 +9,18 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Esta ordem não é só para reduzir, por isso não pode ser movida enquanto a sua posição aqui usa alavancagem ou um saldo partilhado. Cancele-a e coloque uma ordem só para reduzir.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Depende das outras posições que partilham este saldo';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Posições grandes são liquidadas mais cedo (os escalões de margem da plataforma).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Uma ordem que reduz esta posição é enviada só para reduzir, por isso não pode ter take profit nem stop loss. Remova-os para a colocar.';
 

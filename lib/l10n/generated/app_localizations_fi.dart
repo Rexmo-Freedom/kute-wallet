@@ -9,6 +9,18 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Riippuu muista positioista, jotka jakavat tämän saldon';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Suuret positiot likvidoidaan aiemmin (alustan marginaaliportaat).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Tätä positiota pienentävä toimeksianto lähetetään vain pienentävänä, joten siinä ei voi olla take profitia tai stop lossia. Poista ne lähettääksesi sen.';
 

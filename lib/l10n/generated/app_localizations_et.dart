@@ -9,6 +9,18 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'See order pole ainult vähendav, seega ei saa seda liigutada, kuni sinu positsioon siin kasutab finantsvõimendust või jagatud saldot. Tühista see ja esita ainult vähendav order.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Sõltub teistest positsioonidest, mis seda saldot jagavad';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Suured positsioonid likvideeritakse varem (platvormi tagatisastmed).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Seda positsiooni vähendav order saadetakse ainult vähendavana, seega ei saa sellel olla take profiti ega stop lossi. Eemalda need, et order esitada.';
 

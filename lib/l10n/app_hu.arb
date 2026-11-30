@@ -1,5 +1,8 @@
 {
   "@@locale": "hu",
+  "hlExpoMoveNotReduceOnly": "Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.",
+  "slipLiqDependsOnShared": "Az ezen az egyenlegen osztozó többi pozíciótól függ",
+  "slipLiqNoteTiers": "A nagy pozíciókat hamarabb likvidálják (a platform fedezeti sávjai).",
   "hlExpoReductionNoBracket": "A pozíciót csökkentő megbízás csak csökkentő megbízásként megy ki, ezért nem lehet rajta take profit vagy stop loss. Távolítsd el őket a megbízáshoz.",
   "hlLeverageNotAvailable": "A tőkeáttétel most nem érhető el.",
   "hlExpoAboveOffer": "Ez a pozíció nagyobb tőkeáttételt használ, mint amit itt kínálunk, ezért csak csökkentheted vagy lezárhatod.",

@@ -9,6 +9,18 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Αυτή η εντολή δεν είναι μόνο για μείωση, οπότε δεν μπορεί να μετακινηθεί όσο η θέση σας εδώ χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Ακυρώστε τη και τοποθετήστε εντολή μόνο για μείωση.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Εξαρτάται από τις άλλες θέσεις που μοιράζονται αυτό το υπόλοιπο';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Οι μεγάλες θέσεις ρευστοποιούνται νωρίτερα (τα κλιμάκια περιθωρίου της πλατφόρμας).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Μια εντολή που μειώνει αυτή τη θέση αποστέλλεται μόνο για μείωση, οπότε δεν μπορεί να έχει take profit ή stop loss. Αφαιρέστε τα για να την τοποθετήσετε.';
 

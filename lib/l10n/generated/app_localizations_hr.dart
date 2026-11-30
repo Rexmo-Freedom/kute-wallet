@@ -9,6 +9,18 @@ class AppLocalizationsHr extends AppLocalizations {
   AppLocalizationsHr([String locale = 'hr']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Ovaj nalog nije samo za smanjenje pa ga nije moguće pomaknuti dok vaša pozicija ovdje koristi polugu ili zajednički saldo. Otkažite ga i postavite nalog samo za smanjenje.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Ovisi o drugim pozicijama koje dijele ovaj saldo';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Velike pozicije likvidiraju se ranije (razine marže platforme).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Nalog koji smanjuje ovu poziciju šalje se samo za smanjenje pa ne može imati take profit ni stop loss. Uklonite ih da biste ga postavili.';
 

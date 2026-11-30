@@ -1,5 +1,8 @@
 {
   "@@locale": "cs",
+  "hlExpoMoveNotReduceOnly": "Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.",
+  "slipLiqDependsOnShared": "Závisí na dalších pozicích, které sdílejí tento zůstatek",
+  "slipLiqNoteTiers": "Velké pozice jsou likvidovány dříve (maržové stupně platformy).",
   "hlExpoReductionNoBracket": "Příkaz, který tuto pozici snižuje, se odesílá pouze ke snížení, a proto nemůže mít take profit ani stop loss. Odeberte je, abyste ho mohli zadat.",
   "hlLeverageNotAvailable": "Páka teď není k dispozici.",
   "hlExpoAboveOffer": "Tato pozice používá větší páku, než jaká je zde nabízena, proto ji můžete jen snížit nebo uzavřít.",

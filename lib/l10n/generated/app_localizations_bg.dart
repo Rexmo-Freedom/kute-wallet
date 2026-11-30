@@ -9,6 +9,18 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Тази поръчка не е само за намаляване, затова не може да се мести, докато позицията ви тук използва ливъридж или общ баланс. Откажете я и направете поръчка само за намаляване.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Зависи от другите позиции, които делят този баланс';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Големите позиции се ликвидират по-рано (маржин нивата на платформата).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Поръчка, която намалява тази позиция, се изпраща само за намаляване, затова не може да има take profit или stop loss. Премахнете ги, за да я направите.';
 

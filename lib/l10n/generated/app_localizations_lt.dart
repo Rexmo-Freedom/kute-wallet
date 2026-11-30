@@ -9,6 +9,18 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Šis pavedimas nėra tik mažinimui, todėl jo negalima perkelti, kol jūsų pozicija čia naudoja svertą arba bendrą likutį. Atšaukite jį ir pateikite pavedimą tik mažinimui.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Priklauso nuo kitų pozicijų, dalijančių šį likutį';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Didelės pozicijos likviduojamos anksčiau (platformos maržos pakopos).';
+
+  @override
   String get hlExpoReductionNoBracket =>
       'Pavedimas, mažinantis šią poziciją, siunčiamas tik mažinimui, todėl jame negali būti take profit ar stop loss. Pašalinkite juos, kad jį pateiktumėte.';
 
