@@ -23,6 +23,7 @@ import 'package:kute/providers/swap_orders_provider.dart';
 import 'package:kute/screens/hyperliquid/components/hl_format.dart'
     show formatHlUsd;
 import 'package:kute/screens/hyperliquid/components/order_slip_sheet.dart';
+import 'package:kute/screens/shared/amount_keypad_panel.dart';
 import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -170,7 +171,9 @@ Future<void> _pump(WidgetTester tester,
           .overrideWith((_, __) => Stream.value(const HlOrderBookState())),
       aiEnabledProvider.overrideWith((_) async => false),
       currencyProvider.overrideWith((_) => _Currency()),
-      runtimeCapabilitiesProvider.overrideWithValue(_Policy(advanced: advanced)),
+      _advancedOn.overrideWith((_) => advanced),
+      runtimeCapabilitiesProvider
+          .overrideWith((ref) => _Policy(advanced: ref.watch(_advancedOn))),
       ...extra,
     ],
     child: shellBarApp(
@@ -203,6 +206,9 @@ const _isolatedOnly = HlMarket(
 
 final _group = find.byKey(const ValueKey('order-slip-leverage-group'));
 
+/// Advanced as the backend says it now (a test flips it mid-ticket).
+final _advancedOn = StateProvider<bool>((_) => false);
+
 Future<void> _openAdvanced(WidgetTester tester) async {
   final button = find.byKey(const ValueKey('slip-advanced-button'));
   await tester.ensureVisible(button);
@@ -215,6 +221,21 @@ Future<void> _tapIn(WidgetTester tester, Finder f) async {
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pumpAndSettle();
+}
+
+Future<void> _typeKeys(WidgetTester tester, String amount) async {
+  final pad = find.byType(AmountKeypad);
+  final backspace =
+      find.descendant(of: pad, matching: find.byIcon(Icons.backspace_rounded));
+  for (var i = 0; i < 8; i++) {
+    await tester.tap(backspace);
+    await tester.pump();
+  }
+  for (final key in amount.split('')) {
+    await tester.tap(find.descendant(of: pad, matching: find.text(key)));
+    await tester.pump();
+  }
+  await _settle(tester);
 }
 
 Finder _chip(String label) => find.descendant(
@@ -267,7 +288,9 @@ void main() {
 
     await _tapIn(tester, _chip('5×'));
     expect(
-        find.text('At 5× a move of about 20% against you loses the whole '
+        // 100/5 - 50/40 = 18.75: maintenance is half the initial margin
+        // at the market's 40x maximum.
+        find.text('At 5× a move of about 19% against you loses the whole '
             'amount.'),
         findsOneWidget);
     expect(find.text('5× · Separate balance', skipOffstage: false),
@@ -287,8 +310,8 @@ void main() {
     await _tapIn(
         tester, find.byKey(const ValueKey('order-slip-margin-shared')));
     expect(
-        find.text('With a shared balance, your whole Investing balance backs '
-            'this position.'),
+        find.text('With a shared balance, a loss on this position can take the '
+            'rest of your cash in Investing, not only this amount.'),
         findsOneWidget);
     expect(find.text('5× · Shared balance', skipOffstage: false),
         findsWidgets);
@@ -366,5 +389,88 @@ void main() {
     await _openAdvanced(tester);
     expect(find.text('1× · Separate balance', skipOffstage: false),
         findsWidgets);
+  });
+
+  testWidgets(
+      'Advanced withdrawn while the page is open: the choice goes back to '
+      '1x Separate and the page says so; nothing of the control remains',
+      (tester) async {
+    await _pump(tester, isLong: true, heldUsd: 0, advanced: true);
+    await _openAdvanced(tester);
+    await _tapIn(tester, _chip('10×'));
+    await _tapIn(
+        tester, find.byKey(const ValueKey('order-slip-margin-shared')));
+    expect(find.text('10× · Shared balance', skipOffstage: false),
+        findsWidgets);
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(HlOrderSlipSheet, skipOffstage: false)));
+    container.read(_advancedOn.notifier).state = false;
+    await tester.pumpAndSettle();
+    expect(_group, findsNothing);
+    expect(find.text('10× · Shared balance', skipOffstage: false),
+        findsNothing);
+    expect(find.text('1× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    // Allowed again: the ticket does not remember the 10x.
+    container.read(_advancedOn.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(find.text('1× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a held 5x long, Advanced page: before Confirm the screen states 5x, '
+      'the margin as typed, the notional at 5x and the size it sends',
+      (tester) async {
+    await _pump(tester,
+        isLong: true, heldUsd: 5000, heldLeverage: 5, advanced: true);
+    await _openAdvanced(tester);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '100');
+    await tester.pumpAndSettle();
+    expect(find.text('5× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    expect(find.text('Set by your open position on this market.'),
+        findsOneWidget);
+    // $100 margin at 5x: $500 notional, 0.00833 BTC at 60,000.
+    expect(find.text(formatHlUsd(500), skipOffstage: false), findsWidgets);
+    expect(find.text('0.00833 BTC', skipOffstage: false), findsWidgets);
+    expect(find.byKey(const ValueKey('order-slip-adv-liquidation'),
+            skipOffstage: false),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a held 5x long, the simple ticket: a Long is refused inline (from '
+      'Advanced), a Short is a plain 1x reduction', (tester) async {
+    await _pump(tester,
+        isLong: true, heldUsd: 5000, heldLeverage: 5, advanced: true);
+    await _typeKeys(tester, '100');
+    expect(
+        find.text('Your position on this market uses 5× · Separate balance. '
+            'Adding to it is done from Advanced.'),
+        findsOneWidget);
+    expect(scopeEnabled(tester), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cross on an empty Investing account still names a liquidation '
+      'price, or says it cannot', (tester) async {
+    await _pump(tester, isLong: true, heldUsd: 0, advanced: true);
+    await _openAdvanced(tester);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '100');
+    await tester.pumpAndSettle();
+    await _tapIn(
+        tester, find.byKey(const ValueKey('order-slip-margin-shared')));
+    expect(find.byKey(const ValueKey('order-slip-adv-liquidation'),
+            skipOffstage: false),
+        findsOneWidget);
+    // Notional once: no separate "Position value" row repeating it.
+    expect(find.text('Position value', skipOffstage: false), findsNothing);
   });
 }

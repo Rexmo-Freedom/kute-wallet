@@ -26,6 +26,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlSettingSource;
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/affiliate_model.dart';
@@ -224,6 +226,7 @@ class _FilledLimitTrading extends _Trading {
     double? stopLossPx,
     String? source,
     String? cloid,
+    HlSettingSource? sizedUnder,
     required AuthGrant grant,
   }) async {
     exchange.closes++;

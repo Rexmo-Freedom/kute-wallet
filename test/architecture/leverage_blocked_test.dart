@@ -93,12 +93,16 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
   bool advanced = false;
   bool comingSoon = false;
 
+  /// The reason a positive Advanced decision carries ('' for a loaded
+  /// policy's own allow).
+  String allowReason = '';
+
   @override
   CapabilityDecision decision(String id) => id == 'trading.advanced'
       ? CapabilityDecision(
           allowed: advanced,
           comingSoon: comingSoon,
-          reason: advanced ? '' : 'unknown_capability')
+          reason: advanced ? allowReason : 'unknown_capability')
       : const CapabilityDecision(allowed: true);
 }
 
@@ -143,6 +147,24 @@ void main() {
       expect(hlAppLeverage(40, _perp), 1);
       expect(hlAppLeverage(0, _perp), 1);
       expect(HlIntents.clampLeverage(_perp, 20), 1);
+    });
+
+    test('only a trusted allow unlocks: advisory, grace or offline allows '
+        'are locked', () {
+      policy.advanced = true;
+      for (final reason in [
+        'offline_grace',
+        'country_unknown',
+        'policy_unavailable',
+      ]) {
+        policy.allowReason = reason;
+        expect(RuntimeCapabilitiesService.instance.hlLeverageUnlocked, isFalse,
+            reason: reason);
+        expect(RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(_perp),
+            HlLeverageLimits.locked);
+      }
+      policy.allowReason = '';
+      expect(RuntimeCapabilitiesService.instance.hlLeverageUnlocked, isTrue);
     });
 
     test('coming soon is locked too', () {
@@ -194,11 +216,11 @@ void main() {
       });
     }
 
-    test('the locked refusal keeps the region wording; the market maximum '
-        'does not', () {
+    test('the locked refusal is a plain sentence, never "in your region"',
+        () {
       final en = l10nForLanguage('en');
       expect(const LeverageCapExceededException(1).messageIn(en),
-          en.leverageCapExceeded(1));
+          allOf(en.hlLeverageNotAvailable, isNot(contains('region'))));
       expect(
           const LeverageCapExceededException(40, marketMaximum: true)
               .messageIn(en),
@@ -305,6 +327,27 @@ void main() {
               'refusal', HlLeverageSettingRefusal.position)));
       expect(
           () => plan(pos, 3, true), throwsA(isA<HlLeverageSettingException>()));
+      // Sized under the position, and it is gone: refused, never written
+      // fresh at the inherited 3x.
+      expect(
+          () => HyperliquidTradingNotifier.leveragePlanFor(
+              _perp, const HlHeldPosition.flat(), 3, false,
+              limits: limits, sizedUnder: HlSettingSource.position),
+          throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+              'refusal', HlLeverageSettingRefusal.settingGone)));
+      // Sized under resting orders, and a position appeared, or the orders
+      // went: refused.
+      expect(
+          () => HyperliquidTradingNotifier.leveragePlanFor(
+              _perp, pos, 3, false,
+              limits: limits, sizedUnder: HlSettingSource.restingOrders),
+          throwsA(isA<HlLeverageSettingException>()));
+      expect(
+          () => HyperliquidTradingNotifier.leveragePlanFor(
+              _perp, const HlHeldPosition.flat(), 3, false,
+              limits: limits, sizedUnder: HlSettingSource.restingOrders),
+          throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+              'refusal', HlLeverageSettingRefusal.settingGone)));
       // Outside the offer (locked): no add at all.
       expect(
           () => plan(pos, 3, false, l: HlLeverageLimits.locked),
@@ -337,13 +380,16 @@ void main() {
           () => plan(flat, 1, false, resting: true),
           throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
               'refusal', HlLeverageSettingRefusal.unreadable)));
-      // Locked too: a resting order set to 10x elsewhere is not overwritten.
+      // Locked: resting orders are not judged at all, exactly the old
+      // rule (the unconditional 1x isolated write on a flat market).
       expect(
-          () => plan(flat, 1, false,
+          plan(flat, 1, false,
               resting: true,
               current: (leverage: 10, isCross: false),
               l: HlLeverageLimits.locked),
-          throwsA(isA<HlLeverageSettingException>()));
+          (leverage: 1, isCross: false));
+      expect(plan(flat, 1, false, resting: true, l: HlLeverageLimits.locked),
+          (leverage: 1, isCross: false));
       // No resting orders: the write as asked.
       expect(plan(flat, 5, true), (leverage: 5, isCross: true));
     });
@@ -438,7 +484,7 @@ void main() {
         _held(leverage: 50, cross: false),
         offer,
         HlExposureVerdict.refused,
-        HlExposureRefusal.leveragedPosition
+        HlExposureRefusal.aboveOffer
       ),
       // Cross not offered on this market.
       (
@@ -460,9 +506,29 @@ void main() {
                 isBuy: false, size: 0.01)
             .verdict,
         HlExposureVerdict.reduceOnly);
-    // Within the offer, a flip goes as asked.
+    // Within the offer above 1x or in cross: a flip is refused (close
+    // first; the new side would inherit the setting); a reduction goes as
+    // asked, at the position's own setting.
+    for (final cross in [false, true]) {
+      final flip = check(_held(leverage: 3, cross: cross), offer,
+          isBuy: false, size: 0.05);
+      expect(flip.refusal, HlExposureRefusal.flipLeveraged);
+      expect(
+          check(_held(leverage: 3, cross: cross), offer,
+                  isBuy: false, size: 0.005)
+              .verdict,
+          HlExposureVerdict.allowed);
+    }
+    // Outside the offer, a reduction not sent reduce-only names the
+    // position's own reason.
     expect(
-        check(_held(leverage: 3, cross: false), offer,
+        check(_held(leverage: 50, cross: false), offer,
+                isBuy: false, size: 0.005)
+            .refusalFor(sentReduceOnly: false),
+        HlExposureRefusal.aboveOffer);
+    // A 1x isolated position flips as asked, as it always did.
+    expect(
+        check(_held(leverage: 1, cross: false), offer,
                 isBuy: false, size: 0.05)
             .verdict,
         HlExposureVerdict.allowed);
@@ -540,10 +606,14 @@ void main() {
     expect(hlLeverageChips(3), [1, 2, 3]);
     expect(hlLeverageChips(10), [1, 2, 5, 10]);
     expect(hlLeverageChips(40), [1, 2, 5, 10, 20, 40]);
-    expect(hlLeverageLossPct(5), '20');
-    expect(hlLeverageLossPct(3), '33');
-    expect(hlLeverageLossPct(40), '2.5');
-    expect(hlLeverageLossPct(50), '2');
+    // P = 100/L - 50/max: maintenance is half the initial margin at the
+    // market's maximum.
+    expect(hlLeverageLossPct(40, 40), '1.25');
+    expect(hlLeverageLossPct(3, 3), '17');
+    expect(hlLeverageLossPct(2, 3), '33');
+    expect(hlLeverageLossPct(5, 40), '19');
+    expect(hlLeverageLossPct(20, 40), '3.75');
+    expect(hlLeverageLossPct(10, 10), '5');
   });
 
   group('the one exchange door every leverage write takes', () {

@@ -473,8 +473,10 @@ void main() {
           '50');
       await _settle(tester, 6);
       expect(
-          find.text('This position uses leverage, so here you can only '
-              'reduce or close it.'),
+          // Advanced (and so leverage) is on here: above the market's own
+          // 40x, the position is outside what is offered.
+          find.text('This position uses more leverage than is offered here, '
+              'so you can only reduce or close it.'),
           findsOneWidget);
       await _topAndFoot(tester, 'refusal_$label');
       expect(tester.takeException(), isNull);

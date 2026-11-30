@@ -27,6 +27,7 @@ import 'package:kute/providers/hyperliquid_markets_provider.dart'
     show hyperliquidTradingModelProvider;
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/services/hyperliquid/hl_exposure_rule.dart';
+import 'package:kute/services/hyperliquid/hl_position_effect.dart';
 import 'package:kute/services/hyperliquid/hyperliquid_exchange_service.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -139,6 +140,24 @@ class _Venue extends HyperliquidModel {
   double withdrawable = 5000;
   List<HlSpotBalance> spot = const [];
 
+  /// The account's resting orders (`frontendOpenOrders`), and whether that
+  /// read fails.
+  List<HlOpenOrder> openOrders = const [];
+  bool failOpenOrders = false;
+
+  /// The market's setting in force (`activeAssetData`); null: the read
+  /// fails.
+  ({int leverage, bool isCross})? setting = (leverage: 1, isCross: false);
+
+  @override
+  Future<({int leverage, bool isCross})> getActiveAssetLeverage(
+      String address, String wireCoin) async {
+    reads.add('activeAssetData');
+    final value = setting;
+    if (value == null) throw http.ClientException('info failed');
+    return value;
+  }
+
   /// What a fresh per-dex read finds, when it differs from the account
   /// read (a position opened elsewhere since the last poll).
   List<HlPerpPosition>? dexPositions;
@@ -190,8 +209,11 @@ class _Venue extends HyperliquidModel {
 
   @override
   Future<List<HlOpenOrder>> getOpenOrders(String address,
-          {Iterable<String> dexes = const []}) async =>
-      const [];
+      {Iterable<String> dexes = const []}) async {
+    reads.add('openOrders');
+    if (failOpenOrders) throw http.ClientException('info failed');
+    return openOrders;
+  }
 
   @override
   Future<List<HlFill>> getUserFills(String address) async => const [];
@@ -268,6 +290,7 @@ Future<HyperliquidTradingNotifier> _notifierOn(
   List<Map<String, dynamic>> posted, {
   HlAccountSnapshot? Function()? account,
   Object? orderThrows,
+  Duration? orderDelay,
 }) async {
   final key = EthPrivateKey.fromHex(
       '0x0123456789012345678901234567890101234567890123456789012345678901');
@@ -278,6 +301,9 @@ Future<HyperliquidTradingNotifier> _notifierOn(
       final action = (jsonDecode(request.body)
           as Map<String, dynamic>)['action'] as Map<String, dynamic>;
       posted.add(action);
+      if (action['type'] == 'order' && orderDelay != null) {
+        await Future<void>.delayed(orderDelay);
+      }
       if (action['type'] == 'order' && orderThrows != null) throw orderThrows;
       if (action['type'] == 'order') {
         final o = (action['orders'] as List).first as Map<String, dynamic>;
@@ -935,6 +961,26 @@ void main() {
     });
   });
 
+  test('locked, a flat market with resting opening orders: exactly the old '
+      'behaviour (1x isolated write, the order, no orders or setting read), '
+      'even when those reads would fail', () async {
+    RuntimeCapabilitiesService.debugInstance = _Policy(advanced: true);
+    addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+    final venue = _Venue([])
+      ..openOrders = const [_restingBuy]
+      ..failOpenOrders = true
+      ..setting = null;
+    final posted = <Map<String, dynamic>>[];
+    final n = await _notifierOn(venue, posted);
+    venue.reads.clear();
+    await _buy(n, isLong: true, usd: 100);
+    expect(_types(posted), ['updateLeverage', 'order']);
+    expect(posted.first['leverage'], 1);
+    expect(posted.first['isCross'], isFalse);
+    expect(venue.reads, isNot(contains('openOrders')));
+    expect(venue.reads, isNot(contains('activeAssetData')));
+  });
+
   group('leverage unlocked by Advanced (the real order path)', () {
     late _Policy policy;
     setUp(() => RuntimeCapabilitiesService.debugInstance =
@@ -1070,6 +1116,167 @@ void main() {
       expect(posted, isEmpty);
     });
 
+    test('the simple ticket\'s 1x Long on a held 5x long (isolated or '
+        'cross) is refused, nothing sent', () async {
+      for (final cross in [false, true]) {
+        final venue = _Venue([held(5000, leverage: 5, cross: cross)]);
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted);
+        await expectLater(
+            open(n, usd: 100, lev: 1),
+            throwsA(isA<HlLeverageSettingException>()
+                .having((e) => e.leverage, 'leverage', 5)
+                .having((e) => e.isCross, 'cross', cross)));
+        expect(posted, isEmpty, reason: 'cross: $cross');
+      }
+    });
+
+    test('the simple ticket\'s Shorts against a held 5x long are exits: the '
+        'typed dollars as notional, never a flip; the order path refuses '
+        'them as a new 1x order', () async {
+      for (final cross in [false, true]) {
+        final pos = held(5000, leverage: 5, cross: cross);
+        for (final usd in [100.0, 1500.0]) {
+          // The slip's plan at 1x: an exit of the share of the position the
+          // typed dollars are, sent through the close path (reduce-only;
+          // the close path itself is covered by its own tests).
+          final plan = hlPositionPlan(
+              position: pos,
+              orderIsLong: false,
+              orderSize: usd / 60000,
+              szDecimals: btc.szDecimals);
+          expect(plan.isExit, isTrue);
+          expect(plan.effect, isNot(HlPositionEffect.flip));
+          expect(plan.closeFraction, closeTo(usd / 5000, 0.002));
+        }
+        // Sent as an opening order at 1x instead, it is refused, nothing
+        // sent (never a reduction at a setting it did not ask for).
+        final venue = _Venue([pos]);
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted);
+        await expectLater(open(n, usd: 1500, lev: 1, isLong: false),
+            throwsA(isA<HlLeverageSettingException>()));
+        expect(posted, isEmpty);
+      }
+    });
+
+    test('the Advanced page on a held 5x long: margin x 5 at the position\'s '
+        'own setting, no leverage write', () async {
+      final venue = _Venue([held(5000, leverage: 5)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await n.openPosition(
+        market: btc,
+        isLong: true,
+        marginUsd: 100,
+        leverage: 5,
+        sizedUnder: HlSettingSource.position,
+        grant: _grantFor(HlIntents.openPosition(
+            walletId: _walletId,
+            market: btc,
+            isLong: true,
+            marginUsd: 100,
+            leverage: 5)),
+      );
+      expect(_types(posted), ['order']);
+      final order = (posted.single['orders'] as List).first as Map;
+      expect(order['s'], '0.00833');
+      expect(order['r'], isFalse);
+    });
+
+    test('sized under a position that is gone (closed, liquidated): refused, '
+        'never written fresh at the inherited leverage', () async {
+      final venue = _Venue([]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await expectLater(
+          n.openPosition(
+            market: btc,
+            isLong: true,
+            marginUsd: 100,
+            leverage: 5,
+            sizedUnder: HlSettingSource.position,
+            grant: _grantFor(HlIntents.openPosition(
+                walletId: _walletId,
+                market: btc,
+                isLong: true,
+                marginUsd: 100,
+                leverage: 5)),
+          ),
+          throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+              'refusal', HlLeverageSettingRefusal.settingGone)));
+      expect(posted, isEmpty);
+    });
+
+    test('a flip of a held 5x long is refused (close first)', () async {
+      final venue = _Venue([held(500, leverage: 5)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await expectLater(open(n, usd: 300, lev: 5, isLong: false),
+          throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
+              'refusal', HlExposureRefusal.flipLeveraged)));
+      expect(posted, isEmpty);
+    });
+
+    group('resting opening orders, read fresh', () {
+      test('at 5x: a 5x order goes with no write; another setting, or an '
+          'unreadable one, is refused; a failed orders read is refused',
+          () async {
+        final venue = _Venue([])
+          ..openOrders = const [_restingBuy]
+          ..setting = (leverage: 5, isCross: false);
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted);
+        venue.reads.clear();
+        await open(n, usd: 100, lev: 5);
+        expect(_types(posted), ['order']);
+        expect(venue.reads, containsAll(['openOrders', 'activeAssetData']));
+        posted.clear();
+        await expectLater(
+            open(n, usd: 100, lev: 3),
+            throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+                'refusal', HlLeverageSettingRefusal.restingOrders)));
+        expect(posted, isEmpty);
+        venue.failOpenOrders = true;
+        await expectLater(
+            open(n, usd: 100, lev: 5),
+            throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+                'refusal', HlLeverageSettingRefusal.unreadable)));
+        expect(posted, isEmpty);
+      });
+
+      test('the cached setting is dropped after the app\'s own write',
+          () async {
+        final venue = _Venue([])
+          ..openOrders = const [_restingBuy]
+          ..setting = (leverage: 5, isCross: false);
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted);
+        await open(n, usd: 100, lev: 5);
+        expect(n.debugHasSettingRead(btc), isTrue);
+        // The resting order filled or went: the next order writes.
+        venue.openOrders = const [];
+        await open(n, usd: 100, lev: 3);
+        expect(_types(posted), ['order', 'updateLeverage', 'order']);
+        expect(n.debugHasSettingRead(btc), isFalse);
+      });
+    });
+
+    test('two opening orders on one market never interleave between the '
+        'leverage write and the send', () async {
+      final venue = _Venue([]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted,
+          orderDelay: const Duration(milliseconds: 80));
+      await Future.wait([
+        open(n, usd: 100, lev: 5),
+        open(n, usd: 100, lev: 20),
+      ]);
+      expect(_types(posted), ['updateLeverage', 'order', 'updateLeverage', 'order']);
+      expect(posted[0]['leverage'], 5);
+      expect(posted[2]['leverage'], 20);
+    });
+
     test('a position above the market\'s offer (opened elsewhere) takes no add',
         () async {
       final venue = _Venue([held(500, leverage: 50)]);
@@ -1077,7 +1284,7 @@ void main() {
       final n = await _notifierOn(venue, posted);
       await expectLater(open(n, usd: 100, lev: 1),
           throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
-              'refusal', HlExposureRefusal.leveragedPosition)));
+              'refusal', HlExposureRefusal.aboveOffer)));
       expect(posted, isEmpty);
     });
   });

@@ -20,10 +20,16 @@ void main() {
         'lib/screens/ledger/hyperliquid/ledger_hl_execution_target.dart');
     final executor =
         source('lib/providers/ledger/ledger_executors_provider.dart');
-    for (final helper in ['hlOpenCapabilities(', 'ensureLeverageAllowed(']) {
+    // The stock gate, and the one leverage gate (HlLeverageGate in
+    // runtime_capabilities_service.dart: 1x isolated while locked, the
+    // market's own maximum while Advanced allows it), asked by both paths
+    // before the venue is asked to set the leverage.
+    for (final helper in ['hlOpenCapabilities(', 'hlEnsureOrderLeverage(']) {
       expect(hot, contains(helper), reason: 'hot path: $helper');
       expect(ledger, contains(helper), reason: 'Ledger path: $helper');
     }
+    // The Ledger order path holds itself to 1x isolated on top.
+    expect(ledger, contains('ledgerHlLeverage('));
     expect(executor, contains('ensureLeverageAllowed('),
         reason: 'the Ledger executor checks the cap it is about to sign');
     // Neither path hard-codes the new-exposure capability on its own.

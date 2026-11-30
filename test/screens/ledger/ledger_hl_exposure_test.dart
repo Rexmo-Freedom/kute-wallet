@@ -93,6 +93,10 @@ class _Venue extends HyperliquidModel {
 class _Policy extends Fake implements RuntimeCapabilitiesService {
   @override
   RuntimeCapabilities? get snapshot => null;
+  // Every gate open; leverage locked (a Ledger ticket is 1x isolated).
+  @override
+  CapabilityDecision decision(String id) =>
+      CapabilityDecision(allowed: id != 'trading.advanced');
   @override
   Future<void> ensureAllAllowed(Iterable<String> ids,
       {Duration maxAge = Duration.zero}) async {}

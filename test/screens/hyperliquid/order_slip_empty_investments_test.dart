@@ -274,6 +274,11 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
   installShellBar();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      // Advanced is allowed here, so leverage is unlocked and a queued
+      // order asks the full leverage decision before funding; these tests
+      // are about funding, so it passes (pending_hl_order_funding_test and
+      // hl_exposure_rule_test drive the decision itself).
+      hlLeverageDecisionProvider.overrideWithValue((_, __) async {}),
       hlFlatPositionsOverride,
       slipKnownEmptySourcesProvider.overrideWith((_) => () async => knownEmpty),
       settingsProvider.overrideWith((_) => SettingsModel(Settings(

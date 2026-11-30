@@ -10,6 +10,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/venue_intents.dart';
@@ -321,6 +322,52 @@ void main() {
             pendingHlOrderAutofireIntent(intent, _market,
                 walletId: 'w1', marginUsd: 15)),
         isEmpty);
+  });
+
+  group('leverage unlocked (Advanced allowed): the full decision before '
+      'any funding', () {
+    setUp(() => RuntimeCapabilitiesService.debugInstance = _AdvancedOn());
+    tearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+
+    for (final (label, refusal) in [
+      ('a setting mismatch', HlLeverageSettingRefusal.position),
+      ('an unreadable setting', HlLeverageSettingRefusal.unreadable),
+      ('a setting that is gone', HlLeverageSettingRefusal.settingGone),
+    ]) {
+      test('$label refuses before any funding call', () async {
+        final controller = _Controller(() async => _funded);
+        final asked = <PendingHlOrderIntent>[];
+        final c = ProviderContainer(overrides: [
+          hlFlatPositionsOverride,
+          settingsProvider.overrideWith((_) => SettingsModel(_settings())),
+          sessionUnlockedProvider.overrideWith((_) => true),
+          hyperliquidAccountProvider
+              .overrideWith(() => _Account(() => withdrawable)),
+          hyperliquidMoveRailProvider.overrideWithValue(rail),
+          orderFundingControllerProvider.overrideWithValue(controller),
+          hlLeverageDecisionProvider.overrideWithValue((m, i) async {
+            asked.add(i);
+            throw HlLeverageSettingException(refusal,
+                leverage: 5, isCross: false);
+          }),
+        ]);
+        addTearDown(c.dispose);
+        final intent = _intent(_Placement(resizable: true));
+        final grant = approve(intent);
+        await expectLater(
+            c.read(pendingHyperliquidOrderProvider.notifier).fundAndQueue(
+                intent,
+                grant: grant,
+                controller: controller,
+                orderUsd: 20,
+                requiredUsd: intent.requiredUsd,
+                readyUsd: 0),
+            throwsA(isA<HlLeverageSettingException>()));
+        expect(asked, hasLength(1));
+        expect(controller.asks, isEmpty, reason: 'no Dollars moved');
+        expect(c.read(pendingHyperliquidOrderProvider), isNull);
+      });
+    }
   });
 
   test('queued, then placed with the full margin once the venue covers it',
@@ -1526,4 +1573,11 @@ void main() {
       });
     });
   });
+}
+
+/// The policy with Advanced (and so leverage) allowed by a loaded policy.
+class _AdvancedOn extends Fake implements RuntimeCapabilitiesService {
+  @override
+  CapabilityDecision decision(String id) =>
+      const CapabilityDecision(allowed: true);
 }

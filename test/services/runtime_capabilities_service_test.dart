@@ -1188,7 +1188,8 @@ void main() {
     expect(const LeverageCapExceededException(2).toString(), contains('2x'));
   });
 
-  test('an outage keeps the held Advanced decision; none ever seen is 1x',
+  test('leverage needs a trusted allow: an outage locks it; none ever seen '
+      'is 1x',
       () async {
     var fail = false;
     setup((_) => fail
@@ -1200,13 +1201,17 @@ void main() {
     expect(service.offeredLeverage(40), 1);
     expect(await service.refresh(), isTrue);
     expect(service.offeredLeverage(40), 40);
-    // Expired and unreachable, within the offline grace: the held decision.
+    // Expired and unreachable, within the offline grace: Advanced keeps
+    // its held allow (unchanged), but leverage asks for a trusted allow
+    // from a loaded policy and fails closed.
     now = now.add(const Duration(minutes: 6));
     fail = true;
     expect(await service.refresh(), isFalse);
     expect(service.snapshot, isNull);
+    expect(service.decision('trading.advanced').allowed, isTrue);
     expect(service.decision('trading.advanced').reason, 'offline_grace');
-    expect(service.hlLeverageUnlocked, isTrue);
+    expect(service.hlLeverageUnlocked, isFalse);
+    expect(service.offeredLeverage(40), 1);
     // Another session inherits nothing: locked.
     session = 'wallet-b';
     expect(service.hlLeverageUnlocked, isFalse);

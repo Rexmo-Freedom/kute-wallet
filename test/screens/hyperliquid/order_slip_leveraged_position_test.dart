@@ -36,6 +36,8 @@ const _crossNote =
     'This position uses a shared balance, so here you can only reduce or close it.';
 const _note = 'This position uses leverage, so here you can only reduce or '
     'close it.';
+const _aboveNote = 'This position uses more leverage than is offered here, '
+    'so you can only reduce or close it.';
 
 class _LivePrices extends HlLivePricesNotifier {
   @override
@@ -226,7 +228,7 @@ void main() {
       final kind = '${lev}x ${cross ? 'cross' : 'isolated'}';
       final mode = 'Advanced ${advanced ? 'on' : 'off'}';
       // Cross while cross is not offered says so in its own words.
-      final note = cross && !advanced ? _crossNote : _note;
+      final note = advanced ? _aboveNote : (cross ? _crossNote : _note);
       group('a $kind BTC short worth \$500, $mode', () {
         testWidgets('a \$1,000 Buy (a flip): the button off, the reason above',
             (tester) async {
@@ -273,17 +275,24 @@ void main() {
     }
   }
 
-  // Advanced on: a 10x position is within the market's offer (40x), so an
-  // add trades at the position's own setting, never rewritten.
+  // Advanced on: a 10x position is within the market's offer (40x), but
+  // the simple ticket is always 1x Separate: an add is refused there, said
+  // above the disabled button, and done from Advanced.
   for (final cross in [false, true]) {
     testWidgets(
-        'Advanced on, a 10x ${cross ? 'cross' : 'isolated'} short: a \$100 '
-        'Sell (an add) is not refused and is said at 10x', (tester) async {
+        'Advanced on, a 10x ${cross ? 'cross' : 'isolated'} short, the '
+        'simple ticket: a \$100 Sell (an add) is refused, from Advanced',
+        (tester) async {
       await _pump(tester,
           isLong: false, heldUsd: -500, cross: cross, advanced: true);
       await _type(tester, '100');
-      expect(find.text(_note), findsNothing);
-      expect(find.text(_crossNote), findsNothing);
+      final setting =
+          cross ? '10× · Shared balance' : '10× · Separate balance';
+      expect(
+          find.text('Your position on this market uses $setting. Adding to '
+              'it is done from Advanced.'),
+          findsOneWidget);
+      expect(scopeEnabled(tester), isFalse);
       expect(tester.takeException(), isNull);
     });
   }
@@ -355,7 +364,7 @@ void main() {
 
     await enter(0, '200');
     await enter(1, '59000');
-    expect(find.text(_note), findsOneWidget);
+    expect(find.text(_aboveNote), findsOneWidget);
     expect(scopeEnabled(tester), isFalse);
     await tester.ensureVisible(find.text('Expert settings'));
     await tester.tap(find.text('Expert settings'));
@@ -364,7 +373,7 @@ void main() {
     await tester.ensureVisible(reduce);
     await tester.tap(reduce);
     await tester.pumpAndSettle();
-    expect(find.text(_note), findsNothing);
+    expect(find.text(_aboveNote), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
