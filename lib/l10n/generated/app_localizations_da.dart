@@ -9,6 +9,53 @@ class AppLocalizationsDa extends AppLocalizations {
   AppLocalizationsDa([String locale = 'da']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Denne position bruger en fælles saldo, så her kan du kun reducere eller lukke den.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Dette marked tillader gearing op til $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Fælles saldo er ikke tilgængelig for denne ordre.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Din position på dette marked bruger $setting. En ordre her skal bruge det samme.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Dine åbne ordrer på dette marked bruger $setting. En ordre her skal bruge det samme.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Vi kunne ikke tjekke gearingen på dette marked. Prøv igen om lidt.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Tjekker gearingen på dette marked.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Ved $leverage× mister du hele beløbet ved en bevægelse på omkring $pct % imod dig.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Med en fælles saldo står hele din investeringssaldo bag denne position.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Fastsat af din åbne position på dette marked.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Fastsat af dine åbne ordrer på dette marked.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Denne position bruger gearing, så her kan du kun reducere eller lukke den.';
 

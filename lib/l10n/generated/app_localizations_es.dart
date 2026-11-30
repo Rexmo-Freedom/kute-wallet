@@ -9,6 +9,54 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Esta posición usa un saldo compartido, así que aquí solo puedes reducirla o cerrarla.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Este mercado permite un apalancamiento de hasta $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'El saldo compartido no está disponible para esta orden.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Tu posición en este mercado usa $setting. Una orden aquí tiene que usar lo mismo.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Tus órdenes abiertas en este mercado usan $setting. Una orden aquí tiene que usar lo mismo.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'No pudimos comprobar el apalancamiento de este mercado. Inténtalo de nuevo en un momento.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Comprobando el apalancamiento de este mercado.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'A $leverage×, un movimiento de alrededor del $pct% en tu contra pierde todo el importe.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Con un saldo compartido, todo tu saldo de inversión respalda esta posición.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Fijado por tu posición abierta en este mercado.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Fijado por tus órdenes abiertas en este mercado.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Esta posición usa apalancamiento, así que aquí solo puedes reducirla o cerrarla.';
 

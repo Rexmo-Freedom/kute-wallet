@@ -9,6 +9,54 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Тази позиция използва общ баланс, затова тук можете само да я намалите или затворите.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Този пазар позволява ливъридж до $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Общият баланс не е достъпен за тази поръчка.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Позицията ви на този пазар използва $setting. Поръчка тук трябва да използва същото.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Отворените ви поръчки на този пазар използват $setting. Поръчка тук трябва да използва същото.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Не успяхме да проверим ливъриджа на този пазар. Опитайте отново след малко.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Проверка на ливъриджа на този пазар.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'При $leverage× движение от около $pct% срещу вас губи цялата сума.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'С общ баланс целият ви инвестиционен баланс покрива тази позиция.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Зададено от отворената ви позиция на този пазар.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Зададено от отворените ви поръчки на този пазар.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Тази позиция използва ливъридж, затова тук можете само да я намалите или затворите.';
 

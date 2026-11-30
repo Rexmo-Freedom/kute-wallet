@@ -9,6 +9,54 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Αυτή η θέση χρησιμοποιεί κοινό υπόλοιπο, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Αυτή η αγορά επιτρέπει μόχλευση έως $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Το κοινό υπόλοιπο δεν είναι διαθέσιμο για αυτή την εντολή.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Η θέση σας σε αυτή την αγορά χρησιμοποιεί $setting. Μια εντολή εδώ πρέπει να χρησιμοποιεί το ίδιο.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Οι ανοιχτές εντολές σας σε αυτή την αγορά χρησιμοποιούν $setting. Μια εντολή εδώ πρέπει να χρησιμοποιεί το ίδιο.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Δεν ήταν δυνατός ο έλεγχος της μόχλευσης αυτής της αγοράς. Δοκιμάστε ξανά σε λίγο.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Έλεγχος της μόχλευσης αυτής της αγοράς.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Με $leverage×, μια κίνηση περίπου $pct% εναντίον σας χάνει ολόκληρο το ποσό.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Με κοινό υπόλοιπο, ολόκληρο το υπόλοιπο επενδύσεών σας στηρίζει αυτή τη θέση.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Ορίζεται από την ανοιχτή θέση σας σε αυτή την αγορά.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Ορίζεται από τις ανοιχτές εντολές σας σε αυτή την αγορά.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Αυτή η θέση χρησιμοποιεί μόχλευση, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
 

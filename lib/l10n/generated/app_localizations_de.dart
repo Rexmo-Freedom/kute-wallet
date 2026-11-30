@@ -9,6 +9,53 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Diese Position nutzt ein gemeinsames Guthaben, daher kannst du sie hier nur verkleinern oder schließen.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Dieser Markt erlaubt einen Hebel von bis zu $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Gemeinsames Guthaben ist für diese Order nicht verfügbar.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Deine Position in diesem Markt nutzt $setting. Eine Order hier muss dasselbe nutzen.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Deine offenen Orders in diesem Markt nutzen $setting. Eine Order hier muss dasselbe nutzen.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Der Hebel dieses Markts konnte nicht geprüft werden. Versuche es gleich noch einmal.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Hebel dieses Markts wird geprüft.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Bei $leverage× kostet eine Bewegung von etwa $pct % gegen dich den ganzen Betrag.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Mit gemeinsamem Guthaben deckt dein gesamtes Investitionsguthaben diese Position.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Festgelegt durch deine offene Position in diesem Markt.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Festgelegt durch deine offenen Orders in diesem Markt.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Diese Position nutzt einen Hebel, daher kannst du sie hier nur verkleinern oder schließen.';
 

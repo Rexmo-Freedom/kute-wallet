@@ -140,6 +140,72 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @hlExpoCrossPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses a shared balance, so here you can only reduce or close it.'**
+  String get hlExpoCrossPosition;
+
+  /// No description provided for @hlLeverageAboveMarketMax.
+  ///
+  /// In en, this message translates to:
+  /// **'This market allows up to {max}× leverage.'**
+  String hlLeverageAboveMarketMax(int max);
+
+  /// No description provided for @hlCrossMarginUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared balance isn\'t available for this order.'**
+  String get hlCrossMarginUnavailable;
+
+  /// No description provided for @hlLeverageSetByPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position on this market uses {setting}. An order here has to use the same.'**
+  String hlLeverageSetByPosition(String setting);
+
+  /// No description provided for @hlLeverageSetByOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your open orders on this market use {setting}. An order here has to use the same.'**
+  String hlLeverageSetByOrders(String setting);
+
+  /// No description provided for @hlLeverageSettingUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this market\'s leverage. Try again in a moment.'**
+  String get hlLeverageSettingUnreadable;
+
+  /// No description provided for @hlLeverageSettingChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this market\'s leverage.'**
+  String get hlLeverageSettingChecking;
+
+  /// No description provided for @hlLeverageLossLine.
+  ///
+  /// In en, this message translates to:
+  /// **'At {leverage}× a move of about {pct}% against you loses the whole amount.'**
+  String hlLeverageLossLine(String leverage, String pct);
+
+  /// No description provided for @hlLeverageSharedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'With a shared balance, your whole Investing balance backs this position.'**
+  String get hlLeverageSharedLine;
+
+  /// No description provided for @hlLeverageLockedPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your open position on this market.'**
+  String get hlLeverageLockedPosition;
+
+  /// No description provided for @hlLeverageLockedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your open orders on this market.'**
+  String get hlLeverageLockedOrders;
+
   /// No description provided for @hlExpoLeveragedPosition.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,54 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Questa posizione usa un saldo condiviso, quindi qui puoi solo ridurla o chiuderla.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Questo mercato consente una leva fino a $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Il saldo condiviso non è disponibile per questo ordine.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'La tua posizione su questo mercato usa $setting. Un ordine qui deve usare la stessa impostazione.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'I tuoi ordini aperti su questo mercato usano $setting. Un ordine qui deve usare la stessa impostazione.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Non è stato possibile verificare la leva di questo mercato. Riprova tra un momento.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Verifica della leva di questo mercato.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'A $leverage×, un movimento di circa il $pct% contro di te fa perdere l\'intero importo.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Con un saldo condiviso, tutto il tuo saldo investimenti sostiene questa posizione.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Impostato dalla tua posizione aperta su questo mercato.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Impostato dai tuoi ordini aperti su questo mercato.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Questa posizione usa la leva, quindi qui puoi solo ridurla o chiuderla.';
 

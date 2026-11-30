@@ -9,6 +9,54 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Deze positie gebruikt een gedeeld saldo, dus hier kun je haar alleen verkleinen of sluiten.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Deze markt staat een hefboom tot $max× toe.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Gedeeld saldo is niet beschikbaar voor deze order.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Je positie in deze markt gebruikt $setting. Een order hier moet hetzelfde gebruiken.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Je open orders in deze markt gebruiken $setting. Een order hier moet hetzelfde gebruiken.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'We konden de hefboom van deze markt niet controleren. Probeer het zo opnieuw.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Hefboom van deze markt wordt gecontroleerd.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Bij $leverage× kost een beweging van ongeveer $pct% tegen je in het hele bedrag.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Met een gedeeld saldo staat je hele beleggingssaldo garant voor deze positie.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Ingesteld door je open positie in deze markt.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Ingesteld door je open orders in deze markt.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Deze positie gebruikt hefboom, dus hier kun je haar alleen verkleinen of sluiten.';
 

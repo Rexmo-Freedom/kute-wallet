@@ -9,6 +9,53 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Această poziție folosește un sold comun, așa că aici o poți doar reduce sau închide.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Această piață permite un levier de până la $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Soldul comun nu este disponibil pentru acest ordin.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Poziția ta pe această piață folosește $setting. Un ordin aici trebuie să folosească același lucru.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Ordinele tale deschise pe această piață folosesc $setting. Un ordin aici trebuie să folosească același lucru.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nu am putut verifica levierul acestei piețe. Încearcă din nou peste câteva momente.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Se verifică levierul acestei piețe.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'La $leverage×, o mișcare de aproximativ $pct% împotriva ta pierde toată suma.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Cu un sold comun, întregul tău sold de investiții acoperă această poziție.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Stabilit de poziția ta deschisă pe această piață.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Stabilit de ordinele tale deschise pe această piață.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Această poziție folosește efect de levier, așa că aici o poți doar reduce sau închide.';
 

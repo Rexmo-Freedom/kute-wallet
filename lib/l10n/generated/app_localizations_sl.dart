@@ -9,6 +9,53 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Ta pozicija uporablja skupno stanje, zato jo lahko tukaj le zmanjšate ali zaprete.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ta trg dovoljuje vzvod do $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Skupno stanje za ta nalog ni na voljo.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Vaša pozicija na tem trgu uporablja $setting. Nalog tukaj mora uporabiti enako.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Vaši odprti nalogi na tem trgu uporabljajo $setting. Nalog tukaj mora uporabiti enako.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Vzvoda tega trga ni bilo mogoče preveriti. Poskusite znova čez trenutek.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Preverjanje vzvoda tega trga.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Pri $leverage× gibanje za približno $pct % v vašo škodo izgubi celoten znesek.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'S skupnim stanjem to pozicijo krije vse vaše stanje za investiranje.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Nastavljeno z vašo odprto pozicijo na tem trgu.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Nastavljeno z vašimi odprtimi nalogi na tem trgu.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Ta pozicija uporablja finančni vzvod, zato jo lahko tukaj le zmanjšate ali zaprete.';
 

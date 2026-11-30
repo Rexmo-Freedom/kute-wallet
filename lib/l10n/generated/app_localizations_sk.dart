@@ -9,6 +9,53 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Táto pozícia používa spoločný zostatok, preto ju tu môžete len znížiť alebo uzavrieť.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Tento trh umožňuje pákový efekt až $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Spoločný zostatok nie je pre tento príkaz k dispozícii.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Vaša pozícia na tomto trhu používa $setting. Príkaz tu musí použiť to isté.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Vaše otvorené príkazy na tomto trhu používajú $setting. Príkaz tu musí použiť to isté.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nepodarilo sa overiť pákový efekt tohto trhu. Skúste to o chvíľu znova.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Overuje sa pákový efekt tohto trhu.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Pri $leverage× pohyb asi o $pct % proti vám znamená stratu celej sumy.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'So spoločným zostatkom kryje túto pozíciu celý váš investičný zostatok.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Nastavené vašou otvorenou pozíciou na tomto trhu.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Nastavené vašimi otvorenými príkazmi na tomto trhu.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Táto pozícia používa pákový efekt, preto ju tu môžete len znížiť alebo uzavrieť.';
 

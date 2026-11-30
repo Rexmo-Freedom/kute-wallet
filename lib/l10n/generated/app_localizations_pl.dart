@@ -9,6 +9,53 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Ta pozycja korzysta ze wspólnego salda, więc tutaj możesz ją tylko zmniejszyć lub zamknąć.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ten rynek pozwala na dźwignię do $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Wspólne saldo nie jest dostępne dla tego zlecenia.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Twoja pozycja na tym rynku używa ustawienia $setting. Zlecenie tutaj musi używać tego samego.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Twoje otwarte zlecenia na tym rynku używają ustawienia $setting. Zlecenie tutaj musi używać tego samego.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nie udało się sprawdzić dźwigni na tym rynku. Spróbuj ponownie za chwilę.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Sprawdzanie dźwigni na tym rynku.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Przy $leverage× ruch o około $pct% w przeciwną stronę oznacza utratę całej kwoty.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Przy wspólnym saldzie całe Twoje saldo inwestycyjne zabezpiecza tę pozycję.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Ustawione przez Twoją otwartą pozycję na tym rynku.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Ustawione przez Twoje otwarte zlecenia na tym rynku.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Ta pozycja korzysta z dźwigni, więc tutaj możesz ją tylko zmniejszyć lub zamknąć.';
 

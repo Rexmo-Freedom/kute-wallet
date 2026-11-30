@@ -9,6 +9,53 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Tato pozice používá sdílený zůstatek, proto ji zde můžete jen snížit nebo uzavřít.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Tento trh umožňuje páku až $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Sdílený zůstatek není pro tento příkaz k dispozici.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Vaše pozice na tomto trhu používá $setting. Příkaz zde musí použít totéž.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Vaše otevřené příkazy na tomto trhu používají $setting. Příkaz zde musí použít totéž.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nepodařilo se ověřit páku tohoto trhu. Zkuste to za chvíli znovu.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Ověřuje se páka tohoto trhu.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Při $leverage× pohyb asi o $pct % proti vám znamená ztrátu celé částky.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Se sdíleným zůstatkem kryje tuto pozici celý váš investiční zůstatek.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Nastaveno vaší otevřenou pozicí na tomto trhu.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Nastaveno vašimi otevřenými příkazy na tomto trhu.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Tato pozice používá páku, proto ji zde můžete jen snížit nebo uzavřít.';
 

@@ -9,6 +9,48 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition => 'このポジションは共有残高を使用しているため、ここでは縮小または決済のみ可能です。';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'この市場のレバレッジは最大$max×です。';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable => 'この注文では共有残高を利用できません。';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'この市場のポジションは$settingを使用しています。ここでの注文も同じ設定を使う必要があります。';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'この市場の未約定注文は$settingを使用しています。ここでの注文も同じ設定を使う必要があります。';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'この市場のレバレッジを確認できませんでした。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get hlLeverageSettingChecking => 'この市場のレバレッジを確認しています。';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return '$leverage×では、不利な方向に約$pct%動くと全額を失います。';
+  }
+
+  @override
+  String get hlLeverageSharedLine => '共有残高では、投資残高全体がこのポジションを支えます。';
+
+  @override
+  String get hlLeverageLockedPosition => 'この市場の保有ポジションで設定されています。';
+
+  @override
+  String get hlLeverageLockedOrders => 'この市場の未約定注文で設定されています。';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'このポジションはレバレッジを使用しているため、ここでは縮小または決済のみ可能です。';
 

@@ -9,6 +9,54 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Den här positionen använder ett delat saldo, så här kan du bara minska eller stänga den.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Den här marknaden tillåter hävstång upp till $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Delat saldo är inte tillgängligt för den här ordern.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Din position på den här marknaden använder $setting. En order här måste använda samma.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Dina öppna ordrar på den här marknaden använder $setting. En order här måste använda samma.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Vi kunde inte kontrollera hävstången på den här marknaden. Försök igen om en stund.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Kontrollerar hävstången på den här marknaden.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Vid $leverage× gör en rörelse på cirka $pct % emot dig att hela beloppet går förlorat.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Med ett delat saldo backar hela ditt investeringssaldo den här positionen.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Inställt av din öppna position på den här marknaden.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Inställt av dina öppna ordrar på den här marknaden.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Den här positionen använder hävstång, så här kan du bara minska eller stänga den.';
 

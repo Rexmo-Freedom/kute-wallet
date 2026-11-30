@@ -9,6 +9,53 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'This position uses a shared balance, so here you can only reduce or close it.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'This market allows up to $max× leverage.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Shared balance isn\'t available for this order.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Your position on this market uses $setting. An order here has to use the same.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Your open orders on this market use $setting. An order here has to use the same.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Couldn\'t check this market\'s leverage. Try again in a moment.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Checking this market\'s leverage.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'At $leverage× a move of about $pct% against you loses the whole amount.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'With a shared balance, your whole Investing balance backs this position.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Set by your open position on this market.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Set by your open orders on this market.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'This position uses leverage, so here you can only reduce or close it.';
 

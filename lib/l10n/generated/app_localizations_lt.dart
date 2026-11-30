@@ -9,6 +9,53 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Ši pozicija naudoja bendrą likutį, todėl čia galite ją tik sumažinti arba uždaryti.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ši rinka leidžia svertą iki $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Bendras likutis šiam pavedimui negalimas.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Jūsų pozicija šioje rinkoje naudoja $setting. Pavedimas čia turi naudoti tą patį.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Jūsų atviri pavedimai šioje rinkoje naudoja $setting. Pavedimas čia turi naudoti tą patį.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nepavyko patikrinti šios rinkos sverto. Bandykite dar kartą po akimirkos.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Tikrinamas šios rinkos svertas.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Esant $leverage×, maždaug $pct% judėjimas prieš jus praranda visą sumą.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Su bendru likučiu šią poziciją užtikrina visas jūsų investavimo likutis.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Nustatyta pagal jūsų atvirą poziciją šioje rinkoje.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Nustatyta pagal jūsų atvirus pavedimus šioje rinkoje.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Ši pozicija naudoja finansinį svertą, todėl čia galite ją tik sumažinti arba uždaryti.';
 

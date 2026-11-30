@@ -9,6 +9,54 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Cette position utilise un solde partagé : ici, vous pouvez seulement la réduire ou la clôturer.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ce marché permet un levier jusqu\'à $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Le solde partagé n\'est pas disponible pour cet ordre.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Votre position sur ce marché utilise $setting. Un ordre ici doit utiliser le même réglage.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Vos ordres ouverts sur ce marché utilisent $setting. Un ordre ici doit utiliser le même réglage.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Impossible de vérifier le levier de ce marché. Réessayez dans un instant.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Vérification du levier de ce marché.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'À $leverage×, un mouvement d\'environ $pct % contre vous fait perdre tout le montant.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Avec un solde partagé, tout votre solde d\'investissement couvre cette position.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Défini par votre position ouverte sur ce marché.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Défini par vos ordres ouverts sur ce marché.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Cette position utilise un effet de levier : ici, vous pouvez seulement la réduire ou la clôturer.';
 

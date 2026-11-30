@@ -9,6 +9,54 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'See positsioon kasutab jagatud saldot, seega saad seda siin ainult vähendada või sulgeda.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'See turg lubab finantsvõimendust kuni $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Jagatud saldo pole selle orderi jaoks saadaval.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Sinu positsioon sellel turul kasutab seadet $setting. Siinne order peab kasutama sama.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Sinu avatud orderid sellel turul kasutavad seadet $setting. Siinne order peab kasutama sama.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Selle turu finantsvõimendust ei õnnestunud kontrollida. Proovi hetke pärast uuesti.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Kontrollin selle turu finantsvõimendust.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return '$leverage× juures kaotab umbes $pct% liikumine sinu vastu kogu summa.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Jagatud saldo korral tagab seda positsiooni kogu sinu investeerimissaldo.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Määratud sinu avatud positsiooniga sellel turul.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Määratud sinu avatud orderitega sellel turul.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'See positsioon kasutab finantsvõimendust, seega saad seda siin ainult vähendada või sulgeda.';
 

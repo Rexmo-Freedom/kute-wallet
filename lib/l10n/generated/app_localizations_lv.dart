@@ -9,6 +9,53 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Šī pozīcija izmanto kopīgu atlikumu, tāpēc šeit to var tikai samazināt vai slēgt.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Šis tirgus atļauj sviru līdz $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Kopīgs atlikums šim rīkojumam nav pieejams.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Jūsu pozīcija šajā tirgū izmanto $setting. Rīkojumam šeit jāizmanto tas pats.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Jūsu atvērtie rīkojumi šajā tirgū izmanto $setting. Rīkojumam šeit jāizmanto tas pats.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Neizdevās pārbaudīt šī tirgus sviru. Mēģiniet vēlreiz pēc brīža.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Pārbauda šī tirgus sviru.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Ar $leverage× aptuveni $pct% kustība pret jums zaudē visu summu.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Ar kopīgu atlikumu šo pozīciju nodrošina viss jūsu investēšanas atlikums.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Noteikts ar jūsu atvērto pozīciju šajā tirgū.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Noteikts ar jūsu atvērtajiem rīkojumiem šajā tirgū.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Šī pozīcija izmanto finanšu sviru, tāpēc šeit to var tikai samazināt vai slēgt.';
 

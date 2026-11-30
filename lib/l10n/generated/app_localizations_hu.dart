@@ -9,6 +9,53 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Ez a pozíció közös egyenleget használ, ezért itt csak csökkentheted vagy lezárhatod.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ez a piac legfeljebb $max× tőkeáttételt enged.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'A közös egyenleg ennél a megbízásnál nem érhető el.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'A pozíciód ezen a piacon ezt használja: $setting. Az itteni megbízásnak ugyanezt kell használnia.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'A nyitott megbízásaid ezen a piacon ezt használják: $setting. Az itteni megbízásnak ugyanezt kell használnia.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nem sikerült ellenőrizni ennek a piacnak a tőkeáttételét. Próbáld újra egy pillanat múlva.';
+
+  @override
+  String get hlLeverageSettingChecking => 'A piac tőkeáttételének ellenőrzése.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return '$leverage× mellett egy nagyjából $pct%-os ellened ható mozgás a teljes összeg elvesztésével jár.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Közös egyenleggel a teljes befektetési egyenleged fedezi ezt a pozíciót.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'A nyitott pozíciód határozza meg ezen a piacon.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'A nyitott megbízásaid határozzák meg ezen a piacon.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Ez a pozíció tőkeáttételt használ, ezért itt csak csökkentheted vagy lezárhatod.';
 

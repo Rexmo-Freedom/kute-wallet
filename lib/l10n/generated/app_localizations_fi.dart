@@ -9,6 +9,53 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get hlExpoCrossPosition =>
+      'Tämä positio käyttää yhteistä saldoa, joten voit täällä vain pienentää tai sulkea sen.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Tämä markkina sallii enintään $max× vivun.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Yhteinen saldo ei ole käytettävissä tälle toimeksiannolle.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Positiosi tällä markkinalla käyttää asetusta $setting. Täällä tehtävän toimeksiannon on käytettävä samaa.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Avoimet toimeksiantosi tällä markkinalla käyttävät asetusta $setting. Täällä tehtävän toimeksiannon on käytettävä samaa.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Tämän markkinan vipua ei voitu tarkistaa. Yritä hetken päästä uudelleen.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Tarkistetaan tämän markkinan vipua.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Vivulla $leverage× noin $pct %:n liike sinua vastaan menettää koko summan.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Yhteisellä saldolla koko sijoitussaldosi on tämän position vakuutena.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Määräytyy avoimen positiosi mukaan tällä markkinalla.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Määräytyy avoimien toimeksiantojesi mukaan tällä markkinalla.';
+
+  @override
   String get hlExpoLeveragedPosition =>
       'Tämä positio käyttää vipua, joten voit täällä vain pienentää tai sulkea sen.';
 
