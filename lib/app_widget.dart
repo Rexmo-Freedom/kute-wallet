@@ -25,6 +25,8 @@ import 'package:kute/helpers/privacy_cover_bridge.dart';
 import 'package:kute/screens/app_shell.dart'
     show applyShellTabLivePolicy, pauseShellLiveSockets, resumeShellLiveSockets;
 import 'package:kute/screens/polymarket/components/floating_stream_player.dart';
+import 'package:kute/services/secure/storage_bootstrap.dart'
+    show storageBootStateProvider;
 import 'package:kute/screens/shared/lock_overlay.dart';
 import 'package:kute/screens/shared/web_biometric_offer.dart';
 import 'package:kute/screens/shared/standing_orders_shell.dart';
@@ -227,6 +229,9 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         if (loaded.hasValue || loaded.hasError) return null;
         return ref.read(initialSettingsProvider.future).then<void>((_) {});
       },
+      // What the splash classified at this start (null until it has): a
+      // PIN screen opened from the address bar goes there first.
+      bootState: () => ref.read(storageBootStateProvider),
       extraObservers: [
         syncRouteObserver,
         PosthogObserver(),

@@ -333,6 +333,7 @@ class AppRouter {
     bool Function() hasWallet = _noWalletKnown,
     bool Function() guestShareView = _guestShareViewOff,
     Future<void>? Function() walletsLoading = _walletsLoaded,
+    StorageBootState? Function() bootState = _bootClassifiedOk,
   }) {
     // Last in-app location we sat on, so an incoming deep link can register its
     // referral code without yanking the user off their current screen.
@@ -370,6 +371,9 @@ class AppRouter {
       final guard = lockRedirect(
           locked: sessionLocked(), location: state.matchedLocation);
       if (guard != null) return guard;
+      final pin = openPinRedirect(
+          locked: sessionLocked(), path: uri.path, boot: bootState());
+      if (pin != null) return pin;
       final landing = webLandingRedirect(
         web: web,
         locked: sessionLocked(),
@@ -405,6 +409,27 @@ class AppRouter {
   static bool _noWalletKnown() => false;
   static bool _guestShareViewOff() => false;
   static Future<void>? _walletsLoaded() => null;
+  static StorageBootState? _bootClassifiedOk() => StorageBootState.ok;
+
+  /// Where the PIN screen goes instead, while locked, when there is no PIN
+  /// it could ever match: [boot] is what the splash classified at this
+  /// start (null: it has not run). On the web the address bar can open
+  /// `/#/open_pin` directly: a link copied from the PIN screen and opened
+  /// in a browser with no wallet showed "Welcome Back", where every PIN
+  /// is wrong (seen 30 November 2026: "I can't set a PIN, even typing the
+  /// same one"). Unclassified goes to splash, which picks the screen; a
+  /// fresh browser goes to the start screen.
+  @visibleForTesting
+  static String? openPinRedirect({
+    required bool locked,
+    required String path,
+    required StorageBootState? boot,
+  }) {
+    if (!locked || path != '/open_pin') return null;
+    if (boot == null) return '/splash';
+    if (boot == StorageBootState.fresh) return '/start';
+    return null;
+  }
 
   /// Where a shared market link (`/s/p/<slug>`, `/s/i/<coin>`;
   /// services/share_target.dart) goes. Its referral code becomes the
@@ -455,6 +480,7 @@ class AppRouter {
     bool Function() hasWallet = _noWalletKnown,
     bool Function() guestShareView = _guestShareViewOff,
     Future<void>? Function() walletsLoading = _walletsLoaded,
+    StorageBootState? Function() bootState = _bootClassifiedOk,
     List<NavigatorObserver> extraObservers = const [],
   }) {
     _firstRouterAt ??= DateTime.now();
@@ -472,7 +498,8 @@ class AppRouter {
           initialRoute: initialRoute,
           hasWallet: hasWallet,
           guestShareView: guestShareView,
-          walletsLoading: walletsLoading),
+          walletsLoading: walletsLoading,
+          bootState: bootState),
       routes: [
         GoRoute(
           path: '/splash',

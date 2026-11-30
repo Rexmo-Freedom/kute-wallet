@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/app_router.dart';
+import 'package:kute/services/secure/storage_bootstrap.dart';
 
 void main() {
   group('lockRedirect', () {
@@ -50,6 +51,82 @@ void main() {
         '/restore_secrets',
         '/storage_unavailable',
       });
+    });
+  });
+
+  group('openPinRedirect: a PIN screen with no PIN it could match', () {
+    test('opened from the address bar before the splash ran: to the splash',
+        () {
+      expect(
+          AppRouter.openPinRedirect(
+              locked: true, path: '/open_pin', boot: null),
+          '/splash');
+    });
+
+    test('a browser with no wallet: to the start screen', () {
+      expect(
+          AppRouter.openPinRedirect(
+              locked: true, path: '/open_pin', boot: StorageBootState.fresh),
+          '/start');
+    });
+
+    test('a wallet to unlock: the PIN screen stays', () {
+      for (final boot in [
+        StorageBootState.ok,
+        StorageBootState.preBinding,
+        StorageBootState.hiveRestoredOld,
+        StorageBootState.bindingMismatch,
+        StorageBootState.secretsMissing,
+      ]) {
+        expect(
+            AppRouter.openPinRedirect(
+                locked: true, path: '/open_pin', boot: boot),
+            isNull,
+            reason: boot.name);
+      }
+    });
+
+    test('only the PIN screen, only while locked', () {
+      for (final path in ['/start', '/set_pin', '/confirm_pin', '/splash']) {
+        expect(
+            AppRouter.openPinRedirect(locked: true, path: path, boot: null),
+            isNull,
+            reason: path);
+      }
+      expect(
+          AppRouter.openPinRedirect(
+              locked: false, path: '/open_pin', boot: null),
+          isNull);
+    });
+
+    testWidgets('the router: /open_pin from the address bar lands on the '
+        'splash, and after it classified a fresh browser, on start',
+        (tester) async {
+      StorageBootState? boot;
+      GoRoute stub(String path) =>
+          GoRoute(path: path, builder: (_, __) => Text('page $path'));
+      final router = GoRouter(
+        initialLocation: '/open_pin',
+        redirect: AppRouter.redirectFor(
+            sessionLocked: () => true,
+            initialRoute: '/splash',
+            bootState: () => boot),
+        routes: [stub('/splash'), stub('/start'), stub('/open_pin')],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.text('page /splash'), findsOneWidget);
+      // The splash classified: nothing here to unlock.
+      boot = StorageBootState.fresh;
+      router.go('/open_pin');
+      await tester.pumpAndSettle();
+      expect(find.text('page /start'), findsOneWidget);
+      // A wallet: the PIN screen.
+      boot = StorageBootState.ok;
+      router.go('/open_pin');
+      await tester.pumpAndSettle();
+      expect(find.text('page /open_pin'), findsOneWidget);
     });
   });
 
