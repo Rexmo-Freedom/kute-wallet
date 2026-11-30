@@ -13,6 +13,14 @@ class AppLocalizationsSv extends AppLocalizations {
       'Den här positionen använder hävstång, så här kan du bara minska eller stänga den.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Öppna Kute nästa gång utan att skriva din PIN-kod. Din PIN-kod fungerar fortfarande.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Det gick inte att slå på i den här webbläsaren. Din PIN-kod öppnar fortfarande Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Det finns ingen position här som den här ordern kan minska.';
 

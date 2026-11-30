@@ -13,6 +13,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette position utilise un effet de levier : ici, vous pouvez seulement la réduire ou la clôturer.';
 
   @override
+  String get webBiometricOfferBody =>
+      'La prochaine fois, ouvrez Kute sans saisir votre code PIN. Votre code PIN fonctionne toujours.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Impossible de l\'activer dans ce navigateur. Votre code PIN ouvre toujours Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Il n\'y a ici aucune position que cet ordre puisse réduire.';
 

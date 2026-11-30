@@ -13,6 +13,14 @@ class AppLocalizationsSk extends AppLocalizations {
       'Táto pozícia používa pákový efekt, preto ju tu môžete len znížiť alebo uzavrieť.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Nabudúce otvorte Kute bez zadávania PIN kódu. Váš PIN kód funguje ďalej.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'V tomto prehliadači sa to nepodarilo zapnúť. Váš PIN kód Kute stále otvára.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Nie je tu žiadna pozícia, ktorú by tento príkaz mohol znížiť.';
 

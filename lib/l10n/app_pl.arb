@@ -1,6 +1,8 @@
 {
   "@@locale": "pl",
   "hlExpoLeveragedPosition": "Ta pozycja korzysta z dźwigni, więc tutaj możesz ją tylko zmniejszyć lub zamknąć.",
+  "webBiometricOfferBody": "Następnym razem otwórz Kute bez wpisywania kodu PIN. Twój kod PIN nadal działa.",
+  "webBiometricOfferFailed": "Nie udało się włączyć w tej przeglądarce. Twój kod PIN nadal otwiera Kute.",
   "hlExpoNothingToReduce": "Nie ma tu pozycji, którą to zlecenie mogłoby zmniejszyć.",
   "hlRejectNoAccount": "Nie ma jeszcze środków do handlu. Dodaj środki przed złożeniem tego zlecenia.",
   "hlExpoPositionUnknown": "Nie udało się sprawdzić Twojej pozycji na tym rynku. Spróbuj ponownie za chwilę.",

@@ -13,6 +13,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This position uses leverage, so here you can only reduce or close it.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Next time, open Kute without typing your PIN. Your PIN still works.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Couldn\'t turn it on in this browser. Your PIN still opens Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'There is no position here for this order to reduce.';
 

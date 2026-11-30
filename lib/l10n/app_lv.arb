@@ -1,6 +1,8 @@
 {
   "@@locale": "lv",
   "hlExpoLeveragedPosition": "Šī pozīcija izmanto finanšu sviru, tāpēc šeit to var tikai samazināt vai slēgt.",
+  "webBiometricOfferBody": "Nākamreiz atveriet Kute, neievadot PIN. Jūsu PIN joprojām darbojas.",
+  "webBiometricOfferFailed": "Šajā pārlūkā to neizdevās ieslēgt. Jūsu PIN joprojām atver Kute.",
   "hlExpoNothingToReduce": "Šeit nav pozīcijas, ko šis rīkojums varētu samazināt.",
   "hlRejectNoAccount": "Tirdzniecībai vēl nav naudas. Pievienojiet naudu, pirms iesniedzat šo rīkojumu.",
   "hlExpoPositionUnknown": "Neizdevās pārbaudīt jūsu pozīciju šajā tirgū. Mēģiniet vēlreiz pēc brīža.",

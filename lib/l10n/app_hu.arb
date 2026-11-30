@@ -1,6 +1,8 @@
 {
   "@@locale": "hu",
   "hlExpoLeveragedPosition": "Ez a pozíció tőkeáttételt használ, ezért itt csak csökkentheted vagy lezárhatod.",
+  "webBiometricOfferBody": "Legközelebb nyisd meg a Kute-ot a PIN-kód beírása nélkül. A PIN-kódod továbbra is működik.",
+  "webBiometricOfferFailed": "Ebben a böngészőben nem sikerült bekapcsolni. A PIN-kódod továbbra is megnyitja a Kute-ot.",
   "hlExpoNothingToReduce": "Itt nincs olyan pozíció, amelyet ez a megbízás csökkenthetne.",
   "hlRejectNoAccount": "Még nincs pénz a kereskedéshez. Adj hozzá pénzt, mielőtt megadod ezt a megbízást.",
   "hlExpoPositionUnknown": "Nem sikerült ellenőrizni a pozíciódat ezen a piacon. Próbáld újra egy pillanat múlva.",

@@ -146,6 +146,18 @@ abstract class AppLocalizations {
   /// **'This position uses leverage, so here you can only reduce or close it.'**
   String get hlExpoLeveragedPosition;
 
+  /// No description provided for @webBiometricOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, open Kute without typing your PIN. Your PIN still works.'**
+  String get webBiometricOfferBody;
+
+  /// No description provided for @webBiometricOfferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t turn it on in this browser. Your PIN still opens Kute.'**
+  String get webBiometricOfferFailed;
+
   /// No description provided for @hlExpoNothingToReduce.
   ///
   /// In en, this message translates to:

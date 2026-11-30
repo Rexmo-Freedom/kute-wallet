@@ -13,6 +13,14 @@ class AppLocalizationsEt extends AppLocalizations {
       'See positsioon kasutab finantsvõimendust, seega saad seda siin ainult vähendada või sulgeda.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Järgmine kord ava Kute ilma PIN-koodi sisestamata. Sinu PIN-kood töötab endiselt.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Selles brauseris ei õnnestunud seda sisse lülitada. Sinu PIN-kood avab Kute endiselt.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Siin pole positsiooni, mida see tellimus saaks vähendada.';
 

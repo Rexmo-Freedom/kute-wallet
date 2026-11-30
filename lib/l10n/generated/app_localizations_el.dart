@@ -13,6 +13,14 @@ class AppLocalizationsEl extends AppLocalizations {
       'Αυτή η θέση χρησιμοποιεί μόχλευση, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Την επόμενη φορά, ανοίξτε το Kute χωρίς να πληκτρολογήσετε το PIN. Το PIN σας εξακολουθεί να λειτουργεί.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Δεν ήταν δυνατή η ενεργοποίηση σε αυτό το πρόγραμμα περιήγησης. Το PIN σας εξακολουθεί να ανοίγει το Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Δεν υπάρχει εδώ θέση που να μπορεί να μειώσει αυτή η εντολή.';
 

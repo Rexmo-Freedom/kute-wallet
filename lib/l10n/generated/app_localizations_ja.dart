@@ -13,6 +13,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'このポジションはレバレッジを使用しているため、ここでは縮小または決済のみ可能です。';
 
   @override
+  String get webBiometricOfferBody => '次回からPINを入力せずにKuteを開けます。PINも引き続き使えます。';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'このブラウザではオンにできませんでした。PINで引き続きKuteを開けます。';
+
+  @override
   String get hlExpoNothingToReduce => 'この注文で縮小できるポジションがありません。';
 
   @override

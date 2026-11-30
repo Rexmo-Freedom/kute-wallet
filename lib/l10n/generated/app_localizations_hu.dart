@@ -13,6 +13,14 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ez a pozíció tőkeáttételt használ, ezért itt csak csökkentheted vagy lezárhatod.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Legközelebb nyisd meg a Kute-ot a PIN-kód beírása nélkül. A PIN-kódod továbbra is működik.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Ebben a böngészőben nem sikerült bekapcsolni. A PIN-kódod továbbra is megnyitja a Kute-ot.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Itt nincs olyan pozíció, amelyet ez a megbízás csökkenthetne.';
 

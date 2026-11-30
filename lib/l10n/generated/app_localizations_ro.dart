@@ -13,6 +13,14 @@ class AppLocalizationsRo extends AppLocalizations {
       'Această poziție folosește efect de levier, așa că aici o poți doar reduce sau închide.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Data viitoare, deschide Kute fără să tastezi codul PIN. Codul PIN funcționează în continuare.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Nu s-a putut activa în acest browser. Codul PIN deschide în continuare Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Aici nu există nicio poziție pe care acest ordin să o poată reduce.';
 

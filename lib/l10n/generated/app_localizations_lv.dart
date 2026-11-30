@@ -13,6 +13,14 @@ class AppLocalizationsLv extends AppLocalizations {
       'Šī pozīcija izmanto finanšu sviru, tāpēc šeit to var tikai samazināt vai slēgt.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Nākamreiz atveriet Kute, neievadot PIN. Jūsu PIN joprojām darbojas.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Šajā pārlūkā to neizdevās ieslēgt. Jūsu PIN joprojām atver Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Šeit nav pozīcijas, ko šis rīkojums varētu samazināt.';
 

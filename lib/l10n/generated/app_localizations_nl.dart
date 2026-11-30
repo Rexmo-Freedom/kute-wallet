@@ -13,6 +13,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deze positie gebruikt hefboom, dus hier kun je haar alleen verkleinen of sluiten.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Open Kute de volgende keer zonder je pincode te typen. Je pincode blijft werken.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Het kon in deze browser niet worden ingeschakeld. Je pincode opent Kute nog steeds.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Er is hier geen positie die deze order kan verkleinen.';
 

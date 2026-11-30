@@ -1,6 +1,8 @@
 {
   "@@locale": "it",
   "hlExpoLeveragedPosition": "Questa posizione usa la leva, quindi qui puoi solo ridurla o chiuderla.",
+  "webBiometricOfferBody": "La prossima volta apri Kute senza digitare il PIN. Il PIN continua a funzionare.",
+  "webBiometricOfferFailed": "Non è stato possibile attivarlo in questo browser. Il PIN continua ad aprire Kute.",
   "hlExpoNothingToReduce": "Qui non c'è nessuna posizione che questo ordine possa ridurre.",
   "hlRejectNoAccount": "Non c'è ancora denaro per operare. Aggiungi denaro prima di inviare questo ordine.",
   "hlExpoPositionUnknown": "Non è stato possibile verificare la tua posizione su questo mercato. Riprova tra un momento.",

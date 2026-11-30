@@ -13,6 +13,14 @@ class AppLocalizationsLt extends AppLocalizations {
       'Ši pozicija naudoja finansinį svertą, todėl čia galite ją tik sumažinti arba uždaryti.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Kitą kartą atidarykite „Kute“ neįvesdami PIN kodo. Jūsų PIN kodas tebeveikia.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Šioje naršyklėje įjungti nepavyko. Jūsų PIN kodas vis dar atidaro „Kute“.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Čia nėra pozicijos, kurią šis pavedimas galėtų sumažinti.';
 

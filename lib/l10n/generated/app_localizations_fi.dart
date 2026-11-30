@@ -13,6 +13,14 @@ class AppLocalizationsFi extends AppLocalizations {
       'Tämä positio käyttää vipua, joten voit täällä vain pienentää tai sulkea sen.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Avaa Kute ensi kerralla kirjoittamatta PIN-koodia. PIN-koodisi toimii edelleen.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Tätä ei voitu ottaa käyttöön tässä selaimessa. PIN-koodisi avaa Kuten edelleen.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Täällä ei ole positiota, jota tämä toimeksianto voisi pienentää.';
 

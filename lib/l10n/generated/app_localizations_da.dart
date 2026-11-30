@@ -13,6 +13,14 @@ class AppLocalizationsDa extends AppLocalizations {
       'Denne position bruger gearing, så her kan du kun reducere eller lukke den.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Åbn Kute næste gang uden at taste din pinkode. Din pinkode virker stadig.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Det kunne ikke slås til i denne browser. Din pinkode åbner stadig Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Der er ingen position her, som denne ordre kan reducere.';
 

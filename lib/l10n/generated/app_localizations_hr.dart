@@ -13,6 +13,14 @@ class AppLocalizationsHr extends AppLocalizations {
       'Ova pozicija koristi financijsku polugu pa je ovdje možete samo smanjiti ili zatvoriti.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Sljedeći put otvorite Kute bez upisivanja PIN-a. Vaš PIN i dalje radi.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'U ovom pregledniku nije ga bilo moguće uključiti. Vaš PIN i dalje otvara Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Ovdje nema pozicije koju bi ovaj nalog mogao smanjiti.';
 

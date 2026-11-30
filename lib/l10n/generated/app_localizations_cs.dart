@@ -13,6 +13,14 @@ class AppLocalizationsCs extends AppLocalizations {
       'Tato pozice používá páku, proto ji zde můžete jen snížit nebo uzavřít.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Příště otevřete Kute bez zadávání PINu. Váš PIN funguje dál.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'V tomto prohlížeči se to nepodařilo zapnout. Váš PIN Kute stále otevírá.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Není tu žádná pozice, kterou by tento pokyn mohl zmenšit.';
 

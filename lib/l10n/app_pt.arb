@@ -1,6 +1,8 @@
 {
   "@@locale": "pt",
   "hlExpoLeveragedPosition": "Esta posição usa alavancagem, por isso aqui só pode reduzi-la ou fechá-la.",
+  "webBiometricOfferBody": "Da próxima vez, abra a Kute sem escrever o PIN. O PIN continua a funcionar.",
+  "webBiometricOfferFailed": "Não foi possível ativar neste navegador. O PIN continua a abrir a Kute.",
   "hlExpoNothingToReduce": "Não há aqui nenhuma posição que esta ordem possa reduzir.",
   "hlRejectNoAccount": "Ainda não há dinheiro para negociar. Adicione dinheiro antes de colocar esta ordem.",
   "hlExpoPositionUnknown": "Não foi possível verificar a sua posição neste mercado. Tente novamente daqui a pouco.",

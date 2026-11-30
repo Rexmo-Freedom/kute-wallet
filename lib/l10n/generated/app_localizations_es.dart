@@ -13,6 +13,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta posición usa apalancamiento, así que aquí solo puedes reducirla o cerrarla.';
 
   @override
+  String get webBiometricOfferBody =>
+      'La próxima vez, abre Kute sin escribir tu PIN. Tu PIN sigue funcionando.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'No se pudo activar en este navegador. Tu PIN sigue abriendo Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Aquí no hay ninguna posición que esta orden pueda reducir.';
 

@@ -13,6 +13,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Questa posizione usa la leva, quindi qui puoi solo ridurla o chiuderla.';
 
   @override
+  String get webBiometricOfferBody =>
+      'La prossima volta apri Kute senza digitare il PIN. Il PIN continua a funzionare.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Non è stato possibile attivarlo in questo browser. Il PIN continua ad aprire Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Qui non c\'è nessuna posizione che questo ordine possa ridurre.';
 

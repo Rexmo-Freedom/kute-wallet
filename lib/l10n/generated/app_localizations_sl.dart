@@ -13,6 +13,14 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ta pozicija uporablja finančni vzvod, zato jo lahko tukaj le zmanjšate ali zaprete.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Naslednjič odprite Kute brez vnosa kode PIN. Vaša koda PIN še vedno deluje.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'V tem brskalniku tega ni bilo mogoče vklopiti. Vaša koda PIN še vedno odpre Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Tukaj ni pozicije, ki bi jo to naročilo lahko zmanjšalo.';
 

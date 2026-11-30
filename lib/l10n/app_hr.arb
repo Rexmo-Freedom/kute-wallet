@@ -1,6 +1,8 @@
 {
   "@@locale": "hr",
   "hlExpoLeveragedPosition": "Ova pozicija koristi financijsku polugu pa je ovdje možete samo smanjiti ili zatvoriti.",
+  "webBiometricOfferBody": "Sljedeći put otvorite Kute bez upisivanja PIN-a. Vaš PIN i dalje radi.",
+  "webBiometricOfferFailed": "U ovom pregledniku nije ga bilo moguće uključiti. Vaš PIN i dalje otvara Kute.",
   "hlExpoNothingToReduce": "Ovdje nema pozicije koju bi ovaj nalog mogao smanjiti.",
   "hlRejectNoAccount": "Još nema novca za trgovanje. Dodajte novac prije zadavanja ovog naloga.",
   "hlExpoPositionUnknown": "Nismo mogli provjeriti vašu poziciju na ovom tržištu. Pokušajte ponovno za trenutak.",

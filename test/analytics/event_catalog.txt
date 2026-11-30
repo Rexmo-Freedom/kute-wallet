@@ -74,6 +74,8 @@ bet_slip_slippage_changed
 beta_survey_completed
 beta_survey_skipped
 biometric_failed
+biometric_offer_dismissed
+biometric_offer_shown
 biometric_pin_removed
 biometric_prompt_cancelled
 biometric_prompt_shown

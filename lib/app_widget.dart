@@ -26,6 +26,7 @@ import 'package:kute/screens/app_shell.dart'
     show applyShellTabLivePolicy, pauseShellLiveSockets, resumeShellLiveSockets;
 import 'package:kute/screens/polymarket/components/floating_stream_player.dart';
 import 'package:kute/screens/shared/lock_overlay.dart';
+import 'package:kute/screens/shared/web_biometric_offer.dart';
 import 'package:kute/screens/shared/standing_orders_shell.dart';
 import 'package:kute/screens/home/components/wallet_cards.dart'
     show WalletCardType, persistSelectedWalletCard, selectedWalletCardProvider;
@@ -239,6 +240,14 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
       if (next) _openParkedShareTarget();
     });
+    // The web's one-time "Unlock with Face ID" sheet
+    // (web_biometric_offer.dart), once an unlocked session is on the tabs.
+    if (kIsWeb) {
+      _router.routerDelegate.addListener(_offerWebBiometrics);
+      ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
+        if (next) _offerWebBiometrics();
+      });
+    }
     WidgetsBinding.instance.addObserver(this);
 
     // Phase 4: stamp the user-settings person properties on boot. Read
@@ -561,6 +570,32 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
+  /// Asks once, on the web, to unlock with the browser's biometrics next
+  /// time (web_biometric_offer.dart): an unlocked session with a wallet,
+  /// on the tabs with nothing over them, and no shared market waiting to
+  /// open first.
+  void _offerWebBiometrics() {
+    if (!mounted || !WebBiometricOffer.due) return;
+    if (!ref.read(sessionUnlockedProvider)) return;
+    if (ref.read(settingsProvider).wallets.isEmpty) return;
+    if (ShareTargets.hasParked) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !ref.read(sessionUnlockedProvider)) return;
+      final String path;
+      try {
+        path = _router.routerDelegate.currentConfiguration.uri.path;
+      } catch (_) {
+        return;
+      }
+      if (!AppRouter.isShellPath(path)) return;
+      final navigator = AppRouter.rootNavigatorKey.currentState;
+      // A sheet or a page over the tabs: not now, the next route change
+      // asks again.
+      if (navigator == null || navigator.canPop()) return;
+      unawaited(WebBiometricOffer.showIfDue(navigator.context));
+    });
+  }
+
   void _onShareLinksStoreChanged() {
     _openParkedShareTarget();
     if (!mounted || ShareLinksStore.parkedClaimId == null) return;
@@ -587,6 +622,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _capabilities?.removeListener(_onCapabilitiesChanged);
     ShareLinksStore.revision.removeListener(_onShareLinksStoreChanged);
     _router.routerDelegate.removeListener(_openParkedShareTarget);
+    _router.routerDelegate.removeListener(_offerWebBiometrics);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

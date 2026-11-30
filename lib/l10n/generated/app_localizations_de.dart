@@ -13,6 +13,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Position nutzt einen Hebel, daher kannst du sie hier nur verkleinern oder schließen.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Öffne Kute beim nächsten Mal, ohne deine PIN einzugeben. Deine PIN funktioniert weiterhin.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'In diesem Browser ließ es sich nicht einschalten. Deine PIN öffnet Kute weiterhin.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Hier gibt es keine Position, die dieser Auftrag verkleinern könnte.';
 

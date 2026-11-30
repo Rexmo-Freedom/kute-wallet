@@ -1,6 +1,8 @@
 {
   "@@locale": "en",
   "hlExpoLeveragedPosition": "This position uses leverage, so here you can only reduce or close it.",
+  "webBiometricOfferBody": "Next time, open Kute without typing your PIN. Your PIN still works.",
+  "webBiometricOfferFailed": "Couldn't turn it on in this browser. Your PIN still opens Kute.",
   "hlExpoNothingToReduce": "There is no position here for this order to reduce.",
   "hlRejectNoAccount": "There is no money to trade with yet. Add money before placing this order.",
   "hlExpoPositionUnknown": "Couldn't check your position on this market. Try again in a moment.",

@@ -13,6 +13,14 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ta pozycja korzysta z dźwigni, więc tutaj możesz ją tylko zmniejszyć lub zamknąć.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Następnym razem otwórz Kute bez wpisywania kodu PIN. Twój kod PIN nadal działa.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Nie udało się włączyć w tej przeglądarce. Twój kod PIN nadal otwiera Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Nie ma tu pozycji, którą to zlecenie mogłoby zmniejszyć.';
 

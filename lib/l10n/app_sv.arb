@@ -1,6 +1,8 @@
 {
   "@@locale": "sv",
   "hlExpoLeveragedPosition": "Den här positionen använder hävstång, så här kan du bara minska eller stänga den.",
+  "webBiometricOfferBody": "Öppna Kute nästa gång utan att skriva din PIN-kod. Din PIN-kod fungerar fortfarande.",
+  "webBiometricOfferFailed": "Det gick inte att slå på i den här webbläsaren. Din PIN-kod öppnar fortfarande Kute.",
   "hlExpoNothingToReduce": "Det finns ingen position här som den här ordern kan minska.",
   "hlRejectNoAccount": "Det finns inga pengar att handla för ännu. Lägg till pengar innan du lägger den här ordern.",
   "hlExpoPositionUnknown": "Vi kunde inte kontrollera din position på den här marknaden. Försök igen om en stund.",

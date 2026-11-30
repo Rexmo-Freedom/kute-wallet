@@ -13,6 +13,14 @@ class AppLocalizationsBg extends AppLocalizations {
       'Тази позиция използва ливъридж, затова тук можете само да я намалите или затворите.';
 
   @override
+  String get webBiometricOfferBody =>
+      'Следващия път отворете Kute, без да въвеждате ПИН. Вашият ПИН продължава да работи.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Не можа да се включи в този браузър. Вашият ПИН все още отваря Kute.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Тук няма позиция, която тази поръчка да намали.';
 

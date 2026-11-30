@@ -1,6 +1,8 @@
 {
   "@@locale": "lt",
   "hlExpoLeveragedPosition": "Ši pozicija naudoja finansinį svertą, todėl čia galite ją tik sumažinti arba uždaryti.",
+  "webBiometricOfferBody": "Kitą kartą atidarykite „Kute“ neįvesdami PIN kodo. Jūsų PIN kodas tebeveikia.",
+  "webBiometricOfferFailed": "Šioje naršyklėje įjungti nepavyko. Jūsų PIN kodas vis dar atidaro „Kute“.",
   "hlExpoNothingToReduce": "Čia nėra pozicijos, kurią šis pavedimas galėtų sumažinti.",
   "hlRejectNoAccount": "Prekybai dar nėra pinigų. Prieš pateikdami šį pavedimą, pridėkite pinigų.",
   "hlExpoPositionUnknown": "Nepavyko patikrinti jūsų pozicijos šioje rinkoje. Bandykite dar kartą po akimirkos.",
