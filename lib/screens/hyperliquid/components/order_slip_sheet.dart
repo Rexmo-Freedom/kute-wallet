@@ -3728,6 +3728,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       isLong: _isLong,
       marginUsd: marginUsd,
       leverage: lev,
+      // The margin mode it was approved in, judged again when it fires.
+      isCross: !isSpot && _isCross,
       slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
       expectedPx: mid,
       marketLabel: isSpot
@@ -4224,6 +4226,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       isLong: _isLong,
       marginUsd: marginUsd,
       leverage: lev,
+      // The margin mode it was approved in, judged again when it fires.
+      isCross: !isSpot && _isCross,
       slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
       expectedPx: mid,
       marketLabel: isSpot
