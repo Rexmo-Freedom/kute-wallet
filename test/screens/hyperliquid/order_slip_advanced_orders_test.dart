@@ -2,7 +2,7 @@
 // Limit, Scale and TWAP (stop / take orders live on the close sheet), each
 // validated inline before Confirm with the venue's own figures, the
 // ticket's draft reset to valid defaults, the side panel on the web's
-// column, a typed field keeping its own keys, a ticket that holds an
+// column, the column's number pad and a laptop's keys, a ticket that holds an
 // accepted order still following it after Back from Advanced, and the
 // receipt told what of an attached trailing stop did not happen. Nothing
 // is ever placed here.
@@ -25,6 +25,7 @@ import 'package:kute/providers/hyperliquid_orderbook_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/swap_orders_provider.dart';
 import 'package:kute/screens/hyperliquid/components/order_slip_sheet.dart';
+import 'package:kute/screens/shared/amount_keypad_panel.dart';
 import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/screens/shared/kute_dialog.dart' show KuteDialogRoute;
 import 'package:kute/screens/shared/rubber_band_progress.dart'
@@ -125,7 +126,7 @@ Future<void> _pump(WidgetTester tester,
           entrySource: 'test',
           onDone: () {},
           isLong: isLong,
-          typedAmount: true)
+          columnCard: true)
       : HlOrderSlipSheet(
           market: market,
           initialIsLong: isLong,
@@ -396,28 +397,27 @@ void main() {
   });
 
   testWidgets(
-      'H19: on the web column a focused amount field keeps its own keys',
-      (tester) async {
+      'H19: the web column has the number pad, and a laptop\'s keys type '
+      'the amount as the pad does', (tester) async {
     await _pump(tester, typed: true, width: 1440, height: 1000);
-    final field = find.byKey(const ValueKey('order-slip-typed-amount'));
-    await tester.tap(field);
-    await tester.enterText(field, '12');
+    // The pad is back in the column (founder, 30 November 2026); the
+    // typed field that replaced it is gone.
+    expect(find.byType(AmountKeypad), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-slip-typed-amount')), findsNothing);
+    final pad = find.byType(AmountKeypad);
+    await tester.tap(find.descendant(of: pad, matching: find.text('1')));
     await tester.pump();
-    final controller = tester.widget<TextField>(field).controller!;
-    controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.tap(find.descendant(of: pad, matching: find.text('2')));
     await tester.pump();
-    // The page's hardware-key handler must not take a key the focused
-    // field owns (it used to append it at the end, past the cursor).
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
-    await tester.pump();
-    expect(controller.text, isNot('125'));
-    expect(controller.text, '12');
-    // Nothing focused: the key types the amount, as the keypad would.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
+    expect(tester.widget<AmountKeypad>(pad).value, '12');
+    // A key on the keyboard appends, exactly as a tap on the pad.
     await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
     await tester.pump();
-    expect(controller.text, '127');
+    expect(tester.widget<AmountKeypad>(pad).value, '127');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(tester.widget<AmountKeypad>(pad).value, '12');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

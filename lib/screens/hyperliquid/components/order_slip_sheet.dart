@@ -618,12 +618,13 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
   /// THE WEB'S MARKET PAGE (founder, 27 November 2026: "why is the right
   /// side so empty?"): the same ticket ([embedded]) always in the page's
   /// right column, under the column's own scroll: a card in the side's
-  /// colour sized to its content (not a full-height panel), the amount a
-  /// real typed field (a laptop's keyboard; the on-screen number pad is
-  /// away). Everything else (the side switch, Max, Advanced, the result
-  /// lines, the notices, the primary with its Confirm) is the ticket's
-  /// own.
-  final bool typedAmount;
+  /// colour sized to its content (not a full-height panel). The amount is
+  /// the ticket's own big figure with its number pad (founder, 30 November
+  /// 2026: "bring back the keyboard. put it like it was before"; the typed
+  /// field that replaced the pad here is gone), and a laptop's keys type
+  /// it as the pad does ([_onHardwareKey]). Everything else is the
+  /// ticket's own.
+  final bool columnCard;
 
   const HlOrderSlipSheet({
     super.key,
@@ -639,9 +640,9 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
     this.onEmbeddedDone,
     this.embeddedShare,
     this.onEmbeddedClose,
-    this.typedAmount = false,
+    this.columnCard = false,
   })  : assert(!embedded || (ledgerWalletId == null && sendPick == null)),
-        assert(!typedAmount || embedded);
+        assert(!columnCard || embedded);
 
   /// The ticket in place on a wide market page ([embedded]). Hot account
   /// only and never in send mode, so [show]'s one extra door (a Ledger's
@@ -657,7 +658,7 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
     double? initialUsd,
     VoidCallback? onClose,
     String source = 'market_detail',
-    bool typedAmount = false,
+    bool columnCard = false,
   }) =>
       HlOrderSlipSheet(
         key: key,
@@ -670,7 +671,7 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
         onEmbeddedDone: onDone,
         embeddedShare: share,
         onEmbeddedClose: onClose,
-        typedAmount: typedAmount,
+        columnCard: columnCard,
       );
 
   /// What [show] counts as the ticket opens: the flow, the screen and the
@@ -1777,7 +1778,6 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _fillSub?.cancel();
     _amountController.removeListener(_onAmountChanged);
     _amountController.dispose();
-    _typedFocus.dispose();
     _priceController.dispose();
     _startPxController.dispose();
     _endPxController.dispose();
@@ -7300,11 +7300,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                   // While a funded order's steps run under the button the
                   // amount cannot change: the keypad folds away and the
                   // steps take its room. A stop brings it back.
-                  // The web's column types the amount in its field: no
-                  // number pad.
-                  input: widget.typedAmount
-                      ? const SizedBox.shrink()
-                      : FoldAway(
+                  input: FoldAway(
                     folded: lockedShown,
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -7356,7 +7352,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
             // In place the ticket IS the side panel: its colour the
             // panel's surface from the window's top to its bottom,
             // rounded only where it meets the page (kute_side_panel.dart).
-            decoration: widget.typedAmount
+            decoration: widget.columnCard
                 ? BoxDecoration(
                     color: sideColor,
                     borderRadius: BorderRadius.circular(24),
@@ -7379,7 +7375,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
             // In place the pane bounds it.
             // In place it is a full-height card: the keypad takes the
             // pane's spare height, the button at its foot.
-            child: widget.typedAmount
+            child: widget.columnCard
                 // The column's card: its content's height, at most a
                 // tall window's worth, the column scrolling past it.
                 ? Padding(
@@ -7512,67 +7508,6 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     }
     return false;
   }
-
-  /// The web column's amount ([HlOrderSlipSheet.typedAmount]): the
-  /// ticket's own controller in a real field, digits and one dot, two
-  /// decimals, the figure's own size and weight, so it reads as the
-  /// ticket's figure and takes a laptop's keyboard first. Locked as the
-  /// number pad is (while the order goes out).
-  final FocusNode _typedFocus = FocusNode(debugLabel: 'hl-ticket-amount');
-
-  Widget _typedAmountField(AppColorsExtension c) {
-    final figure = TextStyle(
-      color: c.textPrimary,
-      fontSize: 44.sp,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -1.2,
-      height: 1.1,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(r'$',
-            style: figure.copyWith(
-                color: _amountController.text.isEmpty
-                    ? c.textTertiary
-                    : c.textPrimary)),
-        Expanded(child: _typedAmountInput(c, figure)),
-      ],
-    );
-  }
-
-  Widget _typedAmountInput(AppColorsExtension c, TextStyle figure) =>
-      TextField(
-        key: const ValueKey('order-slip-typed-amount'),
-        controller: _amountController,
-        focusNode: _typedFocus,
-        enabled: _keypadTakesKeys,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        textInputAction: TextInputAction.done,
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-          TextInputFormatter.withFunction((old, next) {
-            final text = next.text.replaceAll(',', '.');
-            if (!RegExp(r'^\d*\.?\d{0,2}$').hasMatch(text)) return old;
-            return next.copyWith(text: text);
-          }),
-        ],
-        onChanged: (_) => _updateDraft(() {}),
-        cursorColor: c.textPrimary,
-        style: figure,
-        decoration: InputDecoration(
-          isDense: true,
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          disabledBorder: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-          hintText: '0',
-          hintStyle: figure.copyWith(color: c.textTertiary),
-        ),
-      );
 
   // ── Section builders ────────────────────────────────────────────────
 
@@ -8680,8 +8615,6 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       return BigAmountDisplay(
         prefix: r'$',
         amountText: _amountController.text,
-        // The web's column: the figure is a typed field.
-        field: widget.typedAmount ? _typedAmountField(c) : null,
         // At the right of the minimum's row.
         trailingCaption: compactAvailLabel,
         minimumOnOwnLine: true,

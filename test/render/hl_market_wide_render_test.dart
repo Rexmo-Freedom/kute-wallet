@@ -414,17 +414,17 @@ void main() {
           findsOneWidget);
       expect(find.byKey(const ValueKey('hl-chart-edit-top-bar-wide')),
           findsNothing);
-      // The order form in the right column, typed (no number pad), no
-      // Long / Short doors; this market's position and the account's
-      // positions under it, not under the chart.
+      // The order form in the right column with its own number pad (back
+      // since 30 November 2026; no typed field), no Long / Short doors;
+      // this market's position and the account's positions under it, not
+      // under the chart.
       final column = find.byKey(const ValueKey('hl-desk-web-column'));
       expect(column, findsOneWidget);
       expect(
-          find.descendant(
-              of: column,
-              matching: find.byKey(const ValueKey('order-slip-typed-amount'))),
+          find.descendant(of: column, matching: find.byType(AmountKeypad)),
           findsOneWidget);
-      expect(find.byType(AmountKeypad), findsNothing);
+      expect(find.byKey(const ValueKey('order-slip-typed-amount')),
+          findsNothing);
       expect(find.byKey(const ValueKey('hl-desk-trades')), findsNothing);
       expect(
           find.descendant(
@@ -507,8 +507,10 @@ void main() {
       addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
       await _pump(tester,
           size: const Size(1440, 900), dark: false, market: _btc);
-      final field = find.byKey(const ValueKey('order-slip-typed-amount'));
-      await tester.enterText(field, '25');
+      final pad = find.byType(AmountKeypad);
+      await tester.tap(find.descendant(of: pad, matching: find.text('2')));
+      await tester.pump();
+      await tester.tap(find.descendant(of: pad, matching: find.text('5')));
       await tester.pump();
       expect(gate.checks, 0, reason: 'typing places nothing');
       final primary = find.descendant(

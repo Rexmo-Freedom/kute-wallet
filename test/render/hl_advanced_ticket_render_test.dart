@@ -240,7 +240,7 @@ Future<void> _pump(WidgetTester tester,
           entrySource: 'test',
           onDone: () {},
           isLong: true,
-          typedAmount: true)
+          columnCard: true)
       : HlOrderSlipSheet(market: _btc, initialIsLong: true);
   final theme = dark ? buildDarkTheme() : buildLightTheme();
   await tester.pumpWidget(ProviderScope(

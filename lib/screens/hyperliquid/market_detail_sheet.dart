@@ -1257,7 +1257,7 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
   /// THE WEB'S DESK right column (founder, 27 November 2026: "why is the
   /// right side so empty?"): the order ticket itself, always there (the
   /// same [HlOrderSlipSheet] as the phone's sheet and the desk's side
-  /// panel, its amount typed: [HlOrderSlipSheet.typedAmount]), then what
+  /// panel, as the column's card: [HlOrderSlipSheet.columnCard]), then what
   /// is held on this market, then the account's open positions (the
   /// Overview's own rows and empty state). No Long / Short doors: the
   /// ticket's own side switch.
@@ -1296,7 +1296,7 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
               market: m,
               entrySource: widget.source,
               share: KuteBarShare(barContext: bar),
-              typedAmount: true,
+              columnCard: true,
               // Placed (or the "OK" of an order on its way): a fresh
               // ticket, what is now held showing under it.
               onDone: () {

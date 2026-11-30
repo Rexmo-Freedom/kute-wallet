@@ -167,7 +167,7 @@ Future<void> _pump(WidgetTester tester,
           entrySource: 'test',
           onDone: () {},
           isLong: false,
-          typedAmount: true)
+          columnCard: true)
       : const HlOrderSlipSheet(market: _btc, initialIsLong: false);
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -210,13 +210,8 @@ Future<void> _pump(WidgetTester tester,
 
 Future<void> _type(WidgetTester tester, String amount,
     {bool typed = false}) async {
-  if (typed) {
-    final field = find.byKey(const ValueKey('order-slip-typed-amount'));
-    await tester.tap(field);
-    await tester.enterText(field, amount);
-    await _settle(tester);
-    return;
-  }
+  // The web column has the ticket's own number pad again (30 November
+  // 2026): [typed] types the same way.
   final pad = find.byType(AmountKeypad);
   final backspace =
       find.descendant(of: pad, matching: find.byIcon(Icons.backspace_rounded));

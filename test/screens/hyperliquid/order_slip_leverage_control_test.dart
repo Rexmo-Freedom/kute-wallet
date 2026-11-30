@@ -160,7 +160,7 @@ Future<void> _pump(WidgetTester tester,
           entrySource: 'test',
           onDone: () {},
           isLong: isLong,
-          typedAmount: true)
+          columnCard: true)
       : HlOrderSlipSheet(market: market, initialIsLong: isLong);
   await tester.pumpWidget(ProviderScope(
     overrides: [
