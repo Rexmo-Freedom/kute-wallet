@@ -1,9 +1,10 @@
-// LEVERAGE IS BLOCKED IN THIS APP (hl_exposure_rule.dart): on a market whose
-// position is held above 1x or in cross (opened elsewhere), the Investing
-// ticket, as a phone sheet or as the web's in-place column, with Advanced
-// off or on, takes only a reduction or a close. An add or a flip keeps the
-// button off with the reason above it, before any approval. Nothing is
-// ever placed here.
+// A position held OUTSIDE what the app offers (hl_exposure_rule.dart): with
+// Advanced off (leverage locked) anything above 1x or in cross; with
+// Advanced on, anything above the market's own maximum. On such a market
+// the Investing ticket, as a phone sheet or as the web's in-place column,
+// takes only a reduction or a close. An add or a flip keeps the button off
+// with the reason above it, before any approval. Nothing is ever placed
+// here.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,8 @@ import 'package:money2/money2.dart';
 import '../../helpers/fake_swap_orders.dart';
 import '../../helpers/shell_bar_harness.dart';
 
+const _crossNote =
+    'This position uses a shared balance, so here you can only reduce or close it.';
 const _note = 'This position uses leverage, so here you can only reduce or '
     'close it.';
 
@@ -74,11 +77,12 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
 }
 
 /// The account: a BTC position of [usd] notional at 60,000 (negative: a
-/// short), at 10x.
+/// short), at [leverage] (10x by default).
 class _Account extends HlAccountNotifier {
-  _Account(this.usd, {required this.cross});
+  _Account(this.usd, {required this.cross, this.leverage = 10});
   final double usd;
   final bool cross;
+  final int leverage;
   @override
   Future<HlAccountSnapshot> build() async => HlAccountSnapshot(
         accountValue: 1000,
@@ -93,9 +97,9 @@ class _Account extends HlAccountNotifier {
             unrealizedPnl: 0,
             returnOnEquity: 0,
             liquidationPx: null,
-            marginUsed: usd.abs() / 10,
+            marginUsed: usd.abs() / leverage,
             leverageType: cross ? 'cross' : 'isolated',
-            leverageValue: 10,
+            leverageValue: leverage,
             maxLeverage: 40,
           ),
         ],
@@ -128,6 +132,7 @@ Future<void> _pump(WidgetTester tester,
     required double heldUsd,
     bool cross = false,
     bool advanced = false,
+    int heldLeverage = 10,
     bool typed = false,
     List<Override> extra = const []}) async {
   final width = typed ? 1440.0 : 390.0;
@@ -159,7 +164,8 @@ Future<void> _pump(WidgetTester tester,
           ))),
       hyperliquidLivePricesProvider.overrideWith(_LivePrices.new),
       hyperliquidAccountProvider
-          .overrideWith(() => _Account(heldUsd, cross: cross)),
+          .overrideWith(
+              () => _Account(heldUsd, cross: cross, leverage: heldLeverage)),
       hyperliquidWithdrawableProvider.overrideWith((_) => 1000),
       hyperliquidSpotBalancesProvider.overrideWith((_) => []),
       swapOrdersProvider.overrideWith((_) => FakeSwapOrders()),
@@ -211,17 +217,27 @@ Future<void> _type(WidgetTester tester, String amount,
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
+  // Advanced is the leverage switch (founder, 30 November 2026): off, a
+  // position above 1x or in cross is outside the offer; on, the offer is
+  // the market's own maximum (40x here), so a 50x position is outside it.
   for (final advanced in [false, true]) {
     for (final cross in [false, true]) {
-      final kind = '10x ${cross ? 'cross' : 'isolated'}';
+      final lev = advanced ? 50 : 10;
+      final kind = '${lev}x ${cross ? 'cross' : 'isolated'}';
       final mode = 'Advanced ${advanced ? 'on' : 'off'}';
+      // Cross while cross is not offered says so in its own words.
+      final note = cross && !advanced ? _crossNote : _note;
       group('a $kind BTC short worth \$500, $mode', () {
         testWidgets('a \$1,000 Buy (a flip): the button off, the reason above',
             (tester) async {
           await _pump(tester,
-              isLong: true, heldUsd: -500, cross: cross, advanced: advanced);
+              isLong: true,
+              heldUsd: -500,
+              cross: cross,
+              advanced: advanced,
+              heldLeverage: lev);
           await _type(tester, '1000');
-          expect(find.text(_note), findsOneWidget);
+          expect(find.text(note), findsOneWidget);
           expect(scopeEnabled(tester), isFalse);
           expect(tester.takeException(), isNull);
         });
@@ -229,9 +245,13 @@ void main() {
         testWidgets('a \$100 Sell (an add): the button off, the reason above',
             (tester) async {
           await _pump(tester,
-              isLong: false, heldUsd: -500, cross: cross, advanced: advanced);
+              isLong: false,
+              heldUsd: -500,
+              cross: cross,
+              advanced: advanced,
+              heldLeverage: lev);
           await _type(tester, '100');
-          expect(find.text(_note), findsOneWidget);
+          expect(find.text(note), findsOneWidget);
           expect(scopeEnabled(tester), isFalse);
           expect(tester.takeException(), isNull);
         });
@@ -239,14 +259,33 @@ void main() {
         testWidgets('a \$200 Buy (a reduction): no refusal, the button on',
             (tester) async {
           await _pump(tester,
-              isLong: true, heldUsd: -500, cross: cross, advanced: advanced);
+              isLong: true,
+              heldUsd: -500,
+              cross: cross,
+              advanced: advanced,
+              heldLeverage: lev);
           await _type(tester, '200');
-          expect(find.text(_note), findsNothing);
+          expect(find.text(note), findsNothing);
           expect(scopeEnabled(tester), isTrue);
           expect(tester.takeException(), isNull);
         });
       });
     }
+  }
+
+  // Advanced on: a 10x position is within the market's offer (40x), so an
+  // add trades at the position's own setting, never rewritten.
+  for (final cross in [false, true]) {
+    testWidgets(
+        'Advanced on, a 10x ${cross ? 'cross' : 'isolated'} short: a \$100 '
+        'Sell (an add) is not refused and is said at 10x', (tester) async {
+      await _pump(tester,
+          isLong: false, heldUsd: -500, cross: cross, advanced: true);
+      await _type(tester, '100');
+      expect(find.text(_note), findsNothing);
+      expect(find.text(_crossNote), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets(
@@ -296,9 +335,10 @@ void main() {
   });
 
   testWidgets(
-      'the Advanced page, Limit: a buy against a 10x short goes only with '
-      'Reduce-only on', (tester) async {
-    await _pump(tester, isLong: true, heldUsd: -500, advanced: true);
+      'the Advanced page, Limit: a buy against a 50x short (above the '
+      'market\'s 40x) goes only with Reduce-only on', (tester) async {
+    await _pump(tester,
+        isLong: true, heldUsd: -500, advanced: true, heldLeverage: 50);
     final button = find.byKey(const ValueKey('slip-advanced-button'));
     await tester.ensureVisible(button);
     await tester.tap(button);

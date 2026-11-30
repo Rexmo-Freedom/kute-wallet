@@ -121,7 +121,12 @@ const _restingBuy = HlOpenOrder(
 );
 
 HlExposureCheck _check(HlHeldPosition h, {required bool isBuy, double usd = 0}) =>
-    hlExposureCheck(market: btc, held: h, isBuy: isBuy, size: usd / 60000);
+    hlExposureCheck(
+        market: btc,
+        held: h,
+        isBuy: isBuy,
+        size: usd / 60000,
+        limits: HlLeverageLimits.locked);
 
 // ─────────────────────────── the fake venue ───────────────────────────
 
@@ -129,6 +134,10 @@ class _Venue extends HyperliquidModel {
   _Venue(this.positions);
   List<HlPerpPosition> positions;
   bool failDexRead = false;
+
+  /// The account's perp cash and spot balances (the funding reads).
+  double withdrawable = 5000;
+  List<HlSpotBalance> spot = const [];
 
   /// What a fresh per-dex read finds, when it differs from the account
   /// read (a position opened elsewhere since the last poll).
@@ -139,10 +148,10 @@ class _Venue extends HyperliquidModel {
       HlAccountSnapshot(
         // No equity: the referrer check (a backend call) stays asleep.
         accountValue: 0,
-        withdrawable: 5000,
+        withdrawable: withdrawable,
         totalMarginUsed: 0,
         positions: positions,
-        spotBalances: const [],
+        spotBalances: spot,
         positionDexes: dexes,
       );
 
@@ -216,9 +225,19 @@ class _Prices extends HlLivePricesNotifier {
 }
 
 /// The policy: every gate open, or Advanced withheld ([advanced] false).
+/// Leverage stays locked (1x isolated) unless [leverage]: these tests hold
+/// the locked rule; test/architecture/leverage_blocked_test.dart drives the
+/// unlocked one.
 class _Policy extends Fake implements RuntimeCapabilitiesService {
-  _Policy({required this.advanced});
+  _Policy({required this.advanced, this.leverage = false});
   final bool advanced;
+
+  /// Mutable: a test withdraws it between the ticket and the placement.
+  bool leverage;
+
+  @override
+  CapabilityDecision decision(String id) => CapabilityDecision(
+      allowed: id != kHlLeverageCapability || (advanced && leverage));
 
   @override
   RuntimeCapabilities? get snapshot => null;
@@ -361,7 +380,11 @@ void main() {
     test('spot is never new perp exposure', () {
       expect(
           hlExposureCheck(
-                  market: _spot, held: unknown, isBuy: true, size: 10)
+                  market: _spot,
+                  held: unknown,
+                  isBuy: true,
+                  size: 10,
+                  limits: HlLeverageLimits.locked)
               .verdict,
           HlExposureVerdict.allowed);
     });
@@ -390,7 +413,8 @@ void main() {
                   held: unknown,
                   isBuy: true,
                   size: 1,
-                  reduceOnly: true)
+                  reduceOnly: true,
+                  limits: HlLeverageLimits.locked)
               .allows(sentReduceOnly: true),
           isTrue);
     });
@@ -403,7 +427,8 @@ void main() {
               isBuy: isBuy,
               size: 0.001,
               reduceOnly: true,
-              needsPositionToReduce: true);
+              needsPositionToReduce: true,
+              limits: HlLeverageLimits.locked);
       // Nothing held: refused, in its own words, never sent.
       final none = reduce(flat, isBuy: true);
       expect(none.verdict, HlExposureVerdict.refused);
@@ -425,7 +450,8 @@ void main() {
                   held: flat,
                   isBuy: false,
                   size: 0.001,
-                  reduceOnly: true)
+                  reduceOnly: true,
+                  limits: HlLeverageLimits.locked)
               .allows(sentReduceOnly: true),
           isTrue);
     });
@@ -438,13 +464,21 @@ void main() {
         test('an add is refused', () {
           final c = _check(short, isBuy: false, usd: 100);
           expect(c.verdict, HlExposureVerdict.refused);
-          expect(c.refusal, HlExposureRefusal.leveragedPosition);
+          expect(
+              c.refusal,
+              cross
+                  ? HlExposureRefusal.crossPosition
+                  : HlExposureRefusal.leveragedPosition);
         });
 
         test('a \$1,000 buy (a flip) is refused', () {
           final c = _check(short, isBuy: true, usd: 1000);
           expect(c.verdict, HlExposureVerdict.refused);
-          expect(c.refusal, HlExposureRefusal.leveragedPosition);
+          expect(
+              c.refusal,
+              cross
+                  ? HlExposureRefusal.crossPosition
+                  : HlExposureRefusal.leveragedPosition);
         });
 
         test('a \$200 buy (a pure reduction) goes only reduce-only', () {
@@ -728,7 +762,7 @@ void main() {
       await expectLater(
           _buy(n, isLong: true, usd: 100),
           throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
-              'refusal', HlExposureRefusal.leveragedPosition)));
+              'refusal', HlExposureRefusal.crossPosition)));
       // One position read; no funding read ('account'), nothing posted (no
       // updateLeverage on the wire).
       expect(venue.reads, ['dex:']);
@@ -822,14 +856,21 @@ void main() {
         final n = await _notifierOn(venue, posted);
         await expectLater(
             move(n, _restingBuy, 61000),
-            throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
-                'refusal', HlExposureRefusal.leveragedPosition)));
+            throwsA(isA<HlExposureRefusedException>().having(
+                (e) => e.refusal,
+                'refusal',
+                cross
+                    ? HlExposureRefusal.crossPosition
+                    : HlExposureRefusal.leveragedPosition)));
         expect(posted, isEmpty);
         // The drag asks the same rule before its confirm sheet.
         expect(
             hlMoveExposureRefusal(btc, _restingBuy,
-                HlHeldPosition.of(held(500, leverage: lev, cross: cross))),
-            HlExposureRefusal.leveragedPosition);
+                HlHeldPosition.of(held(500, leverage: lev, cross: cross)),
+                limits: HlLeverageLimits.locked),
+            cross
+                ? HlExposureRefusal.crossPosition
+                : HlExposureRefusal.leveragedPosition);
       });
     }
 
@@ -839,7 +880,8 @@ void main() {
       final n = await _notifierOn(venue, posted);
       await move(n, _restingBuy, 61000);
       expect(_types(posted), ['modify']);
-      expect(hlMoveExposureRefusal(btc, _restingBuy, const HlHeldPosition.flat()),
+      expect(hlMoveExposureRefusal(btc, _restingBuy, const HlHeldPosition.flat(),
+              limits: HlLeverageLimits.locked),
           isNull);
     });
 
@@ -865,14 +907,16 @@ void main() {
       await move(n, sell, 61500);
       expect(_types(posted), ['modify']);
       expect(
-          hlMoveExposureRefusal(btc, sell, const HlHeldPosition.unknown()),
+          hlMoveExposureRefusal(btc, sell, const HlHeldPosition.unknown(),
+              limits: HlLeverageLimits.locked),
           isNull);
     });
 
     test('an unknown position: the move is refused', () {
       expect(
           hlMoveExposureRefusal(
-              btc, _restingBuy, const HlHeldPosition.unknown()),
+              btc, _restingBuy, const HlHeldPosition.unknown(),
+              limits: HlLeverageLimits.locked),
           HlExposureRefusal.positionUnknown);
     });
 
@@ -888,6 +932,153 @@ void main() {
       expect(body.indexOf('showAppBottomSheet<bool>('), greaterThan(rule));
       expect(body.indexOf('requireFreshAuthGrant('), greaterThan(rule));
       expect(body, contains('on HlExposureRefusedException'));
+    });
+  });
+
+  group('leverage unlocked by Advanced (the real order path)', () {
+    late _Policy policy;
+    setUp(() => RuntimeCapabilitiesService.debugInstance =
+        policy = _Policy(advanced: true, leverage: true));
+    tearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+
+    Future<void> open(HyperliquidTradingNotifier n,
+        {required double usd,
+        required int lev,
+        bool? cross,
+        bool isLong = true,
+        AuthGrant? grant}) {
+      return n.openPosition(
+        market: btc,
+        isLong: isLong,
+        marginUsd: usd,
+        leverage: lev,
+        isCross: cross,
+        grant: grant ??
+            _grantFor(HlIntents.openPosition(
+              walletId: _walletId,
+              market: btc,
+              isLong: isLong,
+              marginUsd: usd,
+              leverage: lev,
+              isCross: cross,
+            )),
+      );
+    }
+
+    test('5x isolated on a flat market: the write as asked, sized margin x 5, '
+        'funding the margin (not the notional)', () async {
+      final venue = _Venue([])
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await open(n, usd: 100, lev: 5);
+      expect(_types(posted), ['usdClassTransfer', 'updateLeverage', 'order']);
+      final transfer = double.parse(posted.first['amount'] as String);
+      // $100 margin (+1% slippage) and the taker fee on the $505 notional.
+      expect(transfer, closeTo(101 + 505 * 0.00045, 0.01));
+      expect(posted[1]['leverage'], 5);
+      expect(posted[1]['isCross'], isFalse);
+      final order = (posted.last['orders'] as List).first as Map;
+      // $500 notional at 60,000, floored to 5 decimals.
+      expect(order['s'], '0.00833');
+      expect(order['r'], isFalse);
+    });
+
+    test('cross on a flat market: the write as asked', () async {
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(_Venue([]), posted);
+      await open(n, usd: 100, lev: 3, cross: true);
+      expect(_types(posted), ['updateLeverage', 'order']);
+      expect(posted.first['leverage'], 3);
+      expect(posted.first['isCross'], isTrue);
+    });
+
+    test('above the market maximum: refused, nothing sent, never clamped',
+        () async {
+      final venue = _Venue([]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      venue.reads.clear();
+      await expectLater(
+          open(n, usd: 100, lev: 41),
+          throwsA(isA<LeverageCapExceededException>()
+              .having((e) => e.maxLeverage, 'cap', 40)
+              .having((e) => e.marketMaximum, 'market', isTrue)));
+      expect(posted, isEmpty);
+      expect(venue.reads, isEmpty);
+    });
+
+    test('Advanced withdrawn between the ticket and the placement: the 5x '
+        'order (and its grant) is refused, nothing funded or sent', () async {
+      final venue = _Venue([])..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      // The ticket's grant, made while 5x was offered.
+      final grant = _grantFor(HlIntents.openPosition(
+          walletId: _walletId,
+          market: btc,
+          isLong: true,
+          marginUsd: 100,
+          leverage: 5));
+      policy.leverage = false;
+      venue.reads.clear();
+      await expectLater(
+          open(n, usd: 100, lev: 5, grant: grant),
+          throwsA(isA<LeverageCapExceededException>()
+              .having((e) => e.maxLeverage, 'cap', 1)
+              .having((e) => e.marketMaximum, 'market', isFalse)));
+      await expectLater(open(n, usd: 100, lev: 1, cross: true),
+          throwsA(isA<CrossMarginUnavailableException>()));
+      expect(posted, isEmpty);
+      expect(venue.reads, isEmpty);
+    });
+
+    test('a held 3x isolated position is never rewritten: an add at 3x goes '
+        'with no write; an add asking 5x or cross is refused', () async {
+      final venue = _Venue([held(300, leverage: 3)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await open(n, usd: 100, lev: 3);
+      expect(_types(posted), ['order']);
+      posted.clear();
+      await expectLater(
+          open(n, usd: 100, lev: 5),
+          throwsA(isA<HlLeverageSettingException>()
+              .having((e) => e.refusal, 'refusal',
+                  HlLeverageSettingRefusal.position)
+              .having((e) => e.leverage, 'leverage', 3)));
+      await expectLater(open(n, usd: 100, lev: 3, cross: true),
+          throwsA(isA<HlLeverageSettingException>()));
+      expect(posted, isEmpty);
+    });
+
+    test('a held 5x cross position within the offer takes an add at its own '
+        'setting; withdrawn, only a reduction goes', () async {
+      final venue = _Venue([held(500, leverage: 5, cross: true)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await open(n, usd: 100, lev: 5, cross: true);
+      expect(_types(posted), ['order']);
+      expect(_orderReduceOnly(posted), isFalse);
+      posted.clear();
+      policy.leverage = false;
+      await expectLater(open(n, usd: 100, lev: 1),
+          throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
+              'refusal', HlExposureRefusal.crossPosition)));
+      expect(posted, isEmpty);
+    });
+
+    test('a position above the market\'s offer (opened elsewhere) takes no add',
+        () async {
+      final venue = _Venue([held(500, leverage: 50)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await expectLater(open(n, usd: 100, lev: 1),
+          throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
+              'refusal', HlExposureRefusal.leveragedPosition)));
+      expect(posted, isEmpty);
     });
   });
 

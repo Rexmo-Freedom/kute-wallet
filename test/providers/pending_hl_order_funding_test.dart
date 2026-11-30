@@ -1521,8 +1521,8 @@ void main() {
         async.flushMicrotasks();
         final failed = terminal();
         expect(failed.status, PendingHlOrderStatus.failed);
-        expect(failed.errorMessage,
-            l10nForLanguage('en').hlExpoLeveragedPosition);
+        // A cross position while cross is not offered, in its own words.
+        expect(failed.errorMessage, l10nForLanguage('en').hlExpoCrossPosition);
       });
     });
   });

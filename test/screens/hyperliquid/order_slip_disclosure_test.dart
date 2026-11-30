@@ -870,14 +870,19 @@ void main() {
   });
 
   testWidgets(
-      'leverage is blocked: Advanced has no leverage or margin mode control',
+      'leverage follows Advanced: allowed, the Advanced page has the one '
+      'Leverage group in the app\'s own words, no region cap note',
       (tester) async {
-    // The policy fake publishes no cap (the venue's 40x): still nothing.
+    // The policy fake allows Advanced (and publishes no cap): leverage is
+    // unlocked up to the market's own 40x (order_slip_leverage_control_
+    // test.dart drives the control; leverage_blocked_test.dart the lock).
     await _pumpSlip(tester);
+    expect(find.byType(Slider), findsNothing, reason: 'not on the simple ticket');
     await tester.tap(find.byKey(const ValueKey('slip-advanced-button')));
     await tester.pumpAndSettle();
     expect(find.text('Long BTC · Advanced'), findsOneWidget);
-    expect(find.byType(Slider), findsNothing);
+    expect(find.byKey(const ValueKey('order-slip-leverage-group')),
+        findsOneWidget);
     expect(find.text('Cross'), findsNothing);
     expect(find.text('Isolated'), findsNothing);
     expect(find.text('Margin mode'), findsNothing);

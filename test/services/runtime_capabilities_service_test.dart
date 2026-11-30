@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlLeverageLimits;
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/runtime_policy_snapshot_store.dart';
 import 'package:kute/services/investment_provider_availability.dart';
@@ -1108,88 +1110,108 @@ void main() {
     expect(service.snapshot, isNull);
   });
 
-  test('leverage stays 1x whatever the policy publishes (blocked in the app)',
-      () async {
-    Map<String, dynamic> withInvesting(Object? cap, {bool present = true}) => {
-          ...policy(),
-          if (present) 'investing': {'maxLeverage': cap},
-        };
-    setup((_) => http.Response(jsonEncode(withInvesting(null)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1,
-        reason: 'no policy cap still means 1x, never the venue max');
-    expect(service.offeredLeverage(40), 1);
-    service.ensureLeverageAllowed(1);
-    expect(
-        () => service.ensureLeverageAllowed(2),
-        throwsA(isA<LeverageCapExceededException>()
-            .having((e) => e.maxLeverage, 'cap', 1)));
-    service.dispose();
+  // Leverage is switched by Advanced alone (founder, 30 November 2026):
+  // locked it is 1x isolated; unlocked it is each market's own maximum,
+  // and the policy's investing.maxLeverage is not applied.
+  Map<String, dynamic> withAdvanced(Object? advanced,
+          {Object? cap = 3, bool capPresent = true}) =>
+      {
+        ...policy(),
+        'capabilities': {
+          ...policy()['capabilities'] as Map<String, dynamic>,
+          if (advanced != null) 'trading.advanced': advanced,
+        },
+        if (capPresent) 'investing': {'maxLeverage': cap},
+      };
 
-    setup((_) => http.Response(jsonEncode(withInvesting(20)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1, reason: 'a looser policy cap is ignored');
-    expect(service.offeredLeverage(40), 1);
-    expect(() => service.ensureLeverageAllowed(20),
-        throwsA(isA<LeverageCapExceededException>()));
+  test('leverage stays 1x isolated while Advanced is not allowed, whatever '
+      'investing.maxLeverage says', () async {
+    for (final advanced in <Object?>[
+      null, // not named: unknown_capability
+      {'allowed': false, 'reason': 'disabled'},
+      {'allowed': true, 'comingSoon': true},
+    ]) {
+      for (final cap in <Object?>[null, 20]) {
+        setup((_) =>
+            http.Response(jsonEncode(withAdvanced(advanced, cap: cap)), 200));
+        expect(await service.refresh(), isTrue);
+        expect(service.hlLeverageUnlocked, isFalse, reason: '$advanced');
+        expect(service.maxLeverage, 1);
+        expect(service.offeredLeverage(40), 1);
+        expect(
+            service.hlLeverageLimits(venueMax: 40, onlyIsolated: false),
+            HlLeverageLimits.locked);
+        service.ensureLeverageAllowed(1);
+        expect(
+            () => service.ensureLeverageAllowed(2),
+            throwsA(isA<LeverageCapExceededException>()
+                .having((e) => e.maxLeverage, 'cap', 1)
+                .having((e) => e.marketMaximum, 'market', isFalse)));
+        service.dispose();
+      }
+    }
+    setup((_) => http.Response('{}', 200));
   });
 
-  test('the leverage cap is read from the snapshot for this region', () async {
-    Map<String, dynamic> withInvesting(Object? cap, {bool present = true}) => {
-          ...policy(),
-          if (present) 'investing': {'maxLeverage': cap},
-        };
-    setup((_) => http.Response(jsonEncode(withInvesting(1)), 200));
+  test('Advanced allowed: each market\'s own maximum, isolated or cross; '
+      'the policy cap is not applied', () async {
+    for (final cap in <Object?>[1, 3, null]) {
+      setup((_) => http.Response(
+          jsonEncode(withAdvanced({'allowed': true}, cap: cap)), 200));
+      expect(await service.refresh(), isTrue);
+      expect(service.hlLeverageUnlocked, isTrue);
+      expect(service.maxLeverage, isNull, reason: 'no app-wide cap');
+      expect(service.offeredLeverage(40), 40, reason: 'policy cap $cap ignored');
+      expect(service.offeredLeverage(0), 1);
+      expect(service.hlLeverageLimits(venueMax: 40, onlyIsolated: false),
+          const HlLeverageLimits(maxLeverage: 40, crossAllowed: true));
+      expect(service.hlLeverageLimits(venueMax: 10, onlyIsolated: true),
+          const HlLeverageLimits(maxLeverage: 10, crossAllowed: false));
+      service.ensureLeverageAllowed(40);
+      // The snapshot's own field keeps its meaning (present and null: no
+      // cap), it is just not read for what the app offers.
+      expect(service.snapshot!.maxLeverage, cap);
+      service.dispose();
+    }
+    setup((_) => http.Response('{}', 200));
+  });
+
+  test('the snapshot\'s maxLeverage field keeps its parsing', () async {
+    setup((_) => http.Response(
+        jsonEncode(withAdvanced(null, cap: null, capPresent: false)), 200));
     expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1);
-    expect(service.offeredLeverage(40), 1);
-    expect(service.offeredLeverage(1), 1);
-    service.ensureLeverageAllowed(1);
-    expect(
-        () => service.ensureLeverageAllowed(2),
-        throwsA(isA<LeverageCapExceededException>()
-            .having((e) => e.maxLeverage, 'cap', 1)));
+    expect(service.snapshot!.maxLeverage, 1, reason: 'absent reads as 1');
+    service.dispose();
+    setup((_) => http.Response(jsonEncode(withAdvanced(null, cap: 'x')), 200));
+    expect(await service.refresh(), isTrue);
+    expect(service.snapshot!.maxLeverage, 1, reason: 'malformed reads as 1');
     expect(const LeverageCapExceededException(2).toString(), contains('2x'));
-    service.dispose();
-
-    // A snapshot that says nothing about leverage is read as the most
-    // conservative cap, never as no cap.
-    setup((_) =>
-        http.Response(jsonEncode(withInvesting(null, present: false)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1);
-    service.dispose();
-
-    setup((_) => http.Response(jsonEncode(withInvesting('x')), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1, reason: 'malformed reads as 1x');
   });
 
-  test('an outage can only tighten the leverage cap', () async {
+  test('an outage keeps the held Advanced decision; none ever seen is 1x',
+      () async {
     var fail = false;
     setup((_) => fail
         ? http.Response('down', 503)
-        : http.Response(
-            jsonEncode({
-              ...policy(),
-              'investing': {'maxLeverage': 5},
-            }),
-            200));
-    // Never fetched: 1x.
+        : http.Response(jsonEncode(withAdvanced({'allowed': true})), 200));
+    // Never fetched: locked.
+    expect(service.hlLeverageUnlocked, isFalse);
     expect(service.maxLeverage, 1);
     expect(service.offeredLeverage(40), 1);
     expect(await service.refresh(), isTrue);
-    // The policy's 5x is looser than the app's block: 1x.
-    expect(service.maxLeverage, 1);
-    // Expired and unreachable: still 1x.
+    expect(service.offeredLeverage(40), 40);
+    // Expired and unreachable, within the offline grace: the held decision.
     now = now.add(const Duration(minutes: 6));
     fail = true;
     expect(await service.refresh(), isFalse);
     expect(service.snapshot, isNull);
-    expect(service.maxLeverage, 1);
-    // Another session inherits nothing: back to 1x.
+    expect(service.decision('trading.advanced').reason, 'offline_grace');
+    expect(service.hlLeverageUnlocked, isTrue);
+    // Another session inherits nothing: locked.
     session = 'wallet-b';
+    expect(service.hlLeverageUnlocked, isFalse);
     expect(service.maxLeverage, 1);
+    expect(kOfflineAllowedCapabilities, isNot(contains('trading.advanced')));
   });
 
   test('the jurisdiction gates fail closed while exits stay open', () async {

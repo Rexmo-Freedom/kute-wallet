@@ -99,9 +99,11 @@ class _Account extends HlAccountNotifier {
               unrealizedPnl: 0,
               returnOnEquity: 0,
               liquidationPx: null,
-              marginUsed: 66,
+              // Above the market's own 40x: outside what the app offers
+              // even with Advanced (and so leverage) on.
+              marginUsed: 13.2,
               leverageType: 'isolated',
-              leverageValue: 10,
+              leverageValue: 50,
               maxLeverage: 40,
             ),
         ],
@@ -461,7 +463,7 @@ void main() {
     ('phone_dark', phone, true),
     ('small_light', small, false),
   ]) {
-    testWidgets('a refusal line (a held 10x position) · $label',
+    testWidgets('a refusal line (a held 50x position) · $label',
         (tester) async {
       await _pump(tester, size: size, dark: dark, held: true);
       await tester.enterText(
