@@ -9,6 +9,14 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Vaš nalog iz Naprednega načina je še na poti. Nov nalog lahko oddate, ko se konča.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Noben nalog ni bil oddan. Denar je na vašem stanju za investiranje.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Ta nalog ni samo za zmanjšanje, zato ga ni mogoče premakniti, dokler vaša pozicija tukaj uporablja vzvod ali skupno stanje. Prekličite ga in oddajte nalog samo za zmanjšanje.';
 

@@ -9,6 +9,14 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Váš příkaz z Pokročilého režimu je stále na cestě. Nový příkaz zadáte, až skončí.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Žádný příkaz nebyl zadán. Peníze jsou na vašem investičním zůstatku.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.';
 

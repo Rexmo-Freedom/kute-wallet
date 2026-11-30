@@ -9,6 +9,12 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay => '詳細設定からの注文はまだ処理中です。完了後に新しい注文ができます。';
+
+  @override
+  String get hlNoOrderMoneyInInvesting => '注文は出されていません。資金は投資残高にあります。';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'この注文は縮小専用ではないため、この市場のポジションがレバレッジまたは共有残高を使用している間は移動できません。キャンセルして縮小専用の注文を出してください。';
 

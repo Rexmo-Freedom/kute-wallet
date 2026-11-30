@@ -9,6 +9,14 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Je order vanuit Geavanceerd is nog onderweg. Een nieuwe order kan zodra hij klaar is.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Er is geen order geplaatst. Het geld staat in je beleggingssaldo.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Deze order is niet alleen-verkleinend, dus hij kan niet worden verplaatst zolang je positie hier hefboom of een gedeeld saldo gebruikt. Annuleer hem en plaats een alleen-verkleinende order.';
 

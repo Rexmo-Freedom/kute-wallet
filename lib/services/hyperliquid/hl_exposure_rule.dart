@@ -454,3 +454,16 @@ class HlLeverageSettingException implements Exception {
 String hlLeverageSettingLabel(AppLocalizations l10n, int leverage,
         {required bool isCross}) =>
     '$leverage× · ${isCross ? l10n.investingCrossMargin : l10n.investingIsolatedMargin}';
+
+/// An opening order refused AFTER its money moved into the Investing
+/// account (a leverage or position check at the write, which a never-funded
+/// account cannot take first). Nothing was placed; the money stays in the
+/// Investing balance. The screen says both, after the refusal's own words.
+class HlRefusedAfterFunding implements Exception {
+  const HlRefusedAfterFunding(this.cause);
+  final Object cause;
+
+  @override
+  String toString() => '$cause (no order was placed; the money is in '
+      'the Investing balance)';
+}

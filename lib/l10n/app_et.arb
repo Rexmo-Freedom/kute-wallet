@@ -1,5 +1,7 @@
 {
   "@@locale": "et",
+  "slipAdvancedOrderOnItsWay": "Sinu order jaotisest Täpsem on veel teel. Uue orderi saad esitada, kui see on lõpetatud.",
+  "hlNoOrderMoneyInInvesting": "Orderit ei esitatud. Raha on sinu investeerimissaldol.",
   "hlExpoMoveNotReduceOnly": "See order pole ainult vähendav, seega ei saa seda liigutada, kuni sinu positsioon siin kasutab finantsvõimendust või jagatud saldot. Tühista see ja esita ainult vähendav order.",
   "slipLiqDependsOnShared": "Sõltub teistest positsioonidest, mis seda saldot jagavad",
   "slipLiqNoteTiers": "Suured positsioonid likvideeritakse varem (platvormi tagatisastmed).",

@@ -1,5 +1,7 @@
 {
   "@@locale": "nl",
+  "slipAdvancedOrderOnItsWay": "Je order vanuit Geavanceerd is nog onderweg. Een nieuwe order kan zodra hij klaar is.",
+  "hlNoOrderMoneyInInvesting": "Er is geen order geplaatst. Het geld staat in je beleggingssaldo.",
   "hlExpoMoveNotReduceOnly": "Deze order is niet alleen-verkleinend, dus hij kan niet worden verplaatst zolang je positie hier hefboom of een gedeeld saldo gebruikt. Annuleer hem en plaats een alleen-verkleinende order.",
   "slipLiqDependsOnShared": "Hangt af van de andere posities die dit saldo delen",
   "slipLiqNoteTiers": "Grote posities worden eerder geliquideerd (de margeniveaus van het platform).",

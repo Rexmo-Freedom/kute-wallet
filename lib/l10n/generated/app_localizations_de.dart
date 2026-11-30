@@ -9,6 +9,14 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Deine Order aus Erweitert ist noch unterwegs. Eine neue Order geht, sobald sie fertig ist.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Es wurde keine Order platziert. Das Geld liegt in deinem Investitionsguthaben.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Diese Order ist nicht nur reduzierend, daher kann sie nicht verschoben werden, solange deine Position hier einen Hebel oder ein gemeinsames Guthaben nutzt. Storniere sie und platziere eine nur reduzierende Order.';
 

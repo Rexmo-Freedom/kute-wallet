@@ -140,6 +140,18 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @slipAdvancedOrderOnItsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order from Advanced is still on its way. A new order can be placed once it is done.'**
+  String get slipAdvancedOrderOnItsWay;
+
+  /// No description provided for @hlNoOrderMoneyInInvesting.
+  ///
+  /// In en, this message translates to:
+  /// **'No order was placed. The money is in your Investing balance.'**
+  String get hlNoOrderMoneyInInvesting;
+
   /// No description provided for @hlExpoMoveNotReduceOnly.
   ///
   /// In en, this message translates to:

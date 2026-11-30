@@ -1,5 +1,7 @@
 {
   "@@locale": "sl",
+  "slipAdvancedOrderOnItsWay": "Vaš nalog iz Naprednega načina je še na poti. Nov nalog lahko oddate, ko se konča.",
+  "hlNoOrderMoneyInInvesting": "Noben nalog ni bil oddan. Denar je na vašem stanju za investiranje.",
   "hlExpoMoveNotReduceOnly": "Ta nalog ni samo za zmanjšanje, zato ga ni mogoče premakniti, dokler vaša pozicija tukaj uporablja vzvod ali skupno stanje. Prekličite ga in oddajte nalog samo za zmanjšanje.",
   "slipLiqDependsOnShared": "Odvisno od drugih pozicij, ki si delijo to stanje",
   "slipLiqNoteTiers": "Velike pozicije so likvidirane prej (stopnje kritja platforme).",

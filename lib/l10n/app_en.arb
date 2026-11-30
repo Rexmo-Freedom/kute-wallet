@@ -1,5 +1,7 @@
 {
   "@@locale": "en",
+  "slipAdvancedOrderOnItsWay": "Your order from Advanced is still on its way. A new order can be placed once it is done.",
+  "hlNoOrderMoneyInInvesting": "No order was placed. The money is in your Investing balance.",
   "hlExpoMoveNotReduceOnly": "This order isn't reduce-only, so it can't be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.",
   "slipLiqDependsOnShared": "Depends on the other positions sharing this balance",
   "slipLiqNoteTiers": "Large positions are liquidated earlier (the venue's margin tiers).",

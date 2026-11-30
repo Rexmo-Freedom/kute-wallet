@@ -9,6 +9,14 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'A Haladó módból adott megbízásod még úton van. Újat akkor adhatsz, ha befejeződött.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Nem került megbízás a piacra. A pénz a befektetési egyenlegeden van.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.';
 

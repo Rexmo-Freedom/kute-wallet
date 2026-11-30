@@ -880,6 +880,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// the ticket is 1x Separate, whatever was picked before.
   bool get _advancedSettingLive => _advancedRouteOpen && _leverageOnAdvanced;
 
+  /// The captured setting stands for the ticket while its tap is being
+  /// handled, or while the Advanced page is closed and that order is on
+  /// its way. A re-opened Advanced page shows (and sends) the live choice
+  /// and lock, never the capture.
+  bool get _captureApplies => _orderInFlight || !_advancedRouteOpen;
+
   /// [_leverage] and [_isCross] as the last build showed them, for what
   /// may not read providers (dispose).
   int _shownLeverage = kHlLockedLeverage;
@@ -963,7 +969,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   int get _leverage {
     if (isSpot || _isLedger) return kHlLockedLeverage;
     final tap = _advancedTap;
-    if (tap != null) return tap.leverage;
+    if (tap != null && _captureApplies) return tap.leverage;
     if (!_advancedSettingLive) return kHlLockedLeverage;
     final lock = _leverageLock;
     if (lock != null) return lock.leverage;
@@ -974,7 +980,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   bool get _isCross {
     if (isSpot || _isLedger) return false;
     final tap = _advancedTap;
-    if (tap != null) return tap.isCross;
+    if (tap != null && _captureApplies) return tap.isCross;
     if (!_advancedSettingLive) return false;
     final lock = _leverageLock;
     if (lock != null) return lock.isCross;
@@ -988,7 +994,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   HlSettingSource? get _sizedUnder {
     if (isSpot || _isLedger) return null;
     final tap = _advancedTap;
-    if (tap != null) return tap.sizedUnder;
+    if (tap != null && _captureApplies) return tap.sizedUnder;
     if (!_advancedSettingLive) return null;
     final lock = _leverageLock;
     if (lock == null || (lock.leverage == kHlLockedLeverage && !lock.isCross)) {
@@ -1886,6 +1892,17 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       orderSize: size,
       szDecimals: market.szDecimals,
     );
+    // A closing-side order on a position above 1x or in cross goes out
+    // reduce-only, and a reduce-only order carries no TP/SL bracket: with
+    // one attached it is refused here, in those words, before Face ID (at
+    // market the order path would refuse it after the approval). While
+    // leverage is locked the ticket says what it always said.
+    final bracket = _attachTpSl &&
+        !_reduceOnly &&
+        (_parsePx(_tpController) != null || _parsePx(_slController) != null);
+    if (_leverageLimits.unlocked && bracket && check.mustReduceOnly) {
+      return HlExposureRefusal.reductionWithBracket;
+    }
     return check.refusalFor(
         sentReduceOnly: atMarket
             ? plan.isExit
@@ -2254,6 +2271,21 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       _unconfirmedLock ||
       _fundingStage != null;
 
+  /// The order tapped on the Advanced page is really still on its way
+  /// (its captured setting stays): being prepared or placed, unconfirmed,
+  /// a funding step running, or its standing order still on its way. A
+  /// funded chain that stopped (a venue refusal, a credit that failed) is
+  /// NOT: [_standingAccepted] alone stays set after it. [watch]: from a
+  /// build (heard), else read.
+  bool _capturedOrderOnItsWay({bool watch = false}) =>
+      _orderInFlight ||
+      _isPlacing ||
+      _preparing ||
+      _unconfirmedLock ||
+      (_standingAccepted
+          ? _standingOnItsWay(watch: watch)
+          : _fundingStage != null);
+
   /// Returns every Advanced-only setting to the ticket's opening state:
   /// each field back to what [initState] gave it (the scale's 5 orders,
   /// the TWAP's 30 minutes), so a type picked again opens valid.
@@ -2522,8 +2554,15 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // ticket shows it. A tap off the Advanced page meanwhile takes no new
     // order: it would otherwise be sent at that captured setting, or show
     // one setting while another order is on its way.
-    if (_advancedTap != null && !_advancedOrderUnderway) _advancedTap = null;
-    if (_advancedTap != null && !_advancedRouteOpen) return;
+    if (_advancedTap != null && !_capturedOrderOnItsWay()) {
+      _advancedTap = null;
+      if (!_advancedRouteOpen && _leverageOnAdvanced) _resetAdvanced();
+    }
+    if (_advancedTap != null && !_advancedRouteOpen) {
+      // Never dropped silently: said, above the button.
+      _updateDraft(() => _errorText = _strings.slipAdvancedOrderOnItsWay);
+      return;
+    }
     // A new try: an earlier funded order's stop gives way to it, and the
     // ticket is locked while it places until its own accept.
     _clearFundedStop();
@@ -2563,14 +2602,14 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       // funded order waits for its money after this returns): what the
       // ticket shows is what that order sends. It goes when the order
       // does ([build]).
-      if (!_advancedOrderUnderway) _advancedTap = null;
+      if (!_capturedOrderOnItsWay()) _advancedTap = null;
       // Tapped on the Advanced page and the page is gone (Back while it
       // prepared): once nothing of the order remains on the ticket, every
       // Advanced setting goes back, so the simple ticket never sends it.
       if (mounted &&
           fromAdvanced &&
           !_advancedRouteOpen &&
-          !_advancedOrderUnderway) {
+          !_capturedOrderOnItsWay()) {
         _resetAdvanced();
       }
     }
@@ -3561,7 +3600,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// Whether this ticket's accepted order is still on its way: from the
   /// accept (before its record exists) until it ends. Watched, so the
   /// button gives way to the result the moment it is known.
-  bool _standingOnItsWay() {
+  bool _standingOnItsWay({bool watch = true}) {
     if (!_standingAccepted || _left || _completed) return false;
     final coin = market.coin;
     final ended = _standingEndedBefore ??= {
@@ -3577,14 +3616,16 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // quietly (standing_orders_provider.dart `_forget`): never "on its
     // way" for good (founder, 11 November 2026, on 2.2.0 (109): "that
     // thing is just stale there").
-    final state = ref.watch(standingOrdersProvider
-        .select((all) => _standingOrderIn(all, coin, ended)?.state));
+    final stateOf =
+        standingOrdersProvider.select((all) => _standingOrderIn(all, coin, ended)?.state);
+    final state = watch ? ref.watch(stateOf) : ref.read(stateOf);
     if (state != null) {
       _standingSeen = true;
       return !state.isTerminal;
     }
     if (_standingSeen) return false;
-    return ref.watch(pendingHyperliquidOrderProvider.select((p) => p != null)) ||
+    final pending = pendingHyperliquidOrderProvider.select((p) => p != null);
+    return (watch ? ref.watch(pending) : ref.read(pending)) ||
         _isPlacing ||
         _preparing;
   }
@@ -5914,16 +5955,15 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // the simple ticket's next tap is a plain 1x Separate market order.
     // The captured setting of an Advanced order that is no longer
     // underway goes too.
-    final tapEnded = _advancedTap != null &&
-        !_orderInFlight &&
-        !_advancedOrderUnderway;
+    final onItsWay = _capturedOrderOnItsWay(watch: true);
+    final tapEnded = _advancedTap != null && !_orderInFlight && !onItsWay;
     if (tapEnded ||
         (_leverageOnAdvanced &&
             !_advancedRouteOpen &&
             _advancedTap == null &&
-            !_advancedOrderUnderway)) {
+            !onItsWay)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _orderInFlight || _advancedOrderUnderway) return;
+        if (!mounted || _orderInFlight || _capturedOrderOnItsWay()) return;
         _advancedTap = null;
         if (_leverageOnAdvanced && !_advancedRouteOpen) {
           _resetAdvanced();

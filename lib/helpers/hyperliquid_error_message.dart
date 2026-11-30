@@ -11,6 +11,12 @@ import 'package:kute/services/hyperliquid/hl_trigger_guard.dart';
 /// proof that nothing was submitted, so never promise safety or suggest an
 /// immediate duplicate order for an unknown result.
 String hlTradeErrorMessage(AppLocalizations l10n, Object error) {
+  // Refused after the money moved: the refusal's own words, then what it
+  // means (no order, the money in Investing).
+  if (error is HlRefusedAfterFunding) {
+    return '${hlTradeErrorMessage(l10n, error.cause)} '
+        '${l10n.hlNoOrderMoneyInInvesting}';
+  }
   if (error is CapabilityUnavailableException) {
     return error.decision.messageIn(l10n);
   }

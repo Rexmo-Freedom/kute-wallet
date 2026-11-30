@@ -1,5 +1,7 @@
 {
   "@@locale": "ro",
+  "slipAdvancedOrderOnItsWay": "Ordinul tău din Avansat este încă pe drum. Poți plasa unul nou după ce se termină.",
+  "hlNoOrderMoneyInInvesting": "Niciun ordin nu a fost plasat. Banii sunt în soldul tău de investiții.",
   "hlExpoMoveNotReduceOnly": "Acest ordin nu este doar pentru reducere, așa că nu poate fi mutat cât timp poziția ta de aici folosește levier sau un sold comun. Anulează-l și plasează un ordin doar pentru reducere.",
   "slipLiqDependsOnShared": "Depinde de celelalte poziții care împart acest sold",
   "slipLiqNoteTiers": "Pozițiile mari sunt lichidate mai devreme (treptele de marjă ale platformei).",

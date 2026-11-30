@@ -535,7 +535,7 @@ class HyperliquidExchangeService {
     final limits = RuntimeCapabilitiesService.instance.hlLeverageLimits(
         venueMax: venueMaxLeverage, onlyIsolated: onlyIsolated);
     if (!limits.allows(leverage, isCross: isCross)) {
-      throw ArgumentError(
+      throw HlLeverageNotOfferedError(
           'Leverage ${leverage}x${isCross ? ' cross' : ''} is not offered '
           'on this market (up to ${limits.maxLeverage}x'
           '${limits.crossAllowed ? ', cross allowed' : ', isolated only'})');
@@ -1622,4 +1622,12 @@ class HyperliquidExchangeService {
     }
     return floatToWire(double.parse(amount.toStringAsFixed(6)));
   }
+}
+
+/// The leverage door's own refusal ([HyperliquidExchangeService.updateLeverage]):
+/// a write the app does not offer on that market now, refused before it is
+/// signed. An [ArgumentError] (as the door always threw), typed so a caller
+/// can tell it from any other.
+class HlLeverageNotOfferedError extends ArgumentError {
+  HlLeverageNotOfferedError(super.message);
 }

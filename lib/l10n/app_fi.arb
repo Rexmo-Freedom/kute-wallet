@@ -1,5 +1,7 @@
 {
   "@@locale": "fi",
+  "slipAdvancedOrderOnItsWay": "Lisäasetuksista tekemäsi toimeksianto on vielä matkalla. Uuden voi tehdä, kun se on valmis.",
+  "hlNoOrderMoneyInInvesting": "Toimeksiantoa ei tehty. Rahat ovat sijoitussaldossasi.",
   "hlExpoMoveNotReduceOnly": "Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.",
   "slipLiqDependsOnShared": "Riippuu muista positioista, jotka jakavat tämän saldon",
   "slipLiqNoteTiers": "Suuret positiot likvidoidaan aiemmin (alustan marginaaliportaat).",

@@ -9,6 +9,14 @@ class AppLocalizationsDa extends AppLocalizations {
   AppLocalizationsDa([String locale = 'da']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Din ordre fra Avanceret er stadig på vej. En ny ordre kan lægges, når den er færdig.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Der blev ikke lagt nogen ordre. Pengene er i din investeringssaldo.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Denne ordre er ikke kun-reducerende, så den kan ikke flyttes, mens din position her bruger gearing eller en fælles saldo. Annullér den, og læg en kun-reducerende ordre.';
 

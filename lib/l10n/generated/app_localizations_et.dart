@@ -9,6 +9,14 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Sinu order jaotisest Täpsem on veel teel. Uue orderi saad esitada, kui see on lõpetatud.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Orderit ei esitatud. Raha on sinu investeerimissaldol.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'See order pole ainult vähendav, seega ei saa seda liigutada, kuni sinu positsioon siin kasutab finantsvõimendust või jagatud saldot. Tühista see ja esita ainult vähendav order.';
 

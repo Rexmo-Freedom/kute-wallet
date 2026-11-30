@@ -9,6 +9,14 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Jūsu rīkojums no sadaļas Papildu vēl ir ceļā. Jaunu rīkojumu varēs izvietot, kad tas būs pabeigts.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Neviens rīkojums netika izvietots. Nauda ir jūsu investēšanas atlikumā.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Šis rīkojums nav tikai samazināšanai, tāpēc to nevar pārvietot, kamēr jūsu pozīcija šeit izmanto sviru vai kopīgu atlikumu. Atceliet to un izvietojiet rīkojumu tikai samazināšanai.';
 

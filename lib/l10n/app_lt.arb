@@ -1,5 +1,7 @@
 {
   "@@locale": "lt",
+  "slipAdvancedOrderOnItsWay": "Jūsų pavedimas iš skilties Išplėstinė dar vykdomas. Naują pavedimą galėsite pateikti, kai jis baigsis.",
+  "hlNoOrderMoneyInInvesting": "Joks pavedimas nebuvo pateiktas. Pinigai yra jūsų investavimo likutyje.",
   "hlExpoMoveNotReduceOnly": "Šis pavedimas nėra tik mažinimui, todėl jo negalima perkelti, kol jūsų pozicija čia naudoja svertą arba bendrą likutį. Atšaukite jį ir pateikite pavedimą tik mažinimui.",
   "slipLiqDependsOnShared": "Priklauso nuo kitų pozicijų, dalijančių šį likutį",
   "slipLiqNoteTiers": "Didelės pozicijos likviduojamos anksčiau (platformos maržos pakopos).",

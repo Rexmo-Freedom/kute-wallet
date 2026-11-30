@@ -1,5 +1,7 @@
 {
   "@@locale": "cs",
+  "slipAdvancedOrderOnItsWay": "Váš příkaz z Pokročilého režimu je stále na cestě. Nový příkaz zadáte, až skončí.",
+  "hlNoOrderMoneyInInvesting": "Žádný příkaz nebyl zadán. Peníze jsou na vašem investičním zůstatku.",
   "hlExpoMoveNotReduceOnly": "Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.",
   "slipLiqDependsOnShared": "Závisí na dalších pozicích, které sdílejí tento zůstatek",
   "slipLiqNoteTiers": "Velké pozice jsou likvidovány dříve (maržové stupně platformy).",

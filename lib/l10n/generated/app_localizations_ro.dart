@@ -9,6 +9,14 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Ordinul tău din Avansat este încă pe drum. Poți plasa unul nou după ce se termină.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Niciun ordin nu a fost plasat. Banii sunt în soldul tău de investiții.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Acest ordin nu este doar pentru reducere, așa că nu poate fi mutat cât timp poziția ta de aici folosește levier sau un sold comun. Anulează-l și plasează un ordin doar pentru reducere.';
 

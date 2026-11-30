@@ -1707,11 +1707,14 @@ class HyperliquidTradingNotifier
           // 1) Only the leverage write the decision above made, on a flat
           //    market only; never on a held position.
           await _applyLeverageWrite(market, write,
+              lev: lev,
+              isCross: isCross,
               isBuy: isLong,
               size: sizeFromUsd(
                   usd: marginUsd * lev,
                   px: _referencePx(market),
-                  szDecimals: market.szDecimals));
+                  szDecimals: market.szDecimals),
+              sizedUnder: sizedUnder);
         }
 
         // 2) Size from margin × leverage at the live reference price.
@@ -2570,8 +2573,64 @@ class HyperliquidTradingNotifier
     ({int leverage, bool isCross})? write, {
     required bool isBuy,
     required double size,
+    required int lev,
+    required bool? isCross,
+    HlSettingSource? sizedUnder,
   }) async {
-    if (write == null || market.isSpot) return;
+    if (market.isSpot) return;
+    // A refusal here comes after the money moved: said with what it means
+    // for the person (no order, the money in Investing). Leverage locked
+    // and the plain 1x isolated order: the words it always had.
+    final explain = sizedUnder != null ||
+        lev > kHlLockedLeverage ||
+        (isCross ?? false) ||
+        RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
+    try {
+      await _applyLeverageWriteInner(market, write,
+          isBuy: isBuy,
+          size: size,
+          lev: lev,
+          isCross: isCross,
+          sizedUnder: sizedUnder);
+    } catch (e) {
+      final refusal = e is HlExposureRefusedException ||
+          e is HlLeverageSettingException ||
+          e is LeverageCapExceededException ||
+          e is CrossMarginUnavailableException;
+      if (explain && refusal) throw HlRefusedAfterFunding(e);
+      rethrow;
+    }
+  }
+
+  Future<void> _applyLeverageWriteInner(
+    HlMarket market,
+    ({int leverage, bool isCross})? write, {
+    required bool isBuy,
+    required double size,
+    required int lev,
+    required bool? isCross,
+    HlSettingSource? sizedUnder,
+  }) async {
+    if (write == null) {
+      // No write was decided because a held position, or resting orders,
+      // fixed the setting. While leverage is unlocked (or the order was
+      // sized under that setting) it is read again now: a position
+      // liquidated or closed, orders filled or gone, or a setting changed
+      // during the funding refuses the order, never sends it as a fresh
+      // open at the inherited setting. Locked, as it always was: no read.
+      if (sizedUnder == null &&
+          !RuntimeCapabilitiesService.instance.hlLeverageUnlocked) {
+        return;
+      }
+      final now = await _readHeldNow(market);
+      final again = await _leveragePlan(market, now, lev, isCross,
+          sizedUnder: sizedUnder);
+      if (again != null) {
+        throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
+            leverage: lev, isCross: isCross ?? kHlDefaultCross);
+      }
+      return;
+    }
     final now = await _readHeldNow(market);
     if (!now.known) {
       throw const HlExposureRefusedException(
@@ -2613,9 +2672,10 @@ class HyperliquidTradingNotifier
         venueMaxLeverage: market.maxLeverage,
         onlyIsolated: market.onlyIsolated,
       );
-    } on ArgumentError {
+    } on HlLeverageNotOfferedError {
       // The door refused (the offer changed between the check above and
-      // it): the same refusal, never a bare error.
+      // it): the same refusal, never a bare error. Any other error (the
+      // signer, the send) is left as it is.
       final limits =
           RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market);
       if (write.isCross && !limits.crossAllowed) {
@@ -2932,7 +2992,8 @@ class HyperliquidTradingNotifier
         await _fundPerpAction(market, marginUsd ?? coinSize * px / lev,
             leverage: lev);
       }
-      await _applyLeverageWrite(market, write, isBuy: isLong, size: coinSize);
+      await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: coinSize,
+              sizedUnder: sizedUnder);
       final builder = await _builderFee();
       final wantsTpsl = !sendReduceOnly && asksTpsl;
       // TP/SL rides in the SAME 'normalTpsl'-grouped action (see
@@ -3381,7 +3442,8 @@ class HyperliquidTradingNotifier
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, totalUsd, leverage: lev);
       }
-      await _applyLeverageWrite(market, write, isBuy: isLong, size: totalSize);
+      await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: totalSize,
+              sizedUnder: sizedUnder);
       final builder = await _builderFee();
       // Every leg carries its own cloid (derived from one base), so a send
       // with no answer is looked up on the account by all of them before
@@ -3599,7 +3661,10 @@ class HyperliquidTradingNotifier
           }
           ensureSubmissionCurrent();
           await _applyLeverageWrite(market, write,
-              isBuy: isLong, size: coinSize);
+              lev: lev,
+              isCross: isCross,
+              isBuy: isLong, size: coinSize,
+              sizedUnder: sizedUnder);
           ensureSubmissionCurrent();
           return ex.placeTwapOrder(
             market: market,
@@ -3790,7 +3855,7 @@ class HyperliquidTradingNotifier
           includeBuilderFee: false,
         );
         verifyAccount();
-        await _applyLeverageWrite(market, write, isBuy: isLong, size: size);
+        await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: size);
       }
       verifyAccount();
       await RuntimeCapabilitiesService.instance.ensureAllowed(
@@ -4488,8 +4553,12 @@ final hlMarketLeverageSettingProvider = FutureProvider.autoDispose
 /// equity, cash and maintenance margin of the order's own dex here, never
 /// the account's sum over every dex.
 final hlDexClearinghouseProvider = FutureProvider.autoDispose
-    .family<HlAccountSnapshot, (String, String)>(
-  (ref, key) => ref
+    .family<HlAccountSnapshot, (String, String)>((ref, key) {
+  // Read again whenever the account poll lands (the cadence the ticket
+  // already follows for positions): a cross position opened on the dex
+  // after the ticket opened takes the figure away within one poll.
+  ref.watch(hyperliquidAccountProvider.select((a) => a.valueOrNull));
+  return ref
       .read(hyperliquidTradingModelProvider)
-      .getDexClearinghouse(key.$1, key.$2),
-);
+      .getDexClearinghouse(key.$1, key.$2);
+});

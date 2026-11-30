@@ -9,6 +9,14 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Your order from Advanced is still on its way. A new order can be placed once it is done.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'No order was placed. The money is in your Investing balance.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'This order isn\'t reduce-only, so it can\'t be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.';
 

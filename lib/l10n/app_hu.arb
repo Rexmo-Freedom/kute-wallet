@@ -1,5 +1,7 @@
 {
   "@@locale": "hu",
+  "slipAdvancedOrderOnItsWay": "A Haladó módból adott megbízásod még úton van. Újat akkor adhatsz, ha befejeződött.",
+  "hlNoOrderMoneyInInvesting": "Nem került megbízás a piacra. A pénz a befektetési egyenlegeden van.",
   "hlExpoMoveNotReduceOnly": "Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.",
   "slipLiqDependsOnShared": "Az ezen az egyenlegen osztozó többi pozíciótól függ",
   "slipLiqNoteTiers": "A nagy pozíciókat hamarabb likvidálják (a platform fedezeti sávjai).",

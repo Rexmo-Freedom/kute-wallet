@@ -9,6 +9,14 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Η εντολή σας από τις Προηγμένες είναι ακόμη καθ\' οδόν. Μπορείτε να τοποθετήσετε νέα μόλις ολοκληρωθεί.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Δεν τοποθετήθηκε καμία εντολή. Τα χρήματα βρίσκονται στο υπόλοιπο επενδύσεών σας.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Αυτή η εντολή δεν είναι μόνο για μείωση, οπότε δεν μπορεί να μετακινηθεί όσο η θέση σας εδώ χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Ακυρώστε τη και τοποθετήστε εντολή μόνο για μείωση.';
 

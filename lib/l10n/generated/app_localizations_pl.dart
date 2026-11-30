@@ -9,6 +9,14 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Twoje zlecenie z trybu Zaawansowane jest wciąż w drodze. Nowe zlecenie złożysz, gdy się zakończy.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Nie złożono żadnego zlecenia. Pieniądze są na Twoim saldzie inwestycyjnym.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'To zlecenie nie jest tylko do redukcji, więc nie można go przesunąć, dopóki Twoja pozycja tutaj korzysta z dźwigni lub wspólnego salda. Anuluj je i złóż zlecenie tylko do redukcji.';
 

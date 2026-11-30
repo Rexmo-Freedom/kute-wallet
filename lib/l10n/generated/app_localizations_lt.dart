@@ -9,6 +9,14 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Jūsų pavedimas iš skilties Išplėstinė dar vykdomas. Naują pavedimą galėsite pateikti, kai jis baigsis.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Joks pavedimas nebuvo pateiktas. Pinigai yra jūsų investavimo likutyje.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Šis pavedimas nėra tik mažinimui, todėl jo negalima perkelti, kol jūsų pozicija čia naudoja svertą arba bendrą likutį. Atšaukite jį ir pateikite pavedimą tik mažinimui.';
 

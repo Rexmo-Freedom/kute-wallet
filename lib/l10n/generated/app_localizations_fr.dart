@@ -9,6 +9,14 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Votre ordre passé depuis Avancé est toujours en cours. Vous pourrez en passer un nouveau une fois qu\'il sera terminé.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Aucun ordre n\'a été passé. L\'argent est dans votre solde d\'investissement.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Cet ordre n\'est pas en réduction seule : il ne peut pas être déplacé tant que votre position ici utilise un levier ou un solde partagé. Annulez-le et passez un ordre en réduction seule.';
 

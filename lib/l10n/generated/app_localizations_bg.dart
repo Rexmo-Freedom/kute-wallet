@@ -9,6 +9,14 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Поръчката ви от Разширени все още е на път. Нова поръчка може да се направи, когато приключи.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Не е направена поръчка. Парите са във вашия инвестиционен баланс.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Тази поръчка не е само за намаляване, затова не може да се мести, докато позицията ви тук използва ливъридж или общ баланс. Откажете я и направете поръчка само за намаляване.';
 

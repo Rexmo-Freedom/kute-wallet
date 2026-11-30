@@ -9,6 +9,14 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'A sua ordem de Avançado ainda está a caminho. Pode colocar uma nova ordem quando terminar.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Não foi colocada nenhuma ordem. O dinheiro está no seu saldo de investimento.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Esta ordem não é só para reduzir, por isso não pode ser movida enquanto a sua posição aqui usa alavancagem ou um saldo partilhado. Cancele-a e coloque uma ordem só para reduzir.';
 

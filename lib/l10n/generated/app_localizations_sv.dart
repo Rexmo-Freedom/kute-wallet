@@ -9,6 +9,14 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Din order från Avancerat är fortfarande på väg. En ny order kan läggas när den är klar.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Ingen order lades. Pengarna finns i ditt investeringssaldo.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Den här ordern är inte endast minskande, så den kan inte flyttas medan din position här använder hävstång eller ett delat saldo. Avbryt den och lägg en endast minskande order.';
 

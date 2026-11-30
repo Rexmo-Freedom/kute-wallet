@@ -9,6 +9,14 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Lisäasetuksista tekemäsi toimeksianto on vielä matkalla. Uuden voi tehdä, kun se on valmis.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Toimeksiantoa ei tehty. Rahat ovat sijoitussaldossasi.';
+
+  @override
   String get hlExpoMoveNotReduceOnly =>
       'Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.';
 
