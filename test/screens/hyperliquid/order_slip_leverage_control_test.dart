@@ -708,6 +708,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets(
+      'market, a Sell against a held 10x cross long with a take profit '
+      'attached: refused inline (a reduction carries no bracket), before '
+      'Face ID', (tester) async {
+    await _pump(tester,
+        isLong: false,
+        heldUsd: 30000,
+        cross: true,
+        heldLeverage: 10,
+        advanced: true);
+    await _openAdvanced(tester);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '100');
+    await tester.pumpAndSettle();
+    final sw = find.byKey(const ValueKey('order-slip-tpsl-switch'));
+    await tester.ensureVisible(sw);
+    await tester.tap(sw);
+    await tester.pumpAndSettle();
+    final tp = find.byType(TextField).at(1);
+    await tester.ensureVisible(tp);
+    await tester.enterText(tp, '50000');
+    await tester.pumpAndSettle();
+    expect(
+        find.text("An order that reduces this position goes out reduce-only, "
+            "so it can't carry a take profit or stop loss. Remove them to "
+            'place it.',
+            skipOffstage: false),
+        findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
 }
 
 /// The policy at the confirm: every gate open; the Advanced re-check can

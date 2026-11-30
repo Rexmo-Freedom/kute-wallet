@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kute/helpers/auth_grant.dart';
+import 'package:kute/helpers/hyperliquid_error_message.dart';
 import 'package:kute/helpers/venue_intents.dart';
 import 'package:kute/l10n/l10n.dart' show l10nForLanguage;
 import 'package:kute/models/hyperliquid_market.dart';
@@ -1034,6 +1035,29 @@ void main() {
     expect(venue.reads, isNot(contains('activeAssetData')));
   });
 
+  test('the dex read behind the cross estimate is read again on every '
+      'account poll', () async {
+    final venue = _Venue([]);
+    final c = ProviderContainer(overrides: [
+      hyperliquidAccountProvider.overrideWith(() => _Account(venue._snap)),
+      hyperliquidTradingModelProvider.overrideWithValue(venue),
+    ]);
+    addTearDown(c.dispose);
+    final sub = c.listen(hlDexClearinghouseProvider(('0xabc', '')), (_, __) {});
+    addTearDown(sub.close);
+    await c.read(hyperliquidAccountProvider.future);
+    await c.read(hlDexClearinghouseProvider(('0xabc', '')).future);
+    final first = venue.reads.where((r) => r == 'dex:').length;
+    // The poll lands again (a cross position opened elsewhere meanwhile).
+    venue.dexPositions = [held(500, leverage: 10, cross: true, coin: 'ETH')];
+    c.invalidate(hyperliquidAccountProvider);
+    await c.read(hyperliquidAccountProvider.future);
+    final again =
+        await c.read(hlDexClearinghouseProvider(('0xabc', '')).future);
+    expect(venue.reads.where((r) => r == 'dex:').length, greaterThan(first));
+    expect(again.positions.single.coin, 'ETH');
+  });
+
   group('leverage unlocked by Advanced (the real order path)', () {
     late _Policy policy;
     setUp(() => RuntimeCapabilitiesService.debugInstance =
@@ -1466,10 +1490,21 @@ void main() {
       test('at another setting: refused after funding, nothing written',
           () async {
         final (n, posted) = await setUp1(held(500, leverage: 10, cross: true));
-        await expectLater(
-            open(n, usd: 100, lev: 5),
-            throwsA(isA<HlLeverageSettingException>()
-                .having((e) => e.leverage, 'leverage', 10)));
+        Object? error;
+        try {
+          await open(n, usd: 100, lev: 5);
+        } catch (e) {
+          error = e;
+        }
+        // Refused after the money moved: wrapped so the screen says no
+        // order was placed and the money is in Investing.
+        expect(error, isA<HlRefusedAfterFunding>());
+        final cause = (error as HlRefusedAfterFunding).cause;
+        expect(cause, isA<HlLeverageSettingException>());
+        expect((cause as HlLeverageSettingException).leverage, 10);
+        final en = l10nForLanguage('en');
+        expect(hlTradeErrorMessage(en, error),
+            endsWith(en.hlNoOrderMoneyInInvesting));
         expect(_types(posted), ['usdClassTransfer']);
       });
 
@@ -1488,13 +1523,85 @@ void main() {
         } catch (e) {
           error = e;
         }
-        expect(error, isA<LeverageCapExceededException>());
-        expect(
-            (error as LeverageCapExceededException)
-                .messageIn(l10nForLanguage('en')),
-            l10nForLanguage('en').hlLeverageNotAvailable);
+        expect(error, isA<HlRefusedAfterFunding>());
+        final cause = (error as HlRefusedAfterFunding).cause;
+        expect(cause, isA<LeverageCapExceededException>());
+        final en = l10nForLanguage('en');
+        expect(hlTradeErrorMessage(en, error),
+            '${en.hlLeverageNotAvailable} ${en.hlNoOrderMoneyInInvesting}');
         expect(_types(posted), ['usdClassTransfer']);
       });
+    });
+
+    test('an add sized under a held 5x cross position, liquidated while the '
+        'order is funded: refused after funding, never a fresh 5x open',
+        () async {
+      final pos = held(500, leverage: 5, cross: true);
+      final venue = _Venue([pos])
+        ..dexPositions = [pos]
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted, onPost: (type) {
+        if (type == 'usdClassTransfer') {
+          venue
+            ..positions = []
+            ..dexPositions = [];
+        }
+      });
+      Object? error;
+      try {
+        await n.openPosition(
+          market: btc,
+          isLong: true,
+          marginUsd: 100,
+          leverage: 5,
+          isCross: true,
+          sizedUnder: HlSettingSource.position,
+          grant: _grantFor(HlIntents.openPosition(
+              walletId: _walletId,
+              market: btc,
+              isLong: true,
+              marginUsd: 100,
+              leverage: 5,
+              isCross: true)),
+        );
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isA<HlRefusedAfterFunding>());
+      expect(
+          ((error as HlRefusedAfterFunding).cause as HlLeverageSettingException)
+              .refusal,
+          HlLeverageSettingRefusal.settingGone);
+      expect(_types(posted), ['usdClassTransfer']);
+    });
+
+    test('the same add with the position still there: no write, placed',
+        () async {
+      final pos = held(500, leverage: 5, cross: true);
+      final venue = _Venue([pos])
+        ..dexPositions = [pos]
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await n.openPosition(
+        market: btc,
+        isLong: true,
+        marginUsd: 100,
+        leverage: 5,
+        isCross: true,
+        sizedUnder: HlSettingSource.position,
+        grant: _grantFor(HlIntents.openPosition(
+            walletId: _walletId,
+            market: btc,
+            isLong: true,
+            marginUsd: 100,
+            leverage: 5,
+            isCross: true)),
+      );
+      expect(_types(posted), ['usdClassTransfer', 'order']);
     });
 
     test('a limit whose funding fails leaves the market\'s setting as it was '

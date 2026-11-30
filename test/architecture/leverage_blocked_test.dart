@@ -694,6 +694,16 @@ void main() {
       expect(action['isCross'], isFalse);
     });
 
+    test('the door\'s refusal is its own type (an ArgumentError, told '
+        'apart from any other)', () async {
+      await expectLater(
+          write(2, false), throwsA(isA<HlLeverageNotOfferedError>()));
+      final src = File('lib/providers/hyperliquid_trading_provider.dart')
+          .readAsStringSync();
+      expect(src, contains('on HlLeverageNotOfferedError'));
+      expect(src, isNot(contains('on ArgumentError {')));
+    });
+
     test('unlocked: up to the market maximum, cross where allowed', () async {
       unlock();
       await expectLater(write(41, false), throwsArgumentError);
