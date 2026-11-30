@@ -9,6 +9,35 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable =>
+      'El apalancamiento no está disponible ahora mismo.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Esta posición usa más apalancamiento del que se ofrece aquí, así que solo puedes reducirla o cerrarla.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Esta posición usa apalancamiento o un saldo compartido. Ciérrala antes de abrir el lado contrario.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'La posición o las órdenes para las que se calculó esta orden ya no están. Revisa la orden de nuevo.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Tu posición en este mercado usa $setting. Para aumentarla, hazlo desde Avanzado.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Tus órdenes abiertas en este mercado usan $setting. Las nuevas órdenes aquí se colocan desde Avanzado.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Sin estimación';
+
+  @override
   String get hlExpoCrossPosition =>
       'Esta posición usa un saldo compartido, así que aquí solo puedes reducirla o cerrarla.';
 
@@ -46,7 +75,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Con un saldo compartido, todo tu saldo de inversión respalda esta posición.';
+      'Con un saldo compartido, una pérdida en esta posición puede llevarse el resto de tu dinero en Inversión, no solo este importe.';
 
   @override
   String get hlLeverageLockedPosition =>

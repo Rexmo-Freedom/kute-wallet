@@ -9,6 +9,34 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Hefboom is nu niet beschikbaar.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Deze positie gebruikt meer hefboom dan hier wordt aangeboden, dus je kunt haar alleen verkleinen of sluiten.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Deze positie gebruikt hefboom of een gedeeld saldo. Sluit haar voordat je de andere kant opent.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'De positie of orders waarvoor deze order is berekend, zijn er niet meer. Bekijk de order opnieuw.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Je positie in deze markt gebruikt $setting. Bijkopen gaat via Geavanceerd.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Je open orders in deze markt gebruiken $setting. Nieuwe orders hier plaats je via Geavanceerd.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Niet geschat';
+
+  @override
   String get hlExpoCrossPosition =>
       'Deze positie gebruikt een gedeeld saldo, dus hier kun je haar alleen verkleinen of sluiten.';
 
@@ -46,7 +74,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Met een gedeeld saldo staat je hele beleggingssaldo garant voor deze positie.';
+      'Met een gedeeld saldo kan een verlies op deze positie ook de rest van je geld bij Beleggen kosten, niet alleen dit bedrag.';
 
   @override
   String get hlLeverageLockedPosition =>

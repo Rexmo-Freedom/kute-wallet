@@ -9,6 +9,35 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable =>
+      'Le levier n\'est pas disponible pour le moment.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Cette position utilise plus de levier que ce qui est proposé ici : vous pouvez seulement la réduire ou la clôturer.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Cette position utilise un levier ou un solde partagé. Clôturez-la avant d\'ouvrir le sens opposé.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'La position ou les ordres pour lesquels cet ordre a été calculé n\'existent plus. Vérifiez l\'ordre à nouveau.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Votre position sur ce marché utilise $setting. Pour la renforcer, passez par Avancé.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Vos ordres ouverts sur ce marché utilisent $setting. Les nouveaux ordres ici se passent depuis Avancé.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Non estimé';
+
+  @override
   String get hlExpoCrossPosition =>
       'Cette position utilise un solde partagé : ici, vous pouvez seulement la réduire ou la clôturer.';
 
@@ -46,7 +75,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Avec un solde partagé, tout votre solde d\'investissement couvre cette position.';
+      'Avec un solde partagé, une perte sur cette position peut emporter le reste de votre argent dans Investissement, pas seulement ce montant.';
 
   @override
   String get hlLeverageLockedPosition =>

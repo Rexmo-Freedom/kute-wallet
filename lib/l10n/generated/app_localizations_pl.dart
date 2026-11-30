@@ -9,6 +9,34 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Dźwignia nie jest teraz dostępna.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Ta pozycja korzysta z większej dźwigni, niż jest tu oferowana, więc możesz ją tylko zmniejszyć lub zamknąć.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Ta pozycja korzysta z dźwigni lub wspólnego salda. Zamknij ją przed otwarciem przeciwnej strony.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozycja lub zlecenia, dla których obliczono to zlecenie, już nie istnieją. Sprawdź zlecenie ponownie.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Twoja pozycja na tym rynku używa ustawienia $setting. Zwiększasz ją w trybie Zaawansowane.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Twoje otwarte zlecenia na tym rynku używają ustawienia $setting. Nowe zlecenia składasz tu w trybie Zaawansowane.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Brak szacunku';
+
+  @override
   String get hlExpoCrossPosition =>
       'Ta pozycja korzysta ze wspólnego salda, więc tutaj możesz ją tylko zmniejszyć lub zamknąć.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Przy wspólnym saldzie całe Twoje saldo inwestycyjne zabezpiecza tę pozycję.';
+      'Przy wspólnym saldzie strata na tej pozycji może zabrać resztę Twoich środków w Inwestycjach, nie tylko tę kwotę.';
 
   @override
   String get hlLeverageLockedPosition =>

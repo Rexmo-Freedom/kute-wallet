@@ -140,6 +140,48 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @hlLeverageNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Leverage isn\'t available right now.'**
+  String get hlLeverageNotAvailable;
+
+  /// No description provided for @hlExpoAboveOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses more leverage than is offered here, so you can only reduce or close it.'**
+  String get hlExpoAboveOffer;
+
+  /// No description provided for @hlExpoCloseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses leverage or a shared balance. Close it before opening the other side.'**
+  String get hlExpoCloseFirst;
+
+  /// No description provided for @hlLeverageSettingGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The position or orders this order was sized for are gone. Review the order again.'**
+  String get hlLeverageSettingGone;
+
+  /// No description provided for @hlSimpleTicketPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position on this market uses {setting}. Adding to it is done from Advanced.'**
+  String hlSimpleTicketPosition(String setting);
+
+  /// No description provided for @hlSimpleTicketOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your open orders on this market use {setting}. New orders here are placed from Advanced.'**
+  String hlSimpleTicketOrders(String setting);
+
+  /// No description provided for @slipLiqNotEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not estimated'**
+  String get slipLiqNotEstimated;
+
   /// No description provided for @hlExpoCrossPosition.
   ///
   /// In en, this message translates to:
@@ -191,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @hlLeverageSharedLine.
   ///
   /// In en, this message translates to:
-  /// **'With a shared balance, your whole Investing balance backs this position.'**
+  /// **'With a shared balance, a loss on this position can take the rest of your cash in Investing, not only this amount.'**
   String get hlLeverageSharedLine;
 
   /// No description provided for @hlLeverageLockedPosition.

@@ -9,6 +9,34 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Vzvod trenutno ni na voljo.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Ta pozicija uporablja večji vzvod, kot je tukaj na voljo, zato jo lahko le zmanjšate ali zaprete.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Ta pozicija uporablja vzvod ali skupno stanje. Zaprite jo, preden odprete nasprotno stran.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozicije ali nalogov, za katere je bil ta nalog izračunan, ni več. Ponovno preglejte nalog.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Vaša pozicija na tem trgu uporablja $setting. Povečate jo v Naprednem načinu.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Vaši odprti nalogi na tem trgu uporabljajo $setting. Nove naloge tukaj oddate v Naprednem načinu.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Ni ocenjeno';
+
+  @override
   String get hlExpoCrossPosition =>
       'Ta pozicija uporablja skupno stanje, zato jo lahko tukaj le zmanjšate ali zaprete.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'S skupnim stanjem to pozicijo krije vse vaše stanje za investiranje.';
+      'S skupnim stanjem lahko izguba na tej poziciji vzame tudi preostanek vašega denarja v Investiranju, ne le tega zneska.';
 
   @override
   String get hlLeverageLockedPosition =>

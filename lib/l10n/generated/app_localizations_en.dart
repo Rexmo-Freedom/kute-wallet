@@ -9,6 +9,34 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Leverage isn\'t available right now.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'This position uses more leverage than is offered here, so you can only reduce or close it.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'This position uses leverage or a shared balance. Close it before opening the other side.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'The position or orders this order was sized for are gone. Review the order again.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Your position on this market uses $setting. Adding to it is done from Advanced.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Your open orders on this market use $setting. New orders here are placed from Advanced.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Not estimated';
+
+  @override
   String get hlExpoCrossPosition =>
       'This position uses a shared balance, so here you can only reduce or close it.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'With a shared balance, your whole Investing balance backs this position.';
+      'With a shared balance, a loss on this position can take the rest of your cash in Investing, not only this amount.';
 
   @override
   String get hlLeverageLockedPosition =>

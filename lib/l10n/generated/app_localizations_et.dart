@@ -9,6 +9,34 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Finantsvõimendus pole praegu saadaval.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'See positsioon kasutab rohkem finantsvõimendust, kui siin pakutakse, seega saad seda ainult vähendada või sulgeda.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'See positsioon kasutab finantsvõimendust või jagatud saldot. Sulge see enne vastaspoole avamist.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positsiooni või ordereid, mille jaoks see order arvutati, enam pole. Vaata order uuesti üle.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Sinu positsioon sellel turul kasutab seadet $setting. Seda suurendatakse jaotises Täpsem.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Sinu avatud orderid sellel turul kasutavad seadet $setting. Uued orderid esitatakse siin jaotises Täpsem.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Pole hinnatud';
+
+  @override
   String get hlExpoCrossPosition =>
       'See positsioon kasutab jagatud saldot, seega saad seda siin ainult vähendada või sulgeda.';
 
@@ -46,7 +74,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Jagatud saldo korral tagab seda positsiooni kogu sinu investeerimissaldo.';
+      'Jagatud saldo korral võib kahjum sellel positsioonil viia ka ülejäänud raha sinu investeerimiskontolt, mitte ainult selle summa.';
 
   @override
   String get hlLeverageLockedPosition =>

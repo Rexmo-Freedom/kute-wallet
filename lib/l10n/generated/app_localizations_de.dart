@@ -9,6 +9,34 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Hebel ist gerade nicht verfügbar.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Diese Position nutzt mehr Hebel, als hier angeboten wird, daher kannst du sie nur verkleinern oder schließen.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Diese Position nutzt einen Hebel oder ein gemeinsames Guthaben. Schließe sie, bevor du die Gegenseite eröffnest.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Die Position oder Orders, für die diese Order berechnet wurde, gibt es nicht mehr. Prüfe die Order erneut.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Deine Position in diesem Markt nutzt $setting. Aufstocken geht über Erweitert.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Deine offenen Orders in diesem Markt nutzen $setting. Neue Orders hier werden über Erweitert platziert.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Nicht geschätzt';
+
+  @override
   String get hlExpoCrossPosition =>
       'Diese Position nutzt ein gemeinsames Guthaben, daher kannst du sie hier nur verkleinern oder schließen.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Mit gemeinsamem Guthaben deckt dein gesamtes Investitionsguthaben diese Position.';
+      'Mit gemeinsamem Guthaben kann ein Verlust bei dieser Position auch dein restliches Geld unter Investieren kosten, nicht nur diesen Betrag.';
 
   @override
   String get hlLeverageLockedPosition =>

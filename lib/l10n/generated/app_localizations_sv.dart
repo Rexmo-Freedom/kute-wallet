@@ -9,6 +9,34 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Hävstång är inte tillgänglig just nu.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Den här positionen använder mer hävstång än vad som erbjuds här, så du kan bara minska eller stänga den.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Den här positionen använder hävstång eller ett delat saldo. Stäng den innan du öppnar motsatt sida.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positionen eller ordrarna som den här ordern beräknades för finns inte längre. Granska ordern igen.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Din position på den här marknaden använder $setting. Att öka den görs under Avancerat.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Dina öppna ordrar på den här marknaden använder $setting. Nya ordrar här läggs under Avancerat.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Inte uppskattat';
+
+  @override
   String get hlExpoCrossPosition =>
       'Den här positionen använder ett delat saldo, så här kan du bara minska eller stänga den.';
 
@@ -46,7 +74,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Med ett delat saldo backar hela ditt investeringssaldo den här positionen.';
+      'Med ett delat saldo kan en förlust på den här positionen ta resten av dina pengar i Investera, inte bara det här beloppet.';
 
   @override
   String get hlLeverageLockedPosition =>

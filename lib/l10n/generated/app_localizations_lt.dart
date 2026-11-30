@@ -9,6 +9,34 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Svertas šiuo metu negalimas.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Ši pozicija naudoja didesnį svertą, nei čia siūloma, todėl galite ją tik sumažinti arba uždaryti.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Ši pozicija naudoja svertą arba bendrą likutį. Uždarykite ją prieš atidarydami priešingą pusę.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozicijos ar pavedimų, kuriems buvo apskaičiuotas šis pavedimas, nebėra. Peržiūrėkite pavedimą dar kartą.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Jūsų pozicija šioje rinkoje naudoja $setting. Ją padidinti galima skiltyje Išplėstinė.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Jūsų atviri pavedimai šioje rinkoje naudoja $setting. Naujus pavedimus čia pateikite skiltyje Išplėstinė.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Neįvertinta';
+
+  @override
   String get hlExpoCrossPosition =>
       'Ši pozicija naudoja bendrą likutį, todėl čia galite ją tik sumažinti arba uždaryti.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Su bendru likučiu šią poziciją užtikrina visas jūsų investavimo likutis.';
+      'Su bendru likučiu nuostolis šioje pozicijoje gali paimti ir likusius jūsų pinigus Investavime, ne tik šią sumą.';
 
   @override
   String get hlLeverageLockedPosition =>

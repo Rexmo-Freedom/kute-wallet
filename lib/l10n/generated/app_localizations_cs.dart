@@ -9,6 +9,34 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Páka teď není k dispozici.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Tato pozice používá větší páku, než jaká je zde nabízena, proto ji můžete jen snížit nebo uzavřít.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Tato pozice používá páku nebo sdílený zůstatek. Před otevřením opačné strany ji uzavřete.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozice nebo příkazy, pro které byl tento příkaz spočítán, už neexistují. Zkontrolujte příkaz znovu.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Vaše pozice na tomto trhu používá $setting. Navýšit ji můžete v Pokročilém režimu.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Vaše otevřené příkazy na tomto trhu používají $setting. Nové příkazy zde zadáte v Pokročilém režimu.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Neodhadnuto';
+
+  @override
   String get hlExpoCrossPosition =>
       'Tato pozice používá sdílený zůstatek, proto ji zde můžete jen snížit nebo uzavřít.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Se sdíleným zůstatkem kryje tuto pozici celý váš investiční zůstatek.';
+      'Se sdíleným zůstatkem může ztráta na této pozici vzít i zbytek vašich peněz v Investování, nejen tuto částku.';
 
   @override
   String get hlLeverageLockedPosition =>

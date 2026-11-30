@@ -9,6 +9,34 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Vipu ei ole juuri nyt käytettävissä.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Tämä positio käyttää enemmän vipua kuin täällä tarjotaan, joten voit vain pienentää tai sulkea sen.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Tämä positio käyttää vipua tai yhteistä saldoa. Sulje se ennen vastakkaisen puolen avaamista.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positio tai toimeksiannot, joille tämä toimeksianto laskettiin, ovat poissa. Tarkista toimeksianto uudelleen.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Positiosi tällä markkinalla käyttää asetusta $setting. Sitä kasvatetaan Lisäasetuksista.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Avoimet toimeksiantosi tällä markkinalla käyttävät asetusta $setting. Uudet toimeksiannot tehdään täällä Lisäasetuksista.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Ei arviota';
+
+  @override
   String get hlExpoCrossPosition =>
       'Tämä positio käyttää yhteistä saldoa, joten voit täällä vain pienentää tai sulkea sen.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Yhteisellä saldolla koko sijoitussaldosi on tämän position vakuutena.';
+      'Yhteisellä saldolla tämän position tappio voi viedä myös loput Sijoitukset-rahoistasi, ei vain tämän summan.';
 
   @override
   String get hlLeverageLockedPosition =>

@@ -9,6 +9,35 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable =>
+      'Η μόχλευση δεν είναι διαθέσιμη αυτή τη στιγμή.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Αυτή η θέση χρησιμοποιεί περισσότερη μόχλευση από όση προσφέρεται εδώ, οπότε μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Αυτή η θέση χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Κλείστε τη πριν ανοίξετε την αντίθετη πλευρά.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Η θέση ή οι εντολές για τις οποίες υπολογίστηκε αυτή η εντολή δεν υπάρχουν πια. Ελέγξτε ξανά την εντολή.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Η θέση σας σε αυτή την αγορά χρησιμοποιεί $setting. Η αύξησή της γίνεται από τις Προηγμένες.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Οι ανοιχτές εντολές σας σε αυτή την αγορά χρησιμοποιούν $setting. Νέες εντολές εδώ τοποθετούνται από τις Προηγμένες.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Χωρίς εκτίμηση';
+
+  @override
   String get hlExpoCrossPosition =>
       'Αυτή η θέση χρησιμοποιεί κοινό υπόλοιπο, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
 
@@ -46,7 +75,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Με κοινό υπόλοιπο, ολόκληρο το υπόλοιπο επενδύσεών σας στηρίζει αυτή τη θέση.';
+      'Με κοινό υπόλοιπο, μια ζημιά σε αυτή τη θέση μπορεί να πάρει και τα υπόλοιπα χρήματά σας στις Επενδύσεις, όχι μόνο αυτό το ποσό.';
 
   @override
   String get hlLeverageLockedPosition =>

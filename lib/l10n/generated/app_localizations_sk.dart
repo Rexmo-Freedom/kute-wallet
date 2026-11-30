@@ -9,6 +9,35 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable =>
+      'Pákový efekt teraz nie je k dispozícii.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Táto pozícia používa väčší pákový efekt, než aký sa tu ponúka, preto ju môžete len znížiť alebo uzavrieť.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Táto pozícia používa pákový efekt alebo spoločný zostatok. Pred otvorením opačnej strany ju uzavrite.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozícia alebo príkazy, pre ktoré bol tento príkaz vypočítaný, už neexistujú. Skontrolujte príkaz znova.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Vaša pozícia na tomto trhu používa $setting. Navýšiť ju môžete v Pokročilom režime.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Vaše otvorené príkazy na tomto trhu používajú $setting. Nové príkazy tu zadáte v Pokročilom režime.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Neodhadnuté';
+
+  @override
   String get hlExpoCrossPosition =>
       'Táto pozícia používa spoločný zostatok, preto ju tu môžete len znížiť alebo uzavrieť.';
 
@@ -45,7 +74,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'So spoločným zostatkom kryje túto pozíciu celý váš investičný zostatok.';
+      'So spoločným zostatkom môže strata na tejto pozícii vziať aj zvyšok vašich peňazí v Investovaní, nielen túto sumu.';
 
   @override
   String get hlLeverageLockedPosition =>

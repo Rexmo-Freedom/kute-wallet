@@ -9,6 +9,34 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Svira pašlaik nav pieejama.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Šī pozīcija izmanto lielāku sviru, nekā šeit tiek piedāvāts, tāpēc to var tikai samazināt vai slēgt.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Šī pozīcija izmanto sviru vai kopīgu atlikumu. Slēdziet to pirms pretējās puses atvēršanas.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozīcija vai rīkojumi, kam šis rīkojums tika aprēķināts, vairs nepastāv. Pārskatiet rīkojumu vēlreiz.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Jūsu pozīcija šajā tirgū izmanto $setting. To palielina sadaļā Papildu.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Jūsu atvērtie rīkojumi šajā tirgū izmanto $setting. Jaunus rīkojumus šeit izvieto sadaļā Papildu.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Nav novērtēts';
+
+  @override
   String get hlExpoCrossPosition =>
       'Šī pozīcija izmanto kopīgu atlikumu, tāpēc šeit to var tikai samazināt vai slēgt.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Ar kopīgu atlikumu šo pozīciju nodrošina viss jūsu investēšanas atlikums.';
+      'Ar kopīgu atlikumu zaudējumi šajā pozīcijā var aizņemt arī pārējo jūsu naudu sadaļā Investēšana, ne tikai šo summu.';
 
   @override
   String get hlLeverageLockedPosition =>

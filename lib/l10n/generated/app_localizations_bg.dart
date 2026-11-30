@@ -9,6 +9,34 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Ливъриджът не е достъпен в момента.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Тази позиция използва повече ливъридж, отколкото се предлага тук, затова можете само да я намалите или затворите.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Тази позиция използва ливъридж или общ баланс. Затворете я, преди да отворите обратната страна.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Позицията или поръчките, за които е изчислена тази поръчка, вече ги няма. Прегледайте поръчката отново.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Позицията ви на този пазар използва $setting. Увеличаването ѝ става от Разширени.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Отворените ви поръчки на този пазар използват $setting. Нови поръчки тук се правят от Разширени.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Без оценка';
+
+  @override
   String get hlExpoCrossPosition =>
       'Тази позиция използва общ баланс, затова тук можете само да я намалите или затворите.';
 
@@ -46,7 +74,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'С общ баланс целият ви инвестиционен баланс покрива тази позиция.';
+      'С общ баланс загуба по тази позиция може да вземе и останалите ви пари в Инвестиции, не само тази сума.';
 
   @override
   String get hlLeverageLockedPosition =>

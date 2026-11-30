@@ -9,6 +9,34 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'A tőkeáttétel most nem érhető el.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Ez a pozíció nagyobb tőkeáttételt használ, mint amit itt kínálunk, ezért csak csökkentheted vagy lezárhatod.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Ez a pozíció tőkeáttételt vagy közös egyenleget használ. Zárd le, mielőtt az ellenkező oldalt megnyitod.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'A pozíció vagy a megbízások, amelyekre ezt a megbízást számoltuk, már nincsenek meg. Nézd át újra a megbízást.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'A pozíciód ezen a piacon ezt használja: $setting. Növelni a Haladó módban lehet.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'A nyitott megbízásaid ezen a piacon ezt használják: $setting. Új megbízást itt a Haladó módban adhatsz.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Nincs becslés';
+
+  @override
   String get hlExpoCrossPosition =>
       'Ez a pozíció közös egyenleget használ, ezért itt csak csökkentheted vagy lezárhatod.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Közös egyenleggel a teljes befektetési egyenleged fedezi ezt a pozíciót.';
+      'Közös egyenleggel egy veszteség ezen a pozíción a Befektetésben lévő többi pénzedet is elviheti, nem csak ezt az összeget.';
 
   @override
   String get hlLeverageLockedPosition =>

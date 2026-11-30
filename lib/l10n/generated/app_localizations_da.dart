@@ -9,6 +9,34 @@ class AppLocalizationsDa extends AppLocalizations {
   AppLocalizationsDa([String locale = 'da']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Gearing er ikke tilgængelig lige nu.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Denne position bruger mere gearing, end der tilbydes her, så du kan kun reducere eller lukke den.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Denne position bruger gearing eller en fælles saldo. Luk den, før du åbner den modsatte side.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positionen eller ordrerne, som denne ordre blev beregnet til, findes ikke længere. Gennemgå ordren igen.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Din position på dette marked bruger $setting. Du øger den under Avanceret.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Dine åbne ordrer på dette marked bruger $setting. Nye ordrer her lægges under Avanceret.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Ikke estimeret';
+
+  @override
   String get hlExpoCrossPosition =>
       'Denne position bruger en fælles saldo, så her kan du kun reducere eller lukke den.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Med en fælles saldo står hele din investeringssaldo bag denne position.';
+      'Med en fælles saldo kan et tab på denne position tage resten af dine penge i Investering, ikke kun dette beløb.';
 
   @override
   String get hlLeverageLockedPosition =>

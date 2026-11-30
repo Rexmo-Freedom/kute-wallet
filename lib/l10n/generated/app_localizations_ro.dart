@@ -9,6 +9,34 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => 'Levierul nu este disponibil acum.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Această poziție folosește un levier mai mare decât cel oferit aici, așa că o poți doar reduce sau închide.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Această poziție folosește levier sau un sold comun. Închide-o înainte de a deschide partea opusă.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Poziția sau ordinele pentru care a fost calculat acest ordin nu mai există. Verifică din nou ordinul.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Poziția ta pe această piață folosește $setting. O poți mări din Avansat.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Ordinele tale deschise pe această piață folosesc $setting. Ordinele noi aici se plasează din Avansat.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Neestimat';
+
+  @override
   String get hlExpoCrossPosition =>
       'Această poziție folosește un sold comun, așa că aici o poți doar reduce sau închide.';
 
@@ -45,7 +73,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get hlLeverageSharedLine =>
-      'Cu un sold comun, întregul tău sold de investiții acoperă această poziție.';
+      'Cu un sold comun, o pierdere pe această poziție poate lua și restul banilor tăi din Investiții, nu doar această sumă.';
 
   @override
   String get hlLeverageLockedPosition =>

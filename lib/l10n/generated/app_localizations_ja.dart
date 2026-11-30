@@ -9,6 +9,34 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get hlLeverageNotAvailable => '現在レバレッジはご利用いただけません。';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'このポジションはここで提供されている以上のレバレッジを使用しているため、縮小または決済のみ可能です。';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'このポジションはレバレッジまたは共有残高を使用しています。反対側を開く前に決済してください。';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'この注文の計算対象だったポジションまたは注文はなくなりました。もう一度注文を確認してください。';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'この市場のポジションは$settingを使用しています。追加は詳細設定から行います。';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'この市場の未約定注文は$settingを使用しています。ここでの新規注文は詳細設定から行います。';
+  }
+
+  @override
+  String get slipLiqNotEstimated => '推定なし';
+
+  @override
   String get hlExpoCrossPosition => 'このポジションは共有残高を使用しているため、ここでは縮小または決済のみ可能です。';
 
   @override
@@ -42,7 +70,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get hlLeverageSharedLine => '共有残高では、投資残高全体がこのポジションを支えます。';
+  String get hlLeverageSharedLine =>
+      '共有残高では、このポジションの損失がこの金額だけでなく、投資にある残りの資金にも及ぶ可能性があります。';
 
   @override
   String get hlLeverageLockedPosition => 'この市場の保有ポジションで設定されています。';
