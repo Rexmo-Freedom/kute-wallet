@@ -257,6 +257,9 @@ void main() {
     policy.dispose();
   });
 
+  // The venue of the test's last [setup], for [limitClose].
+  late _Venue lastVenue;
+
   Future<(ProviderContainer, _Trading, _Venue)> setup({
     List<HlPerpPosition>? positions,
     List<HlOpenOrder>? orders,
@@ -280,6 +283,7 @@ void main() {
     await container.read(hyperliquidTradingProvider.future);
     final notifier = container.read(hyperliquidTradingProvider.notifier);
     notifier.debugAttachExchange(venue.exchange(), walletId: _walletId);
+    lastVenue = venue;
     return (container, notifier as _Trading, venue);
   }
 
@@ -296,7 +300,18 @@ void main() {
       ),
       method: AuthGrantMethod.pin);
 
-  Future<HlOrderResult> limitClose(_Trading t, double size) => t.placeLimit(
+  /// A limit close of [size]. The order path reads the position fresh (a
+  /// reduce-only order needs something to reduce), so while it is placed
+  /// the venue shows the position the state holds; what the venue shows
+  /// afterwards, and the reads each test counts, are the test's own.
+  Future<HlOrderResult> limitClose(_Trading t, double size) async {
+    final venue = lastVenue;
+    final after = venue.positions;
+    final reads = venue.positionReads.length;
+    // ignore: invalid_use_of_protected_member
+    venue.positions = t.state.value?.positions ?? const [];
+    try {
+      return await t.placeLimit(
         market: _btc,
         isLong: false,
         size: size,
@@ -307,6 +322,11 @@ void main() {
         source: 'close_position',
         grant: limitGrant(size),
       );
+    } finally {
+      venue.positions = after;
+      venue.positionReads.removeRange(reads, venue.positionReads.length);
+    }
+  }
 
   HlAccountSnapshot snapshot(List<HlPerpPosition> positions) =>
       HlAccountSnapshot(

@@ -570,6 +570,8 @@ Widget hlChartResetBar({
         enabled: onReset != null,
         onPrimary: onReset ?? () {},
         source: source,
+        // Nothing to reset: the same word, greyed.
+        disabledLabel: null,
       ),
       child: SizedBox(height: kuteBarScrollClearance.h),
     );
