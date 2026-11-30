@@ -10,12 +10,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return '$amount on tililläsi Sijoita. Toimeksianto on taas tavallinen 1x-toimeksianto.';
+    return '$amount on tililläsi Sijoita. Lomake on taas tavallinen 1x-toimeksianto.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return '$amount on tililläsi Investments. Toimeksianto on taas tavallinen 1x-toimeksianto.';
+    return '$amount on tililläsi Investments. Lomake on taas tavallinen 1x-toimeksianto.';
   }
 
   @override

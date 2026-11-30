@@ -1,7 +1,7 @@
 {
   "@@locale": "ja",
-  "slipFundingInInvestingNormalTicket": "{amount}は投資にあります。注文は通常の1x注文に戻りました。",
-  "slipFundingInDollarsNormalTicket": "{amount}はInvestmentsにあります。注文は通常の1x注文に戻りました。",
+  "slipFundingInInvestingNormalTicket": "{amount}は投資にあります。注文画面は通常の1x注文に戻りました。",
+  "slipFundingInDollarsNormalTicket": "{amount}はInvestmentsにあります。注文画面は通常の1x注文に戻りました。",
   "slipAdvancedOrderOnItsWay": "詳細設定からの注文はまだ処理中です。完了後に新しい注文ができます。",
   "hlNoOrderMoneyInInvesting": "注文は出されていません。資金は投資残高にあります。",
   "hlExpoMoveNotReduceOnly": "この注文は縮小専用ではないため、この市場のポジションがレバレッジまたは共有残高を使用している間は移動できません。キャンセルして縮小専用の注文を出してください。",

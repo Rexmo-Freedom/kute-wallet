@@ -1,7 +1,7 @@
 {
   "@@locale": "ro",
-  "slipFundingInInvestingNormalTicket": "Cei {amount} ai tăi sunt în Investiții. Ordinul este din nou un ordin obișnuit de 1x.",
-  "slipFundingInDollarsNormalTicket": "Cei {amount} ai tăi sunt în Investments. Ordinul este din nou un ordin obișnuit de 1x.",
+  "slipFundingInInvestingNormalTicket": "Cei {amount} ai tăi sunt în Investiții. Formularul a revenit la un ordin obișnuit de 1x.",
+  "slipFundingInDollarsNormalTicket": "Cei {amount} ai tăi sunt în Investments. Formularul a revenit la un ordin obișnuit de 1x.",
   "slipAdvancedOrderOnItsWay": "Ordinul tău din Avansat este încă pe drum. Poți plasa unul nou după ce se termină.",
   "hlNoOrderMoneyInInvesting": "Niciun ordin nu a fost plasat. Banii sunt în soldul tău de investiții.",
   "hlExpoMoveNotReduceOnly": "Acest ordin nu este doar pentru reducere, așa că nu poate fi mutat cât timp poziția ta de aici folosește levier sau un sold comun. Anulează-l și plasează un ordin doar pentru reducere.",

@@ -10,12 +10,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Tvých $amount je v Investování. Příkaz je opět běžný příkaz 1x.';
+    return 'Tvých $amount je v Investování. Formulář je opět pro běžný příkaz 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Tvých $amount je v Investments. Příkaz je opět běžný příkaz 1x.';
+    return 'Tvých $amount je v Investments. Formulář je opět pro běžný příkaz 1x.';
   }
 
   @override

@@ -1,7 +1,7 @@
 {
   "@@locale": "fi",
-  "slipFundingInInvestingNormalTicket": "{amount} on tililläsi Sijoita. Toimeksianto on taas tavallinen 1x-toimeksianto.",
-  "slipFundingInDollarsNormalTicket": "{amount} on tililläsi Investments. Toimeksianto on taas tavallinen 1x-toimeksianto.",
+  "slipFundingInInvestingNormalTicket": "{amount} on tililläsi Sijoita. Lomake on taas tavallinen 1x-toimeksianto.",
+  "slipFundingInDollarsNormalTicket": "{amount} on tililläsi Investments. Lomake on taas tavallinen 1x-toimeksianto.",
   "slipAdvancedOrderOnItsWay": "Lisäasetuksista tekemäsi toimeksianto on vielä matkalla. Uuden voi tehdä, kun se on valmis.",
   "hlNoOrderMoneyInInvesting": "Toimeksiantoa ei tehty. Rahat ovat sijoitussaldossasi.",
   "hlExpoMoveNotReduceOnly": "Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.",

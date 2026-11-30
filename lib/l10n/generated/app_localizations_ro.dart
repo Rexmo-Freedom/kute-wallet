@@ -10,12 +10,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Cei $amount ai tăi sunt în Investiții. Ordinul este din nou un ordin obișnuit de 1x.';
+    return 'Cei $amount ai tăi sunt în Investiții. Formularul a revenit la un ordin obișnuit de 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Cei $amount ai tăi sunt în Investments. Ordinul este din nou un ordin obișnuit de 1x.';
+    return 'Cei $amount ai tăi sunt în Investments. Formularul a revenit la un ordin obișnuit de 1x.';
   }
 
   @override

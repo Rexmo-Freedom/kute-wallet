@@ -10,12 +10,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Twoje $amount jest w Inwestowaniu. Zlecenie wróciło do zwykłego zlecenia 1x.';
+    return 'Twoje $amount jest w Inwestowaniu. Formularz wrócił do zwykłego zlecenia 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Twoje $amount jest w Investments. Zlecenie wróciło do zwykłego zlecenia 1x.';
+    return 'Twoje $amount jest w Investments. Formularz wrócił do zwykłego zlecenia 1x.';
   }
 
   @override

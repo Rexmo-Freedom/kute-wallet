@@ -10,12 +10,12 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Dine $amount er i Investering. Ordren er tilbage til en almindelig 1x-ordre.';
+    return 'Dine $amount er i Investering. Formularen er tilbage til en almindelig 1x-ordre.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Dine $amount er i Investments. Ordren er tilbage til en almindelig 1x-ordre.';
+    return 'Dine $amount er i Investments. Formularen er tilbage til en almindelig 1x-ordre.';
   }
 
   @override

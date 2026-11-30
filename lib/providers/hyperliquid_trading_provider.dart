@@ -1665,6 +1665,9 @@ class HyperliquidTradingNotifier
       // same moment waits for the order instead of moving the cash it is
       // funding the order with back out of the builder dex.
       final result = await _openingLock(market, reduceOnly, () async {
+      // Leverage locked when the order was decided: its leverage step is
+      // the one it always was ([_lockedLeverageStep]).
+      final locked = !RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
       final write = !reduceOnly
           ? await _decideInLock(market,
               isBuy: isLong,
@@ -1705,8 +1708,12 @@ class HyperliquidTradingNotifier
               leverage: lev, slippagePct: slippagePct);
 
           // 1) Only the leverage write the decision above made, on a flat
-          //    market only; never on a held position.
-          await _applyLeverageWrite(market, write,
+          //    market only; never on a held position. Locked: the step it
+          //    always was after funding.
+          if (locked) {
+            await _lockedLeverageStep(market, exposure.held);
+          } else {
+            await _applyLeverageWrite(market, write,
               lev: lev,
               isCross: isCross,
               isBuy: isLong,
@@ -1715,6 +1722,7 @@ class HyperliquidTradingNotifier
                   px: _referencePx(market),
                   szDecimals: market.szDecimals),
               sizedUnder: sizedUnder);
+      }
         }
 
         // 2) Size from margin × leverage at the live reference price.
@@ -2555,6 +2563,48 @@ class HyperliquidTradingNotifier
     return _leveragePlan(market, fresh, lev, isCross, sizedUnder: sizedUnder);
   }
 
+  /// The leverage step while leverage is LOCKED, exactly as before this
+  /// feature (`_ensureLeverage` at 5a698636): the position read again
+  /// within [kHlPositionsFreshFor] (fresh only when that read is older);
+  /// unknown is refused; one above 1x or in cross takes no add
+  /// ([HlExposureRefusal.leveragedPosition]); any other open position
+  /// means no write; a flat market is written 1x isolated. [held] is the
+  /// position the order was judged on. openPosition makes it after
+  /// funding; limit, scale, TWAP and trailing stops before funding (where
+  /// they always did), with no re-check after it. Exits never call it.
+  Future<void> _lockedLeverageStep(HlMarket market, HlHeldPosition held) async {
+    if (market.isSpot) return;
+    if (!held.known) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.positionUnknown);
+    }
+    final now = await heldPositionFor(market, maxAge: kHlPositionsFreshFor);
+    if (!now.known) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.positionUnknown);
+    }
+    final pos = now.position;
+    if (pos != null && hlPositionIsLeveraged(pos)) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.leveragedPosition);
+    }
+    if (pos != null && pos.szi != 0) return;
+    await _exchange!.updateLeverage(
+      assetId: market.assetId,
+      isCross: false,
+      leverage: kHlLockedLeverage,
+      venueMaxLeverage: market.maxLeverage,
+      onlyIsolated: market.onlyIsolated,
+    );
+    final address = _address ?? _current?.walletAddress;
+    if (address != null) _settingReads.remove(_settingKey(address, market));
+    TrackingService.hyperliquidLeverageAdjusted(
+        coin: market.coin,
+        leverage: kHlLockedLeverage,
+        source: 'order_auto',
+        isCross: false);
+  }
+
   /// The leverage write [_decideInLock] decided, made AFTER funding and
   /// right before the send: the position read once more (funding can take
   /// a while, a builder dex's credit up to half a minute).
@@ -2627,10 +2677,12 @@ class HyperliquidTradingNotifier
         throw const HlExposureRefusedException(
             HlExposureRefusal.positionUnknown);
       }
-      // The exposure rule on what is held now: a position that turned
-      // around meanwhile (the long closed, a short opened) would make this
-      // order a reduction or a flip of it, not the add approved and
-      // funded: refused.
+      // The exposure rule on what is held now. A 1x isolated position is
+      // judged as asked (adds, reductions and flips alike, as before this
+      // feature). Only a position above 1x or in cross refuses here: one
+      // that turned around meanwhile (the long closed, a short opened)
+      // would make this order a reduction or a flip of it, not the add
+      // approved and funded.
       final held = now.position;
       if (held != null && held.szi != 0) {
         final check = hlExposureCheck(
@@ -2691,6 +2743,17 @@ class HyperliquidTradingNotifier
             leverage: write.leverage, isCross: write.isCross);
       }
       return;
+    }
+    // Still flat. While leverage is unlocked, resting opening orders placed
+    // on the market meanwhile (from another device, from the venue's own
+    // site) are judged again before the write would change how they fill:
+    // at another setting, or unreadable, the order is refused; at this
+    // very setting, no write is needed.
+    if (RuntimeCapabilitiesService.instance.hlLeverageUnlocked) {
+      final again = await _leveragePlan(
+          market, now, write.leverage, write.isCross,
+          sizedUnder: sizedUnder);
+      if (again == null) return;
     }
     // The offer in force now, in the app's own words, before the door.
     RuntimeCapabilitiesService.instance
@@ -2986,6 +3049,9 @@ class HyperliquidTradingNotifier
       // decision; refused there, nothing is consumed, funded or signed.
       final (result, builder, wantsTpsl, held) =
           await _openingLock(market, sendReduceOnly, () async {
+      // Leverage locked when the order was decided: its leverage step is
+      // the one it always was ([_lockedLeverageStep]).
+      final locked = !RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
       final write = !sendReduceOnly
           ? await _decideInLock(market,
               isBuy: isLong,
@@ -3017,15 +3083,22 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
+      // Locked: the leverage step before funding, as it always was, and no
+      // re-check after it.
+      if (locked && !sendReduceOnly) {
+        await _lockedLeverageStep(market, exposure.held);
+      }
       // Funded first, then the write, then the send (as openPosition): a
       // funding that fails leaves the market's setting as it was.
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, marginUsd ?? coinSize * px / lev,
             leverage: lev);
       }
-      await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: coinSize,
+      if (!locked) {
+        await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: coinSize,
               sizedUnder: sizedUnder,
               sentReduceOnly: sendReduceOnly);
+      }
       final builder = await _builderFee();
       final wantsTpsl = !sendReduceOnly && asksTpsl;
       // TP/SL rides in the SAME 'normalTpsl'-grouped action (see
@@ -3442,6 +3515,9 @@ class HyperliquidTradingNotifier
       // decision; refused there, nothing is consumed, funded or signed.
       final (result, builder) =
           await _openingLock(market, sendReduceOnly, () async {
+      // Leverage locked when the order was decided: its leverage step is
+      // the one it always was ([_lockedLeverageStep]).
+      final locked = !RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
       final write = !sendReduceOnly
           ? await _decideInLock(market,
               isBuy: isLong,
@@ -3470,13 +3546,19 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
+      // Locked: the leverage step before funding (see placeLimit).
+      if (locked && !sendReduceOnly) {
+        await _lockedLeverageStep(market, exposure.held);
+      }
       // Funded first, then the write, then the send (see placeLimit).
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, totalUsd, leverage: lev);
       }
-      await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: totalSize,
+      if (!locked) {
+        await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: totalSize,
               sizedUnder: sizedUnder,
               sentReduceOnly: sendReduceOnly);
+      }
       final builder = await _builderFee();
       // Every leg carries its own cloid (derived from one base), so a send
       // with no answer is looked up on the account by all of them before
@@ -3651,6 +3733,9 @@ class HyperliquidTradingNotifier
       // it), taken before the approval is spent: inside it the whole
       // decision on fresh reads (see placeLimit).
       final result = await _openingLock(market, sendReduceOnly, () async {
+      // Leverage locked when the order was decided: its leverage step is
+      // the one it always was ([_lockedLeverageStep]).
+      final locked = !RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
       final write = !sendReduceOnly
           ? await _decideInLock(market,
               isBuy: isLong,
@@ -3687,18 +3772,25 @@ class HyperliquidTradingNotifier
         ensureCurrent: ensureSubmissionCurrent,
         send: (beforeSubmit, beforeSend) async {
           ensureSubmissionCurrent();
+          // Locked: the leverage step before funding (see placeLimit).
+          if (locked && !sendReduceOnly) {
+            await _lockedLeverageStep(market, exposure.held);
+          }
+          ensureSubmissionCurrent();
           // Funded first, then the write, then the send (see placeLimit).
           if (!market.isSpot && !sendReduceOnly) {
             await _fundPerpAction(market, marginUsd ?? coinSize * refPx / lev,
                 leverage: lev);
           }
           ensureSubmissionCurrent();
-          await _applyLeverageWrite(market, write,
+          if (!locked) {
+        await _applyLeverageWrite(market, write,
               lev: lev,
               isCross: isCross,
               isBuy: isLong, size: coinSize,
               sizedUnder: sizedUnder,
               sentReduceOnly: sendReduceOnly);
+      }
           ensureSubmissionCurrent();
           return ex.placeTwapOrder(
             market: market,
@@ -3850,6 +3942,9 @@ class HyperliquidTradingNotifier
       // spent: inside it the whole decision on fresh reads (see placeLimit).
       final (result, refPx) =
           await _openingLock(market, sendReduceOnly, () async {
+      // Leverage locked when the order was decided: its leverage step is
+      // the one it always was ([_lockedLeverageStep]).
+      final locked = !RuntimeCapabilitiesService.instance.hlLeverageUnlocked;
       final write = !sendReduceOnly
           ? await _decideInLock(market,
               isBuy: isLong,
@@ -3881,6 +3976,11 @@ class HyperliquidTradingNotifier
       );
       verifyAccount();
       if (!sendReduceOnly) {
+        // Locked: the leverage step before funding (see placeLimit).
+        if (locked) {
+          await _lockedLeverageStep(market, exposure.held);
+          verifyAccount();
+        }
         // Funded first, then the write, then the send (see placeLimit).
         await _fundPerpAction(
           market,
@@ -3889,7 +3989,10 @@ class HyperliquidTradingNotifier
           includeBuilderFee: false,
         );
         verifyAccount();
-        await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: size);
+        if (!locked) {
+          await _applyLeverageWrite(market, write,
+              lev: lev, isCross: isCross, isBuy: isLong, size: size);
+        }
       }
       verifyAccount();
       await RuntimeCapabilitiesService.instance.ensureAllowed(

@@ -10,12 +10,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Dina $amount finns i Investera. Ordern är tillbaka till en vanlig 1x-order.';
+    return 'Dina $amount finns i Investera. Formuläret är tillbaka till en vanlig 1x-order.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Dina $amount finns i Investments. Ordern är tillbaka till en vanlig 1x-order.';
+    return 'Dina $amount finns i Investments. Formuläret är tillbaka till en vanlig 1x-order.';
   }
 
   @override

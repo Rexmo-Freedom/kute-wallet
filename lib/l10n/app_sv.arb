@@ -1,7 +1,7 @@
 {
   "@@locale": "sv",
-  "slipFundingInInvestingNormalTicket": "Dina {amount} finns i Investera. Ordern är tillbaka till en vanlig 1x-order.",
-  "slipFundingInDollarsNormalTicket": "Dina {amount} finns i Investments. Ordern är tillbaka till en vanlig 1x-order.",
+  "slipFundingInInvestingNormalTicket": "Dina {amount} finns i Investera. Formuläret är tillbaka till en vanlig 1x-order.",
+  "slipFundingInDollarsNormalTicket": "Dina {amount} finns i Investments. Formuläret är tillbaka till en vanlig 1x-order.",
   "slipAdvancedOrderOnItsWay": "Din order från Avancerat är fortfarande på väg. En ny order kan läggas när den är klar.",
   "hlNoOrderMoneyInInvesting": "Ingen order lades. Pengarna finns i ditt investeringssaldo.",
   "hlExpoMoveNotReduceOnly": "Den här ordern är inte endast minskande, så den kan inte flyttas medan din position här använder hävstång eller ett delat saldo. Avbryt den och lägg en endast minskande order.",

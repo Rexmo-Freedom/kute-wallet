@@ -10,12 +10,12 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Sinu $amount on kontol Investeerimine. Order on taas tavaline 1x order.';
+    return 'Sinu $amount on kontol Investeerimine. Vorm on taas tavalise 1x orderi jaoks.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Sinu $amount on kontol Investments. Order on taas tavaline 1x order.';
+    return 'Sinu $amount on kontol Investments. Vorm on taas tavalise 1x orderi jaoks.';
   }
 
   @override

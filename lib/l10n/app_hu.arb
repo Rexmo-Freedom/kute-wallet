@@ -1,7 +1,7 @@
 {
   "@@locale": "hu",
-  "slipFundingInInvestingNormalTicket": "A(z) {amount} a Befektetésben van. A megbízás újra egy szokásos 1x-es megbízás.",
-  "slipFundingInDollarsNormalTicket": "A(z) {amount} az Investmentsben van. A megbízás újra egy szokásos 1x-es megbízás.",
+  "slipFundingInInvestingNormalTicket": "A(z) {amount} a Befektetésben van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.",
+  "slipFundingInDollarsNormalTicket": "A(z) {amount} az Investmentsben van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.",
   "slipAdvancedOrderOnItsWay": "A Haladó módból adott megbízásod még úton van. Újat akkor adhatsz, ha befejeződött.",
   "hlNoOrderMoneyInInvesting": "Nem került megbízás a piacra. A pénz a befektetési egyenlegeden van.",
   "hlExpoMoveNotReduceOnly": "Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.",

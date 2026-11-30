@@ -2248,7 +2248,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     HapticFeedback.selectionClick();
     FocusManager.instance.primaryFocus?.unfocus();
     _advancedRouteOpen = true;
-    _updateDraft(() => _leverageOnAdvanced = true);
+    _updateDraft(() {
+      _leverageOnAdvanced = true;
+      // A stopped Advanced order's "back to a normal 1x order" line is not
+      // what this page offers.
+      _advancedStopReset = false;
+    });
     _trackStep('advanced');
     try {
       await Navigator.of(context, rootNavigator: true).push<void>(
@@ -2573,7 +2578,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // one setting while another order is on its way.
     if (_advancedTap != null && !_capturedOrderOnItsWay()) {
       _advancedTap = null;
-      if (!_advancedRouteOpen && _leverageOnAdvanced) {
+      // Whatever [_leverageOnAdvanced] is (a withheld Advanced tap resets
+      // it and leaves the capture): the last frame showed that order.
+      if (!_advancedRouteOpen) {
         // The screen still showed the Advanced order: it is reset now, and
         // this tap sends nothing. The person taps again on what they see.
         _resetAfterAdvancedOrder();
@@ -3657,7 +3664,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         standingOrdersProvider.select((all) => _standingOrderIn(all, coin, ended)?.state);
     final state = watch ? ref.watch(stateOf) : ref.read(stateOf);
     if (state != null) {
-      _standingSeen = true;
+      // The capture's own check reads, never marks: the ticket's own
+      // flags are as they always were.
+      if (!sinceThisAccept) _standingSeen = true;
       return !state.isTerminal;
     }
     // [sinceThisAccept]: an earlier order's record seen by this ticket says
@@ -5994,7 +6003,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // the simple ticket's next tap is a plain 1x Separate market order.
     // The captured setting of an Advanced order that is no longer
     // underway goes too.
-    final onItsWay = _capturedOrderOnItsWay(watch: true);
+    // Only with a capture or a live Advanced setting (never on a ticket
+    // that has neither, so its builds watch nothing more).
+    final onItsWay = (_advancedTap != null || _leverageOnAdvanced) &&
+        _capturedOrderOnItsWay(watch: true);
     final tapEnded = _advancedTap != null && !_orderInFlight && !onItsWay;
     if (tapEnded ||
         (_leverageOnAdvanced &&
@@ -6004,7 +6016,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _orderInFlight || _capturedOrderOnItsWay()) return;
         _advancedTap = null;
-        if (_leverageOnAdvanced && !_advancedRouteOpen) {
+        // The page closed: the ticket goes back to a plain order, whatever
+        // [_leverageOnAdvanced] is (see [_handleConfirm]).
+        if (!_advancedRouteOpen) {
           _resetAfterAdvancedOrder();
         } else {
           _updateDraft(() {});

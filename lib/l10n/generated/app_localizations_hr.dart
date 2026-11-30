@@ -10,12 +10,12 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Tvojih $amount je u Ulaganju. Nalog je opet običan nalog od 1x.';
+    return 'Tvojih $amount je u Ulaganju. Obrazac je opet za običan nalog od 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Tvojih $amount je u Investments. Nalog je opet običan nalog od 1x.';
+    return 'Tvojih $amount je u Investments. Obrazac je opet za običan nalog od 1x.';
   }
 
   @override

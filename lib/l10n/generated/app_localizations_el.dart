@@ -10,12 +10,12 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Τα $amount σου είναι στις Επενδύσεις. Η εντολή επανήλθε σε κανονική εντολή 1x.';
+    return 'Τα $amount σου είναι στις Επενδύσεις. Η φόρμα επανήλθε σε κανονική εντολή 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Τα $amount σου είναι στα Investments. Η εντολή επανήλθε σε κανονική εντολή 1x.';
+    return 'Τα $amount σου είναι στα Investments. Η φόρμα επανήλθε σε κανονική εντολή 1x.';
   }
 
   @override

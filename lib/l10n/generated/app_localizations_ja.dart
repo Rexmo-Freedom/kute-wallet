@@ -10,12 +10,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return '$amountは投資にあります。注文は通常の1x注文に戻りました。';
+    return '$amountは投資にあります。注文画面は通常の1x注文に戻りました。';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return '$amountはInvestmentsにあります。注文は通常の1x注文に戻りました。';
+    return '$amountはInvestmentsにあります。注文画面は通常の1x注文に戻りました。';
   }
 
   @override

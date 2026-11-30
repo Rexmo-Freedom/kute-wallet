@@ -1,7 +1,7 @@
 {
   "@@locale": "el",
-  "slipFundingInInvestingNormalTicket": "Τα {amount} σου είναι στις Επενδύσεις. Η εντολή επανήλθε σε κανονική εντολή 1x.",
-  "slipFundingInDollarsNormalTicket": "Τα {amount} σου είναι στα Investments. Η εντολή επανήλθε σε κανονική εντολή 1x.",
+  "slipFundingInInvestingNormalTicket": "Τα {amount} σου είναι στις Επενδύσεις. Η φόρμα επανήλθε σε κανονική εντολή 1x.",
+  "slipFundingInDollarsNormalTicket": "Τα {amount} σου είναι στα Investments. Η φόρμα επανήλθε σε κανονική εντολή 1x.",
   "slipAdvancedOrderOnItsWay": "Η εντολή σας από τις Προηγμένες είναι ακόμη καθ' οδόν. Μπορείτε να τοποθετήσετε νέα μόλις ολοκληρωθεί.",
   "hlNoOrderMoneyInInvesting": "Δεν τοποθετήθηκε καμία εντολή. Τα χρήματα βρίσκονται στο υπόλοιπο επενδύσεών σας.",
   "hlExpoMoveNotReduceOnly": "Αυτή η εντολή δεν είναι μόνο για μείωση, οπότε δεν μπορεί να μετακινηθεί όσο η θέση σας εδώ χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Ακυρώστε τη και τοποθετήστε εντολή μόνο για μείωση.",

@@ -10,12 +10,12 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Твоите $amount са в Инвестиране. Поръчката отново е обикновена поръчка 1x.';
+    return 'Твоите $amount са в Инвестиране. Формулярът отново е за обикновена поръчка 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Твоите $amount са в Investments. Поръчката отново е обикновена поръчка 1x.';
+    return 'Твоите $amount са в Investments. Формулярът отново е за обикновена поръчка 1x.';
   }
 
   @override

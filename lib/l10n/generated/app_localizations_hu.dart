@@ -10,12 +10,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'A(z) $amount a Befektetésben van. A megbízás újra egy szokásos 1x-es megbízás.';
+    return 'A(z) $amount a Befektetésben van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'A(z) $amount az Investmentsben van. A megbízás újra egy szokásos 1x-es megbízás.';
+    return 'A(z) $amount az Investmentsben van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.';
   }
 
   @override

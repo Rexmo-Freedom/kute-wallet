@@ -10,12 +10,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Jūsų $amount yra Investavime. Pavedimas vėl yra įprastas 1x pavedimas.';
+    return 'Jūsų $amount yra Investavime. Forma vėl skirta įprastam 1x pavedimui.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Jūsų $amount yra Investments. Pavedimas vėl yra įprastas 1x pavedimas.';
+    return 'Jūsų $amount yra Investments. Forma vėl skirta įprastam 1x pavedimui.';
   }
 
   @override

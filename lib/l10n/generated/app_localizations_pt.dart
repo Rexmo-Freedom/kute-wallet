@@ -10,12 +10,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String slipFundingInInvestingNormalTicket(String amount) {
-    return 'Os seus $amount estão em Investir. A ordem voltou a ser uma ordem normal de 1x.';
+    return 'Os seus $amount estão em Investir. O formulário voltou a uma ordem normal de 1x.';
   }
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Os seus $amount estão nos Investments. A ordem voltou a ser uma ordem normal de 1x.';
+    return 'Os seus $amount estão nos Investments. O formulário voltou a uma ordem normal de 1x.';
   }
 
   @override

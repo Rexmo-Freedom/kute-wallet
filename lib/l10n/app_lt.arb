@@ -1,7 +1,7 @@
 {
   "@@locale": "lt",
-  "slipFundingInInvestingNormalTicket": "Jūsų {amount} yra Investavime. Pavedimas vėl yra įprastas 1x pavedimas.",
-  "slipFundingInDollarsNormalTicket": "Jūsų {amount} yra Investments. Pavedimas vėl yra įprastas 1x pavedimas.",
+  "slipFundingInInvestingNormalTicket": "Jūsų {amount} yra Investavime. Forma vėl skirta įprastam 1x pavedimui.",
+  "slipFundingInDollarsNormalTicket": "Jūsų {amount} yra Investments. Forma vėl skirta įprastam 1x pavedimui.",
   "slipAdvancedOrderOnItsWay": "Jūsų pavedimas iš skilties Išplėstinė dar vykdomas. Naują pavedimą galėsite pateikti, kai jis baigsis.",
   "hlNoOrderMoneyInInvesting": "Joks pavedimas nebuvo pateiktas. Pinigai yra jūsų investavimo likutyje.",
   "hlExpoMoveNotReduceOnly": "Šis pavedimas nėra tik mažinimui, todėl jo negalima perkelti, kol jūsų pozicija čia naudoja svertą arba bendrą likutį. Atšaukite jį ir pateikite pavedimą tik mažinimui.",
