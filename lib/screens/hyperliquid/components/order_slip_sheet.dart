@@ -869,6 +869,19 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// would need another setting is refused there and done from Advanced.
   bool _leverageOnAdvanced = false;
 
+  /// Advanced was reset because the order tapped there stopped: the
+  /// ticket is a plain 1x order now, and a funded stop's line and button
+  /// say so rather than invite the same order again. Cleared by a new try.
+  bool _advancedStopReset = false;
+
+  /// The capture ended with the Advanced page closed: every Advanced
+  /// setting goes back ([_resetAdvanced]) and the ticket says it is a plain
+  /// order now.
+  void _resetAfterAdvancedOrder() {
+    _advancedStopReset = true;
+    _resetAdvanced();
+  }
+
   /// The leverage, margin mode and lock source an order tapped on the
   /// Advanced page carries, CAPTURED at its tap: the order uses these from
   /// then on, whatever happens to the page (Back while it prepares).
@@ -1897,8 +1910,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // one attached it is refused here, in those words, before Face ID (at
     // market the order path would refuse it after the approval). While
     // leverage is locked the ticket says what it always said.
+    // Only the types that carry a bracket (market and limit, as
+    // [_isOpening]): a scale or TWAP never sends one, whatever the TP/SL
+    // switch kept from another type.
     final bracket = _attachTpSl &&
         !_reduceOnly &&
+        (_mode == _OrderMode.market || _mode == _OrderMode.limit) &&
         (_parsePx(_tpController) != null || _parsePx(_slController) != null);
     if (_leverageLimits.unlocked && bracket && check.mustReduceOnly) {
       return HlExposureRefusal.reductionWithBracket;
@@ -2283,7 +2300,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       _preparing ||
       _unconfirmedLock ||
       (_standingAccepted
-          ? _standingOnItsWay(watch: watch)
+          ? _standingOnItsWay(watch: watch, sinceThisAccept: true)
           : _fundingStage != null);
 
   /// Returns every Advanced-only setting to the ticket's opening state:
@@ -2556,11 +2573,25 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // one setting while another order is on its way.
     if (_advancedTap != null && !_capturedOrderOnItsWay()) {
       _advancedTap = null;
-      if (!_advancedRouteOpen && _leverageOnAdvanced) _resetAdvanced();
+      if (!_advancedRouteOpen && _leverageOnAdvanced) {
+        // The screen still showed the Advanced order: it is reset now, and
+        // this tap sends nothing. The person taps again on what they see.
+        _resetAfterAdvancedOrder();
+        return;
+      }
     }
     if (_advancedTap != null && !_advancedRouteOpen) {
       // Never dropped silently: said, above the button.
       _updateDraft(() => _errorText = _strings.slipAdvancedOrderOnItsWay);
+      return;
+    }
+    if (_advancedTap == null &&
+        !_advancedRouteOpen &&
+        _leverageOnAdvanced &&
+        !_capturedOrderOnItsWay()) {
+      // An Advanced order ended and its reset is due on the next frame:
+      // made now, and this tap sends nothing (see above).
+      _resetAfterAdvancedOrder();
       return;
     }
     // A new try: an earlier funded order's stop gives way to it, and the
@@ -2568,9 +2599,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _clearFundedStop();
     _standingAccepted = false;
     _standingEndedBefore = null;
+    _advancedStopReset = false;
     _orderInFlight = true;
     // An order tapped on the Advanced page keeps the setting it was tapped
-    // with, whatever the page does next.
+    // with, whatever the page does next: taken from the LIVE choice (an
+    // older capture never stands in for it).
+    _advancedTap = null;
     _advancedTap = _advancedSettingLive
         ? (leverage: _leverage, isCross: _isCross, sizedUnder: _sizedUnder)
         : null;
@@ -2598,19 +2632,22 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       _orderInFlight = false;
       if (mounted) _updateDraft(() => _preparing = false);
       final fromAdvanced = _advancedTap != null;
-      // The captured setting stays while the order is still underway (a
-      // funded order waits for its money after this returns): what the
-      // ticket shows is what that order sends. It goes when the order
-      // does ([build]).
-      if (!_capturedOrderOnItsWay()) _advancedTap = null;
-      // Tapped on the Advanced page and the page is gone (Back while it
-      // prepared): once nothing of the order remains on the ticket, every
-      // Advanced setting goes back, so the simple ticket never sends it.
-      if (mounted &&
-          fromAdvanced &&
-          !_advancedRouteOpen &&
-          !_capturedOrderOnItsWay()) {
-        _resetAdvanced();
+      if (!mounted) {
+        // Disposed meanwhile (an embedded ticket replaced): nothing more is
+        // read.
+        _advancedTap = null;
+      } else if (fromAdvanced) {
+        // The captured setting stays while the order is still underway (a
+        // funded order waits for its money after this returns): what the
+        // ticket shows is what that order sends. It goes when the order
+        // does ([build]).
+        final onItsWay = _capturedOrderOnItsWay();
+        if (!onItsWay) _advancedTap = null;
+        // Tapped on the Advanced page and the page is gone (Back while it
+        // prepared): once nothing of the order remains on the ticket,
+        // every Advanced setting goes back, so the simple ticket never
+        // sends it.
+        if (!_advancedRouteOpen && !onItsWay) _resetAfterAdvancedOrder();
       }
     }
   }
@@ -3600,7 +3637,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// Whether this ticket's accepted order is still on its way: from the
   /// accept (before its record exists) until it ends. Watched, so the
   /// button gives way to the result the moment it is known.
-  bool _standingOnItsWay({bool watch = true}) {
+  bool _standingOnItsWay({bool watch = true, bool sinceThisAccept = false}) {
     if (!_standingAccepted || _left || _completed) return false;
     final coin = market.coin;
     final ended = _standingEndedBefore ??= {
@@ -3623,7 +3660,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       _standingSeen = true;
       return !state.isTerminal;
     }
-    if (_standingSeen) return false;
+    // [sinceThisAccept]: an earlier order's record seen by this ticket says
+    // nothing about this accept's own, not on record yet.
+    if (_standingSeen && !sinceThisAccept) return false;
     final pending = pendingHyperliquidOrderProvider.select((p) => p != null);
     return (watch ? ref.watch(pending) : ref.read(pending)) ||
         _isPlacing ||
@@ -5966,7 +6005,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         if (!mounted || _orderInFlight || _capturedOrderOnItsWay()) return;
         _advancedTap = null;
         if (_leverageOnAdvanced && !_advancedRouteOpen) {
-          _resetAdvanced();
+          _resetAfterAdvancedOrder();
         } else {
           _updateDraft(() {});
         }
@@ -6657,7 +6696,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                 : MoneyPlace.dollars,
             to: MoneyPlace.investing,
             note: funded.failed
-                ? fundedStopLine(_strings, funded.record, formatHlUsd)
+                ? fundedStopLine(_strings, funded.record, formatHlUsd,
+                    ticketReset: _advancedStopReset)
                 : null,
             haptics: !_left,
           );
@@ -6850,7 +6890,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
             SlipGap(10.h),
             HlTradeErrorNotice(
               key: const ValueKey('order-slip-funded-stop'),
-              message: fundedStopLine(_strings, funded.record, formatHlUsd),
+              message: fundedStopLine(_strings, funded.record, formatHlUsd,
+                  ticketReset: _advancedStopReset),
             ),
           ] else if (_errorText != null &&
               _errorText != _strings.slipOtherOrderPlacingNote &&
@@ -7249,6 +7290,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                       : KuteBarContext.primary(
                     label: funded != null &&
                         funded.failed &&
+                        !_advancedStopReset &&
                         !belowMin &&
                         (primaryKind == 'trade' || primaryKind == 'deposit')
                     ? '${_strings.walletsTryAgain} · $primaryLabel'

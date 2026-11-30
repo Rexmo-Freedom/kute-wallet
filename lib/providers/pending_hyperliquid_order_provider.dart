@@ -1608,8 +1608,11 @@ class PendingHlOrderAutoFire {
           ..._standingAnalytics(intent),
         },
       );
+      // A funded order's stop says where the money is in its own line
+      // (fundedStopLine): the refusal's own words only, never twice.
       final message = hlTradeErrorMessage(
-          l10nForLanguage(ref.read(settingsProvider).language), e);
+          l10nForLanguage(ref.read(settingsProvider).language),
+          e is HlRefusedAfterFunding ? e.cause : e);
       placing.markFailed(placementId, message);
       pending.updateStatus(
         PendingHlOrderStatus.failed,

@@ -9,6 +9,16 @@ class AppLocalizationsHr extends AppLocalizations {
   AppLocalizationsHr([String locale = 'hr']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tvojih $amount je u Ulaganju. Nalog je opet običan nalog od 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tvojih $amount je u Investments. Nalog je opet običan nalog od 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Vaš nalog iz Naprednog načina još je na putu. Novi nalog možete postaviti kad završi.';
 

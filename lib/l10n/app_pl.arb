@@ -1,5 +1,7 @@
 {
   "@@locale": "pl",
+  "slipFundingInInvestingNormalTicket": "Twoje {amount} jest w Inwestowaniu. Zlecenie wróciło do zwykłego zlecenia 1x.",
+  "slipFundingInDollarsNormalTicket": "Twoje {amount} jest w Investments. Zlecenie wróciło do zwykłego zlecenia 1x.",
   "slipAdvancedOrderOnItsWay": "Twoje zlecenie z trybu Zaawansowane jest wciąż w drodze. Nowe zlecenie złożysz, gdy się zakończy.",
   "hlNoOrderMoneyInInvesting": "Nie złożono żadnego zlecenia. Pieniądze są na Twoim saldzie inwestycyjnym.",
   "hlExpoMoveNotReduceOnly": "To zlecenie nie jest tylko do redukcji, więc nie można go przesunąć, dopóki Twoja pozycja tutaj korzysta z dźwigni lub wspólnego salda. Anuluj je i złóż zlecenie tylko do redukcji.",

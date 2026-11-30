@@ -9,6 +9,16 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tus $amount están en Invertir. La orden vuelve a ser una orden normal de 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tus $amount están en Investments. La orden vuelve a ser una orden normal de 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Tu orden de Avanzado sigue en camino. Podrás colocar una nueva cuando termine.';
 

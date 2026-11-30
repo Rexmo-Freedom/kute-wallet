@@ -140,6 +140,18 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @slipFundingInInvestingNormalTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {amount} is in Investing. The ticket is back to a normal 1x order.'**
+  String slipFundingInInvestingNormalTicket(String amount);
+
+  /// No description provided for @slipFundingInDollarsNormalTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {amount} is in Dollars. The ticket is back to a normal 1x order.'**
+  String slipFundingInDollarsNormalTicket(String amount);
+
   /// No description provided for @slipAdvancedOrderOnItsWay.
   ///
   /// In en, this message translates to:

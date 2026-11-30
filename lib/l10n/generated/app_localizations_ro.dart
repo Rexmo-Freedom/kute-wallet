@@ -9,6 +9,16 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Cei $amount ai tăi sunt în Investiții. Ordinul este din nou un ordin obișnuit de 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Cei $amount ai tăi sunt în Investments. Ordinul este din nou un ordin obișnuit de 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Ordinul tău din Avansat este încă pe drum. Poți plasa unul nou după ce se termină.';
 

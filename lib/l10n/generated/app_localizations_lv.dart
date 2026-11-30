@@ -9,6 +9,16 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tavi $amount ir kontā Investēšana. Rīkojums atkal ir parasts 1x rīkojums.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tavi $amount ir kontā Investments. Rīkojums atkal ir parasts 1x rīkojums.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Jūsu rīkojums no sadaļas Papildu vēl ir ceļā. Jaunu rīkojumu varēs izvietot, kad tas būs pabeigts.';
 

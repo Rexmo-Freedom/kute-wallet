@@ -2576,8 +2576,10 @@ class HyperliquidTradingNotifier
     required int lev,
     required bool? isCross,
     HlSettingSource? sizedUnder,
+    bool sentReduceOnly = false,
   }) async {
-    if (market.isSpot) return;
+    // An exit makes no leverage write and needs no re-check.
+    if (market.isSpot || sentReduceOnly) return;
     // A refusal here comes after the money moved: said with what it means
     // for the person (no order, the money in Investing). Leverage locked
     // and the plain 1x isolated order: the words it always had.
@@ -2614,22 +2616,51 @@ class HyperliquidTradingNotifier
     if (write == null) {
       // No write was decided because a held position, or resting orders,
       // fixed the setting. While leverage is unlocked (or the order was
-      // sized under that setting) it is read again now: a position
-      // liquidated or closed, orders filled or gone, or a setting changed
-      // during the funding refuses the order, never sends it as a fresh
-      // open at the inherited setting. Locked, as it always was: no read.
+      // sized under that setting) the market is read again now. Locked, as
+      // it always was: no read.
       if (sizedUnder == null &&
           !RuntimeCapabilitiesService.instance.hlLeverageUnlocked) {
         return;
       }
       final now = await _readHeldNow(market);
+      if (!now.known) {
+        throw const HlExposureRefusedException(
+            HlExposureRefusal.positionUnknown);
+      }
+      // The exposure rule on what is held now: a position that turned
+      // around meanwhile (the long closed, a short opened) would make this
+      // order a reduction or a flip of it, not the add approved and
+      // funded: refused.
+      final held = now.position;
+      if (held != null && held.szi != 0) {
+        final check = hlExposureCheck(
+            market: market,
+            held: now,
+            isBuy: isBuy,
+            size: size,
+            limits: RuntimeCapabilitiesService.instance
+                .hlLeverageLimitsFor(market));
+        if (check.verdict != HlExposureVerdict.allowed) {
+          throw HlLeverageSettingException(
+              HlLeverageSettingRefusal.settingGone,
+              leverage: lev,
+              isCross: isCross ?? kHlDefaultCross);
+        }
+      }
       final again = await _leveragePlan(market, now, lev, isCross,
           sizedUnder: sizedUnder);
-      if (again != null) {
+      if (again == null) return;
+      // The position (or the resting orders) that fixed the setting is
+      // gone. Sized under it: refused, never a fresh open at the inherited
+      // setting. Not sized under it (the order chose its own setting, the
+      // simple ticket's 1x isolated): it inherits nothing, so the write it
+      // asks for is made and the order goes, as on any flat market (the
+      // resting-orders rule already judged above, [_leveragePlan]).
+      if (sizedUnder != null) {
         throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
             leverage: lev, isCross: isCross ?? kHlDefaultCross);
       }
-      return;
+      write = again;
     }
     final now = await _readHeldNow(market);
     if (!now.known) {
@@ -2993,7 +3024,8 @@ class HyperliquidTradingNotifier
             leverage: lev);
       }
       await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: coinSize,
-              sizedUnder: sizedUnder);
+              sizedUnder: sizedUnder,
+              sentReduceOnly: sendReduceOnly);
       final builder = await _builderFee();
       final wantsTpsl = !sendReduceOnly && asksTpsl;
       // TP/SL rides in the SAME 'normalTpsl'-grouped action (see
@@ -3443,7 +3475,8 @@ class HyperliquidTradingNotifier
         await _fundPerpAction(market, totalUsd, leverage: lev);
       }
       await _applyLeverageWrite(market, write, lev: lev, isCross: isCross, isBuy: isLong, size: totalSize,
-              sizedUnder: sizedUnder);
+              sizedUnder: sizedUnder,
+              sentReduceOnly: sendReduceOnly);
       final builder = await _builderFee();
       // Every leg carries its own cloid (derived from one base), so a send
       // with no answer is looked up on the account by all of them before
@@ -3664,7 +3697,8 @@ class HyperliquidTradingNotifier
               lev: lev,
               isCross: isCross,
               isBuy: isLong, size: coinSize,
-              sizedUnder: sizedUnder);
+              sizedUnder: sizedUnder,
+              sentReduceOnly: sendReduceOnly);
           ensureSubmissionCurrent();
           return ex.placeTwapOrder(
             market: market,

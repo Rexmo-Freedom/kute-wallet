@@ -9,6 +9,16 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Твоите $amount са в Инвестиране. Поръчката отново е обикновена поръчка 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Твоите $amount са в Investments. Поръчката отново е обикновена поръчка 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Поръчката ви от Разширени все още е на път. Нова поръчка може да се направи, когато приключи.';
 

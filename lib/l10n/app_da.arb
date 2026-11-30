@@ -1,5 +1,7 @@
 {
   "@@locale": "da",
+  "slipFundingInInvestingNormalTicket": "Dine {amount} er i Investering. Ordren er tilbage til en almindelig 1x-ordre.",
+  "slipFundingInDollarsNormalTicket": "Dine {amount} er i Investments. Ordren er tilbage til en almindelig 1x-ordre.",
   "slipAdvancedOrderOnItsWay": "Din ordre fra Avanceret er stadig på vej. En ny ordre kan lægges, når den er færdig.",
   "hlNoOrderMoneyInInvesting": "Der blev ikke lagt nogen ordre. Pengene er i din investeringssaldo.",
   "hlExpoMoveNotReduceOnly": "Denne ordre er ikke kun-reducerende, så den kan ikke flyttes, mens din position her bruger gearing eller en fælles saldo. Annullér den, og læg en kun-reducerende ordre.",

@@ -9,6 +9,16 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'A(z) $amount a Befektetésben van. A megbízás újra egy szokásos 1x-es megbízás.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'A(z) $amount az Investmentsben van. A megbízás újra egy szokásos 1x-es megbízás.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'A Haladó módból adott megbízásod még úton van. Újat akkor adhatsz, ha befejeződött.';
 

@@ -9,6 +9,16 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return '$amount on tililläsi Sijoita. Toimeksianto on taas tavallinen 1x-toimeksianto.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return '$amount on tililläsi Investments. Toimeksianto on taas tavallinen 1x-toimeksianto.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Lisäasetuksista tekemäsi toimeksianto on vielä matkalla. Uuden voi tehdä, kun se on valmis.';
 

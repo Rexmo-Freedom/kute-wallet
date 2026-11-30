@@ -839,8 +839,13 @@ class SlipFundingSteps extends StatelessWidget {
 /// then where the money is now, in [money]'s format. Funds that reached
 /// the venue stay there as its cash (available); funds still in Dollars
 /// are in Investments.
+///
+/// [ticketReset]: the ticket the order came from is back to a plain 1x
+/// order (an Advanced order that stopped), so the line never invites the
+/// same order again: it says where the money is and what the ticket is.
 String fundedStopLine(
-    AppLocalizations l10n, FundedOrderRecord r, String Function(double) money) {
+    AppLocalizations l10n, FundedOrderRecord r, String Function(double) money,
+    {bool ticketReset = false}) {
   final venue = r.label.venue;
   // The rail's or the venue's own words already say it all.
   switch (r.reason) {
@@ -868,9 +873,14 @@ String fundedStopLine(
   final where = switch (r.moneyAt) {
     FundedMoneyAt.venue => venue == OneBalanceVenue.predictions
         ? l10n.slipFundingInPredictions(money(r.label.orderUsd))
-        : l10n.slipFundingInInvesting(money(r.label.orderUsd)),
-    FundedMoneyAt.investments => l10n.slipFundingReadyToPlace(
-        money(r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd)),
+        : ticketReset
+            ? l10n.slipFundingInInvestingNormalTicket(money(r.label.orderUsd))
+            : l10n.slipFundingInInvesting(money(r.label.orderUsd)),
+    FundedMoneyAt.investments => ticketReset
+        ? l10n.slipFundingInDollarsNormalTicket(money(
+            r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd))
+        : l10n.slipFundingReadyToPlace(money(
+            r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd)),
     FundedMoneyAt.bitcoin || null => null,
   };
   return [if (what != null) what, if (where != null) where].join(' ');

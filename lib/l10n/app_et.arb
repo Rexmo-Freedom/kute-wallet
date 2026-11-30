@@ -1,5 +1,7 @@
 {
   "@@locale": "et",
+  "slipFundingInInvestingNormalTicket": "Sinu {amount} on kontol Investeerimine. Order on taas tavaline 1x order.",
+  "slipFundingInDollarsNormalTicket": "Sinu {amount} on kontol Investments. Order on taas tavaline 1x order.",
   "slipAdvancedOrderOnItsWay": "Sinu order jaotisest Täpsem on veel teel. Uue orderi saad esitada, kui see on lõpetatud.",
   "hlNoOrderMoneyInInvesting": "Orderit ei esitatud. Raha on sinu investeerimissaldol.",
   "hlExpoMoveNotReduceOnly": "See order pole ainult vähendav, seega ei saa seda liigutada, kuni sinu positsioon siin kasutab finantsvõimendust või jagatud saldot. Tühista see ja esita ainult vähendav order.",

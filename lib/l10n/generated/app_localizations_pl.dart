@@ -9,6 +9,16 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Twoje $amount jest w Inwestowaniu. Zlecenie wróciło do zwykłego zlecenia 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Twoje $amount jest w Investments. Zlecenie wróciło do zwykłego zlecenia 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Twoje zlecenie z trybu Zaawansowane jest wciąż w drodze. Nowe zlecenie złożysz, gdy się zakończy.';
 

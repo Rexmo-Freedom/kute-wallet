@@ -1,5 +1,7 @@
 {
   "@@locale": "hr",
+  "slipFundingInInvestingNormalTicket": "Tvojih {amount} je u Ulaganju. Nalog je opet običan nalog od 1x.",
+  "slipFundingInDollarsNormalTicket": "Tvojih {amount} je u Investments. Nalog je opet običan nalog od 1x.",
   "slipAdvancedOrderOnItsWay": "Vaš nalog iz Naprednog načina još je na putu. Novi nalog možete postaviti kad završi.",
   "hlNoOrderMoneyInInvesting": "Nijedan nalog nije postavljen. Novac je na vašem saldu za ulaganje.",
   "hlExpoMoveNotReduceOnly": "Ovaj nalog nije samo za smanjenje pa ga nije moguće pomaknuti dok vaša pozicija ovdje koristi polugu ili zajednički saldo. Otkažite ga i postavite nalog samo za smanjenje.",

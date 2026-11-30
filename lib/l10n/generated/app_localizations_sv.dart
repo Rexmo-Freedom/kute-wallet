@@ -9,6 +9,16 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Dina $amount finns i Investera. Ordern är tillbaka till en vanlig 1x-order.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Dina $amount finns i Investments. Ordern är tillbaka till en vanlig 1x-order.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Din order från Avancerat är fortfarande på väg. En ny order kan läggas när den är klar.';
 

@@ -9,6 +9,16 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return '$amountは投資にあります。注文は通常の1x注文に戻りました。';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return '$amountはInvestmentsにあります。注文は通常の1x注文に戻りました。';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay => '詳細設定からの注文はまだ処理中です。完了後に新しい注文ができます。';
 
   @override

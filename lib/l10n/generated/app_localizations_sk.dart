@@ -9,6 +9,16 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tvojich $amount je v Investovaní. Príkaz je opäť bežný príkaz 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tvojich $amount je v Investments. Príkaz je opäť bežný príkaz 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Váš príkaz z Pokročilého režimu je stále na ceste. Nový príkaz zadáte, keď sa skončí.';
 

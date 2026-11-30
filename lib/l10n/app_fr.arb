@@ -1,5 +1,7 @@
 {
   "@@locale": "fr",
+  "slipFundingInInvestingNormalTicket": "Vos {amount} sont dans Investir. Le ticket revient à un ordre normal en 1x.",
+  "slipFundingInDollarsNormalTicket": "Vos {amount} sont dans Investments. Le ticket revient à un ordre normal en 1x.",
   "slipAdvancedOrderOnItsWay": "Votre ordre passé depuis Avancé est toujours en cours. Vous pourrez en passer un nouveau une fois qu'il sera terminé.",
   "hlNoOrderMoneyInInvesting": "Aucun ordre n'a été passé. L'argent est dans votre solde d'investissement.",
   "hlExpoMoveNotReduceOnly": "Cet ordre n'est pas en réduction seule : il ne peut pas être déplacé tant que votre position ici utilise un levier ou un solde partagé. Annulez-le et passez un ordre en réduction seule.",

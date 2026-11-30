@@ -9,6 +9,16 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tvých $amount je v Investování. Příkaz je opět běžný příkaz 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tvých $amount je v Investments. Příkaz je opět běžný příkaz 1x.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Váš příkaz z Pokročilého režimu je stále na cestě. Nový příkaz zadáte, až skončí.';
 

@@ -1,5 +1,7 @@
 {
   "@@locale": "lv",
+  "slipFundingInInvestingNormalTicket": "Tavi {amount} ir kontā Investēšana. Rīkojums atkal ir parasts 1x rīkojums.",
+  "slipFundingInDollarsNormalTicket": "Tavi {amount} ir kontā Investments. Rīkojums atkal ir parasts 1x rīkojums.",
   "slipAdvancedOrderOnItsWay": "Jūsu rīkojums no sadaļas Papildu vēl ir ceļā. Jaunu rīkojumu varēs izvietot, kad tas būs pabeigts.",
   "hlNoOrderMoneyInInvesting": "Neviens rīkojums netika izvietots. Nauda ir jūsu investēšanas atlikumā.",
   "hlExpoMoveNotReduceOnly": "Šis rīkojums nav tikai samazināšanai, tāpēc to nevar pārvietot, kamēr jūsu pozīcija šeit izmanto sviru vai kopīgu atlikumu. Atceliet to un izvietojiet rīkojumu tikai samazināšanai.",

@@ -1,5 +1,7 @@
 {
   "@@locale": "es",
+  "slipFundingInInvestingNormalTicket": "Tus {amount} están en Invertir. La orden vuelve a ser una orden normal de 1x.",
+  "slipFundingInDollarsNormalTicket": "Tus {amount} están en Investments. La orden vuelve a ser una orden normal de 1x.",
   "slipAdvancedOrderOnItsWay": "Tu orden de Avanzado sigue en camino. Podrás colocar una nueva cuando termine.",
   "hlNoOrderMoneyInInvesting": "No se colocó ninguna orden. El dinero está en tu saldo de inversión.",
   "hlExpoMoveNotReduceOnly": "Esta orden no es solo para reducir, así que no se puede mover mientras tu posición aquí usa apalancamiento o un saldo compartido. Cancélala y coloca una orden solo para reducir.",

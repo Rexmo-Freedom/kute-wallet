@@ -1,5 +1,7 @@
 {
   "@@locale": "cs",
+  "slipFundingInInvestingNormalTicket": "Tvých {amount} je v Investování. Příkaz je opět běžný příkaz 1x.",
+  "slipFundingInDollarsNormalTicket": "Tvých {amount} je v Investments. Příkaz je opět běžný příkaz 1x.",
   "slipAdvancedOrderOnItsWay": "Váš příkaz z Pokročilého režimu je stále na cestě. Nový příkaz zadáte, až skončí.",
   "hlNoOrderMoneyInInvesting": "Žádný příkaz nebyl zadán. Peníze jsou na vašem investičním zůstatku.",
   "hlExpoMoveNotReduceOnly": "Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.",

@@ -9,6 +9,16 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Sinu $amount on kontol Investeerimine. Order on taas tavaline 1x order.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Sinu $amount on kontol Investments. Order on taas tavaline 1x order.';
+  }
+
+  @override
   String get slipAdvancedOrderOnItsWay =>
       'Sinu order jaotisest Täpsem on veel teel. Uue orderi saad esitada, kui see on lõpetatud.';
 
