@@ -8,7 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:kute/services/http/fresh_connection.dart';
 import 'package:kute/constants/hyperliquid_constants.dart'
-    show kHlMaxOfferedLeverage;
+    show kHlLockedLeverage;
+import 'package:kute/models/hyperliquid_market.dart' show HlMarket;
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlLeverageLimits;
 import 'package:kute/l10n/l10n.dart'
     show AppLocalizations, appL10n, l10nForLanguage;
 import 'package:kute/models/affiliate_model.dart';
@@ -233,16 +236,35 @@ class CapabilityDecision {
   }
 }
 
-/// Thrown when an order asks for more leverage than the policy allows in
-/// the caller's region. Carries the cap so the ticket can name it.
+/// Thrown when an order asks for more leverage than the app offers when
+/// it is signed: above 1x while leverage is locked ([marketMaximum] false:
+/// the region wording), or above the market's own maximum while it is
+/// unlocked ([marketMaximum] true: a plain sentence naming that maximum).
+/// Never clamped down and placed instead. Carries the cap so the ticket
+/// can name it.
 class LeverageCapExceededException implements Exception {
-  const LeverageCapExceededException(this.maxLeverage);
+  const LeverageCapExceededException(this.maxLeverage,
+      {this.marketMaximum = false});
   final int maxLeverage;
-  String messageIn(AppLocalizations l10n) =>
-      l10n.leverageCapExceeded(maxLeverage);
+  final bool marketMaximum;
+  String messageIn(AppLocalizations l10n) => marketMaximum
+      ? l10n.hlLeverageAboveMarketMax(maxLeverage)
+      : l10n.leverageCapExceeded(maxLeverage);
 
   /// English on purpose: exception text feeds error categories and logs.
   /// Screens show [messageIn] through userErrorCopy.
+  @override
+  String toString() => messageIn(l10nForLanguage('en'));
+}
+
+/// Thrown when an order asks for cross ("shared balance") margin while the
+/// app does not offer it (leverage locked, or a market that is isolated
+/// only). Never placed isolated instead.
+class CrossMarginUnavailableException implements Exception {
+  const CrossMarginUnavailableException();
+  String messageIn(AppLocalizations l10n) => l10n.hlCrossMarginUnavailable;
+
+  /// English on purpose: exception text feeds error categories and logs.
   @override
   String toString() => messageIn(l10nForLanguage('en'));
 }
@@ -799,28 +821,14 @@ class RuntimeCapabilitiesService extends ChangeNotifier
 
   bool allows(String id) => decision(id).allowed && !decision(id).comingSoon;
 
-  /// The Investing leverage cap for this region: never above
-  /// [kHlMaxOfferedLeverage] (leverage is blocked in the app, whatever the
-  /// policy says), and tighter only if the policy's own cap is. Without a
-  /// fresh policy the last cap seen stands (the session policy's first,
-  /// then the public one's), and with none ever seen the cap is 1x, so an
-  /// outage can only ever tighten leverage, never loosen it.
+  /// The app-wide leverage cap in force: [kHlLockedLeverage] (1x) while
+  /// leverage is locked ([HlLeverageGate.hlLeverageUnlocked]), else null:
+  /// no app cap, each market's own maximum applies
+  /// ([HlLeverageGate.hlLeverageLimitsFor]).
   ///
-  /// Typed nullable for older readers; it is never null. Even an override
-  /// returning null or more cannot loosen [offeredLeverage] or
-  /// [ensureLeverageAllowed], which hold to [kHlMaxOfferedLeverage] too.
-  int? get maxLeverage {
-    int? policyCap = 1;
-    for (final policy in [snapshot, publicSnapshot, _held, _public]) {
-      if (policy != null) {
-        policyCap = policy.maxLeverage;
-        break;
-      }
-    }
-    return policyCap == null || policyCap > kHlMaxOfferedLeverage
-        ? kHlMaxOfferedLeverage
-        : policyCap;
-  }
+  /// The policy's `investing.maxLeverage` is NOT applied: the founder
+  /// decided on 30 November 2026 to use Hyperliquid's own caps only.
+  int? get maxLeverage => hlLeverageUnlocked ? null : kHlLockedLeverage;
 
   /// Kute's Polymarket builder (attribution) code from the newest policy on
   /// hand, fresh or held: the session policy's first, else the public one's.
@@ -834,28 +842,20 @@ class RuntimeCapabilitiesService extends ChangeNotifier
     return null;
   }
 
-  int get _appCap {
-    final cap = maxLeverage;
-    return cap == null || cap > kHlMaxOfferedLeverage
-        ? kHlMaxOfferedLeverage
-        : cap;
-  }
-
-  /// The leverage a ticket may offer for [venueMax]: the venue's own
-  /// maximum, held to [maxLeverage] (1x: leverage is blocked in the app).
+  /// The leverage a ticket may offer for a market whose venue maximum is
+  /// [venueMax]: 1x while leverage is locked, else that maximum. Prefer
+  /// [HlLeverageGate.hlLeverageLimitsFor], which also answers cross.
   int offeredLeverage(int venueMax) {
-    final cap = _appCap;
     final venue = venueMax < 1 ? 1 : venueMax;
-    return cap >= venue ? venue : cap;
+    return hlLeverageUnlocked ? venue : kHlLockedLeverage;
   }
 
-  /// Refuses an order that asks for more leverage than the policy allows.
-  /// Hot and Ledger order paths call this at the same point, so the cap
-  /// is one rule with one wording wherever the order is signed.
+  /// Refuses leverage above 1x while leverage is locked. Without the market
+  /// this cannot check its maximum: order paths call
+  /// [HlLeverageGate.hlEnsureOrderLeverage], which does both.
   void ensureLeverageAllowed(int leverage) {
-    final cap = _appCap;
-    if (leverage > cap) {
-      throw LeverageCapExceededException(cap);
+    if (leverage > kHlLockedLeverage && !hlLeverageUnlocked) {
+      throw const LeverageCapExceededException(kHlLockedLeverage);
     }
   }
 
@@ -1253,3 +1253,74 @@ final runtimeCapabilitiesProvider = Provider<RuntimeCapabilitiesService>((ref) {
   ref.onDispose(() => service.removeListener(ref.notifyListeners));
   return service;
 });
+
+/// The capability that unlocks leverage above 1x and cross margin on
+/// Investing: the Advanced switch (founder, 30 November 2026: "the leverage
+/// is just literally hidden behind the advanced"). Re-point it here, and
+/// only here, should leverage get its own switch.
+const String kHlLeverageCapability = 'trading.advanced';
+
+/// The ONE place that decides what leverage and margin mode the app offers
+/// (an extension, so a test double that answers [decision] answers this
+/// the same way). Everything else asks it: the ticket's control, the order
+/// paths, the exposure rule's callers and the exchange door.
+extension HlLeverageGate on RuntimeCapabilitiesService {
+  /// Leverage above 1x and cross margin are offered: [kHlLeverageCapability]
+  /// allowed and not coming soon. Denied, unknown to the policy, or with no
+  /// policy ever seen (it is not in [kOfflineAllowedCapabilities]): locked.
+  bool get hlLeverageUnlocked {
+    final value = decision(kHlLeverageCapability);
+    return value.allowed && !value.comingSoon;
+  }
+
+  /// What the app offers on a perp with venue maximum [venueMax] whose
+  /// margin may be cross unless [onlyIsolated]: 1x isolated while locked;
+  /// unlocked, up to the market's own maximum (Hyperliquid's cap, nothing
+  /// tighter: founder, 30 November 2026), cross unless the market is
+  /// isolated only. The venue may still refuse a large position at high
+  /// leverage (its margin tiers); that refusal is shown as the venue's.
+  HlLeverageLimits hlLeverageLimits(
+      {required int venueMax, required bool onlyIsolated}) {
+    if (!hlLeverageUnlocked) return HlLeverageLimits.locked;
+    return HlLeverageLimits(
+      maxLeverage: venueMax < 1 ? 1 : venueMax,
+      crossAllowed: !onlyIsolated,
+    );
+  }
+
+  /// [hlLeverageLimits] for [market]; spot is always 1x isolated.
+  HlLeverageLimits hlLeverageLimitsFor(HlMarket market) => market.isSpot
+      ? HlLeverageLimits.locked
+      : hlLeverageLimits(
+          venueMax: market.maxLeverage, onlyIsolated: market.onlyIsolated);
+
+  /// Refuses, before anything is funded or signed, an order on [market]
+  /// asking [leverage] in [isCross] mode that the offer in force does not
+  /// cover: [LeverageCapExceededException] above the cap,
+  /// [CrossMarginUnavailableException] for cross while it is not offered.
+  /// Never lowers or switches the order to fit. Spot carries no leverage.
+  void hlEnsureOrderLeverage(HlMarket market, int leverage,
+      {required bool isCross}) {
+    if (market.isSpot) return;
+    if (leverage < 1) throw ArgumentError('Leverage below 1x');
+    final limits = hlLeverageLimitsFor(market);
+    if (leverage > limits.maxLeverage) {
+      throw LeverageCapExceededException(limits.maxLeverage,
+          marketMaximum: limits.unlocked);
+    }
+    if (isCross && !limits.crossAllowed) {
+      throw const CrossMarginUnavailableException();
+    }
+  }
+}
+
+/// The leverage [requested] on [market], held to what the app offers there
+/// now (1x on spot or while locked). Only for display and for binding an
+/// order that already passed [HlLeverageGate.hlEnsureOrderLeverage]: an
+/// order path refuses more than the offer, it never places a clamped one.
+int hlAppLeverage(int requested, HlMarket market) {
+  if (market.isSpot) return 1;
+  final cap =
+      RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market).maxLeverage;
+  return requested.clamp(1, cap).toInt();
+}

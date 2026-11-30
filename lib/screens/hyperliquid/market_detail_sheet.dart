@@ -44,7 +44,7 @@ import 'package:kute/services/hyperliquid/hl_trigger_guard.dart'
 import 'package:kute/services/hyperliquid/hyperliquid_exchange_service.dart'
     show HyperliquidOrderNotPlacedException, HyperliquidOrderUnconfirmedException;
 import 'package:kute/services/runtime_capabilities_service.dart'
-    show runtimeCapabilitiesProvider;
+    show HlLeverageGate, RuntimeCapabilitiesService, runtimeCapabilitiesProvider;
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
     show advancedTradingOffered;
 import 'package:kute/screens/hyperliquid/components/hl_protect_rules.dart';
@@ -2657,16 +2657,18 @@ class _HlCandleChartState extends ConsumerState<HlCandleChart> {
         : (order.isBuy ? context.l10n.hlBuyLimit : context.l10n.hlSellLimit);
     _movingOrder = true;
     try {
-      // LEVERAGE IS BLOCKED: an order that is neither reduce-only nor a
-      // position's TP/SL is new exposure when it moves (dragged across the
-      // price it fills at once, at the position's own leverage). On a
-      // position held above 1x or in cross (opened elsewhere since the
-      // order was placed), or one that cannot be read, refused here,
-      // before the confirm sheet and the approval: the line goes back.
+      // An order that is neither reduce-only nor a position's TP/SL is new
+      // exposure when it moves (dragged across the price it fills at once,
+      // at the position's own leverage). On a position held outside what
+      // the app offers now (above its leverage, or cross while cross is not
+      // offered), or one that cannot be read, refused here, before the
+      // confirm sheet and the approval: the line goes back.
       if (hlMoveNeedsExposureCheck(market, order)) {
         final held = await ref.read(hlHeldPositionProvider)(market);
         if (!mounted) return;
-        final refusal = hlMoveExposureRefusal(market, order, held);
+        final refusal = hlMoveExposureRefusal(market, order, held,
+            limits: RuntimeCapabilitiesService.instance
+                .hlLeverageLimitsFor(market));
         if (refusal != null) {
           HapticFeedback.heavyImpact();
           showMessageSnackBar(

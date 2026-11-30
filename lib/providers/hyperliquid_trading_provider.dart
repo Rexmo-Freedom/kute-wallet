@@ -1622,6 +1622,11 @@ class HyperliquidTradingNotifier
       await RuntimeCapabilitiesService.instance
           .ensureAllowed('trading.advanced');
     }
+    // Never silently lowered: leverage or cross margin the app does not
+    // offer now (Advanced withdrawn since the ticket, a queued order firing
+    // later, a held grant) is refused here, before the grant is consumed
+    // or anything is funded or signed.
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: false);
     final current = state.valueOrNull ?? const HyperliquidTradingState();
     _setData(current.copyWith(isPlacingOrder: true));
     try {
@@ -1647,7 +1652,7 @@ class HyperliquidTradingNotifier
       );
       final lev = HlIntents.clampLeverage(market, leverage);
       // The exposure rule (hl_exposure_rule.dart), before anything is
-      // funded or signed: on a market held above 1x or in cross only a
+      // funded or signed: on a market held outside what the app offers (above its leverage, or cross while not offered) only a
       // reduction goes, reduce-only; an add, a flip or an unknown position
       // is refused here. A plain order on a flat, loaded account reads
       // nothing more.
@@ -1666,14 +1671,18 @@ class HyperliquidTradingNotifier
       // (InvestingCashLock): a Swap or Send pulling Investing cash at the
       // same moment waits for the order instead of moving the cash it is
       // funding the order with back out of the builder dex.
+      // The leverage write decided before any money moves: a held
+      // position's own setting, or the market's current one under resting
+      // opening orders, refuses an order asking another here.
+      if (!reduceOnly) await _leveragePlan(market, exposure.held, lev, isCross);
       final result = await InvestingCashLock.run(() async {
         // A reduction needs no margin and makes no leverage write.
         if (!reduceOnly) {
           await _fundPerpAction(market, marginUsd,
               leverage: lev, slippagePct: slippagePct);
 
-          // 1) Leverage + margin mode: 1x isolated on a flat market, never
-          //    on a held position.
+          // 1) Leverage + margin mode as the order asked, on a flat market
+          //    only; never on a held position.
           await _ensureLeverage(market, exposure.held, lev, isCross);
         }
 
@@ -1752,7 +1761,8 @@ class HyperliquidTradingNotifier
           providerOrderId: result.oid?.toString(),
           orderType: 'market',
           reduceOnly: reduceOnly,
-          isCross: kHlCrossMarginOffered && (isCross ?? kHlDefaultCross) && !market.onlyIsolated,
+          // As asked (anything not offered was refused before it was sent).
+          isCross: isCross ?? kHlDefaultCross,
           hasTp: hasTp,
           hasSl: hasSl,
           filled: result.isFilled,
@@ -1763,9 +1773,9 @@ class HyperliquidTradingNotifier
         _trackTpslLegFailure(market, result,
             wantedTpsl: hasTp || hasSl, parentType: 'market');
         // A fill that adds margin: an open on a flat market, or an add to a
-        // 1x isolated position (the exposure rule refuses adds to anything
-        // else), so its margin is the filled notional at 1x. A reduction
-        // locks none.
+        // position within what the app offers, at that position's own
+        // leverage (never rewritten: [lev] is it), so its margin is the
+        // filled notional over [lev]. A reduction locks none.
         if (result.isFilled && !reduceOnly) {
           // Margin locked by the fill, shown now; the next account poll
           // reconciles (see _applySnapshot).
@@ -2193,18 +2203,182 @@ class HyperliquidTradingNotifier
   static List<String> _orderCapabilities(HlMarket market, bool reduceOnly) =>
       reduceOnly ? const ['hyperliquid.close'] : hlOpenCapabilities(market);
 
-  ///
-  /// An OPEN POSITION's leverage and margin mode are never changed: an
-  /// order on a market with a position (opened here or elsewhere, at any
-  /// leverage, cross or isolated) leaves the venue setting alone and trades
-  /// at the position's own setting. On a flat market the write is always
-  /// made (the resting value is unknown) and is always 1x isolated:
-  /// leverage and cross margin are blocked in this app
-  /// ([kHlMaxOfferedLeverage], [kHlCrossMarginOffered]).
+  /// Refuses an order on [market] asking [leverage] / [isCross] that the
+  /// app does not offer now (RuntimeCapabilitiesService.hlEnsureOrderLeverage):
+  /// above the market's offered leverage, or cross while it is not offered.
+  /// NEVER clamps it down and places it (that would change its size and
+  /// risk). An order sent [reduceOnly] makes no leverage write and is
+  /// exempt (an exit on a held position names that position's own leverage,
+  /// whatever the app offers; its leverage is then only the 1x-held sizing
+  /// [HlIntents.clampLeverage] has always applied to it).
+  @visibleForTesting
+  static void ensureOrderLeverage(HlMarket market, int leverage, bool? isCross,
+      {required bool reduceOnly}) {
+    if (market.isSpot || reduceOnly) return;
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, leverage, isCross: isCross ?? kHlDefaultCross);
+  }
+
+  /// The leverage write an opening order on [market] makes before it is
+  /// placed, or null when it makes none. Throws instead of writing anything
+  /// the order did not ask for (see [leveragePlanFor]). A read of the
+  /// market's current setting it needed is cached for
+  /// [kHlPositionsFreshFor], so the check before funding and the one right
+  /// before the write read it once.
   ///
   /// [held] is the position on [market] as positively known
   /// ([heldPositionFor]): an unknown position is refused before this
   /// ([hlExposureCheck]), never read as flat.
+  Future<({int leverage, bool isCross})?> _leveragePlan(
+    HlMarket market,
+    HlHeldPosition held,
+    int lev,
+    bool? isCross,
+  ) async {
+    if (market.isSpot) return null;
+    final cross = isCross ?? kHlDefaultCross;
+    final limits =
+        RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market);
+    final resting = _restingOpeningOrdersOn(market);
+    ({int leverage, bool isCross})? current;
+    if (resting && held.known && held.position == null) {
+      current = await _marketSettingFor(market);
+    }
+    return leveragePlanFor(market, held, lev, cross,
+        limits: limits,
+        restingOpeningOrders: resting,
+        currentSetting: current);
+  }
+
+  /// The decision behind [_leveragePlan], pure:
+  /// * spot: no write;
+  /// * a position that cannot be read: refused (never read as flat);
+  /// * an OPEN POSITION (opened here or elsewhere) is never rewritten: one
+  ///   outside the offer ([limits]) takes no add; one within it takes an
+  ///   add or a flip only at its own leverage and margin mode, so an order
+  ///   asking another is refused, never sent at a setting it did not ask;
+  /// * outside the offer ([limits]) the order is refused (as
+  ///   [HlLeverageGate.hlEnsureOrderLeverage]);
+  /// * a flat market with [restingOpeningOrders] (not reduce-only, not a
+  ///   position's TP/SL): leverage is per market on Hyperliquid, so a write
+  ///   would change how those orders fill. No write: the order must match
+  ///   [currentSetting] (read from the venue); unreadable (null): refused;
+  /// * else the write the order asked for.
+  @visibleForTesting
+  static ({int leverage, bool isCross})? leveragePlanFor(
+    HlMarket market,
+    HlHeldPosition held,
+    int lev,
+    bool cross, {
+    required HlLeverageLimits limits,
+    bool restingOpeningOrders = false,
+    ({int leverage, bool isCross})? currentSetting,
+  }) {
+    if (market.isSpot) return null;
+    if (!held.known) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.positionUnknown);
+    }
+    final pos = held.position;
+    if (pos != null && pos.szi != 0) {
+      if (hlPositionOutsideOffer(pos, limits)) {
+        throw HlExposureRefusedException(pos.isCross && !limits.crossAllowed
+            ? HlExposureRefusal.crossPosition
+            : HlExposureRefusal.leveragedPosition);
+      }
+      if (pos.leverageValue != lev || pos.isCross != cross) {
+        throw HlLeverageSettingException(HlLeverageSettingRefusal.position,
+            leverage: pos.leverageValue, isCross: pos.isCross);
+      }
+      return null;
+    }
+    if (lev > limits.maxLeverage) {
+      throw LeverageCapExceededException(limits.maxLeverage,
+          marketMaximum: limits.unlocked);
+    }
+    if (cross && !limits.crossAllowed) {
+      throw const CrossMarginUnavailableException();
+    }
+    if (restingOpeningOrders) {
+      final now = currentSetting;
+      if (now == null) {
+        throw const HlLeverageSettingException(
+            HlLeverageSettingRefusal.unreadable);
+      }
+      if (now.leverage != lev || now.isCross != cross) {
+        throw HlLeverageSettingException(
+            HlLeverageSettingRefusal.restingOrders,
+            leverage: now.leverage,
+            isCross: now.isCross);
+      }
+      return null;
+    }
+    return (leverage: lev, isCross: cross);
+  }
+
+  /// The leverage write an order on [market] makes before it is placed:
+  /// none on spot or while a position is open on the market (whatever its
+  /// leverage or margin mode, it is never rewritten), else exactly the
+  /// [requested] leverage and [isCross] mode, refused (never lowered or
+  /// switched) when [limits] do not offer them. Resting orders are not
+  /// judged here ([leveragePlanFor]).
+  @visibleForTesting
+  static ({int leverage, bool isCross})? leverageWriteFor(
+      HlMarket market, List<HlPerpPosition> positions, int requested,
+      {required HlLeverageLimits limits, bool isCross = false}) {
+    if (market.isSpot) return null;
+    for (final p in positions) {
+      if (p.coin == market.wireCoin && p.szi != 0) return null;
+    }
+    return leveragePlanFor(
+        market, const HlHeldPosition.flat(), requested, isCross,
+        limits: limits);
+  }
+
+  /// Whether [market] has resting orders that would open or add exposure
+  /// when they fill (not reduce-only, not a position's TP/SL), as this
+  /// account's last order read lists them.
+  bool _restingOpeningOrdersOn(HlMarket market) {
+    for (final o in _current?.openOrders ?? const <HlOpenOrder>[]) {
+      if (o.coin == market.wireCoin && !o.reduceOnly && !o.isPositionTpsl) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The leverage and margin mode in force on [market] for this account
+  /// (`activeAssetData`), cached per market for [kHlPositionsFreshFor].
+  /// Null when it cannot be read: the order is then refused.
+  final Map<String, ({DateTime at, ({int leverage, bool isCross}) value})>
+      _settingReads = {};
+
+  Future<({int leverage, bool isCross})?> _marketSettingFor(
+      HlMarket market) async {
+    final address = _address ?? _current?.walletAddress;
+    if (address == null) return null;
+    final key = '${address.toLowerCase()}|${market.wireCoin}';
+    final cached = _settingReads[key];
+    if (cached != null &&
+        DateTime.now().difference(cached.at) <= kHlPositionsFreshFor) {
+      return cached.value;
+    }
+    try {
+      final value = await ref
+          .read(hyperliquidTradingModelProvider)
+          .getActiveAssetLeverage(address, market.wireCoin);
+      _settingReads[key] = (at: DateTime.now(), value: value);
+      return value;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The leverage write before an opening order, made right before it: the
+  /// position read once more when its read aged past the bound since the
+  /// rule judged it (funding can take a while), so a position opened
+  /// elsewhere meanwhile is never written over, then [_leveragePlan] on
+  /// it. An OPEN POSITION's leverage and margin mode are never changed.
   Future<void> _ensureLeverage(
     HlMarket market,
     HlHeldPosition held,
@@ -2216,54 +2390,23 @@ class HyperliquidTradingNotifier
       throw const HlExposureRefusedException(
           HlExposureRefusal.positionUnknown);
     }
-    // The position once more when its read aged past the bound since the
-    // rule judged it (funding can take a while): a position opened
-    // elsewhere meanwhile is never written over, and one above 1x or in
-    // cross takes no add. A read within the bound costs nothing.
     final now = await heldPositionFor(market, maxAge: kHlPositionsFreshFor);
-    if (!now.known) {
-      throw const HlExposureRefusedException(
-          HlExposureRefusal.positionUnknown);
-    }
-    final pos = now.position;
-    if (pos != null && hlPositionIsLeveraged(pos)) {
-      throw const HlExposureRefusedException(
-          HlExposureRefusal.leveragedPosition);
-    }
-    final write = leverageWriteFor(market, now.positions, lev);
+    final write = await _leveragePlan(market, now, lev, isCross);
     if (write == null) return;
-    final appLev = write.leverage;
-    final effCross = write.isCross;
-    // The region's leverage cap, checked before the venue is asked to set
-    // the leverage; the Ledger order path makes the same check.
-    RuntimeCapabilitiesService.instance.ensureLeverageAllowed(appLev);
+    // The one door checks the offer once more before signing.
     await _exchange!.updateLeverage(
       assetId: market.assetId,
-      isCross: effCross,
-      leverage: appLev,
+      isCross: write.isCross,
+      leverage: write.leverage,
+      venueMaxLeverage: market.maxLeverage,
+      onlyIsolated: market.onlyIsolated,
     );
     // A side effect of placing an order, not a user choice.
     TrackingService.hyperliquidLeverageAdjusted(
         coin: market.coin,
-        leverage: appLev,
+        leverage: write.leverage,
         source: 'order_auto',
-        isCross: effCross);
-  }
-
-  /// The leverage write an order on [market] makes before it is placed:
-  /// none on spot or while a position is open on the market (whatever its
-  /// leverage or margin mode, it is never rewritten), else 1x isolated.
-  @visibleForTesting
-  static ({int leverage, bool isCross})? leverageWriteFor(
-      HlMarket market, List<HlPerpPosition> positions, int requested) {
-    if (market.isSpot) return null;
-    for (final p in positions) {
-      if (p.coin == market.wireCoin && p.szi != 0) return null;
-    }
-    return (
-      leverage: hlAppLeverage(requested, market.maxLeverage),
-      isCross: kHlCrossMarginOffered,
-    );
+        isCross: write.isCross);
   }
 
   /// The newest positive read of [market]'s positions and when it was
@@ -2394,7 +2537,9 @@ class HyperliquidTradingNotifier
             held: const HlHeldPosition.unknown(),
             isBuy: isBuy,
             size: size,
-            reduceOnly: reduceOnly),
+            reduceOnly: reduceOnly,
+            limits: RuntimeCapabilitiesService.instance
+                .hlLeverageLimitsFor(market)),
         held: const HlHeldPosition.unknown(),
       );
     }
@@ -2406,7 +2551,9 @@ class HyperliquidTradingNotifier
           isBuy: isBuy,
           size: size,
           reduceOnly: reduceOnly,
-          needsPositionToReduce: needsPositionToReduce),
+          needsPositionToReduce: needsPositionToReduce,
+          limits:
+              RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market)),
       held: held,
     );
   }
@@ -2453,6 +2600,9 @@ class HyperliquidTradingNotifier
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
     await RuntimeCapabilitiesService.instance
         .ensureAllAllowed(_orderCapabilities(market, reduceOnly));
+    // Never silently lowered (see openPosition): refused before anything
+    // is consumed, funded or signed.
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: reduceOnly);
     final current = state.valueOrNull ?? const HyperliquidTradingState();
     _setData(current.copyWith(isPlacingOrder: true));
     try {
@@ -2490,7 +2640,7 @@ class HyperliquidTradingNotifier
       final asksTpsl = (takeProfitPx != null && takeProfitPx > 0) ||
           (stopLossPx != null && stopLossPx > 0);
       // The exposure rule, before the leverage write or any funding: on a
-      // market held above 1x or in cross only a reduction goes, and it
+      // market held outside what the app offers (above its leverage, or cross while not offered) only a reduction goes, and it
       // goes reduce-only; an add, a flip or an unknown position stops here.
       final exposure = await exposureFor(market,
           isBuy: isLong,
@@ -2777,7 +2927,9 @@ class HyperliquidTradingNotifier
       if (hlMoveNeedsExposureCheck(market, order)) {
         final held =
             await heldPositionFor(market, maxAge: kHlPositionsFreshFor);
-        final refusal = hlMoveExposureRefusal(market, order, held);
+        final refusal = hlMoveExposureRefusal(market, order, held,
+            limits: RuntimeCapabilitiesService.instance
+                .hlLeverageLimitsFor(market));
         if (refusal != null) throw HlExposureRefusedException(refusal);
       }
       final String px;
@@ -2886,6 +3038,9 @@ class HyperliquidTradingNotifier
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
     await RuntimeCapabilitiesService.instance
         .ensureAllAllowed(_orderCapabilities(market, reduceOnly));
+    // Never silently lowered (see openPosition): refused before anything
+    // is consumed, funded or signed.
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: reduceOnly);
     final current = state.valueOrNull ?? const HyperliquidTradingState();
     _setData(current.copyWith(isPlacingOrder: true));
     try {
@@ -3044,6 +3199,9 @@ class HyperliquidTradingNotifier
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
     await RuntimeCapabilitiesService.instance
         .ensureAllAllowed(_orderCapabilities(market, reduceOnly));
+    // Never silently lowered (see openPosition): refused before anything
+    // is consumed, funded or signed.
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: reduceOnly);
     ensureCurrent();
     final current = state.valueOrNull ?? const HyperliquidTradingState();
     _setData(current.copyWith(isPlacingOrder: true));
@@ -3246,6 +3404,9 @@ class HyperliquidTradingNotifier
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
     await RuntimeCapabilitiesService.instance
         .ensureAllAllowed(_orderCapabilities(market, reduceOnly));
+    // Never silently lowered (see openPosition): refused before anything
+    // is consumed, funded or signed.
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: reduceOnly);
     ensureCurrent();
     final current = state.valueOrNull ?? const HyperliquidTradingState();
     if (current.isPlacingOrder) {
@@ -3759,7 +3920,9 @@ class HyperliquidTradingNotifier
   /// reduce-only orders (which never write the margin mode).
   static bool? _crossFor(HlMarket m, bool? isCross, {bool reduceOnly = false}) {
     if (m.isSpot || reduceOnly) return null;
-    return kHlCrossMarginOffered && (isCross ?? kHlDefaultCross) && !m.onlyIsolated;
+    // An order that went out is exactly what it asked (anything not
+    // offered was refused before it was sent, ensureOrderLeverage).
+    return isCross ?? kHlDefaultCross;
   }
 
   static String _openOrderType(HlOpenOrder o) {
@@ -3979,3 +4142,14 @@ final hyperliquidDisplayTradingProvider =
             spotBalances: snapshot.spotBalances,
           ));
 });
+
+/// The leverage and margin mode in force on one perp (wire coin) for one
+/// account (`activeAssetData`), keyed `(address, wireCoin)`. The order
+/// ticket shows it, locked, while the market has resting opening orders;
+/// the order path reads it again itself ([HyperliquidTradingNotifier]).
+final hlMarketLeverageSettingProvider = FutureProvider.autoDispose
+    .family<({int leverage, bool isCross}), (String, String)>(
+  (ref, key) => ref
+      .read(hyperliquidTradingModelProvider)
+      .getActiveAssetLeverage(key.$1, key.$2),
+);

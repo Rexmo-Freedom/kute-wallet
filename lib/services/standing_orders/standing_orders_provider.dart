@@ -1218,6 +1218,7 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
       readyUsd: intent.readyAtQueueUsd,
       slippagePct: intent.slippagePct,
       leverage: intent.leverage,
+      isCross: intent.isCross,
       marketKind: intent.kind == HlMarketKind.spot ? 'spot' : 'perp',
       // The coin the account will list the position under: a builder
       // dex's perp is held dex-qualified ("xyz:NVDA"), not under the
@@ -1725,6 +1726,7 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
             isLong: order.isBuy,
             marginUsd: order.amountUsd,
             leverage: order.leverage,
+            isCross: order.isCross,
             slippagePct: order.slippagePct,
             expectedPx: order.approvedPrice,
             marketLabel: order.marketTitle,

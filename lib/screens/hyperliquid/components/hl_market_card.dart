@@ -13,7 +13,7 @@
 //   * the market's NAME on one line ("Bitcoin", "Tesla"; the ticker when
 //     no name is known). No ticker or "Spot" caption, no "Low liquidity"
 //     note and no sparkline: the market page has all of that. Never a max
-//     leverage: leverage is blocked in the app, so no row hints at it;
+//     leverage: no row hints at leverage (founder: no leverage nudges);
 //   * the LIVE price, always in the primary text colour, written short
 //     (formatHlListPrice: "$47.91", "$4,128.40", "$2.631", "$0.2051" —
 //     four figures, two decimals at least; never the venue's five-figure

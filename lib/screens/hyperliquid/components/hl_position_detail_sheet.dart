@@ -96,7 +96,7 @@ import 'package:kute/theme/app_theme.dart';
 
 /// The "You put in" tile's sub-line: "2x leverage" ("3.5x leverage" when
 /// the leverage is not whole: an integer when whole, else one decimal), or
-/// "No leverage" at 1x. Display only: the app opens no leveraged position.
+/// "No leverage" at 1x. Display only.
 String hlLeverageCaption(AppLocalizations l10n, num leverage) {
   if (leverage <= 1) return l10n.hlPositionNoLeverage;
   final whole = leverage == leverage.roundToDouble();

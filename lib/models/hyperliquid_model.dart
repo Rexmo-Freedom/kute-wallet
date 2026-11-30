@@ -1202,6 +1202,44 @@ class HyperliquidModel {
     return rate * (1 - discount) * multiplier * growth;
   }
 
+  /// The leverage and margin mode in force for [address] on the perp whose
+  /// wire coin is [wireCoin] ("BTC", "xyz:TSLA"), from the info endpoint's
+  /// `activeAssetData`: `{"leverage": {"type": "cross"|"isolated",
+  /// "value": 3, "rawUsd"?: "..."}, ...}` (Hyperliquid docs, Info endpoint >
+  /// Perpetuals > "Retrieve User's Active Asset Data"). Leverage on
+  /// Hyperliquid is per market, not per order: this is what a resting
+  /// order on the market fills at. Throws on any other shape: the caller
+  /// refuses the order rather than assume a setting.
+  Future<({int leverage, bool isCross})> getActiveAssetLeverage(
+      String address, String wireCoin) async {
+    final decoded = await _infoOrThrow(
+        {'type': 'activeAssetData', 'user': address, 'coin': wireCoin});
+    return parseActiveAssetLeverage(decoded);
+  }
+
+  /// The `leverage` object of an `activeAssetData` answer ([decoded]).
+  @visibleForTesting
+  static ({int leverage, bool isCross}) parseActiveAssetLeverage(
+      Object? decoded) {
+    if (decoded is! Map) {
+      throw const FormatException('unexpected activeAssetData shape');
+    }
+    final lev = decoded['leverage'];
+    if (lev is! Map) {
+      throw const FormatException('activeAssetData without leverage');
+    }
+    final type = lev['type'];
+    final value = lev['value'];
+    if ((type != 'cross' && type != 'isolated') ||
+        value is! num ||
+        !value.isFinite ||
+        value < 1 ||
+        value != value.roundToDouble()) {
+      throw const FormatException('unexpected activeAssetData leverage');
+    }
+    return (leverage: value.toInt(), isCross: type == 'cross');
+  }
+
   /// Perp clearinghouse state on one builder (HIP-3) dex.
   Future<HlAccountSnapshot> getDexClearinghouse(
       String address, String dex) async {

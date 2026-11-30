@@ -32,7 +32,7 @@ import 'package:kute/services/hyperliquid/trailing_stop.dart';
 //
 // Privacy: nothing here is tracked or logged.
 
-import 'package:kute/constants/hyperliquid_constants.dart'
+import 'package:kute/services/runtime_capabilities_service.dart'
     show hlAppLeverage;
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/models/hyperliquid_market.dart';
@@ -169,9 +169,14 @@ abstract final class HlIntents {
   static String side(bool isBuy, {required bool isSpot}) =>
       isSpot ? (isBuy ? 'buy' : 'sell') : (isBuy ? 'long' : 'short');
 
-  /// The app's leverage rule ([hlAppLeverage]): 1x on every market.
+  /// The leverage an intent binds: [leverage] held to what the app offers
+  /// on [market] now ([hlAppLeverage]: 1x while leverage is locked, the
+  /// market's own maximum while it is unlocked). Every order path refuses
+  /// an order above that offer before it is consumed, funded or signed
+  /// (RuntimeCapabilitiesService.hlEnsureOrderLeverage), so for any order
+  /// that goes this is the leverage asked; it never lowers one that goes.
   static int clampLeverage(HlMarket market, int leverage) =>
-      market.isSpot ? 1 : hlAppLeverage(leverage, market.maxLeverage);
+      market.isSpot ? 1 : hlAppLeverage(leverage, market);
 
   static SensitiveIntent _order({
     required String walletId,

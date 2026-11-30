@@ -15,7 +15,9 @@ String hlTradeErrorMessage(AppLocalizations l10n, Object error) {
     return error.decision.messageIn(l10n);
   }
   if (error is LeverageCapExceededException) return error.messageIn(l10n);
+  if (error is CrossMarginUnavailableException) return error.messageIn(l10n);
   if (error is HlExposureRefusedException) return error.messageIn(l10n);
+  if (error is HlLeverageSettingException) return error.messageIn(l10n);
   if (error is PendingHyperliquidTwapException) {
     return l10n.investingTwapPending;
   }

@@ -133,6 +133,7 @@ class StandingOrder {
     this.readyUsd = 0,
     this.slippagePct = 0,
     this.leverage = 1,
+    this.isCross = false,
     this.marketKind,
     this.positionCoin,
     this.marketImage,
@@ -190,6 +191,10 @@ class StandingOrder {
 
   /// Investing: 1 for spot.
   final int leverage;
+
+  /// Investing: cross ("shared balance") margin, as approved. An order kept
+  /// before this was carried reads false (isolated, the only mode then).
+  final bool isCross;
 
   /// Investing: `perp` | `spot`.
   final String? marketKind;
@@ -330,6 +335,7 @@ class StandingOrder {
         readyUsd: readyUsd,
         slippagePct: slippagePct,
         leverage: leverage,
+        isCross: isCross,
         marketKind: marketKind,
         positionCoin: positionCoin,
         marketImage: marketImage,
@@ -371,6 +377,7 @@ class StandingOrder {
         'readyUsd': readyUsd,
         'slippagePct': slippagePct,
         'leverage': leverage,
+        if (isCross) 'isCross': true,
         'marketKind': marketKind,
         'positionCoin': positionCoin,
         'marketImage': marketImage,
@@ -423,6 +430,7 @@ class StandingOrder {
         readyUsd: dbl(json['readyUsd']),
         slippagePct: dbl(json['slippagePct']),
         leverage: json['leverage'] is int ? json['leverage'] as int : 1,
+        isCross: json['isCross'] == true,
         marketKind: json['marketKind'] as String?,
         positionCoin: json['positionCoin'] as String?,
         marketImage: json['marketImage'] as String?,

@@ -63,6 +63,7 @@ String userErrorCopy(BuildContext context, Object? error, {String? fallback}) {
     return error.decision.messageIn(l10n);
   }
   if (error is LeverageCapExceededException) return error.messageIn(l10n);
+  if (error is CrossMarginUnavailableException) return error.messageIn(l10n);
   if (error is ProviderAvailabilityException) {
     return error.availability.messageIn(l10n);
   }

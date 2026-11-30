@@ -27,7 +27,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:kute/constants/hyperliquid_constants.dart';
-import 'package:kute/helpers/venue_intents.dart' show HlIntents;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/providers/ledger/ledger_action_controller.dart';
@@ -226,9 +225,23 @@ bool ledgerHlEnsureExposureOn(
     isBuy: isBuy,
     size: size,
     reduceOnly: reduceOnly,
+    // A Ledger ticket offers 1x isolated only in this version, whatever
+    // the spending wallet is offered ([ledgerHlLeverage]).
+    limits: HlLeverageLimits.locked,
   );
   check.ensureAllows(sentReduceOnly: true);
   return reduceOnly || check.mustReduceOnly;
+}
+
+/// The leverage a Ledger order carries: 1x on every market in this
+/// version (no control on a Ledger ticket). Anything else is refused, never
+/// lowered to fit.
+int ledgerHlLeverage(HlMarket market, int requested) {
+  if (market.isSpot) return 1;
+  if (requested != kHlLockedLeverage) {
+    throw const LeverageCapExceededException(kHlLockedLeverage);
+  }
+  return kHlLockedLeverage;
 }
 
 String? _paired(WidgetRef ref, String walletId) {
@@ -284,9 +297,9 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
   final paired = _paired(ref, walletId);
   if (paired == null) return null;
   final factory = ref.read(ledgerHlExecutorFactoryProvider);
-  final lev = HlIntents.clampLeverage(market, leverage);
+  final lev = ledgerHlLeverage(market, leverage);
   // The exposure rule, before any device prompt: an unknown account, or an
-  // add to (or flip of) a position held above 1x or in cross, stops here.
+  // add to (or flip of) a position held outside what the app offers (above its leverage, or cross while not offered), stops here.
   // Judged on the market's own price now and again on the live price below.
   final account = ref.read(ledgerHlAccountProvider(walletId)).valueOrNull;
   final listedPx = market.midPx > 0 ? market.midPx : market.markPx;
@@ -313,14 +326,14 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
   }
 
   // 2) Leverage for perps: written only on a flat market, and always 1x
-  //    isolated (leverage and cross margin are blocked in this app,
-  //    kHlMaxOfferedLeverage). An open position, opened here or elsewhere
+  //    isolated (a Ledger ticket offers no leverage or cross margin in
+  //    this version, ledgerHlLeverage). An open position, opened here or elsewhere
   //    at any leverage or margin mode, is never rewritten: the order
   //    trades at the venue's own setting for it. The account is known here
   //    (the exposure rule above refuses an unknown one).
   // The position read fresh first, and the rule judged on it BEFORE the
   // leverage write: a position opened elsewhere since the ticket's read is
-  // never written over, and an add to one above 1x or in cross stops here.
+  // never written over, and an add to one outside what the app offers stops here.
   ({HlHeldPosition held, DateTime at})? fresh;
   if (!market.isSpot) {
     fresh = await ledgerHlFreshHeldPosition(ref, paired, market);
@@ -343,7 +356,7 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
       throw const HlExposureRefusedException(
           HlExposureRefusal.positionUnknown);
     }
-    const isCross = kHlCrossMarginOffered;
+    const isCross = false;
     if (held.position == null) {
       final intent = LedgerHyperliquidIntents.updateLeverage(
         walletId: walletId,
@@ -396,7 +409,7 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
     isSpot: market.isSpot,
   );
   // The exposure rule on the size actually sent: a reduction of a
-  // position held above 1x or in cross goes out reduce-only. On the fresh
+  // position held outside what the app offers (above its leverage, or cross while not offered) goes out reduce-only. On the fresh
   // read, read once more when the leverage prompt took longer than the
   // bound ([kHlPositionsFreshFor]).
   if (fresh != null &&
@@ -764,10 +777,10 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
   trail.validate(market: market, isBuy: isBuy, referencePrice: reference);
   if (!context.mounted) return null;
   final factory = ref.read(ledgerHlExecutorFactoryProvider);
-  // Leverage is blocked in this app: 1x isolated, and only when the stop
+  // A Ledger ticket is 1x isolated in this version, and only when the stop
   // opens exposure on a flat market (both callers send reduce-only exits).
   // The exposure rule first: an unknown account, or an add to a position
-  // held above 1x or in cross, stops here; a reduction goes reduce-only.
+  // held outside what the app offers (above its leverage, or cross while not offered), stops here; a reduction goes reduce-only.
   // A stop that can add exposure is judged on a fresh read of the
   // market's dex, before any leverage write; an exit on the account read.
   final account = ref.read(ledgerHlAccountProvider(walletId)).valueOrNull;
@@ -777,7 +790,9 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
   if (!context.mounted) return null;
   final sendReduceOnly = ledgerHlEnsureExposureOn(held, market,
       isBuy: isBuy, size: size, reduceOnly: reduceOnly);
-  final lev = HlIntents.clampLeverage(market, leverage);
+  // An exit makes no leverage write and is sized in coins: the requested
+  // leverage (a held position's own) only matters when the stop can open.
+  final lev = sendReduceOnly ? 1 : ledgerHlLeverage(market, leverage);
   if (!sendReduceOnly && held.position == null) {
     RuntimeCapabilitiesService.instance.ensureLeverageAllowed(lev);
     final intent = LedgerHyperliquidIntents.updateLeverage(
@@ -786,7 +801,7 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
       assetId: market.assetId,
       coin: market.coin,
       leverage: lev,
-      isCross: kHlCrossMarginOffered,
+      isCross: false,
       summary: {
         'Market': HlMarket.baseCoin(market.coin),
         'Leverage': '${lev}x',

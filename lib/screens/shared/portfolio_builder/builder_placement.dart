@@ -487,7 +487,7 @@ Future<BuilderLegResult> placeTradeBuilderLeg(
     return BuilderLegResult.fail(approval.failureText(e));
   } on HlExposureRefusedException catch (e) {
     // The exposure rule (openPosition asks it before funding or signing):
-    // a perp leg on a market held above 1x or in cross, or whose position
+    // a perp leg on a market held outside what the app offers (above its leverage, or cross while not offered), or whose position
     // could not be read, is not placed.
     return BuilderLegResult.fail(e.messageIn(appL10n()));
   } catch (e) {

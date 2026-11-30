@@ -32,6 +32,8 @@ import 'package:kute/services/revenue/hyperliquid_revenue.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:kute/constants/hyperliquid_constants.dart';
+import 'package:kute/services/runtime_capabilities_service.dart'
+    show HlLeverageGate, RuntimeCapabilitiesService;
 import 'package:kute/services/http/shared_http_client.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/services/hyperliquid/hl_twap_rules.dart';
@@ -516,20 +518,27 @@ class HyperliquidExchangeService {
   }
 
   /// The one door every leverage write takes, spending wallet and Ledger
-  /// alike. Leverage and cross margin are blocked in this app
-  /// ([kHlMaxOfferedLeverage], [kHlCrossMarginOffered]): anything else is
-  /// refused here, before it is signed, whatever a caller computed.
+  /// alike. Whatever a caller computed, a write the app does not offer on
+  /// this market now is refused here, before it is signed: above the
+  /// market's offered leverage ([venueMaxLeverage], the market's own
+  /// maximum, held to 1x while leverage is locked), or cross while cross
+  /// is not offered (leverage locked, or [onlyIsolated]). The limits come
+  /// from RuntimeCapabilitiesService.hlLeverageLimits, the one place that
+  /// decides them.
   Future<void> updateLeverage({
     required int assetId,
     required bool isCross,
     required int leverage,
+    required int venueMaxLeverage,
+    required bool onlyIsolated,
   }) async {
-    if (leverage < 1 ||
-        leverage > kHlMaxOfferedLeverage ||
-        (isCross && !kHlCrossMarginOffered)) {
+    final limits = RuntimeCapabilitiesService.instance.hlLeverageLimits(
+        venueMax: venueMaxLeverage, onlyIsolated: onlyIsolated);
+    if (!limits.allows(leverage, isCross: isCross)) {
       throw ArgumentError(
-          'Leverage is 1x isolated in this app (asked ${leverage}x'
-          '${isCross ? ' cross' : ''})');
+          'Leverage ${leverage}x${isCross ? ' cross' : ''} is not offered '
+          'on this market (up to ${limits.maxLeverage}x'
+          '${limits.crossAllowed ? ', cross allowed' : ', isolated only'})');
     }
     final body = await _submitL1Action(buildUpdateLeverageAction(
       assetId: assetId,

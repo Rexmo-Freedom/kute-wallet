@@ -53,6 +53,7 @@ import 'package:kute/helpers/hyperliquid_error_message.dart';
 import 'dart:async';
 import 'package:kute/constants/hyperliquid_constants.dart';
 import 'package:kute/services/hyperliquid/hl_exposure_rule.dart';
+import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/hyperliquid/hl_failure_analytics.dart';
 import 'package:kute/services/hyperliquid/hypercore_cash.dart';
 import 'package:kute/services/hyperliquid/hypercore_dex_cash.dart';
@@ -203,6 +204,10 @@ class PendingHlOrderIntent {
 
   /// 1 for spot.
   final int leverage;
+
+  /// Cross ("shared balance") margin, as the order was approved. False for
+  /// spot and for every isolated order.
+  final bool isCross;
   final double slippagePct;
 
   /// The mid the user saw in the slip when they confirmed — display
@@ -320,6 +325,7 @@ class PendingHlOrderIntent {
     required this.isLong,
     required this.marginUsd,
     required this.leverage,
+    this.isCross = false,
     required this.slippagePct,
     required this.expectedPx,
     required this.marketLabel,
@@ -382,6 +388,7 @@ class PendingHlOrderIntent {
       isLong: isLong,
       marginUsd: marginUsd,
       leverage: leverage,
+      isCross: isCross,
       slippagePct: slippagePct,
       expectedPx: expectedPx,
       marketLabel: marketLabel,
@@ -563,7 +570,7 @@ class PendingHyperliquidOrderNotifier extends Notifier<PendingHlOrderIntent?> {
       return const OrderFundingRefused(kHlOrderQueuedReason);
     }
     // The exposure rule before any money moves: a funded order is new
-    // exposure, so on a market held above 1x or in cross, or whose
+    // exposure, so on a market held outside what the app offers (above its leverage, or cross while not offered), or whose
     // position cannot be read, nothing is queued and Dollars stay put.
     final exposure =
         ensureHlQueuedOrderExposure(ref.read(hlHeldPositionProvider), intent);
@@ -646,14 +653,21 @@ class PendingHyperliquidOrderNotifier extends Notifier<PendingHlOrderIntent?> {
 
 /// The exposure rule (hl_exposure_rule.dart) for a queued Investing order,
 /// at [marginUsd] (its approved margin by default) on [market] (its own by
-/// default). A queued order is funded new exposure, never reduce-only, so
-/// it passes only where the rule allows it as asked. Throws
-/// [HlExposureRefusedException]; spot passes.
+/// default), under [limits] (what the app offers on that market NOW, at
+/// fire time; RuntimeCapabilitiesService.hlLeverageLimitsFor by default).
+/// A queued order is funded new exposure, never reduce-only, so it passes
+/// only where the rule allows it as asked. Its own leverage and margin mode
+/// are judged against the same limits first: one above what is offered now
+/// (Advanced withdrawn since it was approved) is refused, never placed at
+/// less. Throws [HlExposureRefusedException],
+/// [LeverageCapExceededException] or [CrossMarginUnavailableException];
+/// spot passes.
 FutureOr<void> ensureHlQueuedOrderExposure(
   FutureOr<HlHeldPosition> Function(HlMarket market) heldPosition,
   PendingHlOrderIntent intent, {
   HlMarket? market,
   double? marginUsd,
+  HlLeverageLimits Function(HlMarket market)? limits,
 }) {
   if (intent.kind == HlMarketKind.spot) return null;
   final m = market ?? intent.market;
@@ -661,6 +675,15 @@ FutureOr<void> ensureHlQueuedOrderExposure(
     throw const HlExposureRefusedException(HlExposureRefusal.positionUnknown);
   }
   if (m.isSpot) return null;
+  final offer = (limits ??
+      RuntimeCapabilitiesService.instance.hlLeverageLimitsFor)(m);
+  if (intent.leverage > offer.maxLeverage) {
+    throw LeverageCapExceededException(offer.maxLeverage,
+        marketMaximum: offer.unlocked);
+  }
+  if (intent.isCross && !offer.crossAllowed) {
+    throw const CrossMarginUnavailableException();
+  }
   final margin = marginUsd ?? intent.marginUsd;
   final px = intent.expectedPx > 0
       ? intent.expectedPx
@@ -671,6 +694,7 @@ FutureOr<void> ensureHlQueuedOrderExposure(
         held: held,
         isBuy: intent.isLong,
         size: size,
+        limits: offer,
       ).ensureAllows(sentReduceOnly: false);
   final held = heldPosition(m);
   // Known now (a loaded account): judged in this same turn.
@@ -792,6 +816,9 @@ SensitiveIntent pendingHlOrderPlacementIntent(
           marginUsd: margin,
           leverage: intent.leverage,
           slippagePct: intent.slippagePct,
+          // Null for isolated: the binding an order approved before the
+          // margin mode was carried had, so it still matches.
+          isCross: intent.isCross ? true : null,
         );
 }
 
@@ -1585,6 +1612,7 @@ class PendingHlOrderAutoFire {
       isLong: intent.isLong,
       marginUsd: margin,
       leverage: intent.leverage,
+      isCross: intent.isCross ? true : null,
       slippagePct: intent.slippagePct,
       source: 'autofire',
       cloid: cloid,
