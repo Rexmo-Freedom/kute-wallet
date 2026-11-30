@@ -1577,6 +1577,74 @@ void main() {
       expect(_types(posted), ['usdClassTransfer']);
     });
 
+    test('an add sized under a held 5x cross long whose long was closed and '
+        'a 5x cross short opened while it was funded: refused (it would '
+        'reduce or flip the short), not sent', () async {
+      final long = held(5000, leverage: 5, cross: true);
+      final short = held(-5000, leverage: 5, cross: true);
+      final venue = _Venue([long])
+        ..dexPositions = [long]
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted, onPost: (type) {
+        if (type == 'usdClassTransfer') {
+          venue
+            ..positions = [short]
+            ..dexPositions = [short];
+        }
+      });
+      Object? error;
+      try {
+        await n.openPosition(
+          market: btc,
+          isLong: true,
+          marginUsd: 200,
+          leverage: 5,
+          isCross: true,
+          sizedUnder: HlSettingSource.position,
+          grant: _grantFor(HlIntents.openPosition(
+              walletId: _walletId,
+              market: btc,
+              isLong: true,
+              marginUsd: 200,
+              leverage: 5,
+              isCross: true)),
+        );
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isA<HlRefusedAfterFunding>());
+      expect(
+          ((error as HlRefusedAfterFunding).cause as HlLeverageSettingException)
+              .refusal,
+          HlLeverageSettingRefusal.settingGone);
+      expect(_types(posted), ['usdClassTransfer']);
+    });
+
+    test('a plain 1x add (the simple ticket, its own setting) whose 1x '
+        'isolated position\'s stop fired while it was funded: the decided 1x '
+        'isolated write is made and the order goes', () async {
+      final pos = held(500, leverage: 1);
+      final venue = _Venue([pos])
+        ..dexPositions = [pos]
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted, onPost: (type) {
+        if (type == 'usdClassTransfer') {
+          venue
+            ..positions = []
+            ..dexPositions = [];
+        }
+      });
+      await open(n, usd: 100, lev: 1);
+      expect(_types(posted), ['usdClassTransfer', 'updateLeverage', 'order']);
+      expect(posted[1]['leverage'], 1);
+      expect(posted[1]['isCross'], isFalse);
+      expect(_orderReduceOnly(posted), isFalse);
+    });
+
     test('the same add with the position still there: no write, placed',
         () async {
       final pos = held(500, leverage: 5, cross: true);

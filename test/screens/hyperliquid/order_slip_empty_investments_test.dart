@@ -546,7 +546,12 @@ void main() {
     c
         .read(pendingHyperliquidOrderProvider.notifier)
         .updateStatus(PendingHlOrderStatus.failed);
+    // A tap in the very frame the order ended, while the screen still
+    // shows the Advanced order: the ticket resets and this tap sends
+    // nothing.
+    await tapBarPrimary(tester, settle: false);
     await _frames(tester, 10);
+    expect(approvals, hasLength(1), reason: 'the stale tap sent nothing');
     // A re-opened Advanced page shows and takes the live choice, never the
     // capture of the stopped order.
     await tapIn(advanced);

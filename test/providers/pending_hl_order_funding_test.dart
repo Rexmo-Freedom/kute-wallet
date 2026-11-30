@@ -192,9 +192,12 @@ Settings _settings() => Settings(
 /// The slip's handover: the order the auto-fire places at a margin, with
 /// the margins it was placed at recorded.
 class _Placement {
-  _Placement({required this.resizable, this.result});
+  _Placement({required this.resizable, this.result, this.throws});
   final bool resizable;
   final HlOrderResult? result;
+
+  /// Thrown by the placement, after the grant is consumed.
+  final Object? throws;
   final placed = <double>[];
   AuthGrant? grant;
 
@@ -215,6 +218,8 @@ class _Placement {
           // The notifier consumes the grant against the exact order.
           GrantGuard.consume(g, intentAt(margin),
               allowed: const {SensitiveAction.hlOrder});
+          final t = throws;
+          if (t != null) throw t;
           return result ??
               HlOrderResult(
                   kind: HlOrderResultKind.filled,
@@ -368,6 +373,35 @@ void main() {
         expect(c.read(pendingHyperliquidOrderProvider), isNull);
       });
     }
+  });
+
+  test('refused after its money moved: the failure says the refusal only '
+      '(the stop line says where the money is, once)', () {
+    fakeAsync((async) {
+      final controller = _Controller(() async => _funded);
+      final c = container(controller);
+      final placement = _Placement(
+          resizable: true,
+          throws: const HlRefusedAfterFunding(
+              CrossMarginUnavailableException()));
+      final intent = _intent(placement);
+      final grant = approve(intent);
+      c.read(pendingHyperliquidOrderProvider.notifier).fundAndQueue(intent,
+          grant: grant,
+          controller: controller,
+          orderUsd: 20,
+          requiredUsd: intent.requiredUsd,
+          readyUsd: 0);
+      async.flushMicrotasks();
+      withdrawable = 20.5;
+      async.elapse(const Duration(seconds: 2));
+      async.flushMicrotasks();
+      final failed = terminal();
+      final en = l10nForLanguage('en');
+      expect(failed.status, PendingHlOrderStatus.failed);
+      expect(failed.errorMessage, en.hlCrossMarginUnavailable);
+      expect(failed.errorMessage, isNot(contains(en.hlNoOrderMoneyInInvesting)));
+    });
   });
 
   test('queued, then placed with the full margin once the venue covers it',

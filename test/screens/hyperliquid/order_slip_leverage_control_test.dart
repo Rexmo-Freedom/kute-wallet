@@ -741,6 +741,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets(
+      'TP/SL switched on in Limit, then Scale, a Short within a held 5x long: '
+      'no bracket refusal (a scale carries none), forced reduce-only',
+      (tester) async {
+    await _pump(tester,
+        isLong: false, heldUsd: 5000, heldLeverage: 5, advanced: true);
+    await _openAdvanced(tester);
+    await tester.ensureVisible(find.text('Limit'));
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    Future<void> enter(int i, String text) async {
+      final f = find.byType(TextField).at(i);
+      await tester.ensureVisible(f);
+      await tester.enterText(f, text);
+      await tester.pumpAndSettle();
+    }
+
+    await enter(0, '100');
+    await enter(1, '61000');
+    final sw = find.byKey(const ValueKey('order-slip-tpsl-switch'));
+    expect(sw, findsOneWidget);
+    await tester.ensureVisible(sw);
+    await tester.tap(sw);
+    await tester.pumpAndSettle();
+    // The stop loss typed (the last field of the bracket): in Limit the
+    // ticket refuses it, in its own words.
+    await enter(find.byType(TextField).evaluate().length - 1, '65000');
+    expect(
+        find.textContaining("can't carry a take profit or stop loss",
+            skipOffstage: false),
+        findsWidgets);
+    final scale = find.byKey(const ValueKey('hl-adv-type-scale'));
+    await tester.ensureVisible(scale);
+    await tester.tap(scale);
+    await tester.pumpAndSettle();
+    await enter(1, '61000');
+    await enter(2, '62000');
+    expect(
+        find.textContaining("can't carry a take profit or stop loss",
+            skipOffstage: false),
+        findsNothing);
+    expect(
+        find.byKey(const ValueKey('order-slip-adv-forced-reduce-only'),
+            skipOffstage: false),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
 
 /// The policy at the confirm: every gate open; the Advanced re-check can
