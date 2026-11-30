@@ -557,6 +557,9 @@ void main() {
     await tapIn(advanced);
     expect(find.text('1× · Separate balance', skipOffstage: false),
         findsWidgets);
+    // The page offers leverage again: no "back to a normal 1x order" line.
+    expect(find.textContaining('back to a normal 1x order', skipOffstage: false),
+        findsNothing);
     await tapIn(chip('5×'));
     expect(find.text('5× · Separate balance', skipOffstage: false),
         findsWidgets);

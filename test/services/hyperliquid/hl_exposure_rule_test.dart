@@ -1015,6 +1015,57 @@ void main() {
     expect(_orderReduceOnly(posted), isFalse);
   });
 
+  group('locked, an add to a held 1x isolated long, the position changing '
+      'while the order is funded (as before the feature)', () {
+    Future<(HyperliquidTradingNotifier, List<Map<String, dynamic>>)> setUp1(
+        List<HlPerpPosition> becomes) async {
+      RuntimeCapabilitiesService.debugInstance = _Policy(advanced: false);
+      addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+      final pos = held(500, leverage: 1);
+      final venue = _Venue([pos])
+        ..dexPositions = [pos]
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)]
+        ..staleReads = true;
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted,
+          account: () => _flatReadAgo(const Duration(seconds: 10)),
+          onPost: (type) {
+        if (type == 'usdClassTransfer') {
+          venue
+            ..positions = becomes
+            ..dexPositions = becomes;
+        }
+      });
+      return (n, posted);
+    }
+
+    test('raised to 10x cross elsewhere: the add is refused, nothing sent',
+        () async {
+      final (n, posted) =
+          await setUp1([held(500, leverage: 10, cross: true)]);
+      await expectLater(
+          _buy(n, isLong: true, usd: 100),
+          throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
+              'refusal', HlExposureRefusal.leveragedPosition)));
+      expect(_types(posted), ['usdClassTransfer']);
+    });
+
+    test('gone: a 1x isolated write, then the order', () async {
+      final (n, posted) = await setUp1(const []);
+      await _buy(n, isLong: true, usd: 100);
+      expect(_types(posted), ['usdClassTransfer', 'updateLeverage', 'order']);
+      expect(posted[1]['leverage'], 1);
+      expect(posted[1]['isCross'], isFalse);
+    });
+
+    test('still 1x isolated: no write, the add goes', () async {
+      final (n, posted) = await setUp1([held(600, leverage: 1)]);
+      await _buy(n, isLong: true, usd: 100);
+      expect(_types(posted), ['usdClassTransfer', 'order']);
+    });
+  });
+
   test('locked, a flat market with resting opening orders: exactly the old '
       'behaviour (1x isolated write, the order, no orders or setting read), '
       'even when those reads would fail', () async {
@@ -1670,6 +1721,34 @@ void main() {
             isCross: true)),
       );
       expect(_types(posted), ['usdClassTransfer', 'order']);
+    });
+
+    test('a 5x Shared write decided on a flat market; during funding an '
+        'opening order at 10x is placed elsewhere: refused, nothing written',
+        () async {
+      final venue = _Venue([])
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted, onPost: (type) {
+        if (type == 'usdClassTransfer') {
+          venue
+            ..openOrders = const [_restingBuy]
+            ..setting = (leverage: 10, isCross: false);
+        }
+      });
+      Object? error;
+      try {
+        await open(n, usd: 100, lev: 5, cross: true);
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isA<HlRefusedAfterFunding>());
+      expect(
+          ((error as HlRefusedAfterFunding).cause as HlLeverageSettingException)
+              .refusal,
+          HlLeverageSettingRefusal.restingOrders);
+      expect(_types(posted), ['usdClassTransfer']);
     });
 
     test('a limit whose funding fails leaves the market\'s setting as it was '
