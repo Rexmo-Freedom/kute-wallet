@@ -249,12 +249,14 @@ class LeverageCapExceededException implements Exception {
   final bool marketMaximum;
   String messageIn(AppLocalizations l10n) => marketMaximum
       ? l10n.hlLeverageAboveMarketMax(maxLeverage)
-      : l10n.leverageCapExceeded(maxLeverage);
+      : l10n.hlLeverageNotAvailable;
 
   /// English on purpose: exception text feeds error categories and logs.
   /// Screens show [messageIn] through userErrorCopy.
   @override
-  String toString() => messageIn(l10nForLanguage('en'));
+  String toString() => marketMaximum
+      ? messageIn(l10nForLanguage('en'))
+      : 'Leverage above ${maxLeverage}x is not available right now';
 }
 
 /// Thrown when an order asks for cross ("shared balance") margin while the
@@ -1254,6 +1256,16 @@ final runtimeCapabilitiesProvider = Provider<RuntimeCapabilitiesService>((ref) {
   return service;
 });
 
+/// Reasons an allow carries when it is not a loaded policy's own positive
+/// answer ([HlLeverageGate.hlLeverageUnlocked] treats them as locked).
+const _kUntrustedAllowReasons = {
+  'offline_grace',
+  'country_unknown',
+  'policy_unavailable',
+  'affiliate_unknown',
+  'wallet_unknown',
+};
+
 /// The capability that unlocks leverage above 1x and cross margin on
 /// Investing: the Advanced switch (founder, 30 November 2026: "the leverage
 /// is just literally hidden behind the advanced"). Re-point it here, and
@@ -1265,12 +1277,18 @@ const String kHlLeverageCapability = 'trading.advanced';
 /// the same way). Everything else asks it: the ticket's control, the order
 /// paths, the exposure rule's callers and the exchange door.
 extension HlLeverageGate on RuntimeCapabilitiesService {
-  /// Leverage above 1x and cross margin are offered: [kHlLeverageCapability]
-  /// allowed and not coming soon. Denied, unknown to the policy, or with no
-  /// policy ever seen (it is not in [kOfflineAllowedCapabilities]): locked.
+  /// Leverage above 1x and cross margin are offered: a positive, trusted
+  /// allow of [kHlLeverageCapability] from a loaded policy, not coming
+  /// soon. Fails closed: denied, unknown to the policy, no policy ever seen,
+  /// and every allow that is not the policy's own word (the offline grace
+  /// a held allow gets during an outage, the advisory allow an untrusted
+  /// region denial or an unplaced caller turns into, the offline table)
+  /// is locked. How Advanced itself is decided is unchanged.
   bool get hlLeverageUnlocked {
     final value = decision(kHlLeverageCapability);
-    return value.allowed && !value.comingSoon;
+    return value.allowed &&
+        !value.comingSoon &&
+        !_kUntrustedAllowReasons.contains(value.reason);
   }
 
   /// What the app offers on a perp with venue maximum [venueMax] whose

@@ -208,6 +208,11 @@ class PendingHlOrderIntent {
   /// Cross ("shared balance") margin, as the order was approved. False for
   /// spot and for every isolated order.
   final bool isCross;
+
+  /// The ticket sized this order under a setting it could not choose (a
+  /// held position's, or resting orders'): it must still be in force when
+  /// the order fires, else it is refused (never written fresh).
+  final HlSettingSource? sizedUnder;
   final double slippagePct;
 
   /// The mid the user saw in the slip when they confirmed — display
@@ -326,6 +331,7 @@ class PendingHlOrderIntent {
     required this.marginUsd,
     required this.leverage,
     this.isCross = false,
+    this.sizedUnder,
     required this.slippagePct,
     required this.expectedPx,
     required this.marketLabel,
@@ -389,6 +395,7 @@ class PendingHlOrderIntent {
       marginUsd: marginUsd,
       leverage: leverage,
       isCross: isCross,
+      sizedUnder: sizedUnder,
       slippagePct: slippagePct,
       expectedPx: expectedPx,
       marketLabel: marketLabel,
@@ -575,6 +582,17 @@ class PendingHyperliquidOrderNotifier extends Notifier<PendingHlOrderIntent?> {
     final exposure =
         ensureHlQueuedOrderExposure(ref.read(hlHeldPositionProvider), intent);
     if (exposure is Future<void>) await exposure;
+    // The whole leverage decision too, on fresh reads, before any money
+    // moves: an add at another setting than the held position's, a
+    // setting that is gone, or resting orders at another (or an unread)
+    // setting refuse here, not after Dollars crossed. Locked, the decision
+    // is the old 1x isolated one and needs no read.
+    final m = intent.market;
+    if (intent.kind != HlMarketKind.spot &&
+        m != null &&
+        RuntimeCapabilitiesService.instance.hlLeverageUnlocked) {
+      await ref.read(hlLeverageDecisionProvider)(m, intent);
+    }
     // The watcher ([pendingHlOrderAutoFireProvider]) must be alive: the
     // slip reads it before calling, and every state change below reaches
     // its listener, so the first check runs as soon as the move is sent.
@@ -704,6 +722,19 @@ FutureOr<void> ensureHlQueuedOrderExposure(
   }
   return held.then(judge);
 }
+
+/// The full leverage decision for a queued order before it is funded
+/// ([HyperliquidTradingNotifier.ensureLeverageDecision]). Throws.
+final hlLeverageDecisionProvider =
+    Provider<Future<void> Function(HlMarket market, PendingHlOrderIntent intent)>(
+  (ref) => (market, intent) => ref
+      .read(hyperliquidTradingProvider.notifier)
+      .ensureLeverageDecision(market,
+          isLong: intent.isLong,
+          leverage: intent.leverage,
+          isCross: intent.isCross ? true : null,
+          sizedUnder: intent.sizedUnder),
+);
 
 /// [OrderFundingRefused.reason] for a funded order refused because
 /// another one is still queued or placing.
@@ -1613,6 +1644,7 @@ class PendingHlOrderAutoFire {
       marginUsd: margin,
       leverage: intent.leverage,
       isCross: intent.isCross ? true : null,
+      sizedUnder: intent.sizedUnder,
       slippagePct: intent.slippagePct,
       source: 'autofire',
       cloid: cloid,

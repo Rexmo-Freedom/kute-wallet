@@ -29,7 +29,9 @@
 // closes the approval after the loop.
 
 import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
-    show HlExposureRefusedException;
+    show HlExposureRefusedException, HlLeverageSettingException;
+import 'package:kute/services/runtime_capabilities_service.dart'
+    show CrossMarginUnavailableException, LeverageCapExceededException;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -489,6 +491,14 @@ Future<BuilderLegResult> placeTradeBuilderLeg(
     // The exposure rule (openPosition asks it before funding or signing):
     // a perp leg on a market held outside what the app offers (above its leverage, or cross while not offered), or whose position
     // could not be read, is not placed.
+    return BuilderLegResult.fail(e.messageIn(appL10n()));
+  } on HlLeverageSettingException catch (e) {
+    // A held position (or resting orders) at another leverage setting
+    // than the leg's 1x Separate: not placed, said in the app language.
+    return BuilderLegResult.fail(e.messageIn(appL10n()));
+  } on LeverageCapExceededException catch (e) {
+    return BuilderLegResult.fail(e.messageIn(appL10n()));
+  } on CrossMarginUnavailableException catch (e) {
     return BuilderLegResult.fail(e.messageIn(appL10n()));
   } catch (e) {
     return BuilderLegResult.fail(builderErrorText(e));

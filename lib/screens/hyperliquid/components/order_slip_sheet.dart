@@ -450,13 +450,20 @@ List<int> hlLeverageChips(int max) => [
       if (max > 1 && max != 2 && max != 5 && max != 10 && max != 20) max,
     ];
 
-/// "About P%" for the Leverage group's line: 100 / [leverage], whole from
-/// 10 up, else one decimal ("2.5").
-String hlLeverageLossPct(int leverage) {
-  final p = 100 / leverage;
+/// "About P%" for the Leverage group's line: how far the price moves
+/// against an isolated position at [leverage] before it is liquidated.
+/// Hyperliquid's maintenance margin is half the initial margin at the
+/// market's maximum [maxLeverage], so the move is 1/L - 1/(2 max) of the
+/// price: P = 100/L - 50/max (40x on a 40x market: 1.25, not 2.5). Whole
+/// from 10 up, else up to two decimals.
+String hlLeverageLossPct(int leverage, int maxLeverage) {
+  final max = maxLeverage < 1 ? 1 : maxLeverage;
+  final p = 100 / leverage - 50 / max;
   if (p >= 10) return '${p.round()}';
-  final one = (p * 10).round() / 10;
-  return one == one.roundToDouble() ? '${one.round()}' : '$one';
+  final two = (p * 100).round() / 100;
+  var text = two.toStringAsFixed(2);
+  text = text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  return text;
 }
 
 /// Why the ticket's leverage control shows a setting it cannot change.
@@ -855,6 +862,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   int _chosenLeverage = kHlLockedLeverage;
   bool _chosenCross = false;
 
+  /// The order is the Advanced page's: set when the page opens, cleared
+  /// with the rest of Advanced ([_resetAdvanced]). Off it the ticket is
+  /// ALWAYS 1x Separate balance, whatever the market holds; an add that
+  /// would need another setting is refused there and done from Advanced.
+  bool _leverageOnAdvanced = false;
+
   /// [_leverage] and [_isCross] as the last build showed them, for what
   /// may not read providers (dispose).
   int _shownLeverage = kHlLockedLeverage;
@@ -930,22 +943,94 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         .valueOrNull;
   }
 
-  /// The leverage this ticket's order carries. Never lowered to fit: a
-  /// choice above what is offered at the tap (Advanced withdrawn while the
-  /// page is open) is sent as chosen and the order path refuses it.
+  /// The leverage this ticket's order carries: 1x off the Advanced page,
+  /// always (the simple ticket never inherits a setting); on it, the
+  /// setting in force when locked, else the person's choice (kept to what
+  /// is offered as the page shows it, [_settleLeverageChoice]). The order
+  /// path still refuses anything not offered when it is signed.
   int get _leverage {
-    if (isSpot) return 1;
+    if (isSpot || _isLedger || !_leverageOnAdvanced) return kHlLockedLeverage;
     final lock = _leverageLock;
     if (lock != null) return lock.leverage;
-    return _isLedger ? kHlLockedLeverage : _chosenLeverage;
+    return _chosenLeverage;
   }
 
   /// Cross ("Shared balance") margin, as [_leverage].
   bool get _isCross {
-    if (isSpot) return false;
+    if (isSpot || _isLedger || !_leverageOnAdvanced) return false;
     final lock = _leverageLock;
     if (lock != null) return lock.isCross;
-    return !_isLedger && _chosenCross;
+    return _chosenCross;
+  }
+
+  /// The setting this order was sized under without choosing it, which
+  /// must still be in force when it is placed (the notifier refuses it
+  /// otherwise): a held position's or resting orders', when not 1x
+  /// Separate. Null when the ticket chose (or it is 1x Separate).
+  HlSettingSource? get _sizedUnder {
+    if (isSpot || _isLedger || !_leverageOnAdvanced) return null;
+    final lock = _leverageLock;
+    if (lock == null || (lock.leverage == kHlLockedLeverage && !lock.isCross)) {
+      return null;
+    }
+    return switch (lock.why) {
+      _LeverageLock.position => HlSettingSource.position,
+      _LeverageLock.orders => HlSettingSource.restingOrders,
+      _LeverageLock.outsidePosition => null,
+    };
+  }
+
+  /// Advanced withdrawn, or the market's maximum lowered, while the page is
+  /// open: the choice goes back to 1x Separate (withdrawn) or to what is
+  /// offered now, so what the page shows is always the setting in force.
+  void _settleLeverageChoice() {
+    final limits = _leverageLimits;
+    if (!limits.unlocked) {
+      _chosenLeverage = kHlLockedLeverage;
+      _chosenCross = false;
+      return;
+    }
+    if (_chosenLeverage > limits.maxLeverage) {
+      _chosenLeverage = limits.maxLeverage;
+    }
+    if (_chosenCross && !limits.crossAllowed) _chosenCross = false;
+  }
+
+  /// Why the order cannot go with the leverage setting in force on this
+  /// market, said above the disabled button before any approval; null
+  /// when it may. Only for an order that opens or adds ([opening]):
+  /// * the simple ticket is 1x Separate: a held position (within the offer)
+  ///   above 1x or in cross takes no add from it, and resting orders at
+  ///   another setting take no new order from it: both from Advanced;
+  /// * while unlocked, resting opening orders whose setting is being read,
+  ///   or could not be read: the order waits, or is refused.
+  String? _leverageSettingBlock({required bool opening, bool watch = true}) {
+    if (isSpot || _isLedger || !opening) return null;
+    final l = _strings;
+    final limits = _leverageLimits;
+    final pos = _openPosition();
+    if (pos != null && pos.szi != 0) {
+      if (hlPositionOutsideOffer(pos, limits)) return null; // the rule says
+      if (_leverageOnAdvanced || !hlPositionIsLeveraged(pos)) return null;
+      if (pos.isLong != _isLong) return null; // a reduction or a refused flip
+      return l.hlSimpleTicketPosition(hlLeverageSettingLabel(
+          l, pos.leverageValue,
+          isCross: pos.isCross));
+    }
+    if (!limits.unlocked || !_hasRestingOpeningOrders) return null;
+    final address =
+        ref.read(hyperliquidTradingProvider.notifier).accountAddress;
+    if (address == null) return l.hlLeverageSettingUnreadable;
+    final provider = hlMarketLeverageSettingProvider((address, market.wireCoin));
+    final read = watch ? ref.watch(provider) : ref.read(provider);
+    if (read.hasError) return l.hlLeverageSettingUnreadable;
+    final setting = read.valueOrNull;
+    if (setting == null) return l.hlLeverageSettingChecking;
+    if (_leverageOnAdvanced) return null; // locked to it on the page
+    if (setting.leverage == kHlLockedLeverage && !setting.isCross) return null;
+    return l.hlSimpleTicketOrders(hlLeverageSettingLabel(
+        l, setting.leverage,
+        isCross: setting.isCross));
   }
 
   /// The open-interest cap note was counted (once per ticket).
@@ -2075,6 +2160,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     HapticFeedback.selectionClick();
     FocusManager.instance.primaryFocus?.unfocus();
     _advancedRouteOpen = true;
+    _updateDraft(() => _leverageOnAdvanced = true);
     _trackStep('advanced');
     try {
       await Navigator.of(context, rootNavigator: true).push<void>(
@@ -2133,6 +2219,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       // Back to 1x Separate balance: the choice is the Advanced page's.
       _chosenLeverage = kHlLockedLeverage;
       _chosenCross = false;
+      _leverageOnAdvanced = false;
       _advancedOptionsOpen = null;
       for (final controller in [
         _priceController,
@@ -2246,16 +2333,18 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final combinedEntry = combinedNotional / combinedSize;
     final double? price;
     if (_isCross) {
+      // The account's equity as read (none yet: an empty Investing account)
+      // plus the margin this order brings: the order is funded with it
+      // before it is placed.
       final account = ref.watch(hyperliquidAccountProvider).valueOrNull;
-      if (account == null) return (price: null, blocker: null);
       price = LiquidationEstimate.cross(
         price: combinedEntry,
         size: combinedSize,
         isLong: _isLong,
-        accountValue: account.accountValue,
+        accountValue: (account?.accountValue ?? 0) + _marginUsd,
         // The existing position's own maintenance margin is counted
         // again inside the combined position, so take it back out.
-        maintenanceMarginUsed: account.crossMaintenanceMarginUsed -
+        maintenanceMarginUsed: (account?.crossMaintenanceMarginUsed ?? 0) -
             (existing != null && existing.leverageType == 'cross'
                 ? existing.positionValue.abs() *
                     LiquidationEstimate.maintenanceFraction(market.maxLeverage)
@@ -2401,9 +2490,21 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         HlExposureRefusal.positionUnknown => 'position_unknown',
         HlExposureRefusal.leveragedPosition => 'leveraged_position',
         HlExposureRefusal.crossPosition => 'cross_position',
+        HlExposureRefusal.aboveOffer => 'above_offer',
+        HlExposureRefusal.flipLeveraged => 'flip_leveraged',
         HlExposureRefusal.nothingToReduce => 'nothing_to_reduce',
       });
       _updateDraft(() => _errorText = hlExposureRefusalText(_strings, exposure));
+      return;
+    }
+    // The leverage setting in force, again at the tap and before any
+    // approval: the simple ticket is 1x Separate and takes no add to a
+    // leveraged position; an unread resting-orders setting waits.
+    final settingBlock = _leverageSettingBlock(
+        opening: !(_isExitOrder || exit || _reduceOnly), watch: false);
+    if (settingBlock != null) {
+      _trackBlocked('leverage_setting');
+      _updateDraft(() => _errorText = settingBlock);
       return;
     }
 
@@ -3728,8 +3829,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       isLong: _isLong,
       marginUsd: marginUsd,
       leverage: lev,
-      // The margin mode it was approved in, judged again when it fires.
+      // The margin mode it was approved in, judged again when it fires,
+      // and the setting it was sized under (still required then).
       isCross: !isSpot && _isCross,
+      sizedUnder: _sizedUnder,
       slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
       expectedPx: mid,
       marketLabel: isSpot
@@ -4226,8 +4329,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       isLong: _isLong,
       marginUsd: marginUsd,
       leverage: lev,
-      // The margin mode it was approved in, judged again when it fires.
+      // The margin mode it was approved in, judged again when it fires,
+      // and the setting it was sized under (still required then).
       isCross: !isSpot && _isCross,
+      sizedUnder: _sizedUnder,
       slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
       expectedPx: mid,
       marketLabel: isSpot
@@ -5243,6 +5348,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     }
     final leverage = _leverage;
     final isCross = _isCross;
+    final sizedUnder = _sizedUnder;
     final takeProfitPx = _attachTpSl ? _parsePx(_tpController) : null;
     final stopLossPx = _attachTpSl ? _parsePx(_slController) : null;
     return _SlipOrder(
@@ -5269,6 +5375,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         source: source,
         cloid: cloid,
         onSent: _onMarketSent,
+        sizedUnder: sizedUnder,
         grant: grant,
       ),
     );
@@ -5285,6 +5392,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final source = widget.source;
     final leverage = _leverage;
     final isCross = _isCross;
+    final sizedUnder = _sizedUnder;
     final takeProfitPx = _attachTpSl ? _parsePx(_tpController) : null;
     final stopLossPx = _attachTpSl ? _parsePx(_slController) : null;
     final spot = isSpot;
@@ -5336,6 +5444,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               // cloid (HlResendCloids), never this one twice.
               cloid: HlResendCloids.current(cloid),
               onSent: _onMarketSent,
+              sizedUnder: sizedUnder,
               grant: grant,
             ),
           );
@@ -5350,6 +5459,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final isLong = _isLong;
     final marginUsd = _marginUsd;
     final isCross = _isCross;
+    final sizedUnder = _sizedUnder;
     final reduceOnly = _reduceOnly;
     final source = widget.source;
     switch (_mode) {
@@ -5391,6 +5501,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
             stopLossPx: stopLossPx,
             source: source,
             cloid: cloid,
+            sizedUnder: sizedUnder,
             grant: grant,
           ),
         );
@@ -5430,6 +5541,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                 // from it (hlScaleLegCloids), and the lookup after an
                 // unclear answer and "Confirming…" key on the same.
                 cloid: HlResendCloids.current(cloid),
+                sizedUnder: sizedUnder,
                 grant: grant,
               ),
             );
@@ -5461,6 +5573,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                 randomize: randomize,
                 reduceOnly: reduceOnly,
                 source: source,
+                sizedUnder: sizedUnder,
                 grant: grant,
               ),
             );
@@ -5680,6 +5793,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         }
       }
     }
+    if (_leverageOnAdvanced) _settleLeverageChoice();
     _shownLeverage = _leverage;
     _shownCross = _isCross;
     // Reopened from Sal's placing toast: once its order is placed the
@@ -6048,7 +6162,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final exposureRefusal =
         heldNow.known ? _exposureRefusal(heldNow, legSize) : null;
     final exposureBlock = exposureRefusal == null
-        ? null
+        ? _leverageSettingBlock(
+            opening: !(_isExitOrder || exitPlan || _reduceOnly))
         : hlExposureRefusalText(_strings, exposureRefusal);
     // A new position the policy (or the venue) refuses here: the confirm
     // stays on screen, disabled, with the reason above it. Exits never,
@@ -7628,7 +7743,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                     style: note()),
               ] else if (lev > 1) ...[
                 SizedBox(height: 10.h),
-                Text(l.hlLeverageLossLine('$lev', hlLeverageLossPct(lev)),
+                Text(l.hlLeverageLossLine('$lev', hlLeverageLossPct(lev, market.offeredMaxLeverage)),
                     key: const ValueKey('order-slip-leverage-line'),
                     style: note()),
               ],
@@ -8646,16 +8761,25 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       final liq = _isOpening && entry > 0 && _marginUsd > 0
           ? _liquidationEstimate(entry, size)
           : (price: null, blocker: null);
-      if (_leverage > 1) {
-        rows.add(AdvancedSummaryRow(l.slipPositionValue, formatHlUsd(notional)));
-      }
+      // Notional is the row above (said once, whatever the leverage).
       // Where this position would be liquidated, before anything is
-      // placed. Only a real price (a 1x long has none worth saying).
-      if (liq.blocker != null ||
-          (liq.price != null && liq.price!.isFinite && liq.price! > 0)) {
+      // placed. A real price only (a 1x isolated long has none worth
+      // saying); with leverage or a shared balance the row is always
+      // there, and says so when no estimate is possible.
+      final hasPrice =
+          liq.price != null && liq.price!.isFinite && liq.price! > 0;
+      final mustSay = _isOpening &&
+          entry > 0 &&
+          _marginUsd > 0 &&
+          (_leverage > kHlLockedLeverage || _isCross);
+      if (liq.blocker != null || hasPrice || mustSay) {
         rows.add(AdvancedSummaryRow(
           l.slipEstLiquidation,
-          liq.blocker ?? formatHlPrice(liq.price!, decimalCap: cap),
+          liq.blocker ??
+              (hasPrice
+                  ? formatHlPrice(liq.price!, decimalCap: cap)
+                  : l.slipLiqNotEstimated),
+          key: const ValueKey('order-slip-adv-liquidation'),
         ));
       }
       // Leverage AND margin mode, on every ticket: which balance backs

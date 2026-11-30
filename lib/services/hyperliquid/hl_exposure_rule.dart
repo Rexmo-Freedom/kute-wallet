@@ -132,6 +132,10 @@ class HlLeverageLimits {
       'HlLeverageLimits(${maxLeverage}x, cross: $crossAllowed)';
 }
 
+/// A position above 1x or in cross margin (whether or not it is offered).
+bool hlPositionIsLeveraged(HlPerpPosition p) =>
+    p.isCross || p.leverageValue > kHlLockedLeverage;
+
 /// A position the app would not open under [limits]: above the offered
 /// leverage, or cross margin while cross is not offered.
 bool hlPositionOutsideOffer(HlPerpPosition p, HlLeverageLimits limits) =>
@@ -160,6 +164,15 @@ enum HlExposureRefusal {
   /// the order would add to it or flip it.
   crossPosition,
 
+  /// The position uses more leverage than the market's offered maximum
+  /// (leverage unlocked), and the order would add to it or flip it.
+  aboveOffer,
+
+  /// The position is within the offer but above 1x or in cross, and the
+  /// order would flip it: the new side would inherit that setting. Close
+  /// first.
+  flipLeveraged,
+
   /// A reduce-only order, and nothing held on its closing side.
   nothingToReduce,
 }
@@ -170,8 +183,13 @@ class HlExposureCheck {
   const HlExposureCheck.allowed({HlPerpPosition? position})
       : this._(HlExposureVerdict.allowed, position: position);
 
-  const HlExposureCheck.reduceOnly(HlPerpPosition? position)
-      : this._(HlExposureVerdict.reduceOnly, position: position);
+  /// [refusal]: why an order that is NOT sent reduce-only is refused
+  /// (the position's own reason; [HlExposureRefusal.leveragedPosition]
+  /// when none is given).
+  const HlExposureCheck.reduceOnly(HlPerpPosition? position,
+      {HlExposureRefusal? refusal})
+      : this._(HlExposureVerdict.reduceOnly,
+            position: position, refusal: refusal);
 
   const HlExposureCheck.refused(HlExposureRefusal refusal,
       {HlPerpPosition? position})
@@ -244,21 +262,34 @@ HlExposureCheck hlExposureCheck({
   }
   final pos = held.position;
   if (pos == null || pos.szi == 0) return const HlExposureCheck.allowed();
-  if (!hlPositionOutsideOffer(pos, limits)) {
-    return HlExposureCheck.allowed(position: pos);
-  }
-  final refusal = pos.isCross && !limits.crossAllowed
-      ? HlExposureRefusal.crossPosition
-      : HlExposureRefusal.leveragedPosition;
-  if (pos.isLong == isBuy) {
-    return HlExposureCheck.refused(refusal, position: pos);
-  }
   // On the closing side: up to the position (one size step of rounding
   // either way is still the close the slip names), never past it.
   final step = math.pow(10, -market.szDecimals).toDouble();
-  if (size > 0 && size <= pos.szi.abs() + step + 1e-12) {
-    return HlExposureCheck.reduceOnly(pos);
+  final withinPosition = size > 0 && size <= pos.szi.abs() + step + 1e-12;
+  if (!hlPositionOutsideOffer(pos, limits)) {
+    // 1x isolated: as asked, adds and flips alike.
+    if (!hlPositionIsLeveraged(pos)) {
+      return HlExposureCheck.allowed(position: pos);
+    }
+    // Within the offer above 1x or in cross: an add, or a reduction, trades
+    // at the position's own setting (never rewritten); a flip would open
+    // the other side at that setting without anyone choosing it: refused,
+    // close first.
+    if (pos.isLong == isBuy || withinPosition) {
+      return HlExposureCheck.allowed(position: pos);
+    }
+    return HlExposureCheck.refused(HlExposureRefusal.flipLeveraged,
+        position: pos);
   }
+  final refusal = pos.isCross && !limits.crossAllowed
+      ? HlExposureRefusal.crossPosition
+      : limits.unlocked
+          ? HlExposureRefusal.aboveOffer
+          : HlExposureRefusal.leveragedPosition;
+  if (pos.isLong == isBuy) {
+    return HlExposureCheck.refused(refusal, position: pos);
+  }
+  if (withinPosition) return HlExposureCheck.reduceOnly(pos, refusal: refusal);
   return HlExposureCheck.refused(refusal, position: pos);
 }
 
@@ -302,6 +333,12 @@ class HlExposureRefusedException implements Exception {
           'This position uses leverage: it can only be reduced or closed',
         HlExposureRefusal.crossPosition =>
           'This position uses cross margin: it can only be reduced or closed',
+        HlExposureRefusal.aboveOffer =>
+          'This position uses more leverage than is offered here: it can '
+              'only be reduced or closed',
+        HlExposureRefusal.flipLeveraged =>
+          'This position uses leverage or cross margin: close it before '
+              'opening the other side',
         HlExposureRefusal.nothingToReduce =>
           'Reduce-only order with no position on its closing side',
       };
@@ -313,6 +350,8 @@ String hlExposureRefusalText(AppLocalizations l10n, HlExposureRefusal refusal) =
       HlExposureRefusal.positionUnknown => l10n.hlExpoPositionUnknown,
       HlExposureRefusal.leveragedPosition => l10n.hlExpoLeveragedPosition,
       HlExposureRefusal.crossPosition => l10n.hlExpoCrossPosition,
+      HlExposureRefusal.aboveOffer => l10n.hlExpoAboveOffer,
+      HlExposureRefusal.flipLeveraged => l10n.hlExpoCloseFirst,
       HlExposureRefusal.nothingToReduce => l10n.hlExpoNothingToReduce,
     };
 
@@ -331,7 +370,18 @@ enum HlLeverageSettingRefusal {
 
   /// The market's current setting could not be read.
   unreadable,
+
+  /// The order was sized under a setting (a held position's, or resting
+  /// orders') that is no longer in force: the position or the orders are
+  /// gone. Never written fresh at the inherited leverage.
+  settingGone,
 }
+
+/// Where an order's leverage and margin mode came from when the ticket
+/// could not choose them: a held position's own setting, or the setting
+/// resting opening orders fixed on the market. The order requires it to
+/// still be in force when it is placed.
+enum HlSettingSource { position, restingOrders }
 
 /// The market's setting, as an order must match it. [leverage] and
 /// [isCross] are the setting in force (null when unreadable).
@@ -352,6 +402,7 @@ class HlLeverageSettingException implements Exception {
       HlLeverageSettingRefusal.restingOrders =>
         l10n.hlLeverageSetByOrders(setting),
       HlLeverageSettingRefusal.unreadable => l10n.hlLeverageSettingUnreadable,
+      HlLeverageSettingRefusal.settingGone => l10n.hlLeverageSettingGone,
     };
   }
 
@@ -365,6 +416,8 @@ class HlLeverageSettingException implements Exception {
               '${isCross == true ? 'cross' : 'isolated'}: the order must match',
         HlLeverageSettingRefusal.unreadable =>
           "Could not read this market's leverage setting",
+        HlLeverageSettingRefusal.settingGone =>
+          'The position or orders this order was sized for are gone',
       };
 }
 

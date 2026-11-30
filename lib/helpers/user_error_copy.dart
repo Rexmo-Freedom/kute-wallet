@@ -23,6 +23,8 @@ import 'package:kute/services/polymarket_backend_service.dart'
     show GeoBlockException;
 import 'package:kute/services/polymarket_onboarding_service.dart'
     show PolymarketReadException;
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlExposureRefusedException, HlLeverageSettingException;
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/secure/seed_access.dart';
 
@@ -64,6 +66,8 @@ String userErrorCopy(BuildContext context, Object? error, {String? fallback}) {
   }
   if (error is LeverageCapExceededException) return error.messageIn(l10n);
   if (error is CrossMarginUnavailableException) return error.messageIn(l10n);
+  if (error is HlExposureRefusedException) return error.messageIn(l10n);
+  if (error is HlLeverageSettingException) return error.messageIn(l10n);
   if (error is ProviderAvailabilityException) {
     return error.availability.messageIn(l10n);
   }

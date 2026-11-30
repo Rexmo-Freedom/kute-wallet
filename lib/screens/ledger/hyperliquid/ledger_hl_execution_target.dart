@@ -350,7 +350,11 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
   if (!market.isSpot) {
     // The region's leverage cap, at the same point the spending wallet
     // checks it (before the venue is asked to set the leverage).
-    RuntimeCapabilitiesService.instance.ensureLeverageAllowed(lev);
+    // The same leverage gate the spending wallet's order paths ask
+    // (HlLeverageGate.hlEnsureOrderLeverage), at the same point: before
+    // the venue is asked to set the leverage.
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, lev, isCross: false);
     final held = fresh!.held;
     if (!held.known) {
       throw const HlExposureRefusedException(
@@ -794,7 +798,11 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
   // leverage (a held position's own) only matters when the stop can open.
   final lev = sendReduceOnly ? 1 : ledgerHlLeverage(market, leverage);
   if (!sendReduceOnly && held.position == null) {
-    RuntimeCapabilitiesService.instance.ensureLeverageAllowed(lev);
+    // The same leverage gate the spending wallet's order paths ask
+    // (HlLeverageGate.hlEnsureOrderLeverage), at the same point: before
+    // the venue is asked to set the leverage.
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, lev, isCross: false);
     final intent = LedgerHyperliquidIntents.updateLeverage(
       walletId: walletId,
       account: paired,

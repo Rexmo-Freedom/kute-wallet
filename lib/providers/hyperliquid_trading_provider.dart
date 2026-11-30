@@ -1610,6 +1610,9 @@ class HyperliquidTradingNotifier
     // stream close compares its own fills against it). Not part of the
     // grant: it changes nothing that is signed.
     void Function(double size)? onSent,
+    // The ticket sized this order under a setting it could not choose (a
+    // held position's): it must still be in force (HlSettingSource).
+    HlSettingSource? sizedUnder,
     required AuthGrant grant,
   }) async {
     await RuntimeCapabilitiesService.instance
@@ -1632,6 +1635,28 @@ class HyperliquidTradingNotifier
     try {
       await ensureOnboarded();
       final ex = _exchange!;
+      final lev = HlIntents.clampLeverage(market, leverage);
+      // The exposure rule (hl_exposure_rule.dart) and the leverage decision,
+      // BEFORE the approval is spent and before anything is funded or
+      // signed: on a market held outside what the app offers only a
+      // reduction goes, reduce-only; an add, a flip or an unknown position
+      // is refused; an add at another setting than the held position's, or
+      // under resting orders at another setting, is refused too. A plain
+      // order on a flat, loaded account reads nothing more.
+      final exposure = await exposureFor(market,
+          isBuy: isLong,
+          size: sizeFromUsd(
+              usd: marginUsd * lev,
+              px: _referencePx(market),
+              szDecimals: market.szDecimals));
+      final reduceOnly = exposure.check.mustReduceOnly;
+      exposure.check.ensureAllows(
+          // A reduction carries no TP/SL bracket: that is an open's.
+          sentReduceOnly: takeProfitPx == null && stopLossPx == null);
+      if (!reduceOnly) {
+        await _leveragePlan(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
+      }
       // Phase 1b.3: consume the grant before anything is signed. The
       // order's grant also covers its leverage write and funding
       // transfer.
@@ -1650,40 +1675,26 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
-      final lev = HlIntents.clampLeverage(market, leverage);
-      // The exposure rule (hl_exposure_rule.dart), before anything is
-      // funded or signed: on a market held outside what the app offers (above its leverage, or cross while not offered) only a
-      // reduction goes, reduce-only; an add, a flip or an unknown position
-      // is refused here. A plain order on a flat, loaded account reads
-      // nothing more.
-      final exposure = await exposureFor(market,
-          isBuy: isLong,
-          size: sizeFromUsd(
-              usd: marginUsd * lev,
-              px: _referencePx(market),
-              szDecimals: market.szDecimals));
-      final reduceOnly = exposure.check.mustReduceOnly;
-      exposure.check.ensureAllows(
-          // A reduction carries no TP/SL bracket: that is an open's.
-          sentReduceOnly: takeProfitPx == null && stopLossPx == null);
       HlBuilderFee? builder;
-      // Funding through placement holds the Investing cash
-      // (InvestingCashLock): a Swap or Send pulling Investing cash at the
-      // same moment waits for the order instead of moving the cash it is
-      // funding the order with back out of the builder dex.
-      // The leverage write decided before any money moves: a held
-      // position's own setting, or the market's current one under resting
-      // opening orders, refuses an order asking another here.
-      if (!reduceOnly) await _leveragePlan(market, exposure.held, lev, isCross);
-      final result = await InvestingCashLock.run(() async {
+      // One opening order at a time on this market from the leverage
+      // write through the send (_oneOrderOn), then the Investing cash:
+      // funding through placement holds it (InvestingCashLock), so a Swap
+      // or Send pulling Investing cash at the same moment waits for the
+      // order instead of moving the cash it is funding the order with back
+      // out of the builder dex.
+      final result = await _oneOrderOn(market, () => InvestingCashLock.run(() async {
         // A reduction needs no margin and makes no leverage write.
         if (!reduceOnly) {
+          // What the door will check, right before any money moves: an
+          // offer withdrawn since the decision above moves nothing.
+          ensureOrderLeverage(market, lev, isCross, reduceOnly: false);
           await _fundPerpAction(market, marginUsd,
               leverage: lev, slippagePct: slippagePct);
 
           // 1) Leverage + margin mode as the order asked, on a flat market
           //    only; never on a held position.
-          await _ensureLeverage(market, exposure.held, lev, isCross);
+          await _ensureLeverage(market, exposure.held, lev, isCross,
+              sizedUnder: sizedUnder);
         }
 
         // 2) Size from margin × leverage at the live reference price.
@@ -1742,7 +1753,7 @@ class HyperliquidTradingNotifier
           if (filled == null) rethrow;
           return filled;
         }
-      });
+      }));
 
       // The exchange took the order: nothing below may turn that into a
       // failure (it is bookkeeping, and a throw from it used to reach the
@@ -2221,33 +2232,60 @@ class HyperliquidTradingNotifier
 
   /// The leverage write an opening order on [market] makes before it is
   /// placed, or null when it makes none. Throws instead of writing anything
-  /// the order did not ask for (see [leveragePlanFor]). A read of the
-  /// market's current setting it needed is cached for
-  /// [kHlPositionsFreshFor], so the check before funding and the one right
-  /// before the write read it once.
+  /// the order did not ask for (see [leveragePlanFor]).
+  ///
+  /// While leverage is unlocked, and only then, the market's resting
+  /// opening orders are read fresh from the venue (a running TWAP of this
+  /// app's counts too); a failed read refuses. Locked, the old rule holds
+  /// exactly: no resting-orders read, 1x isolated on a flat market.
   ///
   /// [held] is the position on [market] as positively known
-  /// ([heldPositionFor]): an unknown position is refused before this
-  /// ([hlExposureCheck]), never read as flat.
+  /// ([heldPositionFor]): an unknown position is refused, never read as
+  /// flat. [sizedUnder]: the ticket sized the order under a setting it
+  /// could not choose; that setting must still be in force.
   Future<({int leverage, bool isCross})?> _leveragePlan(
     HlMarket market,
     HlHeldPosition held,
     int lev,
-    bool? isCross,
-  ) async {
+    bool? isCross, {
+    HlSettingSource? sizedUnder,
+  }) async {
     if (market.isSpot) return null;
     final cross = isCross ?? kHlDefaultCross;
     final limits =
         RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(market);
-    final resting = _restingOpeningOrdersOn(market);
+    var resting = false;
     ({int leverage, bool isCross})? current;
-    if (resting && held.known && held.position == null) {
-      current = await _marketSettingFor(market);
+    if (limits.unlocked && held.known && held.position == null) {
+      resting = await _freshRestingOpeningOrdersOn(market);
+      if (resting) current = await _marketSettingFor(market);
     }
     return leveragePlanFor(market, held, lev, cross,
         limits: limits,
         restingOpeningOrders: resting,
-        currentSetting: current);
+        currentSetting: current,
+        sizedUnder: sizedUnder);
+  }
+
+  /// [_leveragePlan] for an order about to be funded elsewhere first (the
+  /// Dollars-funded queue): the same full decision on a fresh position
+  /// read, so nothing moves for an order that would be refused. Throws.
+  Future<void> ensureLeverageDecision(
+    HlMarket market, {
+    required bool isLong,
+    required int leverage,
+    bool? isCross,
+    HlSettingSource? sizedUnder,
+  }) async {
+    if (market.isSpot) return;
+    ensureOrderLeverage(market, leverage, isCross, reduceOnly: false);
+    final held = await heldPositionFor(market, maxAge: kHlPositionsFreshFor);
+    if (!held.known) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.positionUnknown);
+    }
+    await _leveragePlan(market, held, leverage, isCross,
+        sizedUnder: sizedUnder);
   }
 
   /// The decision behind [_leveragePlan], pure:
@@ -2255,14 +2293,19 @@ class HyperliquidTradingNotifier
   /// * a position that cannot be read: refused (never read as flat);
   /// * an OPEN POSITION (opened here or elsewhere) is never rewritten: one
   ///   outside the offer ([limits]) takes no add; one within it takes an
-  ///   add or a flip only at its own leverage and margin mode, so an order
-  ///   asking another is refused, never sent at a setting it did not ask;
+  ///   add only at its own leverage and margin mode, so an order asking
+  ///   another is refused, never sent at a setting it did not ask;
+  /// * [sizedUnder] the position, and it is gone: refused (the order was
+  ///   sized for a setting no longer in force); [sizedUnder] the resting
+  ///   orders, and they are gone or a position appeared: refused;
   /// * outside the offer ([limits]) the order is refused (as
   ///   [HlLeverageGate.hlEnsureOrderLeverage]);
-  /// * a flat market with [restingOpeningOrders] (not reduce-only, not a
-  ///   position's TP/SL): leverage is per market on Hyperliquid, so a write
+  /// * while leverage is unlocked, a flat market with
+  ///   [restingOpeningOrders] (not reduce-only, not a position's TP/SL, or
+  ///   a running TWAP): leverage is per market on Hyperliquid, so a write
   ///   would change how those orders fill. No write: the order must match
-  ///   [currentSetting] (read from the venue); unreadable (null): refused;
+  ///   [currentSetting] (read from the venue); unreadable (null): refused.
+  ///   Locked, resting orders are not judged (the old 1x isolated write);
   /// * else the write the order asked for.
   @visibleForTesting
   static ({int leverage, bool isCross})? leveragePlanFor(
@@ -2273,6 +2316,7 @@ class HyperliquidTradingNotifier
     required HlLeverageLimits limits,
     bool restingOpeningOrders = false,
     ({int leverage, bool isCross})? currentSetting,
+    HlSettingSource? sizedUnder,
   }) {
     if (market.isSpot) return null;
     if (!held.known) {
@@ -2284,13 +2328,25 @@ class HyperliquidTradingNotifier
       if (hlPositionOutsideOffer(pos, limits)) {
         throw HlExposureRefusedException(pos.isCross && !limits.crossAllowed
             ? HlExposureRefusal.crossPosition
-            : HlExposureRefusal.leveragedPosition);
+            : limits.unlocked
+                ? HlExposureRefusal.aboveOffer
+                : HlExposureRefusal.leveragedPosition);
+      }
+      if (sizedUnder == HlSettingSource.restingOrders) {
+        throw HlLeverageSettingException(
+            HlLeverageSettingRefusal.settingGone,
+            leverage: lev,
+            isCross: cross);
       }
       if (pos.leverageValue != lev || pos.isCross != cross) {
         throw HlLeverageSettingException(HlLeverageSettingRefusal.position,
             leverage: pos.leverageValue, isCross: pos.isCross);
       }
       return null;
+    }
+    if (sizedUnder == HlSettingSource.position) {
+      throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
+          leverage: lev, isCross: cross);
     }
     if (lev > limits.maxLeverage) {
       throw LeverageCapExceededException(limits.maxLeverage,
@@ -2299,7 +2355,7 @@ class HyperliquidTradingNotifier
     if (cross && !limits.crossAllowed) {
       throw const CrossMarginUnavailableException();
     }
-    if (restingOpeningOrders) {
+    if (restingOpeningOrders && limits.unlocked) {
       final now = currentSetting;
       if (now == null) {
         throw const HlLeverageSettingException(
@@ -2312,6 +2368,10 @@ class HyperliquidTradingNotifier
             isCross: now.isCross);
       }
       return null;
+    }
+    if (sizedUnder == HlSettingSource.restingOrders) {
+      throw HlLeverageSettingException(HlLeverageSettingRefusal.settingGone,
+          leverage: lev, isCross: cross);
     }
     return (leverage: lev, isCross: cross);
   }
@@ -2336,28 +2396,53 @@ class HyperliquidTradingNotifier
   }
 
   /// Whether [market] has resting orders that would open or add exposure
-  /// when they fill (not reduce-only, not a position's TP/SL), as this
-  /// account's last order read lists them.
-  bool _restingOpeningOrdersOn(HlMarket market) {
-    for (final o in _current?.openOrders ?? const <HlOpenOrder>[]) {
-      if (o.coin == market.wireCoin && !o.reduceOnly && !o.isPositionTpsl) {
+  /// when they fill (not reduce-only, not a position's TP/SL), read FRESH
+  /// from the venue for this account (the poll and the first load are not
+  /// trusted here), or a TWAP of this app's still running on it that is not
+  /// reduce-only. Throws [HlLeverageSettingException] (unreadable) when the
+  /// read fails: an order is refused rather than assume none.
+  Future<bool> _freshRestingOpeningOrdersOn(HlMarket market) async {
+    final address = _address ?? _current?.walletAddress;
+    if (address == null) {
+      throw const HlLeverageSettingException(
+          HlLeverageSettingRefusal.unreadable);
+    }
+    for (final t in _current?.runningTwaps ?? const <HlRunningTwap>[]) {
+      if (t.assetId == market.assetId &&
+          !t.reduceOnly &&
+          !t.expired &&
+          t.address.toLowerCase() == address.toLowerCase()) {
         return true;
       }
     }
-    return false;
+    final List<HlOpenOrder> orders;
+    try {
+      orders = await ref.read(hyperliquidTradingModelProvider).getOpenOrders(
+          address,
+          dexes: [if (market.dex.isNotEmpty) market.dex]);
+    } catch (_) {
+      throw const HlLeverageSettingException(
+          HlLeverageSettingRefusal.unreadable);
+    }
+    return orders.any((o) =>
+        o.coin == market.wireCoin && !o.reduceOnly && !o.isPositionTpsl);
   }
 
   /// The leverage and margin mode in force on [market] for this account
-  /// (`activeAssetData`), cached per market for [kHlPositionsFreshFor].
-  /// Null when it cannot be read: the order is then refused.
+  /// (`activeAssetData`), cached per market for [kHlPositionsFreshFor] and
+  /// dropped after this app's own leverage write on it. Null when it
+  /// cannot be read: the order is then refused.
   final Map<String, ({DateTime at, ({int leverage, bool isCross}) value})>
       _settingReads = {};
+
+  String _settingKey(String address, HlMarket market) =>
+      '${address.toLowerCase()}|${market.wireCoin}';
 
   Future<({int leverage, bool isCross})?> _marketSettingFor(
       HlMarket market) async {
     final address = _address ?? _current?.walletAddress;
     if (address == null) return null;
-    final key = '${address.toLowerCase()}|${market.wireCoin}';
+    final key = _settingKey(address, market);
     final cached = _settingReads[key];
     if (cached != null &&
         DateTime.now().difference(cached.at) <= kHlPositionsFreshFor) {
@@ -2374,33 +2459,74 @@ class HyperliquidTradingNotifier
     }
   }
 
+  /// Whether a market-setting read is cached for [market] (tests).
+  @visibleForTesting
+  bool debugHasSettingRead(HlMarket market) {
+    final address = _address ?? _current?.walletAddress;
+    return address != null &&
+        _settingReads.containsKey(_settingKey(address, market));
+  }
+
+  /// The tail of the last opening order on each market: one at a time per
+  /// market from its leverage decision and write through its send, so two
+  /// opening orders on one market can never interleave (one sized for 5x
+  /// filling at 20x after the other's write). Always taken before the
+  /// Investing cash lock, never inside it.
+  final Map<String, Future<void>> _marketOrderTails = {};
+
+  Future<T> _oneOrderOn<T>(HlMarket market, Future<T> Function() body) async {
+    final key = market.wireCoin;
+    final before = _marketOrderTails[key];
+    final done = Completer<void>();
+    _marketOrderTails[key] = done.future;
+    try {
+      if (before != null) await before;
+      return await body();
+    } finally {
+      done.complete();
+      if (identical(_marketOrderTails[key], done.future)) {
+        _marketOrderTails.remove(key);
+      }
+    }
+  }
+
   /// The leverage write before an opening order, made right before it: the
   /// position read once more when its read aged past the bound since the
   /// rule judged it (funding can take a while), so a position opened
   /// elsewhere meanwhile is never written over, then [_leveragePlan] on
   /// it. An OPEN POSITION's leverage and margin mode are never changed.
+  /// Called inside [_oneOrderOn] for the market.
   Future<void> _ensureLeverage(
     HlMarket market,
     HlHeldPosition held,
     int lev,
-    bool? isCross,
-  ) async {
+    bool? isCross, {
+    HlSettingSource? sizedUnder,
+  }) async {
     if (market.isSpot) return;
     if (!held.known) {
       throw const HlExposureRefusedException(
           HlExposureRefusal.positionUnknown);
     }
     final now = await heldPositionFor(market, maxAge: kHlPositionsFreshFor);
-    final write = await _leveragePlan(market, now, lev, isCross);
+    final write =
+        await _leveragePlan(market, now, lev, isCross, sizedUnder: sizedUnder);
     if (write == null) return;
     // The one door checks the offer once more before signing.
-    await _exchange!.updateLeverage(
-      assetId: market.assetId,
-      isCross: write.isCross,
-      leverage: write.leverage,
-      venueMaxLeverage: market.maxLeverage,
-      onlyIsolated: market.onlyIsolated,
-    );
+    try {
+      await _exchange!.updateLeverage(
+        assetId: market.assetId,
+        isCross: write.isCross,
+        leverage: write.leverage,
+        venueMaxLeverage: market.maxLeverage,
+        onlyIsolated: market.onlyIsolated,
+      );
+    } finally {
+      // The venue's setting is what this write made it (or unknown after a
+      // failed one): never answered from the read before it.
+      final address = _address ?? _current?.walletAddress;
+      if (address != null) _settingReads.remove(_settingKey(address, market));
+    }
     // A side effect of placing an order, not a user choice.
     TrackingService.hyperliquidLeverageAdjusted(
         coin: market.coin,
@@ -2595,6 +2721,7 @@ class HyperliquidTradingNotifier
     double? stopLossPx,
     String? source,
     String? cloid,
+    HlSettingSource? sizedUnder,
     required AuthGrant grant,
   }) async {
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
@@ -2608,6 +2735,32 @@ class HyperliquidTradingNotifier
     try {
       await ensureOnboarded();
       final ex = _exchange!;
+      final lev =
+          HlIntents.clampLeverage(market, leverage);
+      final coinSize = size ??
+          sizeFromUsd(
+              usd: (marginUsd ?? 0) * lev,
+              px: px,
+              szDecimals: market.szDecimals);
+      final asksTpsl = (takeProfitPx != null && takeProfitPx > 0) ||
+          (stopLossPx != null && stopLossPx > 0);
+      // The exposure rule, before the leverage write or any funding: on a
+      // market held outside what the app offers (above its leverage, or cross while not offered) only a reduction goes, and it
+      // goes reduce-only; an add, a flip or an unknown position stops here.
+      final exposure = await exposureFor(market,
+          isBuy: isLong,
+          size: coinSize,
+          reduceOnly: reduceOnly,
+          needsPositionToReduce: true);
+      exposure.check
+          .ensureAllows(sentReduceOnly: reduceOnly || !asksTpsl);
+      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
+      // The leverage decision before the approval is spent (refused here,
+      // nothing consumed, funded or signed); made again at the write.
+      if (!sendReduceOnly) {
+        await _leveragePlan(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
+      }
       // Phase 1b.3: consume the grant before anything is signed. The
       // order's grant also covers its leverage write and funding
       // transfer.
@@ -2630,28 +2783,13 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
-      final lev =
-          HlIntents.clampLeverage(market, leverage);
-      final coinSize = size ??
-          sizeFromUsd(
-              usd: (marginUsd ?? 0) * lev,
-              px: px,
-              szDecimals: market.szDecimals);
-      final asksTpsl = (takeProfitPx != null && takeProfitPx > 0) ||
-          (stopLossPx != null && stopLossPx > 0);
-      // The exposure rule, before the leverage write or any funding: on a
-      // market held outside what the app offers (above its leverage, or cross while not offered) only a reduction goes, and it
-      // goes reduce-only; an add, a flip or an unknown position stops here.
-      final exposure = await exposureFor(market,
-          isBuy: isLong,
-          size: coinSize,
-          reduceOnly: reduceOnly,
-          needsPositionToReduce: true);
-      exposure.check
-          .ensureAllows(sentReduceOnly: reduceOnly || !asksTpsl);
-      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
+      // One opening order at a time on this market from the leverage
+      // write through the send.
+      final (result, builder, wantsTpsl, held) =
+          await _oneOrderOn(market, () async {
       if (!sendReduceOnly) {
-        await _ensureLeverage(market, exposure.held, lev, isCross);
+        await _ensureLeverage(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
       }
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, marginUsd ?? coinSize * px / lev,
@@ -2694,6 +2832,8 @@ class HyperliquidTradingNotifier
         market: market,
         action: sendReduceOnly ? 'close' : 'open',
       );
+      return (result, builder, wantsTpsl, held);
+      });
       final notional = coinSize * px;
       _afterAccepted(() {
         TrackingService.hyperliquidOrderPlaced(
@@ -3033,6 +3173,7 @@ class HyperliquidTradingNotifier
     bool reduceOnly = false,
     String? source,
     String? cloid,
+    HlSettingSource? sizedUnder,
     required AuthGrant grant,
   }) async {
     await RuntimeCapabilitiesService.instance.ensureAllowed('trading.advanced');
@@ -3046,6 +3187,30 @@ class HyperliquidTradingNotifier
     try {
       await ensureOnboarded();
       final ex = _exchange!;
+      final lev =
+          HlIntents.clampLeverage(market, leverage);
+      final avgPx = (startPx + endPx) / 2;
+      final notional = totalUsd * lev;
+      final totalSize = sizeFromUsd(
+        usd: notional,
+        px: avgPx > 0 ? avgPx : startPx,
+        szDecimals: market.szDecimals,
+      );
+      // The exposure rule, before the leverage write or any funding (see
+      // placeLimit): the whole ladder is judged at its total size.
+      final exposure = await exposureFor(market,
+          isBuy: isLong,
+          size: totalSize,
+          reduceOnly: reduceOnly,
+          needsPositionToReduce: true);
+      exposure.check.ensureAllows(sentReduceOnly: true);
+      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
+      // The leverage decision before the approval is spent; made again at
+      // the write (see placeLimit).
+      if (!sendReduceOnly) {
+        await _leveragePlan(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
+      }
       // Phase 1b.3: consume the grant before anything is signed. The
       // order's grant also covers its leverage write and funding
       // transfer.
@@ -3065,26 +3230,12 @@ class HyperliquidTradingNotifier
         ),
         allowed: _hlOrderActions,
       );
-      final lev =
-          HlIntents.clampLeverage(market, leverage);
-      final avgPx = (startPx + endPx) / 2;
-      final notional = totalUsd * lev;
-      final totalSize = sizeFromUsd(
-        usd: notional,
-        px: avgPx > 0 ? avgPx : startPx,
-        szDecimals: market.szDecimals,
-      );
-      // The exposure rule, before the leverage write or any funding (see
-      // placeLimit): the whole ladder is judged at its total size.
-      final exposure = await exposureFor(market,
-          isBuy: isLong,
-          size: totalSize,
-          reduceOnly: reduceOnly,
-          needsPositionToReduce: true);
-      exposure.check.ensureAllows(sentReduceOnly: true);
-      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
+      // One opening order at a time on this market from the leverage
+      // write through the send.
+      final (result, builder) = await _oneOrderOn(market, () async {
       if (!sendReduceOnly) {
-        await _ensureLeverage(market, exposure.held, lev, isCross);
+        await _ensureLeverage(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
       }
       if (!market.isSpot && !sendReduceOnly) {
         await _fundPerpAction(market, totalUsd, leverage: lev);
@@ -3118,6 +3269,8 @@ class HyperliquidTradingNotifier
         market: market,
         action: sendReduceOnly ? 'close' : 'open',
       );
+      return (result, builder);
+      });
       _afterAccepted(() {
         TrackingService.hyperliquidOrderPlaced(
           coin: market.coin,
@@ -3177,6 +3330,7 @@ class HyperliquidTradingNotifier
     bool randomize = false,
     bool reduceOnly = false,
     String? source,
+    HlSettingSource? sizedUnder,
     required AuthGrant grant,
   }) async {
     final requestedWalletId =
@@ -3221,25 +3375,6 @@ class HyperliquidTradingNotifier
       }
 
       ensureSubmissionCurrent();
-      // Phase 1b.3: consume the grant before anything is signed. The
-      // order's grant also covers its leverage write and funding
-      // transfer.
-      GrantGuard.consume(
-        grant,
-        HlIntents.twap(
-          walletId: _walletId ?? '',
-          market: market,
-          isLong: isLong,
-          marginUsd: marginUsd,
-          size: size,
-          leverage: leverage,
-          isCross: isCross,
-          durationMinutes: durationMinutes,
-          randomize: randomize,
-          reduceOnly: reduceOnly,
-        ),
-        allowed: _hlOrderActions,
-      );
       final lev =
           HlIntents.clampLeverage(market, leverage);
       // The venue's TWAP bounds (HlTwapRules), checked BEFORE the leverage
@@ -3273,8 +3408,36 @@ class HyperliquidTradingNotifier
             'the \$${HlTwapRules.minNotionalUsd.toStringAsFixed(0)} TWAP minimum',
             minimumUsd: HlTwapRules.minNotionalUsd);
       }
+      // The leverage decision before the approval is spent; made again at
+      // the write (see placeLimit).
+      if (!sendReduceOnly) {
+        await _leveragePlan(market, exposure.held, lev, isCross,
+            sizedUnder: sizedUnder);
+      }
+      ensureSubmissionCurrent();
+      // Phase 1b.3: consume the grant before anything is signed. The
+      // order's grant also covers its leverage write and funding
+      // transfer.
+      GrantGuard.consume(
+        grant,
+        HlIntents.twap(
+          walletId: _walletId ?? '',
+          market: market,
+          isLong: isLong,
+          marginUsd: marginUsd,
+          size: size,
+          leverage: leverage,
+          isCross: isCross,
+          durationMinutes: durationMinutes,
+          randomize: randomize,
+          reduceOnly: reduceOnly,
+        ),
+        allowed: _hlOrderActions,
+      );
       final twapHeld = _heldOn(market);
-      final result = await HotHyperliquidTwapGuard().run(
+      // One opening order at a time on this market from the leverage
+      // write through the send.
+      final result = await _oneOrderOn(market, () => HotHyperliquidTwapGuard().run(
         walletId: walletId!,
         address: ex.walletAddress,
         coin: market.coin,
@@ -3282,7 +3445,8 @@ class HyperliquidTradingNotifier
         send: (beforeSubmit, beforeSend) async {
           ensureSubmissionCurrent();
           if (!sendReduceOnly) {
-            await _ensureLeverage(market, exposure.held, lev, isCross);
+            await _ensureLeverage(market, exposure.held, lev, isCross,
+                sizedUnder: sizedUnder);
           }
           ensureSubmissionCurrent();
           if (!market.isSpot && !sendReduceOnly) {
@@ -3302,7 +3466,7 @@ class HyperliquidTradingNotifier
             beforeSend: beforeSend,
           );
         },
-      );
+      ));
       // Taken by the exchange: bookkeeping only from here (never a
       // failure).
       _afterAccepted(() {
@@ -3427,6 +3591,19 @@ class HyperliquidTradingNotifier
       }
 
       verifyAccount();
+      final lev = HlIntents.clampLeverage(market, leverage);
+      // The exposure rule for a stop that is not reduce-only, before the
+      // leverage write or any funding (see placeLimit).
+      final exposure = await exposureFor(market,
+          isBuy: isLong, size: size, reduceOnly: reduceOnly);
+      exposure.check.ensureAllows(sentReduceOnly: true);
+      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
+      // The leverage decision before the approval is spent; made again at
+      // the write (see placeLimit).
+      if (!sendReduceOnly) {
+        await _leveragePlan(market, exposure.held, lev, isCross);
+      }
+      verifyAccount();
       GrantGuard.consume(
         grant,
         HlIntents.trailingStop(
@@ -3448,14 +3625,9 @@ class HyperliquidTradingNotifier
         lookup: lookup,
       );
       verifyAccount();
-      final lev = HlIntents.clampLeverage(market, leverage);
-      // The exposure rule for a stop that is not reduce-only, before the
-      // leverage write or any funding (see placeLimit).
-      final exposure = await exposureFor(market,
-          isBuy: isLong, size: size, reduceOnly: reduceOnly);
-      exposure.check.ensureAllows(sentReduceOnly: true);
-      final sendReduceOnly = reduceOnly || exposure.check.mustReduceOnly;
-      verifyAccount();
+      // One opening order at a time on this market from the leverage
+      // write through the send.
+      final (result, refPx) = await _oneOrderOn(market, () async {
       if (!sendReduceOnly) {
         await _ensureLeverage(market, exposure.held, lev, isCross);
         verifyAccount();
@@ -3484,6 +3656,8 @@ class HyperliquidTradingNotifier
         beforeSend: verifyAccount,
         lookup: lookup,
       );
+      return (result, refPx);
+      });
       _afterAccepted(() {
         final notional = size * refPx;
         TrackingService.hyperliquidOrderPlaced(
