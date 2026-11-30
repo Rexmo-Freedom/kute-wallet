@@ -611,6 +611,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+        'another cross position on the dex (an ETH long): no figure, the row '
+        'says it depends on the positions sharing the balance', (tester) async {
+      await pumpCross(tester,
+          dex: const HlAccountSnapshot(
+            accountValue: 600,
+            withdrawable: 100,
+            totalMarginUsed: 500,
+            positions: [
+              HlPerpPosition(
+                coin: 'ETH',
+                szi: 1.25,
+                entryPx: 4000,
+                positionValue: 5000,
+                unrealizedPnl: 0,
+                returnOnEquity: 0,
+                liquidationPx: null,
+                marginUsed: 500,
+                leverageType: 'cross',
+                leverageValue: 10,
+                maxLeverage: 25,
+              ),
+            ],
+            spotBalances: [],
+            positionDexes: {''},
+          ));
+      expect(liqText(tester),
+          contains('Depends on the other positions sharing this balance'));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('this dex\'s read unavailable: the row says Not estimated',
         (tester) async {
       await pumpCross(tester);
@@ -645,6 +676,35 @@ void main() {
         find.byKey(const ValueKey('order-slip-adv-forced-reduce-only'),
             skipOffstage: false),
         findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a limit sell against a held 50x long (outside the offer): forced '
+      'reduce-only as the order path sends it, not refused', (tester) async {
+    await _pump(tester,
+        isLong: false, heldUsd: 30000, heldLeverage: 50, advanced: true);
+    await _openAdvanced(tester);
+    await tester.ensureVisible(find.text('Limit'));
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    Future<void> enter(int i, String text) async {
+      final f = find.byType(TextField).at(i);
+      await tester.ensureVisible(f);
+      await tester.enterText(f, text);
+      await tester.pumpAndSettle();
+    }
+
+    await enter(0, '100');
+    await enter(1, '61000');
+    expect(
+        find.byKey(const ValueKey('order-slip-adv-forced-reduce-only'),
+            skipOffstage: false),
+        findsOneWidget);
+    expect(
+        find.text('This position uses more leverage than is offered here, '
+            'so you can only reduce or close it.'),
+        findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -341,7 +341,8 @@ void main() {
 
   testWidgets(
       'the Advanced page, Limit: a buy against a 50x short (above the '
-      'market\'s 40x) goes only with Reduce-only on', (tester) async {
+      'market\'s 40x) goes reduce-only, as the order path sends it, and the '
+      'Details card says so', (tester) async {
     await _pump(tester,
         isLong: true, heldUsd: -500, advanced: true, heldLeverage: 50);
     final button = find.byKey(const ValueKey('slip-advanced-button'));
@@ -360,16 +361,11 @@ void main() {
 
     await enter(0, '200');
     await enter(1, '59000');
-    expect(find.text(_aboveNote), findsOneWidget);
-    expect(scopeEnabled(tester), isFalse);
-    await tester.ensureVisible(find.text('Expert settings'));
-    await tester.tap(find.text('Expert settings'));
-    await tester.pumpAndSettle();
-    final reduce = find.text('Reduce-only (never opens a new position)');
-    await tester.ensureVisible(reduce);
-    await tester.tap(reduce);
-    await tester.pumpAndSettle();
     expect(find.text(_aboveNote), findsNothing);
+    expect(
+        find.byKey(const ValueKey('order-slip-adv-forced-reduce-only'),
+            skipOffstage: false),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

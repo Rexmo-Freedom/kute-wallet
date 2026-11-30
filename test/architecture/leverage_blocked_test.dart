@@ -535,6 +535,30 @@ void main() {
                 isBuy: false, size: 0.005)
             .refusalFor(sentReduceOnly: false),
         HlExposureRefusal.aboveOffer);
+    // Moving a resting closing-side order that is not reduce-only on such
+    // a position: refused with the sentence for a move, not a bracket one.
+    const resting = HlOpenOrder(
+      coin: 'BTC',
+      oid: 9,
+      isBuy: false,
+      limitPx: 61000,
+      sz: 0.005,
+      origSz: 0.005,
+      timestamp: 1,
+      cloid: null,
+      reduceOnly: false,
+      orderType: 'Limit',
+      isTrigger: false,
+      triggerPx: null,
+    );
+    expect(
+        hlMoveExposureRefusal(
+            _perp, resting, HlHeldPosition.of(_held(leverage: 3, cross: true)),
+            limits: offer),
+        HlExposureRefusal.moveNotReduceOnly);
+    final en = l10nForLanguage('en');
+    expect(hlExposureRefusalText(en, HlExposureRefusal.moveNotReduceOnly),
+        allOf(contains('moved'), isNot(contains('take profit'))));
     // A 1x isolated position flips as asked, as it always did.
     expect(
         check(_held(leverage: 1, cross: false), offer,

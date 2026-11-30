@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
@@ -101,9 +102,10 @@ class _Currency extends StateNotifier<CurrencyState>
 }
 
 class _Allowed extends Fake implements RuntimeCapabilitiesService {
+  // A loaded policy's own allow: Advanced, and so leverage, are on.
   @override
   CapabilityDecision decision(String id) =>
-      const CapabilityDecision(allowed: true);
+      const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) => null;
   @override
@@ -369,7 +371,8 @@ Future<void> _frames(WidgetTester tester, [int n = 10]) async {
 
 
 ProviderContainer _container(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(HlOrderSlipSheet)));
+    ProviderScope.containerOf(tester.element(
+        find.byType(HlOrderSlipSheet, skipOffstage: false)));
 
 void main() {
   late FakeHyperliquidMoveRail rail;
@@ -436,6 +439,63 @@ void main() {
     // Past the autofire grant's own 30-minute life.
     await tester.pump(const Duration(minutes: 31));
   }
+
+  testWidgets(
+      'a 10x Shared order from Advanced, funded from Dollars: after Back it '
+      'stays 10x Shared while it is funded, and a tap on the simple ticket '
+      'takes no new order', (tester) async {
+    // The same policy for the ticket and the order path: Advanced, and so
+    // leverage, allowed by a loaded policy.
+    final allowed = runtimePolicyFixture(allowReason: 'allowed');
+    addTearDown(allowed.dispose);
+    RuntimeCapabilitiesService.debugInstance = allowed;
+    expect(await allowed.refresh(), isTrue);
+    await _pumpSlip(tester, rail);
+    final advanced = find.byKey(const ValueKey('slip-advanced-button'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '20');
+    await tester.pumpAndSettle();
+    Future<void> tapIn(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tapIn(find.descendant(
+        of: find.byKey(const ValueKey('order-slip-leverage-chips')),
+        matching: find.text('10×')));
+    await tapIn(find.byKey(const ValueKey('order-slip-margin-shared')));
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(1));
+    expect(approvals.single.limits[IntentLimit.leverage], 10);
+    expect(approvals.single.limits[VenueLimit.marginMode], 'cross');
+    final pending = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(pending.leverage, 10);
+    expect(pending.isCross, isTrue);
+    // Back while the Dollars are on their way.
+    final back = find.byType(KuteBackButton);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await _frames(tester, 10);
+    }
+    // A tap on the simple ticket while that order is underway: no new
+    // order, at any setting.
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 10);
+    expect(approvals, hasLength(1));
+    // The queued order is still the 10x Shared one.
+    final still = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(still.leverage, 10);
+    expect(still.isCross, isTrue);
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    await release(tester);
+  });
 
   // Euros in Settings change nothing on the money path (founder, 8 November
   // 2026): what is typed is what the order carries, in dollars.
@@ -958,3 +1018,4 @@ void main() {
     await release(tester);
   });
 }
+

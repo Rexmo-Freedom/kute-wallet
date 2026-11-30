@@ -19,6 +19,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/venue_intents.dart';
+import 'package:kute/l10n/l10n.dart' show l10nForLanguage;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart';
 import 'package:kute/providers/hyperliquid_account_provider.dart';
@@ -145,6 +146,9 @@ class _Venue extends HyperliquidModel {
   List<HlOpenOrder> openOrders = const [];
   bool failOpenOrders = false;
 
+  /// Position reads look older than the order path's freshness bound.
+  bool staleReads = false;
+
   /// The market's setting in force (`activeAssetData`); null: the read
   /// fails.
   ({int leverage, bool isCross})? setting = (leverage: 1, isCross: false);
@@ -191,6 +195,11 @@ class _Venue extends HyperliquidModel {
     reads.add('dex:$dex');
     if (failDexRead) throw http.ClientException('info failed');
     final fresh = dexPositions;
+    // [staleReads]: every read looks older than the order path's bound,
+    // so each step reads again (as after a long funding wait).
+    final readAt = staleReads
+        ? {dex: DateTime.now().subtract(const Duration(seconds: 10))}
+        : const <String, DateTime>{};
     if (fresh != null) {
       return HlAccountSnapshot(
           accountValue: 0,
@@ -198,9 +207,18 @@ class _Venue extends HyperliquidModel {
           totalMarginUsed: 0,
           positions: fresh,
           spotBalances: const [],
-          positionDexes: {dex});
+          positionDexes: {dex},
+          positionsReadAt: readAt);
     }
-    return _snap(dexes: {dex});
+    final base = _snap(dexes: {dex});
+    return HlAccountSnapshot(
+        accountValue: base.accountValue,
+        withdrawable: base.withdrawable,
+        totalMarginUsed: base.totalMarginUsed,
+        positions: base.positions,
+        spotBalances: base.spotBalances,
+        positionDexes: {dex},
+        positionsReadAt: readAt);
   }
 
   @override
@@ -300,6 +318,7 @@ Future<HyperliquidTradingNotifier> _notifierOn(
   Object? orderThrows,
   Duration? orderDelay,
   void Function()? onOrder,
+  void Function(String type)? onPost,
 }) async {
   final key = EthPrivateKey.fromHex(
       '0x0123456789012345678901234567890101234567890123456789012345678901');
@@ -314,6 +333,7 @@ Future<HyperliquidTradingNotifier> _notifierOn(
         await Future<void>.delayed(orderDelay);
       }
       if (action['type'] == 'order') onOrder?.call();
+      onPost?.call(action['type'] as String);
       if (action['type'] == 'order' && orderThrows != null) throw orderThrows;
       if (action['type'] == 'order') {
         final o = (action['orders'] as List).first as Map<String, dynamic>;
@@ -971,6 +991,29 @@ void main() {
     });
   });
 
+  test('locked, a 1x isolated position appearing while the order is funded: '
+      'no write, the add is placed (as before the feature)', () async {
+    RuntimeCapabilitiesService.debugInstance = _Policy(advanced: false);
+    addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+    final venue = _Venue([])
+      ..withdrawable = 0
+      ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)]
+      ..staleReads = true;
+    final posted = <Map<String, dynamic>>[];
+    final n = await _notifierOn(venue, posted,
+        account: () => _flatReadAgo(const Duration(seconds: 10)),
+        onPost: (type) {
+      if (type == 'usdClassTransfer') {
+        venue
+          ..positions = [held(500, leverage: 1)]
+          ..dexPositions = [held(500, leverage: 1)];
+      }
+    });
+    await _buy(n, isLong: true, usd: 100);
+    expect(_types(posted), ['usdClassTransfer', 'order']);
+    expect(_orderReduceOnly(posted), isFalse);
+  });
+
   test('locked, a flat market with resting opening orders: exactly the old '
       'behaviour (1x isolated write, the order, no orders or setting read), '
       'even when those reads would fail', () async {
@@ -1390,6 +1433,92 @@ void main() {
       expect(_types(posted), ['updateLeverage', 'order', 'updateLeverage', 'order']);
       expect(posted[0]['leverage'], 5);
       expect(posted[2]['leverage'], 20);
+    });
+
+    group('a position that appears while the order is funded', () {
+      Future<(HyperliquidTradingNotifier, List<Map<String, dynamic>>)> setUp1(
+          HlPerpPosition appears) async {
+        final venue = _Venue([])
+          ..withdrawable = 0
+          ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)]
+          ..staleReads = true;
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted,
+            account: () => _flatReadAgo(const Duration(seconds: 10)),
+            onPost: (type) {
+          if (type == 'usdClassTransfer') {
+            venue
+              ..positions = [appears]
+              ..dexPositions = [appears];
+          }
+        });
+        return (n, posted);
+      }
+
+      test('at the order\'s own setting: no write, the order is placed',
+          () async {
+        final (n, posted) = await setUp1(held(500, leverage: 5));
+        await open(n, usd: 100, lev: 5);
+        expect(_types(posted), ['usdClassTransfer', 'order']);
+        expect(_orderReduceOnly(posted), isFalse);
+      });
+
+      test('at another setting: refused after funding, nothing written',
+          () async {
+        final (n, posted) = await setUp1(held(500, leverage: 10, cross: true));
+        await expectLater(
+            open(n, usd: 100, lev: 5),
+            throwsA(isA<HlLeverageSettingException>()
+                .having((e) => e.leverage, 'leverage', 10)));
+        expect(_types(posted), ['usdClassTransfer']);
+      });
+
+      test('Advanced withdrawn while the cash moved: refused in the app\'s '
+          'words, nothing written', () async {
+        final venue = _Venue([])
+          ..withdrawable = 0
+          ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+        final posted = <Map<String, dynamic>>[];
+        final n = await _notifierOn(venue, posted, onPost: (type) {
+          if (type == 'usdClassTransfer') policy.leverage = false;
+        });
+        Object? error;
+        try {
+          await open(n, usd: 100, lev: 5);
+        } catch (e) {
+          error = e;
+        }
+        expect(error, isA<LeverageCapExceededException>());
+        expect(
+            (error as LeverageCapExceededException)
+                .messageIn(l10nForLanguage('en')),
+            l10nForLanguage('en').hlLeverageNotAvailable);
+        expect(_types(posted), ['usdClassTransfer']);
+      });
+    });
+
+    test('a limit whose funding fails leaves the market\'s setting as it was '
+        '(no leverage write before the money)', () async {
+      final venue = _Venue([])..withdrawable = 0;
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await expectLater(
+          n.placeLimit(
+            market: _xyz,
+            isLong: true,
+            marginUsd: 100,
+            px: 300,
+            leverage: 5,
+            grant: _grantFor(HlIntents.limit(
+                walletId: _walletId,
+                market: _xyz,
+                isLong: true,
+                marginUsd: 100,
+                leverage: 5,
+                px: 300)),
+          ),
+          throwsA(isA<HyperliquidInsufficientMarginException>()));
+      expect(_types(posted), isNot(contains('updateLeverage')));
     });
 
     test('a position above the market\'s offer (opened elsewhere) takes no add',

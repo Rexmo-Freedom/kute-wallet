@@ -22,7 +22,10 @@ RuntimeCapabilitiesService runtimePolicyFixture(
         Set<String> comingSoon = const {},
         int revision = 1,
         int Function()? revisionOf,
-        int? maxLeverage}) =>
+        int? maxLeverage,
+        // The reason an allowed decision carries; the backend's own word is
+        // 'allowed' (the only allow leverage trusts).
+        String allowReason = ''}) =>
     RuntimeCapabilitiesService.forTesting(
       client: MockClient((request) async {
         final now = DateTime.now().toUtc();
@@ -60,7 +63,7 @@ RuntimeCapabilitiesService runtimePolicyFixture(
                     'allowed': !blocked.contains(id),
                     'reason': blocked.contains(id)
                         ? (reasons[id] ?? 'disabled')
-                        : '',
+                        : allowReason,
                     'comingSoon': comingSoon.contains(id),
                     if (blocked.contains(id)) ...?decorations[id],
                   },
