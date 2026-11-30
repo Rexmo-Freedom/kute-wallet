@@ -1,5 +1,6 @@
 {
   "@@locale": "it",
+  "hlExpoReductionNoBracket": "Un ordine che riduce questa posizione parte solo in riduzione, quindi non può avere take profit né stop loss. Rimuovili per piazzarlo.",
   "hlLeverageNotAvailable": "La leva non è disponibile in questo momento.",
   "hlExpoAboveOffer": "Questa posizione usa più leva di quella offerta qui, quindi puoi solo ridurla o chiuderla.",
   "hlExpoCloseFirst": "Questa posizione usa la leva o un saldo condiviso. Chiudila prima di aprire il lato opposto.",

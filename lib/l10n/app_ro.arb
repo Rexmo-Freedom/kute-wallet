@@ -1,5 +1,6 @@
 {
   "@@locale": "ro",
+  "hlExpoReductionNoBracket": "Un ordin care reduce această poziție pleacă doar pentru reducere, așa că nu poate avea take profit sau stop loss. Elimină-le ca să-l plasezi.",
   "hlLeverageNotAvailable": "Levierul nu este disponibil acum.",
   "hlExpoAboveOffer": "Această poziție folosește un levier mai mare decât cel oferit aici, așa că o poți doar reduce sau închide.",
   "hlExpoCloseFirst": "Această poziție folosește levier sau un sold comun. Închide-o înainte de a deschide partea opusă.",

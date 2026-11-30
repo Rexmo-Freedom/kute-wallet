@@ -9,6 +9,10 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Príkaz, ktorý túto pozíciu znižuje, sa odosiela iba na zníženie, preto nemôže mať take profit ani stop loss. Odstráňte ich, aby ste ho mohli zadať.';
+
+  @override
   String get hlLeverageNotAvailable =>
       'Pákový efekt teraz nie je k dispozícii.';
 

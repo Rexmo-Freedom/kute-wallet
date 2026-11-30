@@ -1,5 +1,6 @@
 {
   "@@locale": "nl",
+  "hlExpoReductionNoBracket": "Een order die deze positie verkleint, gaat alleen-verkleinend uit en kan dus geen take profit of stop loss hebben. Verwijder ze om hem te plaatsen.",
   "hlLeverageNotAvailable": "Hefboom is nu niet beschikbaar.",
   "hlExpoAboveOffer": "Deze positie gebruikt meer hefboom dan hier wordt aangeboden, dus je kunt haar alleen verkleinen of sluiten.",
   "hlExpoCloseFirst": "Deze positie gebruikt hefboom of een gedeeld saldo. Sluit haar voordat je de andere kant opent.",

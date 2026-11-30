@@ -9,6 +9,10 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Uma ordem que reduz esta posição é enviada só para reduzir, por isso não pode ter take profit nem stop loss. Remova-os para a colocar.';
+
+  @override
   String get hlLeverageNotAvailable =>
       'A alavancagem não está disponível neste momento.';
 

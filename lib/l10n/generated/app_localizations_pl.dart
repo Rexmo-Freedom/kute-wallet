@@ -9,6 +9,10 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Zlecenie zmniejszające tę pozycję jest wysyłane tylko do redukcji, więc nie może mieć take profit ani stop loss. Usuń je, aby je złożyć.';
+
+  @override
   String get hlLeverageNotAvailable => 'Dźwignia nie jest teraz dostępna.';
 
   @override

@@ -9,6 +9,10 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Příkaz, který tuto pozici snižuje, se odesílá pouze ke snížení, a proto nemůže mít take profit ani stop loss. Odeberte je, abyste ho mohli zadat.';
+
+  @override
   String get hlLeverageNotAvailable => 'Páka teď není k dispozici.';
 
   @override

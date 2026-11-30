@@ -9,6 +9,10 @@ class AppLocalizationsLv extends AppLocalizations {
   AppLocalizationsLv([String locale = 'lv']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Rīkojums, kas samazina šo pozīciju, tiek nosūtīts tikai samazināšanai, tāpēc tam nevar būt take profit vai stop loss. Noņemiet tos, lai to izvietotu.';
+
+  @override
   String get hlLeverageNotAvailable => 'Svira pašlaik nav pieejama.';
 
   @override

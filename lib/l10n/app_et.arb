@@ -1,5 +1,6 @@
 {
   "@@locale": "et",
+  "hlExpoReductionNoBracket": "Seda positsiooni vähendav order saadetakse ainult vähendavana, seega ei saa sellel olla take profiti ega stop lossi. Eemalda need, et order esitada.",
   "hlLeverageNotAvailable": "Finantsvõimendus pole praegu saadaval.",
   "hlExpoAboveOffer": "See positsioon kasutab rohkem finantsvõimendust, kui siin pakutakse, seega saad seda ainult vähendada või sulgeda.",
   "hlExpoCloseFirst": "See positsioon kasutab finantsvõimendust või jagatud saldot. Sulge see enne vastaspoole avamist.",

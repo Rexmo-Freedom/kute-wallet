@@ -1,5 +1,6 @@
 {
   "@@locale": "de",
+  "hlExpoReductionNoBracket": "Eine Order, die diese Position verkleinert, geht nur reduzierend raus und kann daher keinen Take-Profit oder Stop-Loss tragen. Entferne sie, um sie zu platzieren.",
   "hlLeverageNotAvailable": "Hebel ist gerade nicht verfügbar.",
   "hlExpoAboveOffer": "Diese Position nutzt mehr Hebel, als hier angeboten wird, daher kannst du sie nur verkleinern oder schließen.",
   "hlExpoCloseFirst": "Diese Position nutzt einen Hebel oder ein gemeinsames Guthaben. Schließe sie, bevor du die Gegenseite eröffnest.",

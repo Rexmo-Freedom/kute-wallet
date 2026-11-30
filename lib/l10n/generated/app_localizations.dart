@@ -140,6 +140,12 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @hlExpoReductionNoBracket.
+  ///
+  /// In en, this message translates to:
+  /// **'An order that reduces this position goes out reduce-only, so it can\'t carry a take profit or stop loss. Remove them to place it.'**
+  String get hlExpoReductionNoBracket;
+
   /// No description provided for @hlLeverageNotAvailable.
   ///
   /// In en, this message translates to:

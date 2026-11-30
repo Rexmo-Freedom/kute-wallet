@@ -9,6 +9,10 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Eine Order, die diese Position verkleinert, geht nur reduzierend raus und kann daher keinen Take-Profit oder Stop-Loss tragen. Entferne sie, um sie zu platzieren.';
+
+  @override
   String get hlLeverageNotAvailable => 'Hebel ist gerade nicht verfügbar.';
 
   @override

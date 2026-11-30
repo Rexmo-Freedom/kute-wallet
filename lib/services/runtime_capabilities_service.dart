@@ -1256,15 +1256,9 @@ final runtimeCapabilitiesProvider = Provider<RuntimeCapabilitiesService>((ref) {
   return service;
 });
 
-/// Reasons an allow carries when it is not a loaded policy's own positive
-/// answer ([HlLeverageGate.hlLeverageUnlocked] treats them as locked).
-const _kUntrustedAllowReasons = {
-  'offline_grace',
-  'country_unknown',
-  'policy_unavailable',
-  'affiliate_unknown',
-  'wallet_unknown',
-};
+/// The reason a loaded policy gives a positive decision: the only allow
+/// [HlLeverageGate.hlLeverageUnlocked] trusts.
+const String kHlTrustedAllowReason = 'allowed';
 
 /// The capability that unlocks leverage above 1x and cross margin on
 /// Investing: the Advanced switch (founder, 30 November 2026: "the leverage
@@ -1277,18 +1271,19 @@ const String kHlLeverageCapability = 'trading.advanced';
 /// the same way). Everything else asks it: the ticket's control, the order
 /// paths, the exposure rule's callers and the exchange door.
 extension HlLeverageGate on RuntimeCapabilitiesService {
-  /// Leverage above 1x and cross margin are offered: a positive, trusted
-  /// allow of [kHlLeverageCapability] from a loaded policy, not coming
-  /// soon. Fails closed: denied, unknown to the policy, no policy ever seen,
-  /// and every allow that is not the policy's own word (the offline grace
+  /// Leverage above 1x and cross margin are offered: an allow-list. Only a
+  /// decision of [kHlLeverageCapability] that is allowed, not coming soon,
+  /// and whose reason is exactly [kHlTrustedAllowReason] (a loaded
+  /// policy's own positive answer) unlocks. Everything else is locked:
+  /// denied, unknown to the policy, no policy ever seen, the offline grace
   /// a held allow gets during an outage, the advisory allow an untrusted
-  /// region denial or an unplaced caller turns into, the offline table)
-  /// is locked. How Advanced itself is decided is unchanged.
+  /// region denial or an unplaced caller turns into, an empty or unknown
+  /// reason. How Advanced itself is decided is unchanged.
   bool get hlLeverageUnlocked {
     final value = decision(kHlLeverageCapability);
     return value.allowed &&
         !value.comingSoon &&
-        !_kUntrustedAllowReasons.contains(value.reason);
+        value.reason == kHlTrustedAllowReason;
   }
 
   /// What the app offers on a perp with venue maximum [venueMax] whose

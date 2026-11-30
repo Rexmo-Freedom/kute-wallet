@@ -9,6 +9,10 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Pavedimas, mažinantis šią poziciją, siunčiamas tik mažinimui, todėl jame negali būti take profit ar stop loss. Pašalinkite juos, kad jį pateiktumėte.';
+
+  @override
   String get hlLeverageNotAvailable => 'Svertas šiuo metu negalimas.';
 
   @override

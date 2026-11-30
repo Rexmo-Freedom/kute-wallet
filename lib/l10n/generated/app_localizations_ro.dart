@@ -9,6 +9,10 @@ class AppLocalizationsRo extends AppLocalizations {
   AppLocalizationsRo([String locale = 'ro']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Un ordin care reduce această poziție pleacă doar pentru reducere, așa că nu poate avea take profit sau stop loss. Elimină-le ca să-l plasezi.';
+
+  @override
   String get hlLeverageNotAvailable => 'Levierul nu este disponibil acum.';
 
   @override

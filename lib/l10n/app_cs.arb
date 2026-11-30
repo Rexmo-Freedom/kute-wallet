@@ -1,5 +1,6 @@
 {
   "@@locale": "cs",
+  "hlExpoReductionNoBracket": "Příkaz, který tuto pozici snižuje, se odesílá pouze ke snížení, a proto nemůže mít take profit ani stop loss. Odeberte je, abyste ho mohli zadat.",
   "hlLeverageNotAvailable": "Páka teď není k dispozici.",
   "hlExpoAboveOffer": "Tato pozice používá větší páku, než jaká je zde nabízena, proto ji můžete jen snížit nebo uzavřít.",
   "hlExpoCloseFirst": "Tato pozice používá páku nebo sdílený zůstatek. Před otevřením opačné strany ji uzavřete.",

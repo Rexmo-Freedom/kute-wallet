@@ -9,6 +9,10 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Een order die deze positie verkleint, gaat alleen-verkleinend uit en kan dus geen take profit of stop loss hebben. Verwijder ze om hem te plaatsen.';
+
+  @override
   String get hlLeverageNotAvailable => 'Hefboom is nu niet beschikbaar.';
 
   @override

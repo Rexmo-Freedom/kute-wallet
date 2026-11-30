@@ -1,5 +1,6 @@
 {
   "@@locale": "fr",
+  "hlExpoReductionNoBracket": "Un ordre qui réduit cette position part en réduction seule : il ne peut pas porter de take profit ni de stop loss. Retirez-les pour le passer.",
   "hlLeverageNotAvailable": "Le levier n'est pas disponible pour le moment.",
   "hlExpoAboveOffer": "Cette position utilise plus de levier que ce qui est proposé ici : vous pouvez seulement la réduire ou la clôturer.",
   "hlExpoCloseFirst": "Cette position utilise un levier ou un solde partagé. Clôturez-la avant d'ouvrir le sens opposé.",

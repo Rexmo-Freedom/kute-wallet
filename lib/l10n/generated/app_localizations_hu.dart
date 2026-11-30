@@ -9,6 +9,10 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'A pozíciót csökkentő megbízás csak csökkentő megbízásként megy ki, ezért nem lehet rajta take profit vagy stop loss. Távolítsd el őket a megbízáshoz.';
+
+  @override
   String get hlLeverageNotAvailable => 'A tőkeáttétel most nem érhető el.';
 
   @override

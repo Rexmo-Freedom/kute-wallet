@@ -1,5 +1,6 @@
 {
   "@@locale": "fi",
+  "hlExpoReductionNoBracket": "Tätä positiota pienentävä toimeksianto lähetetään vain pienentävänä, joten siinä ei voi olla take profitia tai stop lossia. Poista ne lähettääksesi sen.",
   "hlLeverageNotAvailable": "Vipu ei ole juuri nyt käytettävissä.",
   "hlExpoAboveOffer": "Tämä positio käyttää enemmän vipua kuin täällä tarjotaan, joten voit vain pienentää tai sulkea sen.",
   "hlExpoCloseFirst": "Tämä positio käyttää vipua tai yhteistä saldoa. Sulje se ennen vastakkaisen puolen avaamista.",

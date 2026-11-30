@@ -9,6 +9,10 @@ class AppLocalizationsBg extends AppLocalizations {
   AppLocalizationsBg([String locale = 'bg']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Поръчка, която намалява тази позиция, се изпраща само за намаляване, затова не може да има take profit или stop loss. Премахнете ги, за да я направите.';
+
+  @override
   String get hlLeverageNotAvailable => 'Ливъриджът не е достъпен в момента.';
 
   @override

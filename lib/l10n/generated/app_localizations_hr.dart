@@ -9,6 +9,10 @@ class AppLocalizationsHr extends AppLocalizations {
   AppLocalizationsHr([String locale = 'hr']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Nalog koji smanjuje ovu poziciju šalje se samo za smanjenje pa ne može imati take profit ni stop loss. Uklonite ih da biste ga postavili.';
+
+  @override
   String get hlLeverageNotAvailable => 'Poluga trenutačno nije dostupna.';
 
   @override

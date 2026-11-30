@@ -9,6 +9,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'An order that reduces this position goes out reduce-only, so it can\'t carry a take profit or stop loss. Remove them to place it.';
+
+  @override
   String get hlLeverageNotAvailable => 'Leverage isn\'t available right now.';
 
   @override

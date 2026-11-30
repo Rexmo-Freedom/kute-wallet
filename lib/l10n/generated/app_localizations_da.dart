@@ -9,6 +9,10 @@ class AppLocalizationsDa extends AppLocalizations {
   AppLocalizationsDa([String locale = 'da']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'En ordre, der reducerer denne position, sendes som kun-reducerende, så den kan ikke have take profit eller stop loss. Fjern dem for at lægge den.';
+
+  @override
   String get hlLeverageNotAvailable => 'Gearing er ikke tilgængelig lige nu.';
 
   @override

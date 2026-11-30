@@ -1,5 +1,6 @@
 {
   "@@locale": "sv",
+  "hlExpoReductionNoBracket": "En order som minskar den här positionen skickas som endast minskande, så den kan inte ha take profit eller stop loss. Ta bort dem för att lägga den.",
   "hlLeverageNotAvailable": "Hävstång är inte tillgänglig just nu.",
   "hlExpoAboveOffer": "Den här positionen använder mer hävstång än vad som erbjuds här, så du kan bara minska eller stänga den.",
   "hlExpoCloseFirst": "Den här positionen använder hävstång eller ett delat saldo. Stäng den innan du öppnar motsatt sida.",

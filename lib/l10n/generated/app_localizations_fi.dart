@@ -9,6 +9,10 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Tätä positiota pienentävä toimeksianto lähetetään vain pienentävänä, joten siinä ei voi olla take profitia tai stop lossia. Poista ne lähettääksesi sen.';
+
+  @override
   String get hlLeverageNotAvailable => 'Vipu ei ole juuri nyt käytettävissä.';
 
   @override

@@ -1,5 +1,6 @@
 {
   "@@locale": "lv",
+  "hlExpoReductionNoBracket": "Rīkojums, kas samazina šo pozīciju, tiek nosūtīts tikai samazināšanai, tāpēc tam nevar būt take profit vai stop loss. Noņemiet tos, lai to izvietotu.",
   "hlLeverageNotAvailable": "Svira pašlaik nav pieejama.",
   "hlExpoAboveOffer": "Šī pozīcija izmanto lielāku sviru, nekā šeit tiek piedāvāts, tāpēc to var tikai samazināt vai slēgt.",
   "hlExpoCloseFirst": "Šī pozīcija izmanto sviru vai kopīgu atlikumu. Slēdziet to pirms pretējās puses atvēršanas.",

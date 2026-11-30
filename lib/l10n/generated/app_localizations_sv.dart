@@ -9,6 +9,10 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'En order som minskar den här positionen skickas som endast minskande, så den kan inte ha take profit eller stop loss. Ta bort dem för att lägga den.';
+
+  @override
   String get hlLeverageNotAvailable => 'Hävstång är inte tillgänglig just nu.';
 
   @override

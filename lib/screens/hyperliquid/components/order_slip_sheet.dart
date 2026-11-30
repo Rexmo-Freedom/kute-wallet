@@ -17,7 +17,7 @@ import 'package:kute/services/standing_orders/standing_orders_provider.dart'
         StandingOrderVenue,
         standingOrdersProvider;
 import 'package:kute/services/hyperliquid/hypercore_cash.dart'
-    show hypercoreMaxOrderUsd;
+    show hypercoreMaxOrderUsd, kHlOrderFeeCeiling;
 import 'package:kute/screens/shared/side_tint_palette.dart';
 import 'package:kute/screens/hyperliquid/components/builder_fee_consent.dart';
 import 'package:kute/screens/hyperliquid/components/hl_error_copy.dart';
@@ -868,6 +868,17 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// would need another setting is refused there and done from Advanced.
   bool _leverageOnAdvanced = false;
 
+  /// The leverage, margin mode and lock source an order tapped on the
+  /// Advanced page carries, CAPTURED at its tap: the order uses these from
+  /// then on, whatever happens to the page (Back while it prepares).
+  /// Cleared when the tap's handling ends.
+  ({int leverage, bool isCross, HlSettingSource? sizedUnder})? _advancedTap;
+
+  /// The Advanced setting is live only while the Advanced route is open
+  /// (or an order tapped there is being handled, [_advancedTap]); off it
+  /// the ticket is 1x Separate, whatever was picked before.
+  bool get _advancedSettingLive => _advancedRouteOpen && _leverageOnAdvanced;
+
   /// [_leverage] and [_isCross] as the last build showed them, for what
   /// may not read providers (dispose).
   int _shownLeverage = kHlLockedLeverage;
@@ -949,7 +960,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// is offered as the page shows it, [_settleLeverageChoice]). The order
   /// path still refuses anything not offered when it is signed.
   int get _leverage {
-    if (isSpot || _isLedger || !_leverageOnAdvanced) return kHlLockedLeverage;
+    if (isSpot || _isLedger) return kHlLockedLeverage;
+    final tap = _advancedTap;
+    if (tap != null) return tap.leverage;
+    if (!_advancedSettingLive) return kHlLockedLeverage;
     final lock = _leverageLock;
     if (lock != null) return lock.leverage;
     return _chosenLeverage;
@@ -957,7 +971,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   /// Cross ("Shared balance") margin, as [_leverage].
   bool get _isCross {
-    if (isSpot || _isLedger || !_leverageOnAdvanced) return false;
+    if (isSpot || _isLedger) return false;
+    final tap = _advancedTap;
+    if (tap != null) return tap.isCross;
+    if (!_advancedSettingLive) return false;
     final lock = _leverageLock;
     if (lock != null) return lock.isCross;
     return _chosenCross;
@@ -968,7 +985,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// otherwise): a held position's or resting orders', when not 1x
   /// Separate. Null when the ticket chose (or it is 1x Separate).
   HlSettingSource? get _sizedUnder {
-    if (isSpot || _isLedger || !_leverageOnAdvanced) return null;
+    if (isSpot || _isLedger) return null;
+    final tap = _advancedTap;
+    if (tap != null) return tap.sizedUnder;
+    if (!_advancedSettingLive) return null;
     final lock = _leverageLock;
     if (lock == null || (lock.leverage == kHlLockedLeverage && !lock.isCross)) {
       return null;
@@ -1011,7 +1031,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final pos = _openPosition();
     if (pos != null && pos.szi != 0) {
       if (hlPositionOutsideOffer(pos, limits)) return null; // the rule says
-      if (_leverageOnAdvanced || !hlPositionIsLeveraged(pos)) return null;
+      if (_advancedSettingLive || !hlPositionIsLeveraged(pos)) return null;
       if (pos.isLong != _isLong) return null; // a reduction or a refused flip
       return l.hlSimpleTicketPosition(hlLeverageSettingLabel(
           l, pos.leverageValue,
@@ -1026,7 +1046,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     if (read.hasError) return l.hlLeverageSettingUnreadable;
     final setting = read.valueOrNull;
     if (setting == null) return l.hlLeverageSettingChecking;
-    if (_leverageOnAdvanced) return null; // locked to it on the page
+    if (_advancedSettingLive) return null; // locked to it on the page
     if (setting.leverage == kHlLockedLeverage && !setting.isCross) return null;
     return l.hlSimpleTicketOrders(hlLeverageSettingLabel(
         l, setting.leverage,
@@ -1867,7 +1887,43 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       szDecimals: market.szDecimals,
     );
     return check.refusalFor(
-        sentReduceOnly: atMarket ? plan.isExit : _reduceOnly);
+        sentReduceOnly: atMarket
+            ? plan.isExit
+            : _reduceOnly || _forcedReduceOnlyBy(check));
+  }
+
+  /// A limit, scale or TWAP the order path will send reduce-only although
+  /// Reduce only is off: on the closing side of a position above 1x or in
+  /// cross (never a TP/SL bracket then: that is refused instead). Said in
+  /// the Details card.
+  bool _forcedReduceOnlyBy(HlExposureCheck check) {
+    if (_mode == _OrderMode.market || _reduceOnly) return false;
+    if (!check.mustReduceOnly ||
+        check.refusal != HlExposureRefusal.reductionWithBracket) {
+      return false;
+    }
+    final bracket = _mode == _OrderMode.limit &&
+        _attachTpSl &&
+        (_parsePx(_tpController) != null || _parsePx(_slController) != null);
+    return !bracket;
+  }
+
+  /// [_forcedReduceOnlyBy] for the ticket as it stands (the Details card).
+  bool get _forcedReduceOnlyNow {
+    if (isSpot || _isLedger || _mode == _OrderMode.market || _reduceOnly) {
+      return false;
+    }
+    final held = _heldPositionNow();
+    if (!held.known) return false;
+    final check = hlExposureCheck(
+      market: market,
+      held: held,
+      isBuy: _isLong,
+      size: _currentPlan().orderSize,
+      reduceOnly: false,
+      limits: _leverageLimits,
+    );
+    return _forcedReduceOnlyBy(check);
   }
 
   /// [_exposureRefusal] at the tap, before any approval or money: the
@@ -2309,8 +2365,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final positions = ref.watch(hyperliquidPerpPositionsProvider);
     HlPerpPosition? existing;
     for (final p in positions) {
-      // Positions carry the wire coin ('xyz:TSLA').
-      if (p.coin == market.wireCoin) {
+      // Positions carry the wire coin ('xyz:TSLA'); a zero-size row is no
+      // position.
+      if (p.coin == market.wireCoin && p.szi != 0) {
         existing = p;
         break;
       }
@@ -2333,18 +2390,38 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final combinedEntry = combinedNotional / combinedSize;
     final double? price;
     if (_isCross) {
-      // The account's equity as read (none yet: an empty Investing account)
-      // plus the margin this order brings: the order is funded with it
-      // before it is placed.
-      final account = ref.watch(hyperliquidAccountProvider).valueOrNull;
+      // Cross margin is per dex: the equity of THIS market's dex (less the
+      // margin its isolated positions hold, which backs nothing else), plus
+      // only what the order will actually move into it (the funding moves
+      // the shortfall, never cash already there), less the most its fees
+      // can take. Every approximation leans to a closer liquidation, never
+      // a further one. Without that dex's read: not estimated.
+      final address =
+          ref.read(hyperliquidTradingProvider.notifier).accountAddress;
+      final dexRead = address == null
+          ? null
+          : ref
+              .watch(hlDexClearinghouseProvider((address, market.dex)))
+              .valueOrNull;
+      if (dexRead == null) return (price: null, blocker: null);
+      var isolatedMargin = 0.0;
+      for (final p in dexRead.positions) {
+        if (!p.isCross && p.szi != 0) isolatedMargin += p.marginUsed;
+      }
+      final notional = _marginUsd * _leverage;
+      final adds = math.max(0.0, _marginUsd - dexRead.withdrawable);
+      final equity = dexRead.accountValue -
+          isolatedMargin +
+          adds -
+          notional * kHlOrderFeeCeiling;
       price = LiquidationEstimate.cross(
         price: combinedEntry,
         size: combinedSize,
         isLong: _isLong,
-        accountValue: (account?.accountValue ?? 0) + _marginUsd,
+        accountValue: equity,
         // The existing position's own maintenance margin is counted
         // again inside the combined position, so take it back out.
-        maintenanceMarginUsed: (account?.crossMaintenanceMarginUsed ?? 0) -
+        maintenanceMarginUsed: dexRead.crossMaintenanceMarginUsed -
             (existing != null && existing.leverageType == 'cross'
                 ? existing.positionValue.abs() *
                     LiquidationEstimate.maintenanceFraction(market.maxLeverage)
@@ -2437,6 +2514,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _standingAccepted = false;
     _standingEndedBefore = null;
     _orderInFlight = true;
+    // An order tapped on the Advanced page keeps the setting it was tapped
+    // with, whatever the page does next.
+    _advancedTap = _advancedSettingLive
+        ? (leverage: _leverage, isCross: _isCross, sizedUnder: _sizedUnder)
+        : null;
     // The button starts thinking HERE, on the tap, not once the order
     // is on the wire. Everything _confirmInner does before that point
     // is a network round trip too: the geo re-check, and the builder
@@ -2459,7 +2541,18 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       }
     } finally {
       _orderInFlight = false;
+      final fromAdvanced = _advancedTap != null;
+      _advancedTap = null;
       if (mounted) _updateDraft(() => _preparing = false);
+      // Tapped on the Advanced page and the page is gone (Back while it
+      // prepared): once nothing of the order remains on the ticket, every
+      // Advanced setting goes back, so the simple ticket never sends it.
+      if (mounted &&
+          fromAdvanced &&
+          !_advancedRouteOpen &&
+          !_advancedOrderUnderway) {
+        _resetAdvanced();
+      }
     }
   }
 
@@ -2492,6 +2585,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         HlExposureRefusal.crossPosition => 'cross_position',
         HlExposureRefusal.aboveOffer => 'above_offer',
         HlExposureRefusal.flipLeveraged => 'flip_leveraged',
+        HlExposureRefusal.reductionWithBracket => 'reduction_with_bracket',
         HlExposureRefusal.nothingToReduce => 'nothing_to_reduce',
       });
       _updateDraft(() => _errorText = hlExposureRefusalText(_strings, exposure));
@@ -5793,7 +5887,24 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         }
       }
     }
-    if (_leverageOnAdvanced) _settleLeverageChoice();
+    if (_advancedSettingLive) _settleLeverageChoice();
+    // An order tapped on the Advanced page that ended (failed, declined)
+    // after the person went Back: the page's every setting goes now, so
+    // the simple ticket's next tap is a plain 1x Separate market order.
+    if (_leverageOnAdvanced &&
+        !_advancedRouteOpen &&
+        _advancedTap == null &&
+        !_advancedOrderUnderway) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _leverageOnAdvanced &&
+            !_advancedRouteOpen &&
+            _advancedTap == null &&
+            !_advancedOrderUnderway) {
+          _resetAdvanced();
+        }
+      });
+    }
     _shownLeverage = _leverage;
     _shownCross = _isCross;
     // Reopened from Sal's placing toast: once its order is placed the
@@ -5828,6 +5939,24 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   Widget _buildTicket(BuildContext context, WidgetRef ref,
       {bool advanced = false}) {
+    // The Advanced page is its own route: what its leverage figures read
+    // (the policy, this dex's account for a cross estimate, the market's
+    // setting under resting orders) is watched with the page's own [ref],
+    // so the page redraws when a read lands.
+    if (advanced && !isSpot && !_isLedger) {
+      ref.watch(runtimeCapabilitiesProvider);
+      final address =
+          ref.read(hyperliquidTradingProvider.notifier).accountAddress;
+      if (address != null) {
+        if (_isCross) {
+          ref.watch(hlDexClearinghouseProvider((address, market.dex)));
+        }
+        if (_hasRestingOpeningOrders) {
+          ref.watch(
+              hlMarketLeverageSettingProvider((address, market.wireCoin)));
+        }
+      }
+    }
     final base = context.colors;
     final sideColor = _isLong ? greenColor : redColor;
     // The compact ticket is painted in the side color; the full-screen
@@ -8781,6 +8910,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                   : l.slipLiqNotEstimated),
           key: const ValueKey('order-slip-adv-liquidation'),
         ));
+      }
+      // The order path sends this reduce-only although Reduce only is off
+      // (the closing side of a leveraged position): said, before Confirm.
+      if (_forcedReduceOnlyNow) {
+        rows.add(AdvancedSummaryRow(l.slipReduceOnly, l.yes,
+            key: const ValueKey('order-slip-adv-forced-reduce-only')));
       }
       // Leverage AND margin mode, on every ticket: which balance backs
       // this position. A position already held (opened elsewhere, say at

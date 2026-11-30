@@ -9,6 +9,10 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Μια εντολή που μειώνει αυτή τη θέση αποστέλλεται μόνο για μείωση, οπότε δεν μπορεί να έχει take profit ή stop loss. Αφαιρέστε τα για να την τοποθετήσετε.';
+
+  @override
   String get hlLeverageNotAvailable =>
       'Η μόχλευση δεν είναι διαθέσιμη αυτή τη στιγμή.';
 

@@ -173,6 +173,11 @@ enum HlExposureRefusal {
   /// first.
   flipLeveraged,
 
+  /// A closing-side order on a position above 1x or in cross goes out
+  /// reduce-only, and this one carries a TP/SL bracket (an open's), which
+  /// a reduce-only order cannot.
+  reductionWithBracket,
+
   /// A reduce-only order, and nothing held on its closing side.
   nothingToReduce,
 }
@@ -271,12 +276,17 @@ HlExposureCheck hlExposureCheck({
     if (!hlPositionIsLeveraged(pos)) {
       return HlExposureCheck.allowed(position: pos);
     }
-    // Within the offer above 1x or in cross: an add, or a reduction, trades
-    // at the position's own setting (never rewritten); a flip would open
-    // the other side at that setting without anyone choosing it: refused,
-    // close first.
-    if (pos.isLong == isBuy || withinPosition) {
-      return HlExposureCheck.allowed(position: pos);
+    // Within the offer above 1x or in cross: an add trades at the
+    // position's own setting (never rewritten). An order on the closing
+    // side goes out REDUCE-ONLY on the wire, as it always did: a resting
+    // one that fills after a stop, a liquidation or a close removed the
+    // position must not open the other side at that setting. It cannot
+    // carry a TP/SL bracket then ([HlExposureRefusal.reductionWithBracket]).
+    // A flip is refused: close first.
+    if (pos.isLong == isBuy) return HlExposureCheck.allowed(position: pos);
+    if (withinPosition) {
+      return HlExposureCheck.reduceOnly(pos,
+          refusal: HlExposureRefusal.reductionWithBracket);
     }
     return HlExposureCheck.refused(HlExposureRefusal.flipLeveraged,
         position: pos);
@@ -339,6 +349,9 @@ class HlExposureRefusedException implements Exception {
         HlExposureRefusal.flipLeveraged =>
           'This position uses leverage or cross margin: close it before '
               'opening the other side',
+        HlExposureRefusal.reductionWithBracket =>
+          'An order that reduces this position goes out reduce-only and '
+              'cannot carry a take profit or stop loss',
         HlExposureRefusal.nothingToReduce =>
           'Reduce-only order with no position on its closing side',
       };
@@ -352,6 +365,8 @@ String hlExposureRefusalText(AppLocalizations l10n, HlExposureRefusal refusal) =
       HlExposureRefusal.crossPosition => l10n.hlExpoCrossPosition,
       HlExposureRefusal.aboveOffer => l10n.hlExpoAboveOffer,
       HlExposureRefusal.flipLeveraged => l10n.hlExpoCloseFirst,
+      HlExposureRefusal.reductionWithBracket =>
+        l10n.hlExpoReductionNoBracket,
       HlExposureRefusal.nothingToReduce => l10n.hlExpoNothingToReduce,
     };
 

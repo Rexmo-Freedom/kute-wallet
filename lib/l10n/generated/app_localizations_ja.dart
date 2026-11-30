@@ -9,6 +9,10 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'このポジションを縮小する注文は縮小専用で送信されるため、利確や損切りを付けられません。注文するにはそれらを外してください。';
+
+  @override
   String get hlLeverageNotAvailable => '現在レバレッジはご利用いただけません。';
 
   @override

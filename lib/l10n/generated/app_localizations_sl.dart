@@ -9,6 +9,10 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Nalog, ki zmanjšuje to pozicijo, se pošlje samo za zmanjšanje, zato ne more imeti take profit ali stop loss. Odstranite ju, da ga oddate.';
+
+  @override
   String get hlLeverageNotAvailable => 'Vzvod trenutno ni na voljo.';
 
   @override

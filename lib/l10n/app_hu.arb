@@ -1,5 +1,6 @@
 {
   "@@locale": "hu",
+  "hlExpoReductionNoBracket": "A pozíciót csökkentő megbízás csak csökkentő megbízásként megy ki, ezért nem lehet rajta take profit vagy stop loss. Távolítsd el őket a megbízáshoz.",
   "hlLeverageNotAvailable": "A tőkeáttétel most nem érhető el.",
   "hlExpoAboveOffer": "Ez a pozíció nagyobb tőkeáttételt használ, mint amit itt kínálunk, ezért csak csökkentheted vagy lezárhatod.",
   "hlExpoCloseFirst": "Ez a pozíció tőkeáttételt vagy közös egyenleget használ. Zárd le, mielőtt az ellenkező oldalt megnyitod.",

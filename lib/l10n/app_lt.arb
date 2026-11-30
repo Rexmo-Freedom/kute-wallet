@@ -1,5 +1,6 @@
 {
   "@@locale": "lt",
+  "hlExpoReductionNoBracket": "Pavedimas, mažinantis šią poziciją, siunčiamas tik mažinimui, todėl jame negali būti take profit ar stop loss. Pašalinkite juos, kad jį pateiktumėte.",
   "hlLeverageNotAvailable": "Svertas šiuo metu negalimas.",
   "hlExpoAboveOffer": "Ši pozicija naudoja didesnį svertą, nei čia siūloma, todėl galite ją tik sumažinti arba uždaryti.",
   "hlExpoCloseFirst": "Ši pozicija naudoja svertą arba bendrą likutį. Uždarykite ją prieš atidarydami priešingą pusę.",

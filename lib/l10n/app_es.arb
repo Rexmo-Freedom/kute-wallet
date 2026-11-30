@@ -1,5 +1,6 @@
 {
   "@@locale": "es",
+  "hlExpoReductionNoBracket": "Una orden que reduce esta posición se envía solo para reducir, así que no puede llevar take profit ni stop loss. Quítalos para colocarla.",
   "hlLeverageNotAvailable": "El apalancamiento no está disponible ahora mismo.",
   "hlExpoAboveOffer": "Esta posición usa más apalancamiento del que se ofrece aquí, así que solo puedes reducirla o cerrarla.",
   "hlExpoCloseFirst": "Esta posición usa apalancamiento o un saldo compartido. Ciérrala antes de abrir el lado contrario.",

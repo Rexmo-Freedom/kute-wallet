@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "hlExpoReductionNoBracket": "An order that reduces this position goes out reduce-only, so it can't carry a take profit or stop loss. Remove them to place it.",
   "hlLeverageNotAvailable": "Leverage isn't available right now.",
   "hlExpoAboveOffer": "This position uses more leverage than is offered here, so you can only reduce or close it.",
   "hlExpoCloseFirst": "This position uses leverage or a shared balance. Close it before opening the other side.",

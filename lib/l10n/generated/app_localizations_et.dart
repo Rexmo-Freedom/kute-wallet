@@ -9,6 +9,10 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get hlExpoReductionNoBracket =>
+      'Seda positsiooni vähendav order saadetakse ainult vähendavana, seega ei saa sellel olla take profiti ega stop lossi. Eemalda need, et order esitada.';
+
+  @override
   String get hlLeverageNotAvailable => 'Finantsvõimendus pole praegu saadaval.';
 
   @override

@@ -1,5 +1,6 @@
 {
   "@@locale": "hr",
+  "hlExpoReductionNoBracket": "Nalog koji smanjuje ovu poziciju šalje se samo za smanjenje pa ne može imati take profit ni stop loss. Uklonite ih da biste ga postavili.",
   "hlLeverageNotAvailable": "Poluga trenutačno nije dostupna.",
   "hlExpoAboveOffer": "Ova pozicija koristi veću polugu nego što se ovdje nudi pa je možete samo smanjiti ili zatvoriti.",
   "hlExpoCloseFirst": "Ova pozicija koristi polugu ili zajednički saldo. Zatvorite je prije otvaranja suprotne strane.",

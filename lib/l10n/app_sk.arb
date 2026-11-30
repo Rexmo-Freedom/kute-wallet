@@ -1,5 +1,6 @@
 {
   "@@locale": "sk",
+  "hlExpoReductionNoBracket": "Príkaz, ktorý túto pozíciu znižuje, sa odosiela iba na zníženie, preto nemôže mať take profit ani stop loss. Odstráňte ich, aby ste ho mohli zadať.",
   "hlLeverageNotAvailable": "Pákový efekt teraz nie je k dispozícii.",
   "hlExpoAboveOffer": "Táto pozícia používa väčší pákový efekt, než aký sa tu ponúka, preto ju môžete len znížiť alebo uzavrieť.",
   "hlExpoCloseFirst": "Táto pozícia používa pákový efekt alebo spoločný zostatok. Pred otvorením opačnej strany ju uzavrite.",

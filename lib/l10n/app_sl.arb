@@ -1,5 +1,6 @@
 {
   "@@locale": "sl",
+  "hlExpoReductionNoBracket": "Nalog, ki zmanjšuje to pozicijo, se pošlje samo za zmanjšanje, zato ne more imeti take profit ali stop loss. Odstranite ju, da ga oddate.",
   "hlLeverageNotAvailable": "Vzvod trenutno ni na voljo.",
   "hlExpoAboveOffer": "Ta pozicija uporablja večji vzvod, kot je tukaj na voljo, zato jo lahko le zmanjšate ali zaprete.",
   "hlExpoCloseFirst": "Ta pozicija uporablja vzvod ali skupno stanje. Zaprite jo, preden odprete nasprotno stran.",

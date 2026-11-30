@@ -1,5 +1,6 @@
 {
   "@@locale": "pl",
+  "hlExpoReductionNoBracket": "Zlecenie zmniejszające tę pozycję jest wysyłane tylko do redukcji, więc nie może mieć take profit ani stop loss. Usuń je, aby je złożyć.",
   "hlLeverageNotAvailable": "Dźwignia nie jest teraz dostępna.",
   "hlExpoAboveOffer": "Ta pozycja korzysta z większej dźwigni, niż jest tu oferowana, więc możesz ją tylko zmniejszyć lub zamknąć.",
   "hlExpoCloseFirst": "Ta pozycja korzysta z dźwigni lub wspólnego salda. Zamknij ją przed otwarciem przeciwnej strony.",
