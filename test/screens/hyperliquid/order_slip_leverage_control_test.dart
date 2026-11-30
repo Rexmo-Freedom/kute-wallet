@@ -5,6 +5,8 @@
 // held position's own setting locked in place, and one analytics event per
 // change. Nothing is placed here.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,10 +23,21 @@ import 'package:kute/providers/hyperliquid_orderbook_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/swap_orders_provider.dart';
 import 'package:kute/screens/hyperliquid/components/hl_format.dart'
-    show formatHlUsd;
+    show formatHlPrice, formatHlUsd;
 import 'package:kute/screens/hyperliquid/components/order_slip_sheet.dart';
 import 'package:kute/screens/shared/amount_keypad_panel.dart';
 import 'package:kute/screens/shared/kute_back_button.dart';
+import 'package:kute/helpers/auth_grant.dart';
+import 'package:kute/helpers/auth_grant_registry.dart';
+import 'package:kute/helpers/small_action_allowance.dart';
+import 'package:kute/helpers/venue_intents.dart'
+    show HlIntents, IntentUnits, VenueLimit;
+import 'package:kute/providers/hyperliquid_trading_provider.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlHeldPosition;
+import 'package:kute/services/hyperliquid/hyperliquid_rounding.dart'
+    show sizeFromUsd;
+import 'package:kute/services/hyperliquid/liquidation_estimate.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:money2/money2.dart';
@@ -59,7 +72,8 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
   CapabilityDecision decision(String id) =>
       id == 'trading.advanced' && !advanced
           ? const CapabilityDecision(allowed: false, reason: 'disabled')
-          : const CapabilityDecision(allowed: true);
+          // A loaded policy's own allow (the only one leverage trusts).
+          : const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) =>
       id == 'trading.advanced' && !advanced ? 'Advanced is off' : null;
@@ -131,6 +145,7 @@ Future<void> _pump(WidgetTester tester,
     bool advanced = false,
     int heldLeverage = 10,
     bool typed = false,
+    bool withWallet = false,
     List<Override> extra = const []}) async {
   final width = typed ? 1440.0 : 390.0;
   final height = typed ? 1000.0 : 844.0;
@@ -158,6 +173,10 @@ Future<void> _pump(WidgetTester tester,
             bitcoinElectrumNode: '',
             nodeType: 'Blockstream',
             reviewDone: false,
+            wallets: withWallet
+                ? [WalletConfig(id: 'w1', name: 'Spending')]
+                : const [],
+            activeWalletId: withWallet ? 'w1' : null,
           ))),
       hyperliquidLivePricesProvider.overrideWith(_LivePrices.new),
       hyperliquidAccountProvider
@@ -473,4 +492,210 @@ void main() {
     // Notional once: no separate "Position value" row repeating it.
     expect(find.text('Position value', skipOffstage: false), findsNothing);
   });
+
+  testWidgets(
+      'Back while a 10x Shared order from Advanced prepares, the order fails: '
+      'the simple ticket\'s next tap sends a plain 1x Separate order',
+      (tester) async {
+    final gate = _Gate();
+    RuntimeCapabilitiesService.debugInstance = gate;
+    addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
+    final allowance = _RecordingAllowance();
+    SmallActionAllowance.debugInstance = allowance;
+    addTearDown(() => SmallActionAllowance.debugInstance = null);
+    await _pump(tester,
+        isLong: true,
+        heldUsd: 0,
+        advanced: true,
+        withWallet: true,
+        extra: [
+          hlHeldPositionProvider
+              .overrideWithValue((_) async => const HlHeldPosition.flat()),
+        ]);
+    await _openAdvanced(tester);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '20');
+    await tester.pumpAndSettle();
+    await _tapIn(tester, _chip('10×'));
+    await _tapIn(
+        tester, find.byKey(const ValueKey('order-slip-margin-shared')));
+    // Place: the Advanced re-check holds (preparing)...
+    gate.hold = Completer<void>();
+    await tapBarPrimary(tester, settle: false);
+    await tester.pump(const Duration(milliseconds: 50));
+    // ...Back while it prepares...
+    final back = find.byType(KuteBackButton).first;
+    await tester.tap(back);
+    await tester.pump(const Duration(milliseconds: 300));
+    // ...and the order fails.
+    gate.hold!.completeError(const CapabilityUnavailableException(
+        'trading.advanced',
+        CapabilityDecision(allowed: false, reason: 'disabled')));
+    gate.hold = null;
+    await _settle(tester);
+    expect(allowance.intents, isEmpty, reason: 'nothing approved');
+    // The simple ticket: $20, Long, Confirm.
+    await _typeKeys(tester, '20');
+    await tapBarPrimary(tester, settle: false);
+    await _settle(tester);
+    expect(allowance.intents, hasLength(1),
+        reason: 'the simple ticket\'s order reached its approval');
+    final sent = allowance.intents.single;
+    expect(sent.limits[IntentLimit.leverage], 1);
+    expect(sent.limits[VenueLimit.marginMode], isNot('cross'));
+    expect(sent.limits[IntentLimit.orderKind], HlIntents.kindPerp);
+    expect(sent.amountMax, IntentUnits.usd(20));
+  });
+
+  group('the cross liquidation estimate, from this market\'s dex', () {
+    Future<void> pumpCross(WidgetTester tester,
+        {HlAccountSnapshot? dex}) async {
+      await _pump(tester, isLong: true, heldUsd: 0, advanced: true, extra: [
+        hyperliquidTradingProvider.overrideWith(() => _Trading('0xabc')),
+        hlDexClearinghouseProvider.overrideWith((ref, key) async {
+          if (dex == null) throw StateError('read failed');
+          return dex;
+        }),
+      ]);
+      await _openAdvanced(tester);
+      final amount = find.byType(TextField).first;
+      await tester.ensureVisible(amount);
+      await tester.enterText(amount, '100');
+      await tester.pumpAndSettle();
+      await _tapIn(tester, _chip('10×'));
+      await _tapIn(
+          tester, find.byKey(const ValueKey('order-slip-margin-shared')));
+    }
+
+    String liqText(WidgetTester tester) {
+      final row = find.byKey(const ValueKey('order-slip-adv-liquidation'),
+          skipOffstage: false);
+      return tester
+          .widgetList<Text>(find.descendant(
+              of: row, matching: find.byType(Text), skipOffstage: false))
+          .map((t) => t.data ?? '')
+          .join(' ');
+    }
+
+    testWidgets(
+        '\$100 already in the dex, 10x cross with \$100 margin: the cash is '
+        'not counted twice; the figure is never further than the real one',
+        (tester) async {
+      await pumpCross(tester,
+          dex: const HlAccountSnapshot(
+            accountValue: 100,
+            withdrawable: 100,
+            totalMarginUsed: 0,
+            positions: [],
+            spotBalances: [],
+            positionDexes: {''},
+          ));
+      final size = sizeFromUsd(usd: 1000, px: 60000, szDecimals: 5);
+      double liq(double equity) => LiquidationEstimate.cross(
+            price: 60000,
+            size: size,
+            isLong: true,
+            accountValue: equity,
+            maintenanceMarginUsed: 0,
+            maxLeverage: 40,
+          )!;
+      // The real backing: the $100 there (the order moves nothing), less
+      // its fees at most. Counting the margin again would say $200.
+      final shown = liq(100 - 1000 * 0.0019);
+      final doubleCounted = liq(200);
+      expect(shown, greaterThan(doubleCounted));
+      expect(shown, greaterThanOrEqualTo(liq(100)));
+      final text = liqText(tester);
+      expect(text, contains(formatHlPrice(shown, decimalCap: _btc.pxDecimalCap)));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('this dex\'s read unavailable: the row says Not estimated',
+        (tester) async {
+      await pumpCross(tester);
+      expect(liqText(tester), contains('Not estimated'));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets(
+      'a limit sell against a held 10x cross long: the order path sends it '
+      'reduce-only, and the Details card says Reduce only', (tester) async {
+    await _pump(tester,
+        isLong: false,
+        heldUsd: 30000,
+        cross: true,
+        heldLeverage: 10,
+        advanced: true);
+    await _openAdvanced(tester);
+    await tester.ensureVisible(find.text('Limit'));
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    Future<void> enter(int i, String text) async {
+      final f = find.byType(TextField).at(i);
+      await tester.ensureVisible(f);
+      await tester.enterText(f, text);
+      await tester.pumpAndSettle();
+    }
+
+    await enter(0, '100');
+    await enter(1, '61000');
+    expect(
+        find.byKey(const ValueKey('order-slip-adv-forced-reduce-only'),
+            skipOffstage: false),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+}
+
+/// The policy at the confirm: every gate open; the Advanced re-check can
+/// be held ([hold]) to keep the order preparing.
+class _Gate extends Fake implements RuntimeCapabilitiesService {
+  Completer<void>? hold;
+  @override
+  RuntimeCapabilities? get snapshot => null;
+  @override
+  CapabilityDecision decision(String id) =>
+      const CapabilityDecision(allowed: true, reason: 'allowed');
+  @override
+  String? blockReason(String id) => null;
+  @override
+  Future<void> ensureAllowed(String id,
+      {Duration maxAge = Duration.zero}) async {
+    final h = hold;
+    if (h != null) await h.future;
+  }
+
+  @override
+  Future<void> ensureAllAllowed(Iterable<String> ids,
+      {Duration maxAge = Duration.zero}) async {}
+  @override
+  Future<Map<String, String>> requestContextHeaders() async => const {};
+}
+
+/// Records every order the ticket asks to approve, and approves it.
+class _RecordingAllowance extends SmallActionAllowance {
+  final intents = <SensitiveIntent>[];
+  @override
+  AuthGrant? tryIssue(
+    SensitiveIntent intent, {
+    required int amountUsdCents,
+    required StepUpSessionState session,
+    AuthGrant Function(SensitiveIntent intent)? issue,
+  }) {
+    intents.add(intent);
+    return AuthGrantRegistry.instance
+        .issue(intent, method: AuthGrantMethod.allowance);
+  }
+}
+
+/// The trading state for an account at [address] (nothing else on it).
+class _Trading extends HyperliquidTradingNotifier {
+  _Trading(this.address);
+  final String address;
+  @override
+  Future<HyperliquidTradingState> build() async =>
+      HyperliquidTradingState(isInitialized: true, walletAddress: address);
 }

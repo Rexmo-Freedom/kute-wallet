@@ -1129,7 +1129,10 @@ void main() {
     for (final advanced in <Object?>[
       null, // not named: unknown_capability
       {'allowed': false, 'reason': 'disabled'},
-      {'allowed': true, 'comingSoon': true},
+      {'allowed': true, 'reason': 'allowed', 'comingSoon': true},
+      // An allow whose reason is not the policy's own word: locked.
+      {'allowed': true},
+      {'allowed': true, 'reason': 'something_new'},
     ]) {
       for (final cap in <Object?>[null, 20]) {
         setup((_) =>
@@ -1157,7 +1160,7 @@ void main() {
       'the policy cap is not applied', () async {
     for (final cap in <Object?>[1, 3, null]) {
       setup((_) => http.Response(
-          jsonEncode(withAdvanced({'allowed': true}, cap: cap)), 200));
+          jsonEncode(withAdvanced({'allowed': true, 'reason': 'allowed'}, cap: cap)), 200));
       expect(await service.refresh(), isTrue);
       expect(service.hlLeverageUnlocked, isTrue);
       expect(service.maxLeverage, isNull, reason: 'no app-wide cap');
@@ -1194,7 +1197,7 @@ void main() {
     var fail = false;
     setup((_) => fail
         ? http.Response('down', 503)
-        : http.Response(jsonEncode(withAdvanced({'allowed': true})), 200));
+        : http.Response(jsonEncode(withAdvanced({'allowed': true, 'reason': 'allowed'})), 200));
     // Never fetched: locked.
     expect(service.hlLeverageUnlocked, isFalse);
     expect(service.maxLeverage, 1);

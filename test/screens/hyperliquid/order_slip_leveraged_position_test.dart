@@ -65,7 +65,8 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
   CapabilityDecision decision(String id) =>
       id == 'trading.advanced' && !advanced
           ? const CapabilityDecision(allowed: false, reason: 'disabled')
-          : const CapabilityDecision(allowed: true);
+          // A loaded policy's own allow (the only one leverage trusts).
+          : const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) =>
       id == 'trading.advanced' && !advanced ? 'Advanced is off' : null;

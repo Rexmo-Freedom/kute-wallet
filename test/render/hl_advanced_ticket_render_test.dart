@@ -67,7 +67,7 @@ class _Currency extends StateNotifier<CurrencyState>
 class _Allowed extends Fake implements RuntimeCapabilitiesService {
   @override
   CapabilityDecision decision(String id) =>
-      const CapabilityDecision(allowed: true);
+      const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) => null;
   @override

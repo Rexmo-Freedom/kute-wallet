@@ -95,7 +95,7 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
 
   /// The reason a positive Advanced decision carries ('' for a loaded
   /// policy's own allow).
-  String allowReason = '';
+  String allowReason = 'allowed';
 
   @override
   CapabilityDecision decision(String id) => id == 'trading.advanced'
@@ -156,6 +156,8 @@ void main() {
         'offline_grace',
         'country_unknown',
         'policy_unavailable',
+        '',
+        'something_new',
       ]) {
         policy.allowReason = reason;
         expect(RuntimeCapabilitiesService.instance.hlLeverageUnlocked, isFalse,
@@ -163,7 +165,7 @@ void main() {
         expect(RuntimeCapabilitiesService.instance.hlLeverageLimitsFor(_perp),
             HlLeverageLimits.locked);
       }
-      policy.allowReason = '';
+      policy.allowReason = 'allowed';
       expect(RuntimeCapabilitiesService.instance.hlLeverageUnlocked, isTrue);
     });
 
@@ -335,13 +337,19 @@ void main() {
               limits: limits, sizedUnder: HlSettingSource.position),
           throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
               'refusal', HlLeverageSettingRefusal.settingGone)));
-      // Sized under resting orders, and a position appeared, or the orders
-      // went: refused.
+      // Sized under resting orders, and one filled into a position at the
+      // SAME setting: fine, no write. At another setting: refused.
+      expect(
+          HyperliquidTradingNotifier.leveragePlanFor(_perp, pos, 3, false,
+              limits: limits, sizedUnder: HlSettingSource.restingOrders),
+          isNull);
       expect(
           () => HyperliquidTradingNotifier.leveragePlanFor(
-              _perp, pos, 3, false,
+              _perp, pos, 5, false,
               limits: limits, sizedUnder: HlSettingSource.restingOrders),
-          throwsA(isA<HlLeverageSettingException>()));
+          throwsA(isA<HlLeverageSettingException>().having((e) => e.refusal,
+              'refusal', HlLeverageSettingRefusal.position)));
+      // The orders went and the market is flat: refused.
       expect(
           () => HyperliquidTradingNotifier.leveragePlanFor(
               _perp, const HlHeldPosition.flat(), 3, false,
@@ -507,17 +515,18 @@ void main() {
             .verdict,
         HlExposureVerdict.reduceOnly);
     // Within the offer above 1x or in cross: a flip is refused (close
-    // first; the new side would inherit the setting); a reduction goes as
-    // asked, at the position's own setting.
+    // first; the new side would inherit the setting); a reduction goes
+    // out reduce-only on the wire, and cannot carry a TP/SL bracket.
     for (final cross in [false, true]) {
       final flip = check(_held(leverage: 3, cross: cross), offer,
           isBuy: false, size: 0.05);
       expect(flip.refusal, HlExposureRefusal.flipLeveraged);
-      expect(
-          check(_held(leverage: 3, cross: cross), offer,
-                  isBuy: false, size: 0.005)
-              .verdict,
-          HlExposureVerdict.allowed);
+      final reduce = check(_held(leverage: 3, cross: cross), offer,
+          isBuy: false, size: 0.005);
+      expect(reduce.verdict, HlExposureVerdict.reduceOnly);
+      expect(reduce.allows(sentReduceOnly: true), isTrue);
+      expect(reduce.refusalFor(sentReduceOnly: false),
+          HlExposureRefusal.reductionWithBracket);
     }
     // Outside the offer, a reduction not sent reduce-only names the
     // position's own reason.

@@ -1579,5 +1579,5 @@ void main() {
 class _AdvancedOn extends Fake implements RuntimeCapabilitiesService {
   @override
   CapabilityDecision decision(String id) =>
-      const CapabilityDecision(allowed: true);
+      const CapabilityDecision(allowed: true, reason: 'allowed');
 }

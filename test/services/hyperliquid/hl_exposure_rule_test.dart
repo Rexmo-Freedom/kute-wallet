@@ -174,9 +174,14 @@ class _Venue extends HyperliquidModel {
         positionDexes: dexes,
       );
 
+  /// A slow funding read (the account snapshot an order's funding makes).
+  Duration? accountReadDelay;
+
   @override
   Future<HlAccountSnapshot> getAccountSnapshot(String address) async {
     reads.add('account');
+    final wait = accountReadDelay;
+    if (wait != null) await Future<void>.delayed(wait);
     return _snap();
   }
 
@@ -258,8 +263,11 @@ class _Policy extends Fake implements RuntimeCapabilitiesService {
   bool leverage;
 
   @override
-  CapabilityDecision decision(String id) => CapabilityDecision(
-      allowed: id != kHlLeverageCapability || (advanced && leverage));
+  CapabilityDecision decision(String id) {
+    final allowed = id != kHlLeverageCapability || (advanced && leverage);
+    return CapabilityDecision(
+        allowed: allowed, reason: allowed ? 'allowed' : 'disabled');
+  }
 
   @override
   RuntimeCapabilities? get snapshot => null;
@@ -291,6 +299,7 @@ Future<HyperliquidTradingNotifier> _notifierOn(
   HlAccountSnapshot? Function()? account,
   Object? orderThrows,
   Duration? orderDelay,
+  void Function()? onOrder,
 }) async {
   final key = EthPrivateKey.fromHex(
       '0x0123456789012345678901234567890101234567890123456789012345678901');
@@ -304,6 +313,7 @@ Future<HyperliquidTradingNotifier> _notifierOn(
       if (action['type'] == 'order' && orderDelay != null) {
         await Future<void>.delayed(orderDelay);
       }
+      if (action['type'] == 'order') onOrder?.call();
       if (action['type'] == 'order' && orderThrows != null) throw orderThrows;
       if (action['type'] == 'order') {
         final o = (action['orders'] as List).first as Map<String, dynamic>;
@@ -1132,8 +1142,8 @@ void main() {
     });
 
     test('the simple ticket\'s Shorts against a held 5x long are exits: the '
-        'typed dollars as notional, never a flip; the order path refuses '
-        'them as a new 1x order', () async {
+        'typed dollars as notional, never a flip; sent as an order they go '
+        'out reduce-only', () async {
       for (final cross in [false, true]) {
         final pos = held(5000, leverage: 5, cross: cross);
         for (final usd in [100.0, 1500.0]) {
@@ -1148,16 +1158,121 @@ void main() {
           expect(plan.isExit, isTrue);
           expect(plan.effect, isNot(HlPositionEffect.flip));
           expect(plan.closeFraction, closeTo(usd / 5000, 0.002));
+          // The same order through the opening path: reduce-only on the
+          // wire, sized at 1x (the typed dollars), no leverage write.
+          final venue = _Venue([pos]);
+          final posted = <Map<String, dynamic>>[];
+          final n = await _notifierOn(venue, posted);
+          await open(n, usd: usd, lev: 1, isLong: false);
+          expect(_types(posted), ['order']);
+          final order = (posted.single['orders'] as List).first as Map;
+          expect(order['r'], isTrue);
+          expect(order['b'], isFalse);
+          expect(double.parse(order['s'] as String),
+              closeTo(usd / 60000, 0.00002));
         }
-        // Sent as an opening order at 1x instead, it is refused, nothing
-        // sent (never a reduction at a setting it did not ask for).
-        final venue = _Venue([pos]);
-        final posted = <Map<String, dynamic>>[];
-        final n = await _notifierOn(venue, posted);
-        await expectLater(open(n, usd: 1500, lev: 1, isLong: false),
-            throwsA(isA<HlLeverageSettingException>()));
-        expect(posted, isEmpty);
       }
+    });
+
+    test('a resting limit sell against a 10x cross long goes out reduce-only '
+        '(it can never open a short after the long is gone); with a TP/SL '
+        'bracket it is refused', () async {
+      final venue = _Venue([held(30000, leverage: 10, cross: true)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      await n.placeLimit(
+        market: btc,
+        isLong: false,
+        size: 0.5,
+        px: 61000,
+        leverage: 10,
+        isCross: true,
+        grant: _grantFor(HlIntents.limit(
+            walletId: _walletId,
+            market: btc,
+            isLong: false,
+            size: 0.5,
+            leverage: 10,
+            isCross: true,
+            px: 61000)),
+      );
+      expect(_types(posted), ['order']);
+      expect(_orderReduceOnly(posted), isTrue);
+      posted.clear();
+      await expectLater(
+          n.placeLimit(
+            market: btc,
+            isLong: false,
+            size: 0.5,
+            px: 61000,
+            leverage: 10,
+            isCross: true,
+            takeProfitPx: 50000,
+            grant: _grantFor(HlIntents.limit(
+                walletId: _walletId,
+                market: btc,
+                isLong: false,
+                size: 0.5,
+                leverage: 10,
+                isCross: true,
+                px: 61000,
+                takeProfitPx: 50000)),
+          ),
+          throwsA(isA<HlExposureRefusedException>().having((e) => e.refusal,
+              'refusal', HlExposureRefusal.reductionWithBracket)));
+      expect(posted, isEmpty);
+    });
+
+    test('order B (1x, judged flat) waits on the lock while order A opens '
+        '10x cross, then is refused with no funding call', () async {
+      final venue = _Venue([])
+        ..withdrawable = 0
+        ..spot = const [HlSpotBalance(coin: 'USDC', total: 10000, hold: 0)];
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted,
+          orderDelay: const Duration(milliseconds: 80),
+          onOrder: () => venue
+            ..positions = [held(500, leverage: 10, cross: true)]
+            ..dexPositions = [held(500, leverage: 10, cross: true)]);
+      final a = open(n, usd: 50, lev: 10, cross: true);
+      // B starts once A holds the market's lock (A's funding is on the
+      // wire), judged flat before it waits.
+      while (posted.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      final b = open(n, usd: 100, lev: 1);
+      await a;
+      await expectLater(
+          b,
+          throwsA(isA<HlLeverageSettingException>()
+              .having((e) => e.leverage, 'leverage', 10)
+              .having((e) => e.isCross, 'cross', isTrue)));
+      // A's funding, write and order only: B moved nothing.
+      expect(_types(posted), ['usdClassTransfer', 'updateLeverage', 'order']);
+      expect(posted[1]['leverage'], 10);
+    });
+
+    test('a reduce-only limit never waits behind an opening order on its '
+        'market', () async {
+      final venue = _Venue([held(500, leverage: 1)]);
+      final posted = <Map<String, dynamic>>[];
+      final n = await _notifierOn(venue, posted);
+      // The opening order's funding is slow, inside the market's lock.
+      venue.accountReadDelay = const Duration(milliseconds: 300);
+      venue.reads.clear();
+      var openingDone = false;
+      final opening =
+          open(n, usd: 100, lev: 1).then((_) => openingDone = true);
+      // The opening order holds the market's lock (its funding read is
+      // still on its way).
+      while (!venue.reads.contains('account')) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      await _limit(n, isLong: false, usd: 50, reduceOnly: true);
+      // The exit went while the opening order was still on its way.
+      expect(openingDone, isFalse);
+      await opening;
+      expect(_types(posted).where((t) => t == 'order'), hasLength(2));
     });
 
     test('the Advanced page on a held 5x long: margin x 5 at the position\'s '
@@ -1308,10 +1423,24 @@ void main() {
       final body = src.substring(start, end);
       final rule = body.indexOf('exposureFor(');
       expect(rule, greaterThan(0), reason: '$name asks the rule');
-      for (final step in ['_ensureLeverage(', '_fundPerpAction(']) {
+      for (final step in [
+        '_decideInLock(',
+        'GrantGuard.consume(',
+        '_applyLeverageWrite(',
+        '_fundPerpAction(',
+      ]) {
         final at = body.indexOf(step);
         expect(at, greaterThan(rule), reason: '$name: $step after the rule');
       }
+      // The whole decision (inside the market lock) comes before the
+      // approval is spent and before any money moves.
+      final decide = body.indexOf('_decideInLock(');
+      expect(decide, lessThan(body.indexOf('GrantGuard.consume(')),
+          reason: '$name decides before consuming');
+      expect(decide, lessThan(body.indexOf('_fundPerpAction(')),
+          reason: '$name decides before funding');
+      expect(body.indexOf('_openingLock('), lessThan(decide),
+          reason: '$name decides inside the market lock');
     }
     // The portfolio builder's perp legs go through openPosition, and say
     // the rule's refusal in its own words.

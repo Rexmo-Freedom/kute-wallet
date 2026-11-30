@@ -65,7 +65,9 @@ class _AllowedCapabilities extends Fake implements RuntimeCapabilitiesService {
 
   @override
   CapabilityDecision decision(String id) =>
-      CapabilityDecision(allowed: !blocked.contains(id));
+      CapabilityDecision(
+          allowed: !blocked.contains(id),
+          reason: blocked.contains(id) ? '' : 'allowed');
   @override
   String? blockReason(String id) =>
       blocked.contains(id) ? blockedMessage : null;
