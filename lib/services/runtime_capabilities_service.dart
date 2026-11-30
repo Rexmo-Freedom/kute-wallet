@@ -14,7 +14,6 @@ import 'package:kute/l10n/l10n.dart'
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/services/investment_provider_availability.dart';
 import 'package:kute/services/runtime_policy_snapshot_store.dart';
-import 'package:kute/services/web_advanced_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:kute/platform/platform_caps.dart';
 
@@ -671,11 +670,6 @@ class RuntimeCapabilitiesService extends ChangeNotifier
   };
 
   CapabilityDecision decision(String id) {
-    // TEMPORARY (web_advanced_test.dart): on the web Advanced is on and
-    // the backend's value is not read. Remove with that file.
-    if (id == 'trading.advanced' && WebAdvancedTest.on) {
-      return const CapabilityDecision(allowed: true, reason: 'allowed');
-    }
     final current = snapshot;
     if (current != null) {
       final value = current.capabilities[id];
@@ -768,14 +762,6 @@ class RuntimeCapabilitiesService extends ChangeNotifier
 
   /// The decision with no fresh policy: what the policies last fetched said.
   CapabilityDecision _unavailableDecision(String id) {
-    // TEMPORARY (web_advanced_test.dart): also when the policy cannot be
-    // fetched. The check at placement asks for a fresh policy first and
-    // falls back here when that fetch fails; without this an Advanced
-    // order could be refused after its money had already moved, on a
-    // ticket that said Advanced was on. Remove with that file.
-    if (id == 'trading.advanced' && WebAdvancedTest.on) {
-      return const CapabilityDecision(allowed: true, reason: 'allowed');
-    }
     // The last decisions on hand for [id], session policy first. Account
     // rules the public route could not evaluate say nothing.
     final previous = <(CapabilityDecision, DateTime?)>[
@@ -824,9 +810,6 @@ class RuntimeCapabilitiesService extends ChangeNotifier
   /// returning null or more cannot loosen [offeredLeverage] or
   /// [ensureLeverageAllowed], which hold to [kHlMaxOfferedLeverage] too.
   int? get maxLeverage {
-    // TEMPORARY (web_advanced_test.dart): leverage stays at 1x on the web
-    // while Advanced is forced on there. Remove with that file.
-    if (WebAdvancedTest.on) return 1;
     int? policyCap = 1;
     for (final policy in [snapshot, publicSnapshot, _held, _public]) {
       if (policy != null) {
