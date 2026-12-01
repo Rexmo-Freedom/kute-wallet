@@ -486,6 +486,58 @@ class PasskeyService {
   /// Base backoff between publish attempts (×1, ×2, …).
   static Duration labelPublishBackoff = const Duration(milliseconds: 600);
 
+  // ── THE WEB'S LABEL PUBLISH (founder, 1 December 2026: one wallet made
+  // on the web listed two or three identical rows on his phone, and the
+  // "Finish saving this wallet" reminder never cleared). In SDK 0.26.1
+  // (`crates/breez-sdk/core/src/passkey/nostr_client.rs`, NostrSaltClient)
+  // `store_label` walks six relays in batches of two (Breez's
+  // `wss://nr1.breez.technology` first, then five public relays), each
+  // batch a read with a 30 s timeout then, if the label is missing, a
+  // write of a NEWLY SIGNED event; two calls running at once both read
+  // "missing" and both write, and `list_labels` returns one entry per
+  // event. The page's Content-Security-Policy (web/index.html) lets the
+  // browser reach only `*.breez.technology`, so on the web every call is
+  // slow (telemetry: every web attempt hit the 20 s cap three times,
+  // 63 to 64 s per publish), and a Dart timeout does not cancel the SDK
+  // call: the abandoned call kept running and wrote, while the next
+  // attempt started another one, beside the SDK's own publish inside
+  // `register()`. The SDK takes no relay list or timeout from the app.
+  // So on the web only ([webLabelPublish]):
+  //   1. never two `store` calls for one label at once, counting one the
+  //      app stopped waiting for ([PasskeyHomeService._sdkStores]);
+  //   2. after a `register()` (which publishes the label itself), wait
+  //      [webSdkPublishGrace] and VERIFY first (`list`), writing only when
+  //      the label is really missing;
+  //   3. success is the label LISTED by a relay the page can reach (or a
+  //      `store` that returned: on the web only Breez's relay can answer
+  //      one), with caps long enough for the SDK's 30 s batches;
+  //   4. a listed label clears its pending flag and marks the wallet
+  //      backed up at once, which clears the reminder.
+  // iOS and Android keep the path above unchanged.
+
+  /// Whether the web rules above apply. Tests set it.
+  @visibleForTesting
+  static bool? debugWebLabelPublish;
+  static bool get webLabelPublish => debugWebLabelPublish ?? kIsWeb;
+
+  /// Web: how long after a `register()` the app waits before checking the
+  /// SDK's own publish (its first relay batch takes up to 30 s to read
+  /// before it writes).
+  static Duration webSdkPublishGrace = const Duration(seconds: 60);
+
+  /// Web: cap on one `labels().list` (the first batch alone may take the
+  /// SDK's 30 s; more when Breez's relay is down and it walks on).
+  static Duration webLabelListTimeout = const Duration(seconds: 100);
+
+  /// Web: cap on waiting for one `labels().store` (up to three 30 s
+  /// batches). The call is still in flight after this; see rule 1.
+  static Duration webLabelStoreTimeout = const Duration(seconds: 120);
+
+  /// Tests: the clock for [webSdkPublishGrace].
+  @visibleForTesting
+  static DateTime Function()? debugNow;
+  static DateTime _now() => (debugNow ?? DateTime.now)();
+
   /// Breez-home labels this device created but has not yet confirmed as
   /// published ([PasskeyHomeService.pendingLabels]).
   static ValueListenable<Set<String>> get pendingLabels => breez.pendingLabels;
@@ -1156,6 +1208,11 @@ class PasskeyHomeService {
     _labelClient = registerClient;
     _identityCredentialHex =
         (credId != null && credId.isNotEmpty) ? _hexOf(credId) : null;
+    // Web: the SDK is publishing this label right now; the app checks it
+    // after the grace instead of racing it with a second write.
+    if (PasskeyService.webLabelPublish) {
+      _sdkPublishStartedAt[label] = PasskeyService._now();
+    }
     unawaited(retryPendingLabels(verifyRelay: true));
     // Prime the caches with the freshly minted seed so the very first
     // getWallet after creation (connect / provisioning) reuses it instead of
@@ -1542,6 +1599,15 @@ class PasskeyHomeService {
   /// loop for a label that is already being published: it joins this one.
   final Map<String, Future<bool>> _publishing = {};
 
+  /// Web: the SDK `store` call running for each label, until IT completes
+  /// (true: it returned), however long ago the app stopped waiting for it.
+  /// No second `store` for that label starts meanwhile. Never cleared by
+  /// a wipe: the call it guards is still running.
+  final Map<String, Future<bool>> _sdkStores = {};
+
+  /// Web: when `register()` started the SDK's own publish of a label.
+  final Map<String, DateTime> _sdkPublishStartedAt = {};
+
   Future<Map<String, String>> _readPending() async {
     final box = await Hive.openBox('settings');
     final raw = box.get(_pendingLabelsKey);
@@ -1625,6 +1691,8 @@ class PasskeyHomeService {
     _pendingLoaded = false;
     _pendingLabels.value = const <String>{};
     _publishing.clear();
+    _sdkStores.clear();
+    _sdkPublishStartedAt.clear();
     _labelBackupInFlight = null;
     _identityCredentialHex = null;
     _pendingMutationTail = Future<void>.value();
@@ -1648,6 +1716,9 @@ class PasskeyHomeService {
 
   Future<({bool landed, int attempts})> _storeLabel(String label,
       {required int attempts}) async {
+    if (PasskeyService.webLabelPublish) {
+      return _storeLabelWeb(label, attempts: attempts);
+    }
     for (var attempt = 0; attempt < attempts; attempt++) {
       try {
         await (_labelClient ?? _getClient())
@@ -1663,6 +1734,88 @@ class PasskeyHomeService {
       }
     }
     return (landed: false, attempts: attempts);
+  }
+
+  /// The web's publish (see [PasskeyService.webLabelPublish]): wait for a
+  /// `store` already running, give the SDK's own `register()` publish its
+  /// grace, then list; a listed label has landed. Only a label the relay
+  /// answered as missing (or a list that failed) gets ONE `store`, and
+  /// never while another is running.
+  Future<({bool landed, int attempts})> _storeLabelWeb(String label,
+      {required int attempts}) async {
+    final sdkStarted = _sdkPublishStartedAt[label];
+    if (sdkStarted != null) {
+      final wait = sdkStarted
+          .add(PasskeyService.webSdkPublishGrace)
+          .difference(PasskeyService._now());
+      if (wait > Duration.zero) await Future<void>.delayed(wait);
+    }
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      final running = _sdkStores[label];
+      if (running != null) {
+        final returned = await running.timeout(
+            PasskeyService.webLabelStoreTimeout,
+            onTimeout: () => false);
+        if (returned) return (landed: true, attempts: attempt + 1);
+      }
+      final listed = await _listLabelsWeb();
+      if (listed != null && listed.contains(label)) {
+        _sdkPublishStartedAt.remove(label);
+        return (landed: true, attempts: attempt + 1);
+      }
+      // Missing on the relay (or the list failed: `store` reads first, so
+      // it is the check itself), and no write in flight: one write.
+      if (_sdkStores[label] == null) {
+        final returned = await _startSdkStore(label).timeout(
+            PasskeyService.webLabelStoreTimeout,
+            onTimeout: () => false);
+        if (returned) {
+          _sdkPublishStartedAt.remove(label);
+          return (landed: true, attempts: attempt + 1);
+        }
+      }
+      if (attempt < attempts - 1) {
+        await Future.delayed(PasskeyService.labelPublishBackoff * (attempt + 1));
+      }
+    }
+    return (landed: false, attempts: attempts);
+  }
+
+  /// Tests: as after a `register()` that started the SDK's own publish of
+  /// [label] at [at].
+  @visibleForTesting
+  void debugNoteSdkPublish(String label, DateTime at) =>
+      _sdkPublishStartedAt[label] = at;
+
+  /// One SDK `store` for [label], tracked in [_sdkStores] until it
+  /// completes; joins the one running. Never throws.
+  Future<bool> _startSdkStore(String label) {
+    final existing = _sdkStores[label];
+    if (existing != null) return existing;
+    late final Future<bool> tracked;
+    tracked = (_labelClient ?? _getClient())
+        .labels()
+        .store(label: label)
+        .then((_) => true, onError: (Object _) => false)
+        .whenComplete(() {
+      if (identical(_sdkStores[label], tracked)) _sdkStores.remove(label);
+    });
+    _sdkStores[label] = tracked;
+    return tracked;
+  }
+
+  /// Web: the labels the reachable relay lists, or null when the list
+  /// failed or ran past [PasskeyService.webLabelListTimeout].
+  Future<Set<String>?> _listLabelsWeb() async {
+    try {
+      return (await (_labelClient ?? _getClient())
+              .labels()
+              .list()
+              .timeout(PasskeyService.webLabelListTimeout))
+          .toSet();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Flag [label] pending, then publish it off the caller's path: the
@@ -1804,13 +1957,18 @@ class PasskeyHomeService {
       if (!entry.value) owed.add(entry.key);
     }
     Set<String>? listed;
-    try {
-      listed = (await (_labelClient ?? _getClient())
-              .labels()
-              .list()
-              .timeout(PasskeyService.labelPublishAttemptTimeout))
-          .toSet();
-    } catch (_) {/* offline: decided below */}
+    if (PasskeyService.webLabelPublish) {
+      // The web's longer cap (the SDK's 30 s relay batches).
+      listed = await _listLabelsWeb();
+    } else {
+      try {
+        listed = (await (_labelClient ?? _getClient())
+                .labels()
+                .list()
+                .timeout(PasskeyService.labelPublishAttemptTimeout))
+            .toSet();
+      } catch (_) {/* offline: decided below */}
+    }
     final missing = <String>[];
     for (final label in local.keys) {
       if (confirmed.contains(label)) continue;
