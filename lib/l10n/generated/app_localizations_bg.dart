@@ -131,6 +131,24 @@ class AppLocalizationsBg extends AppLocalizations {
       'Не можа да се включи в този браузър. Вашият ПИН все още отваря Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Отваряйте Kute с $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Използвайте същия $method като за портфейла вместо ПИН. Не се създава нов ключ за достъп.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Да се запази ли ключ за достъп за този браузър?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Ако включите това, в мениджъра на пароли ще се запази ключ за достъп за този браузър. Той отваря Kute само тук, а ПИН кодът ви продължава да работи.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Тук няма позиция, която тази поръчка да намали.';
 

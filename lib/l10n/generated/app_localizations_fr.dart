@@ -132,6 +132,24 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de l\'activer dans ce navigateur. Votre code PIN ouvre toujours Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Ouvrir Kute avec $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Utilisez le même $method que pour votre portefeuille à la place de votre code PIN. Aucune nouvelle clé d\'accès n\'est créée.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Enregistrer une clé d\'accès pour ce navigateur ?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'En l\'activant, une clé d\'accès pour ce navigateur est enregistrée dans votre gestionnaire de mots de passe. Elle n\'ouvre Kute qu\'ici, et votre code PIN fonctionne toujours.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Il n\'y a ici aucune position que cet ordre puisse réduire.';
 

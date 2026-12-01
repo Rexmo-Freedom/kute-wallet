@@ -130,6 +130,24 @@ class AppLocalizationsFi extends AppLocalizations {
       'Tätä ei voitu ottaa käyttöön tässä selaimessa. PIN-koodisi avaa Kuten edelleen.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Avaa Kute: $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Käytä PIN-koodin sijaan samaa tapaa ($method) kuin lompakollesi. Uutta avainkoodia ei luoda.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Tallennetaanko avainkoodi tälle selaimelle?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Kun otat tämän käyttöön, salasanojen hallintaan tallennetaan avainkoodi tälle selaimelle. Se avaa Kuten vain täällä, ja PIN-koodisi toimii edelleen.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Täällä ei ole positiota, jota tämä toimeksianto voisi pienentää.';
 

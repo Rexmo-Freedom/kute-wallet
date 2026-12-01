@@ -25,6 +25,23 @@
 //   * Once per page load, never over another sheet or page, never off the
 //     web, and never in a load that showed the storage warning
 //     (web_storage_warning.dart), which goes first.
+//
+// ONE PASSKEY (founder, 1 December 2026, after creating a passkey wallet in
+// Safari: "why are we asking second time to allow unlock with fingerprint?
+// ... should just unlock the pin or smth not create more passkeys"). The
+// sheet used the creation screen's own title ("Unlock with Touch ID") and
+// its Use created a SECOND passkey for the page's host. Now:
+//   * it shows ONLY when the unlock can use the wallet's own passkey
+//     (WebBiometrics.walletPasskeyReady: a Kute-home passkey wallet whose
+//     credential this browser knows); Use is one sign-in with that passkey,
+//     nothing is created. A browser with only 12-word wallets never sees
+//     it (it could only work by creating a credential); the Settings switch
+//     stays for them and says so before it saves one;
+//   * never in the page load in which a passkey wallet was created or
+//     restored (WebBiometrics.kuteWalletAddedThisLoad): its owner has just
+//     been through the passkey sheets; it waits for a later load;
+//   * its own words: "Open Kute with {method}" and "Use the same {method}
+//     as your wallet in place of your PIN. No new passkey is created."
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,12 +90,15 @@ abstract final class WebBiometricOffer {
 
   static DateTime _now() => (debugNow ?? DateTime.now)();
 
-  /// A browser with a platform authenticator, no enrolled credential and
-  /// an open vault to wrap.
+  /// A browser with a platform authenticator, no enrolment, an open vault
+  /// to wrap, and a wallet passkey to unlock with (never a new credential),
+  /// in a load that did not just create or restore that wallet.
   static bool get _canEnrol =>
       debugCanEnrol ??
       (WebBiometrics.available &&
           !WebBiometrics.enrolled &&
+          WebBiometrics.walletPasskeyReady &&
+          !WebBiometrics.kuteWalletAddedThisLoad &&
           (WebVault.instance?.vault.isOpen ?? false));
 
   static bool _snoozed() {
@@ -114,7 +134,8 @@ abstract final class WebBiometricOffer {
   static Future<void> showIfDue(BuildContext? context) async {
     if (context == null || !context.mounted || !due) return;
     _asked = true;
-    TrackingService.track('biometric_offer_shown');
+    TrackingService.track('biometric_offer_shown',
+        params: {'mode': WebBiometricMode.walletPasskey.analyticsValue});
     await showAppBottomSheet<void>(
       context: context,
       routeSettings: const RouteSettings(name: 'web_biometric_offer'),
@@ -148,8 +169,9 @@ class _WebBiometricOfferSheetState
       _busy = true;
       _failed = false;
     });
-    // Straight from the tap: the platform check, then the wrap.
-    final enrol = WebBiometricOffer.debugEnrol ?? WebBiometrics.enrol;
+    // Straight from the tap: the platform check on the wallet's own
+    // passkey, then the wrap. Never a create from here.
+    final enrol = WebBiometricOffer.debugEnrol ?? _enrolWithWalletPasskey;
     var ok = false;
     try {
       ok = await enrol();
@@ -159,8 +181,11 @@ class _WebBiometricOfferSheetState
     if (ok) {
       await ref.read(settingsProvider.notifier).setBiometricsEnabled(true);
       _answered = true;
-      TrackingService.track('biometrics_toggled',
-          params: {'enabled': true, 'source': 'unlock_offer'});
+      TrackingService.track('biometrics_toggled', params: {
+        'enabled': true,
+        'source': 'unlock_offer',
+        'mode': WebBiometricMode.walletPasskey.analyticsValue,
+      });
       if (mounted) Navigator.of(context).maybePop();
       return;
     }
@@ -176,6 +201,11 @@ class _WebBiometricOfferSheetState
         _failed = true;
       });
     }
+  }
+
+  static Future<bool> _enrolWithWalletPasskey() async {
+    final pending = await WebBiometrics.begin(allowCreate: false);
+    return pending != null && await WebBiometrics.commit(pending);
   }
 
   void _later() {
@@ -214,7 +244,7 @@ class _WebBiometricOfferSheetState
             Center(child: KuteMascot(state: KuteState.idle, size: 72.sp)),
             SizedBox(height: 16.h),
             Text(
-              l10n.passkeyChoiceTitle(method),
+              l10n.webBiometricOfferWalletTitle(method),
               key: const ValueKey('web-biometric-offer-title'),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -227,7 +257,9 @@ class _WebBiometricOfferSheetState
             ),
             SizedBox(height: 8.h),
             Text(
-              _failed ? l10n.webBiometricOfferFailed : l10n.webBiometricOfferBody,
+              _failed
+                  ? l10n.webBiometricOfferFailed
+                  : l10n.webBiometricOfferWalletBody(method),
               key: const ValueKey('web-biometric-offer-body'),
               textAlign: TextAlign.center,
               style: TextStyle(

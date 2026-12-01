@@ -11,5 +11,6 @@ Future<({String id, Uint8List? prf, bool prfEnabled})?>
 
 /// See web_biometrics_web.dart for the result meaning.
 Future<({bool? verified, Uint8List? prf})> getPlatformAssertion(
-        String credentialId, Uint8List prfInput) async =>
+        String credentialId, Uint8List prfInput,
+        {String? rpId}) async =>
     (verified: false, prf: null);

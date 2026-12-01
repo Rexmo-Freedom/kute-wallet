@@ -130,6 +130,24 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się włączyć w tej przeglądarce. Twój kod PIN nadal otwiera Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Otwieraj Kute za pomocą $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Zamiast kodu PIN użyj tego samego $method co do portfela. Nowy klucz dostępu nie zostanie utworzony.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Zapisać klucz dostępu dla tej przeglądarki?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Po włączeniu w menedżerze haseł zostanie zapisany klucz dostępu dla tej przeglądarki. Otwiera on Kute tylko tutaj, a Twój kod PIN nadal działa.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Nie ma tu pozycji, którą to zlecenie mogłoby zmniejszyć.';
 

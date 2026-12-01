@@ -130,6 +130,24 @@ class AppLocalizationsLv extends AppLocalizations {
       'Šajā pārlūkā to neizdevās ieslēgt. Jūsu PIN joprojām atver Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Atveriet Kute ar $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'PIN vietā izmantojiet to pašu $method kā makam. Jauna piekļuves atslēga netiek izveidota.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Vai saglabāt piekļuves atslēgu šai pārlūkprogrammai?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Ieslēdzot paroļu pārvaldniekā tiek saglabāta piekļuves atslēga šai pārlūkprogrammai. Tā atver Kute tikai šeit, un jūsu PIN joprojām darbojas.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Šeit nav pozīcijas, ko šis rīkojums varētu samazināt.';
 

@@ -131,6 +131,24 @@ class AppLocalizationsEt extends AppLocalizations {
       'Selles brauseris ei õnnestunud seda sisse lülitada. Sinu PIN-kood avab Kute endiselt.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Ava Kute $method abil';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Kasuta PIN-koodi asemel sama $method nagu oma rahakotil. Uut pääsuvõtit ei looda.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Kas salvestada selle brauseri jaoks pääsuvõti?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Selle sisselülitamisel salvestatakse sinu paroolihaldurisse selle brauseri jaoks pääsuvõti. See avab Kute ainult siin ja sinu PIN-kood töötab endiselt.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Siin pole positsiooni, mida see tellimus saaks vähendada.';
 

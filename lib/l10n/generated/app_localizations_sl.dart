@@ -130,6 +130,24 @@ class AppLocalizationsSl extends AppLocalizations {
       'V tem brskalniku tega ni bilo mogoče vklopiti. Vaša koda PIN še vedno odpre Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Odpirajte Kute z $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Namesto kode PIN uporabite isti $method kot za denarnico. Nov ključ za dostop se ne ustvari.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Shranim ključ za dostop za ta brskalnik?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Ko to vklopite, se v upravitelju gesel shrani ključ za dostop za ta brskalnik. Kute odpira samo tukaj, vaša koda PIN pa še vedno deluje.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Tukaj ni pozicije, ki bi jo to naročilo lahko zmanjšalo.';
 

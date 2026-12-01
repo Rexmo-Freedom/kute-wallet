@@ -130,6 +130,24 @@ class AppLocalizationsCs extends AppLocalizations {
       'V tomto prohlížeči se to nepodařilo zapnout. Váš PIN Kute stále otevírá.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Otevírejte Kute pomocí $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Místo PINu použijte stejné $method jako pro peněženku. Žádný nový passkey se nevytvoří.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Uložit passkey pro tento prohlížeč?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Zapnutím se ve správci hesel uloží passkey pro tento prohlížeč. Otevírá Kute jen zde a váš PIN funguje dál.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Není tu žádná pozice, kterou by tento pokyn mohl zmenšit.';
 

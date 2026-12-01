@@ -130,6 +130,24 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ebben a böngészőben nem sikerült bekapcsolni. A PIN-kódod továbbra is megnyitja a Kute-ot.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'A Kute megnyitása ezzel: $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'A PIN-kód helyett használd ugyanazt ($method), mint a tárcádhoz. Új passkey nem jön létre.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Mentesz egy passkeyt ehhez a böngészőhöz?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Ha bekapcsolod, a jelszókezelődbe egy passkey kerül ehhez a böngészőhöz. Csak itt nyitja meg a Kute-ot, és a PIN-kódod továbbra is működik.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Itt nincs olyan pozíció, amelyet ez a megbízás csökkenthetne.';
 

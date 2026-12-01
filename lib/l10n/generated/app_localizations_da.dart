@@ -130,6 +130,24 @@ class AppLocalizationsDa extends AppLocalizations {
       'Det kunne ikke slås til i denne browser. Din pinkode åbner stadig Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Åbn Kute med $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Brug samme $method som til din wallet i stedet for din pinkode. Der oprettes ingen ny adgangsnøgle.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Gem en adgangsnøgle til denne browser?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Når du slår dette til, gemmes en adgangsnøgle til denne browser i din adgangskodeadministrator. Den åbner kun Kute her, og din pinkode virker stadig.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Der er ingen position her, som denne ordre kan reducere.';
 

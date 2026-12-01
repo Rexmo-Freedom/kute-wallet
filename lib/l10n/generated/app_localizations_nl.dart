@@ -131,6 +131,24 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het kon in deze browser niet worden ingeschakeld. Je pincode opent Kute nog steeds.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Open Kute met $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Gebruik dezelfde $method als voor je wallet in plaats van je pincode. Er wordt geen nieuwe passkey gemaakt.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Een passkey voor deze browser bewaren?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Als je dit aanzet, wordt er een passkey voor deze browser in je wachtwoordbeheerder bewaard. Die opent Kute alleen hier, en je pincode blijft werken.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Er is hier geen positie die deze order kan verkleinen.';
 

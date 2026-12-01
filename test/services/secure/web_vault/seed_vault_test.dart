@@ -205,6 +205,42 @@ void main() {
     expect(await last.unlockWithPrf('cred-1', output), isFalse);
   });
 
+  test('PRF wallet-passkey mode: own HKDF info, marked, old records read as '
+      'own credential', () async {
+    await vault.create('123456');
+    await vault.write(key, phrase);
+    final input = Uint8List.fromList(List.filled(33, 0xFF));
+    final output = Uint8List.fromList(List.filled(32, 7));
+    await vault.enrolPrf('wallet-cred', input, output,
+        mode: VaultPrfMode.walletPasskey);
+    expect(db.meta!['prf'], containsPair('mode', 'wallet_passkey'));
+    expect(vault.prfMode, VaultPrfMode.walletPasskey);
+
+    final reloaded = await newVault(db);
+    expect(reloaded.prf?.mode, VaultPrfMode.walletPasskey);
+    expect(await reloaded.unlockWithPrf('wallet-cred', output), isTrue);
+    expect(await reloaded.read(key), phrase);
+
+    // The same output under the own-credential info does not open it: the
+    // two modes never share a wrapping key.
+    final p = Map<String, Object?>.of(db.meta!['prf'] as Map<String, Object?>)
+      ..remove('mode');
+    db.meta = Map<String, Object?>.of(db.meta!)..['prf'] = p;
+    final stripped = await newVault(db);
+    expect(stripped.prfMode, VaultPrfMode.ownCredential);
+    expect(await stripped.unlockWithPrf('wallet-cred', output), isFalse);
+    // The PIN still opens it.
+    expect(await stripped.unlock('123456'), VaultUnlock.ok);
+  });
+
+  test('PRF own-credential records keep their format (no mode key)',
+      () async {
+    await vault.create('123456');
+    await vault.enrolPrf('cred-1', Uint8List(32), Uint8List(32));
+    expect((db.meta!['prf'] as Map).containsKey('mode'), isFalse);
+    expect(vault.prfMode, VaultPrfMode.ownCredential);
+  });
+
   test('delete removes one entry; wipe removes everything and the device key',
       () async {
     await vault.create('123456');

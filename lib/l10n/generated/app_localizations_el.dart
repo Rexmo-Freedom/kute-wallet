@@ -132,6 +132,24 @@ class AppLocalizationsEl extends AppLocalizations {
       'Δεν ήταν δυνατή η ενεργοποίηση σε αυτό το πρόγραμμα περιήγησης. Το PIN σας εξακολουθεί να ανοίγει το Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Ανοίξτε το Kute με $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Χρησιμοποιήστε το ίδιο $method με το πορτοφόλι σας αντί για το PIN. Δεν δημιουργείται νέο passkey.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Αποθήκευση passkey για αυτό το πρόγραμμα περιήγησης;';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Αν το ενεργοποιήσετε, αποθηκεύεται ένα passkey για αυτό το πρόγραμμα περιήγησης στη διαχείριση κωδικών σας. Ανοίγει το Kute μόνο εδώ και το PIN σας εξακολουθεί να λειτουργεί.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Δεν υπάρχει εδώ θέση που να μπορεί να μειώσει αυτή η εντολή.';
 

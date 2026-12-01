@@ -121,6 +121,23 @@ class AppLocalizationsJa extends AppLocalizations {
       'このブラウザではオンにできませんでした。PINで引き続きKuteを開けます。';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return '$methodでKuteを開く';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'PINの代わりに、ウォレットと同じ$methodを使います。新しいパスキーは作成されません。';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle => 'このブラウザ用にパスキーを保存しますか？';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'オンにすると、このブラウザ用のパスキーがパスワードマネージャーに保存されます。Kuteを開けるのはこのブラウザだけで、PINも引き続き使えます。';
+
+  @override
   String get hlExpoNothingToReduce => 'この注文で縮小できるポジションがありません。';
 
   @override
