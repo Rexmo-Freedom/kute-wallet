@@ -149,6 +149,27 @@ class VaultStoragePlatform extends FlutterSecureStoragePlatform {
     if (_legacyNames().contains(key)) await legacy!.delete(key);
   }
 
+  /// Deletes every PLAIN copy of a key that is classified secret, from
+  /// memory and from the plain store, and returns how many there were. A
+  /// key reaches the plain store under a secret name only when it was
+  /// written before its rule existed (the Kute home's passkey seed cache,
+  /// 26 November to 1 December 2026). Nothing reachable is lost: a secret
+  /// key is never read from the plain store, so these copies were already
+  /// dead to the app and only exposed the value. Run at boot, locked or
+  /// not; the value is derived again by its owner (a passkey check) and
+  /// written to the vault.
+  Future<int> purgeMisfiledSecrets() async {
+    final misfiled = [
+      for (final key in _plain.keys)
+        if (isVaultSecretKey(key)) key
+    ];
+    for (final key in misfiled) {
+      _plain.remove(key);
+      await vault.db.deletePlain(key);
+    }
+    return misfiled.length;
+  }
+
   @override
   Future<void> delete({
     required String key,

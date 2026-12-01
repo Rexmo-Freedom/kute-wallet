@@ -29,6 +29,14 @@ const List<VaultKeyClass> webVaultKeyClasses = [
   VaultKeyClass('prf_seed_v1__*', secret: true, why: 'passkey-derived seed'),
   VaultKeyClass('passkey017_seed_v1__*',
       secret: true, why: 'passkey-derived seed cache'),
+  // The Kute home's seed cache (PasskeyHomeService, since 26 November 2026).
+  // Until 1 December 2026 it was missing here and matched the ordinary
+  // `passkey_*` rule below, so on the web a passkey wallet's cached recovery
+  // phrase sat in the plain store, unencrypted. Secret now; the copies
+  // already written are deleted at boot (VaultStoragePlatform
+  // .purgeMisfiledSecrets). A test pins every home's prefix as secret.
+  VaultKeyClass('passkey_kute1_seed_v1__*',
+      secret: true, why: 'passkey-derived seed cache (Kute home)'),
   VaultKeyClass('pm_api_credentials_*',
       secret: true, why: 'Polymarket CLOB key, secret, passphrase'),
   // PIN material. On web none of these is written any more (the vault tag

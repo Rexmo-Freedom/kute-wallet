@@ -53,6 +53,16 @@ Future<VaultStoragePlatform?> installWebVault() async {
       legacy: legacy,
     );
     await router.copyOrdinaryFromLegacy();
+    // Plain copies of keys that are secret (see vault_keys.dart): deleted
+    // before anything can read or sync them. Never fails the boot.
+    try {
+      final purged = await router.purgeMisfiledSecrets();
+      if (purged > 0) {
+        debugPrint('Web vault: removed $purged misfiled plain copies.');
+      }
+    } catch (e) {
+      debugPrint('Web vault: purge failed: ${e.runtimeType}');
+    }
     FlutterSecureStoragePlatform.instance = router;
     if (kDebugMode) installWebStorageGuard();
     return router;
