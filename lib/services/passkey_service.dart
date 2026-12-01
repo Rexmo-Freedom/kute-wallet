@@ -1544,7 +1544,7 @@ class PasskeyHomeService {
           )
         : null;
     return PasskeyDiscovery(
-      labels: List.unmodifiable(resp.labels),
+      labels: PasskeyDiscovery.uniqueLabels(resp.labels),
       credentialId: credentialId,
       home: home,
     );
@@ -2240,6 +2240,16 @@ Future<String?> resolveBip39MnemonicFor(
 /// for the passkey, the credential that owns them and the home it lives
 /// on. Never sent to analytics.
 class PasskeyDiscovery {
+  /// [labels] without repeats, first seen first. The label store keeps one
+  /// relay event per publish, and a label can be published more than once
+  /// (the SDK's own publish after a create, the app's, a retry): the list
+  /// then carried the same label several times and the picker showed one
+  /// wallet as several identical rows (founder, 1 December 2026: three
+  /// "Spending Wallet, Created Dec 1" after ONE creation). The same label
+  /// is the same wallet, so it is listed once.
+  static List<String> uniqueLabels(Iterable<String> labels) =>
+      List.unmodifiable(<String>{...labels});
+
   const PasskeyDiscovery({
     required this.labels,
     required this.credentialId,

@@ -3852,8 +3852,10 @@ class _HlCandlestickChartState extends State<HlCandlestickChart>
         value: formatHlPrice(close, decimalCap: widget.decimalCap),
         change: pct == null ? null : kuteSignedPercent(pct),
         changeSign: pct == null ? 0 : kutePercentDirection(pct),
-        time: kuteChartDayTime(
-            candles[ti].closeTime.toLocal(), kuteChartLocale(context)),
+        time: kuteChartCandleMoment(
+            candles[ti].closeTime.toLocal(),
+            candles[ti].closeTime.difference(candles[ti].openTime),
+            kuteChartLocale(context)),
         details: [if (hint != null) hint],
       );
     }
@@ -4699,8 +4701,11 @@ class _HlCandlestickChartState extends State<HlCandlestickChart>
                                             : formatHlTagPrice(g.priceForY(y),
                                                 decimalCap: widget.decimalCap);
                                       },
-                                      time: kuteChartDayTime(
+                                      time: kuteChartCandleMoment(
                                           candles[ti].openTime.toLocal(),
+                                          candles[ti]
+                                              .closeTime
+                                              .difference(candles[ti].openTime),
                                           kuteChartLocale(context)),
                                       fill: c.textPrimary,
                                       text: c.background,
