@@ -32,8 +32,10 @@
 // nothing happens"): a tap on the card shares it, as the bar does.
 //
 // `share_market_opened {market}` once per open;
-// `share_market_link_shared {market, result, link_kind: web}`. Never the
-// link.
+// `share_market_link_shared {market, result, link_kind: web, share_ref}`.
+// Never the link. Each tap on Share mints a fresh share token for the
+// link (services/share_target.dart); `share_ref` is its one-way reference,
+// the value the opener's `share_link_opened` carries.
 
 import 'dart:async';
 
@@ -55,7 +57,7 @@ import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/services/share_link_events.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/services/share_target.dart'
-    show webShareLinkWithReferral;
+    show newShareToken, shareTokenOfLink, webShareLinkWithReferral;
 
 /// The market share sheet's route name.
 const String kShareMarketRouteName = 'share_market';
@@ -110,8 +112,15 @@ Future<void> openShareForMarket(
 /// ([deepLink], marketShareLink) with the sharer's referral [code] on it
 /// (founder, 27 November 2026). Never a backend address, never an
 /// AppsFlyer link, nothing but the market, its outcome and the code.
-String shareLinkWithReferral(String deepLink, {String? code}) =>
-    webShareLinkWithReferral(deepLink, referralCode: code);
+/// [token]: the share token minted for this share (a market link only).
+String shareLinkWithReferral(String deepLink, {String? code, String? token}) =>
+    webShareLinkWithReferral(deepLink, referralCode: code, token: token);
+
+/// `{share_ref}` for the share [link] carries a token in, or nothing.
+Map<String, Object> shareRefOfLink(String link) {
+  final token = shareTokenOfLink(link);
+  return token == null ? const {} : {'share_ref': TrackingService.orderRef(token)};
+}
 
 class ShareMarketSheet extends ConsumerStatefulWidget {
   const ShareMarketSheet({
@@ -194,8 +203,9 @@ class _ShareMarketSheetState extends ConsumerState<ShareMarketSheet> {
   final int _seed = ShareCardShare.seed();
   bool _busy = false;
 
-  String get _link => shareLinkWithReferral(widget.deepLink,
-      code: AffiliateService.affiliateCode);
+  /// The link of one share: a fresh share token each time.
+  String _newLink() => shareLinkWithReferral(widget.deepLink,
+      code: AffiliateService.affiliateCode, token: newShareToken());
 
   Future<void> _share(ShareCardData data) async {
     if (_busy) return;
@@ -203,14 +213,16 @@ class _ShareMarketSheetState extends ConsumerState<ShareMarketSheet> {
     final l10n = context.l10n;
     // The getkute.com line last while the social send is off
     // (share_card_copy.dart).
+    final link = _newLink();
     final text =
-        shareCardMessage(l10n, data, l10n.shareMarketLookAt(widget.title, _link));
+        shareCardMessage(l10n, data, l10n.shareMarketLookAt(widget.title, link));
     final result =
         await shareCardImage(context, _boundary, text: text, name: data.kind);
     TrackingService.track('share_market_link_shared', params: {
       'market': widget.marketSlug ?? 'none',
       'result': result,
       'link_kind': 'web',
+      ...shareRefOfLink(link),
     });
     if (mounted) setState(() => _busy = false);
   }

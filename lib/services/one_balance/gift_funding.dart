@@ -826,7 +826,7 @@ class GiftFundingRunner {
             false);
     if (ShareLinksStore.recordPaid(claim, paymentId)) {
       ShareLinkEvents.paid(claim.kind, claim.amountMinor,
-          funded: funded, fees: fees);
+          funded: funded, fees: fees, linkId: claim.id);
     }
   }
 

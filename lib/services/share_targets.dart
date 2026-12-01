@@ -14,6 +14,15 @@
 //     market data, allowed by the Data rules). `ref_result` is the
 //     pending-referrer outcome (stored | invalid | own_code |
 //     already_bound | already_pending | none).
+//     With the pair references (founder decision, 1 December 2026):
+//     `share_ref` (TrackingService.orderRef of the link's share token, on
+//     links that carry one; the sharer's share event has the same value)
+//     and `sharer_ref` (orderRef of the referral code, the sharer's own
+//     person property `self_ref`). The token and the code never leave.
+//     The arrival's `share_ref` is also kept as the person's
+//     `first_share_ref` ($set_once) and goes on the wallet step's
+//     `quick_wallet_*` events and the first completed money action
+//     (TrackingService.noteShareArrival).
 //   * `share_target_lost {reason}`: a link refused (`invalid_link`) or a
 //     parked market that could not be opened (`not_found`).
 //   * `share_target_restored {after: link|unlock|onboarding, venue}` when
@@ -45,6 +54,7 @@ abstract final class ShareTargets {
   static void debugReset() {
     _parkedFrom = null;
     _arrivedThroughShare = false;
+    TrackingService.debugResetShareArrival();
   }
 
   /// The share page's own wallet step began (share_wallet_gate.dart):
@@ -73,9 +83,13 @@ abstract final class ShareTargets {
     try {
       ShareLinksStore.parkShareTarget(target.encode());
     } catch (_) {/* the park is best-effort */}
+    final token = target.token;
+    if (token != null) TrackingService.noteShareArrival(token);
     unawaited(_recordReferral(referral).then((result) {
       TrackingService.track('share_link_opened', params: {
         'kind': 'market',
+        if (token != null) 'share_ref': TrackingService.orderRef(token),
+        ...sharerRefParams(referral),
         'venue': target.venue.analyticsVenue,
         'market': target.slug,
         'has_ref': referral != null,
@@ -94,6 +108,7 @@ abstract final class ShareTargets {
     unawaited(_recordReferral(referral).then((result) {
       TrackingService.track('share_link_opened', params: {
         'kind': 'invite',
+        ...sharerRefParams(referral),
         'has_ref': true,
         'ref_result': result,
         'browser': InAppBrowser.kind,
@@ -101,6 +116,12 @@ abstract final class ShareTargets {
       });
     }).catchError((Object _) {}));
   }
+
+  /// `{sharer_ref}` for the link's referral code, or nothing.
+  static Map<String, Object> sharerRefParams(String? referral) =>
+      referral == null || referral.isEmpty
+          ? const {}
+          : {'sharer_ref': TrackingService.orderRef(referral)};
 
   static Future<String> _recordReferral(String? referral) async {
     if (referral == null) return 'none';

@@ -52,6 +52,15 @@ import 'package:kute/platform/platform_caps.dart';
 /// Users are identified by a random device UUID stored in secure storage,
 /// with the affiliate code aliased onto it.
 ///
+/// PAIR REFERENCES (founder decision, 1 December 2026): so PostHog can
+/// join the two people of one interaction, both sides carry the same
+/// one-way [orderRef] of a value both apps observe and nobody can look up
+/// publicly: `pay_ref` (the Lightning payment hash; never on-chain, public
+/// chains or plain Spark / token transfers, whose ids a public explorer
+/// lists), `share_ref` (a share link's random token or a claim link's id),
+/// `sharer_ref` / `self_ref` (the referral code's reference). Only the
+/// reference leaves; the hash, id, token and code never do.
+///
 /// HARD RULE — anything seed-, mnemonic-, key-, or address-derived
 /// stays out of every event payload. That includes secondary signals
 /// people sometimes add by reflex: word count, first/last word, hash
@@ -224,6 +233,11 @@ class TrackingService {
         userProperties: {
           if (_deviceId != null) 'device_uuid': _deviceId!,
           if (affiliateCode.isNotEmpty) 'affiliate_code': affiliateCode,
+          // Pair reference of the person's own code: the same value a
+          // sharer's link puts on the opener as `sharer_ref`, and the
+          // same on every device of one wallet (phone and browser are
+          // separate PostHog persons when the alias was refused).
+          if (affiliateCode.isNotEmpty) 'self_ref': orderRef(affiliateCode),
           'affiliate_status': affiliateCode.isEmpty ? 'unknown' : 'assigned',
         },
       ).timeout(const Duration(seconds: 2), onTimeout: () {});
@@ -1430,6 +1444,7 @@ class TrackingService {
   /// for anything the SDK doesn't handle gracefully.
   static void track(String event, {Map<String, Object>? params}) {
     params = sanitizeParams(params);
+    params = _withShareArrival(event, params);
     if (params != null) params = scrubProperties(params);
     debugTrackObserver?.call(event, params);
     // Crash breadcrumb (categorical only). Crash reporting is not covered
@@ -1613,6 +1628,75 @@ class TrackingService {
     _userPropsFlushTimer?.cancel();
     _userPropsFlushTimer =
         Timer(const Duration(milliseconds: 500), _flushUserProperties);
+  }
+
+  /// Sets [name] on the person only if it has no value yet (`$set_once`):
+  /// a first-touch fact such as `first_share_ref`. Not coalesced (rare).
+  static void setUserPropertyOnce(String name, Object value) {
+    debugSetOnceObserver?.call(name, value);
+    if (_muted) return;
+    final props = scrubProperties({name: value});
+    _whenAnalyticsReady(() {
+      try {
+        Posthog().capture(
+          eventName: r'$set',
+          properties: {r'$set_once': props},
+        );
+      } catch (_) {/* never crash on tracking */}
+    });
+  }
+
+  /// Test hook: every [setUserPropertyOnce] call, muted or not.
+  @visibleForTesting
+  static void Function(String name, Object value)? debugSetOnceObserver;
+
+  // ─── Share arrival (pair references) ─────────────────────────────
+
+  /// `share_ref` of the share link this app run arrived through (a market
+  /// link with a token, or a claim link), for the opener's journey events.
+  static String? _shareArrivalRef;
+
+  /// Whether the next completed money action still has to carry
+  /// [_shareArrivalRef] (the first money action after the arrival).
+  static bool _shareArrivalMoneyPending = false;
+
+  /// The share arrival's reference, or null when this run arrived through
+  /// no share link carrying one.
+  static String? get shareArrivalRef => _shareArrivalRef;
+
+  /// `{share_ref}` of the share arrival, or nothing.
+  static Map<String, Object> shareArrivalParams() =>
+      _shareArrivalRef == null ? const {} : {'share_ref': _shareArrivalRef!};
+
+  /// This run arrived through a share link whose reference is [shareRef]
+  /// (already [orderRef]-ed). The person keeps the first one ever as
+  /// `first_share_ref`, and the next completed money action carries it.
+  static void noteShareArrival(String shareRef) {
+    if (shareRef.isEmpty) return;
+    final ref = orderRef(shareRef);
+    _shareArrivalRef = ref;
+    _shareArrivalMoneyPending = true;
+    setUserPropertyOnce('first_share_ref', ref);
+  }
+
+  /// Test seam (ShareTargets.debugReset calls it too).
+  static void debugResetShareArrival() {
+    _shareArrivalRef = null;
+    _shareArrivalMoneyPending = false;
+  }
+
+  /// [params] with the share arrival's `share_ref` when [event] is the
+  /// first completed money action since the arrival (a funding leg is not
+  /// one: its parent flow is).
+  static Map<String, Object>? _withShareArrival(
+      String event, Map<String, Object>? params) {
+    final ref = _shareArrivalRef;
+    if (ref == null || !_shareArrivalMoneyPending) return params;
+    if (!completedMoneyEvents.contains(event)) return params;
+    if (params?['purpose'] == 'conversion_leg') return params;
+    _shareArrivalMoneyPending = false;
+    if (params != null && params.containsKey('share_ref')) return params;
+    return {...?params, 'share_ref': ref};
   }
 
   static void _flushUserProperties() {
@@ -2292,9 +2376,12 @@ class TrackingService {
     // 'transfer' (a user send) | 'conversion_leg' (the funding leg of a
     // swap/deposit, already counted by that flow's own events).
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): Lightning only.
+    String? payRef,
   }) {
     track('transaction_sent', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -2337,9 +2424,13 @@ class TrackingService {
     String? walletKind,
     String asset = 'btc',
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): the same value
+    // the payer's `send_completed` carries. Lightning only.
+    String? payRef,
   }) {
     track('transaction_received', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -3450,7 +3541,9 @@ class TrackingService {
   /// see [walletKind]. [provider]: breez | bdk | psbt | orchestra |
   /// native. [dedupeKey] (e.g. a payment id) is hashed and only used to
   /// fire once per send across retries/rebuilds; its reference travels
-  /// as `send_ref`.
+  /// as `send_ref`. [payRef] is the payment's pair reference
+  /// (PairRefs.payRefOf): the payee's `transaction_received` carries the
+  /// same value. Lightning only; null on every other rail.
   static void sendCompleted({
     required String flow,
     required String network,
@@ -3467,6 +3560,7 @@ class TrackingService {
     double? networkFeeUsd,
     int? feeSats,
     String? feeTier,
+    String? payRef,
   }) {
     final ref = dedupeKey == null ? null : orderRef(dedupeKey);
     if (ref != null && !_sendOutcomeSeen.add('ok:$ref')) return;
@@ -3476,6 +3570,7 @@ class TrackingService {
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (ref != null) 'send_ref': ref,
+      if (payRef != null) 'pay_ref': payRef,
       ...moneyParams(
         amountUsd: amountUsd,
         amount: amount ??

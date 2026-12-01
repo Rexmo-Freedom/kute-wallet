@@ -14,6 +14,7 @@ import 'package:kute/providers/balance_provider.dart';
 import 'package:kute/providers/breez_config_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart';
+import 'package:kute/services/pair_refs.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive.dart';
@@ -523,9 +524,12 @@ final executeLightningPaymentProvider = FutureProvider.autoDispose.family<String
     if (prepareResponse is PrepareSendPaymentResponse) {
       final response = await runSparkMutation(sdk, () => sdk.sendPayment(request: SendPaymentRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
+      // Analytics only: the payment hash's pair reference for send_completed.
+      PairRefs.rememberSent(response.payment);
     } else if (prepareResponse is PrepareLnurlPayResponse) {
       final response = await runSparkMutation(sdk, () => sdk.lnurlPay(request: LnurlPayRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
+      PairRefs.rememberSent(response.payment);
     } else {
       throw Exception("Invalid prepare response type for lightning payment");
     }

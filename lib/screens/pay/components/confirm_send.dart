@@ -124,6 +124,7 @@ import 'package:kute/screens/shared/amount_keypad_panel.dart'
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' hide PaymentType;
+import 'package:kute/services/pair_refs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
@@ -4429,6 +4430,9 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             final sparkResp = await ref
                 .read(executeSparkTransactionProvider(prepareResp).future);
             sentPaymentId = sparkResp.payment.id;
+            // A Spark HTLC transfer has a payment hash; a plain Spark
+            // transfer has none (pair_refs.dart).
+            PairRefs.rememberSent(sparkResp.payment);
 
             // Phase 9 — log Spark internal transfer fee. Spark→Spark
             // sends carry a small service fee exposed on the prepared
@@ -4619,6 +4623,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             sentNetworkFeeSats == null ? null : _usdForSats(sentNetworkFeeSats),
         feeTier: sentFeeTier,
         dedupeKey: sentPaymentId,
+        payRef: PairRefs.sentPayRef(sentPaymentId),
       );
       TrackingService.moneyFlowFinished('send');
       _storeConfirmedPayee(ref, [sentPaymentId]);

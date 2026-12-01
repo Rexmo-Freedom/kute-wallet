@@ -1242,6 +1242,13 @@ class AffiliateService {
     try {
       if (affiliateCode != null) {
         TrackingService.setUserProperty('affiliate_code', affiliateCode);
+        // Pair reference of the person's own code (tracking_service.dart
+        // header): what a link they shared puts on the opener as
+        // `sharer_ref`.
+        if (affiliateCode.isNotEmpty) {
+          TrackingService.setUserProperty(
+              'self_ref', TrackingService.orderRef(affiliateCode));
+        }
       }
       TrackingService.setUserProperty(
         'referred_by_code',
