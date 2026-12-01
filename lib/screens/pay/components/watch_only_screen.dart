@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/send/send_destination_analytics.dart';
 import 'package:kute/screens/scanner/scanner_sheet.dart';
 import 'package:kute/services/bitcoin/bitcoin_transaction_review.dart';
 import 'package:kute/models/onchain_types.dart' show Network;
@@ -505,6 +506,10 @@ class _WatchOnlySigningScreenState
         feeUsd: feeUsd,
         networkFeeUsd: feeUsd,
         dedupeKey: txId,
+        destination: {
+          ...sendDestType(SendDestType.onchainAddress),
+          ...sendDestRepeat(null),
+        },
       );
       TrackingService.moneyFlowFinished('send');
     } else {
@@ -521,6 +526,7 @@ class _WatchOnlySigningScreenState
         feeSats: feeSats,
         feeUsd: feeUsd,
         stage: stage,
+        destination: sendDestType(SendDestType.onchainAddress),
       );
       TrackingService.moneyFlowError('send', error);
     }

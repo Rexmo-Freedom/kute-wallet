@@ -3561,6 +3561,9 @@ class TrackingService {
     int? feeSats,
     String? feeTier,
     String? payRef,
+    // Where it went, never what (send_destination_analytics.dart):
+    // dest_type, dest_provider, dest_repeat, dest_send_count.
+    Map<String, Object> destination = const {},
   }) {
     final ref = dedupeKey == null ? null : orderRef(dedupeKey);
     if (ref != null && !_sendOutcomeSeen.add('ok:$ref')) return;
@@ -3571,6 +3574,7 @@ class TrackingService {
       if (provider != null) 'provider': provider,
       if (ref != null) 'send_ref': ref,
       if (payRef != null) 'pay_ref': payRef,
+      ...destination,
       ...moneyParams(
         amountUsd: amountUsd,
         amount: amount ??
@@ -3608,6 +3612,8 @@ class TrackingService {
     int? feeSats,
     String? feeTier,
     StackTrace? stackTrace,
+    // dest_type / dest_provider when the destination is known here.
+    Map<String, Object> destination = const {},
   }) {
     recordHandled(errorCategory(error), error, stackTrace,
         flow: 'send_$flow', stage: stage);
@@ -3615,6 +3621,7 @@ class TrackingService {
       'flow': flow,
       'network': network,
       'error_category': errorCategory(error),
+      ...destination,
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (stage != null) 'stage': stage,

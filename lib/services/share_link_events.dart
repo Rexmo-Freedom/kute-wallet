@@ -98,6 +98,8 @@ abstract final class ShareLinkEvents {
     TrackingService.track('share_link_paid', params: {
       ..._money(kind, amountMinor),
       ...shareRefParams(linkId),
+      // Where the money went (send_destination_analytics.dart's vocabulary).
+      'dest_type': 'claim_link',
       if (kind == ShareLinkKind.dollars) 'amount_usd': amountMinor / 100,
       'funded': funded,
       ...fundingFeeAnalytics(fees),
