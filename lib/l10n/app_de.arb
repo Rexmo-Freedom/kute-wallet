@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Diese Seite ist in einer anderen App geöffnet. Um einen Passkey zu nutzen und deine Wallet zu behalten, öffne sie in Chrome.",
   "shareOpenInAppBody": "Du hast die Kute-App? Öffne es dort.",
   "shareOpenInApp": "In der App öffnen",
-  "hlLeftLedgerStopsOpen": "Das Schließen mit einem Ledger storniert die Stop- und Take-Profit-Aufträge der Position nicht: Jede Stornierung braucht deinen Ledger. Storniere sie unter Aufträge, damit sie keine neue Position schließen."
+  "hlLeftLedgerStopsOpen": "Das Schließen mit einem Ledger storniert die Stop- und Take-Profit-Aufträge der Position nicht: Jede Stornierung braucht deinen Ledger. Storniere sie unter Aufträge, damit sie keine neue Position schließen.",
+  "maxChoiceDollars": "Dollar",
+  "maxChoiceWallet": "Dollar und Bitcoin",
+  "maxChoiceWalletNote": "Dein Bitcoin wird für diesen Auftrag in Dollar getauscht."
 }

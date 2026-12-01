@@ -316,6 +316,9 @@ livestream_opened
 lnurl_withdraw_success
 lock_overlay_shown
 lock_overlay_unlocked
+max_choice_dismissed
+max_choice_selected
+max_choice_shown
 mnemonic_generated
 move_amount_percent_tapped
 move_completed

@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "このページは別のアプリ内で開いています。パスキーを使いウォレットを保つには、Chromeで開いてください。",
   "shareOpenInAppBody": "Kuteアプリをお持ちですか？アプリで開きましょう。",
   "shareOpenInApp": "アプリで開く",
-  "hlLeftLedgerStopsOpen": "Ledgerで決済しても、このポジションのストップ注文とテイクプロフィット注文は取り消されません。取り消しには毎回Ledgerが必要です。新しいポジションを決済しないよう、注文画面で取り消してください。"
+  "hlLeftLedgerStopsOpen": "Ledgerで決済しても、このポジションのストップ注文とテイクプロフィット注文は取り消されません。取り消しには毎回Ledgerが必要です。新しいポジションを決済しないよう、注文画面で取り消してください。",
+  "maxChoiceDollars": "ドル",
+  "maxChoiceWallet": "ドルとビットコイン",
+  "maxChoiceWalletNote": "この注文のために、ビットコインはドルに交換されます。"
 }

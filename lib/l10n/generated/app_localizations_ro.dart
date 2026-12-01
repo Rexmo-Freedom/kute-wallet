@@ -15011,4 +15011,14 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Închiderea cu un Ledger nu anulează ordinele stop și take profit ale poziției: fiecare anulare are nevoie de Ledger-ul dvs. Anulați-le în Ordine ca să nu închidă o poziție nouă.';
+
+  @override
+  String get maxChoiceDollars => 'Dolari';
+
+  @override
+  String get maxChoiceWallet => 'Dolari și Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Bitcoin-ul tău este schimbat în dolari pentru acest ordin.';
 }

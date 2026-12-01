@@ -174,6 +174,7 @@ import 'package:kute/services/tracking_service.dart';
 import 'package:kute/screens/shared/message_display.dart'
     show showMessageSnackBar;
 import 'package:kute/screens/shared/slip_shortfall.dart';
+import 'package:kute/screens/shared/max_choice_sheet.dart';
 import 'package:kute/services/one_balance/money_steps.dart'
     show MoneyPlace;
 import 'package:kute/screens/shared/rubber_band_progress.dart';
@@ -1746,6 +1747,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   @override
   void dispose() {
+    _maxChoiceAmounts.dispose();
     _streamSettle?.cancel();
     if (widget.embedded) {
       HardwareKeyboard.instance.removeHandler(_onHardwareKey);
@@ -2032,6 +2034,115 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
           ...TrackingService.exactUsd('bitcoin_usd', _maxBitcoinUsd),
       });
     }
+  }
+
+  /// The Max choice's figures as the last build worked them out, and what
+  /// the open sheet follows (updated after the frame, never mid-build).
+  MaxChoiceAmounts _maxChoiceLatest =
+      const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null);
+  final ValueNotifier<MaxChoiceAmounts> _maxChoiceAmounts = ValueNotifier(
+      const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null));
+
+  /// The spending Bitcoin's landing value for the choice (null: not known
+  /// yet; zero: none, or a Ledger, a sell, send mode).
+  double? _maxChoiceBitcoinUsd = 0;
+
+  /// The Dollars → Investing route's whole cost on one estimate, counted
+  /// as flat by the Dollars figure's bound ([investingDollarsFundBoundUsd]),
+  /// and the rail's minimum move. Read once, when the choice first opens
+  /// (a read, nothing moves); a failed read keeps the Dollars figure to
+  /// the Investing cash alone.
+  double? _maxChoiceFlatCostUsd;
+  double _maxChoiceMinMoveUsd = 0;
+  bool _maxChoiceCostFailed = false;
+  bool _maxChoiceCostReading = false;
+  bool _maxChoiceNeedsCost = false;
+
+  void _publishMaxChoice(MaxChoiceAmounts amounts) {
+    if (_maxChoiceLatest == amounts) return;
+    _maxChoiceLatest = amounts;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maxChoiceAmounts.value = _maxChoiceLatest;
+    });
+  }
+
+  /// Reads the route's cost for the Dollars figure: the held plan's
+  /// estimate when there is one, else one estimate for the Dollars there
+  /// are. Read, never moved.
+  Future<void> _readMaxChoiceCost() async {
+    if (_maxChoiceCostReading ||
+        _maxChoiceFlatCostUsd != null ||
+        _maxChoiceCostFailed) {
+      return;
+    }
+    _maxChoiceCostReading = true;
+    double? cost;
+    var min = 0.0;
+    try {
+      final held = _fundPlan;
+      if (held != null && held.quote != null) {
+        final q = held.quote!;
+        cost = math.max(held.moveFeeUsd, _routeCostOf(q, held.arrivingUsd));
+        min = q.minUsd;
+      } else {
+        final probe = math.max(_dollarsUsd(), 1.0);
+        final q = await ref
+            .read(hyperliquidVenueFunderProvider)
+            .estimate(probe)
+            .timeout(const Duration(seconds: 6));
+        cost = _routeCostOf(q, probe);
+        min = q.minUsd;
+      }
+      if (!cost.isFinite || cost < 0) cost = null;
+    } catch (_) {
+      cost = null;
+    }
+    _maxChoiceCostReading = false;
+    if (!mounted) return;
+    _updateDraft(() {
+      _maxChoiceFlatCostUsd = cost;
+      _maxChoiceMinMoveUsd = min.isFinite && min > 0 ? min : 0;
+      _maxChoiceCostFailed = cost == null;
+    });
+  }
+
+  /// The whole cost [quote] prices for a move of [askedUsd], read the way
+  /// [HyperliquidVenueFunder.fundUsdFor] reads it: its declared fee, or
+  /// what it says does not arrive, whichever is larger.
+  static double _routeCostOf(VenueMoveQuote quote, double askedUsd) {
+    final declared =
+        quote.feeUsd.isFinite && quote.feeUsd > 0 ? quote.feeUsd : 0.0;
+    final implied = quote.arrivingUsd.isFinite && quote.arrivingUsd > 0
+        ? askedUsd - quote.arrivingUsd
+        : 0.0;
+    return math.max(declared, implied);
+  }
+
+  /// The Max chip: with Bitcoin the order could use, the choice between
+  /// what Dollars fund and the whole wallet (founder, 1 December 2026);
+  /// otherwise the whole of [walletUsd] at once, as always. Either way the
+  /// figure goes in through [_fillAmountChip], Max's own path.
+  void _onMaxTapped(double walletUsd) {
+    final latest = _maxChoiceLatest;
+    if (!maxChoiceOffered(
+        bitcoinUsd: _maxChoiceBitcoinUsd,
+        dollarsUsd: latest.dollarsUsd,
+        walletUsd: latest.walletUsd)) {
+      _fillAmountChip(walletUsd, 'max');
+      return;
+    }
+    if (_maxChoiceNeedsCost) unawaited(_readMaxChoiceCost());
+    _maxChoiceAmounts.value = latest;
+    unawaited(showMaxChoiceSheet(
+      context,
+      venue: 'investing',
+      amounts: _maxChoiceAmounts,
+      money: formatHlUsd,
+      onChosen: (choice, usd) {
+        if (!mounted) return;
+        _fillAmountChip(usd, 'max');
+      },
+    ));
   }
 
   /// What the spending Bitcoin lands, as the Max chip last counted it
@@ -6517,10 +6628,24 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         buysFromInvestments ? ref.watch(spendingBitcoinLandingUsdProvider) : 0.0;
     _maxBitcoinUsd = bitcoinUsd;
     double? fundedMaxUsd;
-    if (buysFromInvestments &&
-        otherSpendableUsd + bitcoinUsd > 0 &&
-        canDeposit &&
-        depositBlock == null) {
+    // Max is the whole wallet whatever is typed: it used to be worked out
+    // only while the typed amount (or the empty ticket's minimum) was
+    // short of the Investing cash ([canDeposit]), so with enough cash
+    // there for the amount on the ticket Max was the Investing cash alone,
+    // Dollars and Bitcoin left out (founder, 1 December 2026: "sometimes
+    // max in hyperliquid is just max what is in dollars"). Only what shuts
+    // a funded order shuts it here: a close, a reduce-only order, or a
+    // withheld `hyperliquid.deposit`.
+    final maxDepositBlock = buysFromInvestments
+        ? ref
+            .watch(runtimeCapabilitiesProvider)
+            .blockReason('hyperliquid.deposit')
+        : null;
+    final maxFunds = buysFromInvestments &&
+        !_reduceOnly &&
+        !exitPlan &&
+        maxDepositBlock == null;
+    if (maxFunds && otherSpendableUsd + bitcoinUsd > 0) {
       final reach = math.min(
               otherSpendableUsd,
               ref
@@ -6550,6 +6675,53 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
           return fund * (1 + kSlipMaxMoveHeadroom) <= reach + 1e-9;
         },
       );
+    }
+    // The Max choice (max_choice_sheet.dart): the largest order the
+    // Investing cash and the wallet's Dollars fund with no Bitcoin swapped
+    // (the move bounded on the route's cost as last read, every fee share
+    // up to the quote guard's ceiling), beside the whole wallet. Not on a
+    // Ledger, a sell or in send mode; the whole wallet waits while the
+    // Bitcoin's value is not known yet, never a figure without it.
+    if (buysFromInvestments && widget.sendPick == null) {
+      final venueMaxUsd = available <= 0
+          ? 0.0
+          : hypercoreMaxOrderUsd(
+              availableUsd: available,
+              leverage: isSpot ? 1 : _leverage,
+              slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
+            );
+      final choiceBitcoin = ref.watch(spendingBitcoinLandingKnownUsdProvider);
+      double? dollarsMaxUsd = venueMaxUsd;
+      if (maxFunds && dollarsUsd > 0) {
+        final flat = _maxChoiceFlatCostUsd;
+        if (flat == null && !_maxChoiceCostFailed) {
+          dollarsMaxUsd = null;
+        } else if (flat != null) {
+          dollarsMaxUsd = dollarsOnlyMaxUsd(
+            venueMaxUsd: venueMaxUsd,
+            upperUsd: hypercoreMaxOrderUsd(
+              availableUsd: available + dollarsUsd,
+              leverage: isSpot ? 1 : _leverage,
+              slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
+            ),
+            dollarsUsd: dollarsUsd,
+            fundBoundFor: (margin) => investingDollarsFundBoundUsd(
+                shortfallUsd: _shortfallNow(marginUsd: margin),
+                flatCostUsd: flat,
+                minMoveUsd: _maxChoiceMinMoveUsd),
+          );
+        }
+      }
+      _maxChoiceBitcoinUsd = choiceBitcoin;
+      _maxChoiceNeedsCost = maxFunds && dollarsUsd > 0;
+      _publishMaxChoice(MaxChoiceAmounts(
+          dollarsUsd: dollarsMaxUsd,
+          walletUsd: choiceBitcoin == null
+              ? null
+              : math.max(venueMaxUsd, fundedMaxUsd ?? 0)));
+    } else {
+      _maxChoiceBitcoinUsd = 0;
+      _maxChoiceNeedsCost = false;
     }
     // Nothing is placed in send mode: Max is the gift's reach.
     if (giftReach != null) fundedMaxUsd = giftReach;
@@ -8756,7 +8928,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               ? AmountMaxChip(
                   label: context.l10n.max,
                   semanticLabel: context.l10n.amountUseMaximum,
-                  onTap: () => _fillAmountChip(maxUsd, 'max'),
+                  onTap: () => _onMaxTapped(maxUsd),
                 )
               : null,
           advanced: SlipAdvancedButton(

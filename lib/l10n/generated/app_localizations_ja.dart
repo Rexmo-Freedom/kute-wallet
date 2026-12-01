@@ -14456,4 +14456,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Ledgerで決済しても、このポジションのストップ注文とテイクプロフィット注文は取り消されません。取り消しには毎回Ledgerが必要です。新しいポジションを決済しないよう、注文画面で取り消してください。';
+
+  @override
+  String get maxChoiceDollars => 'ドル';
+
+  @override
+  String get maxChoiceWallet => 'ドルとビットコイン';
+
+  @override
+  String get maxChoiceWalletNote => 'この注文のために、ビットコインはドルに交換されます。';
 }

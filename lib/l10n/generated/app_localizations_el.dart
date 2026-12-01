@@ -15041,4 +15041,14 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Το κλείσιμο με Ledger δεν ακυρώνει τις εντολές stop και take profit της θέσης: κάθε ακύρωση χρειάζεται το Ledger σας. Ακυρώστε τις στις Εντολές, ώστε να μην κλείσουν νέα θέση.';
+
+  @override
+  String get maxChoiceDollars => 'Δολάρια';
+
+  @override
+  String get maxChoiceWallet => 'Δολάρια και Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Τα Bitcoin σας ανταλλάσσονται σε δολάρια για αυτήν την εντολή.';
 }

@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Šī lapa ir atvērta citā lietotnē. Lai izmantotu piekļuves atslēgu un saglabātu maku, atveriet to Chrome.",
   "shareOpenInAppBody": "Jums ir Kute lietotne? Atveriet to tur.",
   "shareOpenInApp": "Atvērt lietotnē",
-  "hlLeftLedgerStopsOpen": "Aizverot ar Ledger, pozīcijas stop un take profit rīkojumi netiek atcelti: katrai atcelšanai vajadzīgs jūsu Ledger. Atceliet tos sadaļā Rīkojumi, lai tie neaizvērtu jaunu pozīciju."
+  "hlLeftLedgerStopsOpen": "Aizverot ar Ledger, pozīcijas stop un take profit rīkojumi netiek atcelti: katrai atcelšanai vajadzīgs jūsu Ledger. Atceliet tos sadaļā Rīkojumi, lai tie neaizvērtu jaunu pozīciju.",
+  "maxChoiceDollars": "Dolāri",
+  "maxChoiceWallet": "Dolāri un Bitcoin",
+  "maxChoiceWalletNote": "Jūsu Bitcoin šim rīkojumam tiek apmainīts pret dolāriem."
 }

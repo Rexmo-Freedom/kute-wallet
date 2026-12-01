@@ -14983,4 +14983,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Zamknięcie z Ledgerem nie anuluje zleceń stop i take profit tej pozycji: każde anulowanie wymaga Twojego Ledgera. Anuluj je w Zleceniach, aby nie zamknęły nowej pozycji.';
+
+  @override
+  String get maxChoiceDollars => 'Dolary';
+
+  @override
+  String get maxChoiceWallet => 'Dolary i Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Twój Bitcoin zostanie wymieniony na dolary na potrzeby tego zlecenia.';
 }

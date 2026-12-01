@@ -14962,4 +14962,14 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Sulkeminen Ledgerillä ei peru position stop- ja take profit -toimeksiantoja: jokainen peruutus tarvitsee Ledgerisi. Peru ne Toimeksiannoissa, jotta ne eivät sulje uutta positiota.';
+
+  @override
+  String get maxChoiceDollars => 'Dollarit';
+
+  @override
+  String get maxChoiceWallet => 'Dollarit ja Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Bitcoinisi vaihdetaan dollareiksi tätä toimeksiantoa varten.';
 }

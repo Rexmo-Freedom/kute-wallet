@@ -554,6 +554,11 @@ class AppBottomSheetListTile extends StatelessWidget {
   final bool isSelected;
   final VoidCallback? onTap;
 
+  /// What the row reads at its end in place of the chevron (the Max
+  /// choice sheet's amount, max_choice_sheet.dart). The selected check
+  /// still wins while [isSelected].
+  final Widget? trailing;
+
   const AppBottomSheetListTile({
     super.key,
     required this.title,
@@ -563,6 +568,7 @@ class AppBottomSheetListTile extends StatelessWidget {
     this.leading,
     this.isSelected = false,
     this.onTap,
+    this.trailing,
   });
 
   @override
@@ -651,6 +657,9 @@ class AppBottomSheetListTile extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 8.w),
+              if (trailing != null && !isSelected)
+                trailing!
+              else
               Icon(
                 isSelected
                     ? Icons.check_circle_rounded

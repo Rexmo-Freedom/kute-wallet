@@ -14927,4 +14927,14 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Uzavření s Ledgerem nezruší příkazy stop a take profit dané pozice: každé zrušení vyžaduje váš Ledger. Zrušte je v Příkazech, aby neuzavřely novou pozici.';
+
+  @override
+  String get maxChoiceDollars => 'Dolary';
+
+  @override
+  String get maxChoiceWallet => 'Dolary a Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Váš Bitcoin se pro tento příkaz směnil na dolary.';
 }
