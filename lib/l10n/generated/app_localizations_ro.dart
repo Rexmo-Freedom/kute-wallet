@@ -1164,9 +1164,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get startTaglineAccent => 'tine.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Am deja un cont';
-
-  @override
   String get goBack => 'Înapoi';
 
   @override
@@ -2172,14 +2169,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'Vezi soldul și activitatea ei în Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Folosește $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Folosește fraza de recuperare';
-
-  @override
   String get settingsBackupAndRecovery => 'Backup și recuperare';
 
   @override
@@ -2215,15 +2204,15 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nu s-a găsit niciun portofel salvat în contul tău. Folosește fraza de recuperare.';
+      'Portofelul tău nu a fost găsit. Încearcă din nou sau conectează-te cu cele 12 cuvinte.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Portofelul nu a putut fi restaurat. Folosește fraza de recuperare.';
+      'Portofelul nu a putut fi deschis. Încearcă din nou sau conectează-te cu cele 12 cuvinte.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Nu s-a găsit niciun portofel pentru acest cont. Folosește fraza de recuperare.';
+      'Nu s-a găsit niciun portofel. Conectează-te cu cele 12 cuvinte.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2827,10 +2816,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get accountName => 'Numele contului';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Alege cum ai salvat accesul la cont.';
 
   @override
   String get walletsCheckingYourDevice => 'Se verifică dispozitivul…';
@@ -8048,7 +8033,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Confirmă pentru a restaura $wallet.';
+    return 'Confirmă pentru a deschide $wallet.';
   }
 
   @override
@@ -11154,6 +11139,15 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Conectare';
+
+  @override
+  String get logInChoiceDescription => 'Alege cum îți deschizi portofelul.';
+
+  @override
+  String get logInWithWords => 'Folosește cele 12 cuvinte';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

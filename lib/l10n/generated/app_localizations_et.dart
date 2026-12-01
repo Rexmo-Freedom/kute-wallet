@@ -1161,9 +1161,6 @@ class AppLocalizationsEt extends AppLocalizations {
   String get startTaglineAccent => 'sinust.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Mul on juba konto';
-
-  @override
   String get goBack => 'Mine tagasi';
 
   @override
@@ -2160,14 +2157,6 @@ class AppLocalizationsEt extends AppLocalizations {
       'Vaata selle saldot ja tegevusi Kute\'is.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Kasuta: $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Kasuta taastefraasi';
-
-  @override
   String get settingsBackupAndRecovery => 'Varundus ja taastamine';
 
   @override
@@ -2203,15 +2192,15 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Sinu kontoga salvestatud rahakotti ei leitud. Kasuta hoopis taastefraasi.';
+      'Sinu rahakotti ei leitud. Proovi uuesti või logi sisse oma 12 sõnaga.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Seda rahakotti ei õnnestunud taastada. Kasuta hoopis taastefraasi.';
+      'Seda rahakotti ei õnnestunud avada. Proovi uuesti või logi sisse oma 12 sõnaga.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Selle kontoga rahakotti ei leitud. Kasuta hoopis taastefraasi.';
+      'Rahakotti ei leitud. Logi hoopis sisse oma 12 sõnaga.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2808,10 +2797,6 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get accountName => 'Konto nimi';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Vali, kuidas salvestasid juurdepääsu oma kontole.';
 
   @override
   String get walletsCheckingYourDevice => 'Sinu seadme kontrollimine…';
@@ -7989,7 +7974,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Kinnita, et taastada $wallet.';
+    return 'Kinnita, et avada $wallet.';
   }
 
   @override
@@ -11084,6 +11069,15 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Logi sisse';
+
+  @override
+  String get logInChoiceDescription => 'Vali, kuidas oma rahakoti avad.';
+
+  @override
+  String get logInWithWords => 'Kasuta oma 12 sõna';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

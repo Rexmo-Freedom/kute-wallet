@@ -1162,9 +1162,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get startTaglineAccent => 'jūsų.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Aš jau turiu paskyrą';
-
-  @override
   String get goBack => 'Grįžti';
 
   @override
@@ -2171,14 +2168,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Matykite jo likutį ir veiklą Kute programėlėje.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Naudoti $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Naudoti atkūrimo frazę';
-
-  @override
   String get settingsBackupAndRecovery => 'Atsarginė kopija ir atkūrimas';
 
   @override
@@ -2214,15 +2203,15 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nepavyko rasti piniginės, išsaugotos su jūsų paskyra. Naudokite atkūrimo frazę.';
+      'Jūsų piniginė nerasta. Bandykite dar kartą arba prisijunkite su savo 12 žodžių.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Nepavyko atkurti šios piniginės. Naudokite atkūrimo frazę.';
+      'Šios piniginės atidaryti nepavyko. Bandykite dar kartą arba prisijunkite su savo 12 žodžių.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Šiai paskyrai piniginė nerasta. Naudokite atkūrimo frazę.';
+      'Piniginė nerasta. Prisijunkite su savo 12 žodžių.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2816,10 +2805,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get accountName => 'Paskyros pavadinimas';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Pasirinkite, kaip išsaugojote prieigą prie paskyros.';
 
   @override
   String get walletsCheckingYourDevice => 'Tikrinamas jūsų įrenginys…';
@@ -8043,7 +8028,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Patvirtinkite, kad atkurtumėte $wallet.';
+    return 'Patvirtinkite, kad atidarytumėte $wallet.';
   }
 
   @override
@@ -11149,6 +11134,16 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Prisijungti';
+
+  @override
+  String get logInChoiceDescription =>
+      'Pasirinkite, kaip atidarysite savo piniginę.';
+
+  @override
+  String get logInWithWords => 'Naudoti savo 12 žodžių';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

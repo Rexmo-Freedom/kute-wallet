@@ -456,7 +456,6 @@
   "@startTaglineAccent": {
     "description": "Second half of the welcome screen headline, drawn in the accent colour."
   },
-  "iAlreadyHaveAnAccount": "I already have an account",
   "goBack": "Go Back",
   "gotIt": "Got it",
   "howItWorks2": "How it works",
@@ -951,15 +950,6 @@
   "trackAddressWatchOnlyNote": "You can watch this address, but you can't send from it.",
   "trackAddressHeroTitle": "Watch a Bitcoin address",
   "trackAddressHeroSubtitle": "See its balance and activity in Kute.",
-  "recoverWithAccount": "Use your {account}",
-  "@recoverWithAccount": {
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
-  },
-  "recoverWithPhrase": "Use your recovery phrase",
   "settingsBackupAndRecovery": "Backup and recovery",
   "settingsBackupAndRecoverySubtitle": "View your recovery phrase",
   "recoveryPhraseCopied": "Recovery phrase copied. The clipboard clears in 60 seconds.",
@@ -976,9 +966,9 @@
   "recoveryPhraseInvalid": "These words don't form a valid recovery phrase. Check each word and try again.",
   "recoverWithRecoveryPhrase": "Enter your recovery phrase to bring your wallet back.",
   "recoveryPhraseSectionLabel": "Recovery phrase",
-  "recoverChoicePasskeyLookupFailed": "Couldn't find a wallet saved with your account. Use your recovery phrase instead.",
-  "recoverChoicePasskeyRestoreFailed": "Couldn't restore that wallet. Use your recovery phrase instead.",
-  "recoverChoiceNoPasskeyWallet": "No wallet was found for this account. Use your recovery phrase instead.",
+  "recoverChoicePasskeyLookupFailed": "Couldn't find your wallet. Try again, or log in with your 12 words.",
+  "recoverChoicePasskeyRestoreFailed": "Couldn't open that wallet. Try again, or log in with your 12 words.",
+  "recoverChoiceNoPasskeyWallet": "No wallet was found. Log in with your 12 words instead.",
   "passkeyChoiceTitle": "Unlock with {method}",
   "@passkeyChoiceTitle": {
     "placeholders": {
@@ -1287,7 +1277,6 @@
   "walletsNoXpubStored": "No xpub stored for this wallet.",
   "walletsXpubSafeToShare": "Safe to share for watch-only apps. Does not grant spending access.",
   "accountName": "Account name",
-  "recoveryMethodDescription": "Choose how you saved access to your account.",
   "walletsCheckingYourDevice": "Checking your device…",
   "walletsNotAvailableOnDevice": "Not available on this device.",
   "walletsNoRecoveryPhraseToManage": "No recovery phrase to manage.",
@@ -4695,7 +4684,7 @@
   "@restoreRescueOfferConfirm": {
     "description": "Confirm button of that sheet: re-saves the old copies."
   },
-  "recoverConfirmWallet": "Confirm to restore {wallet}.",
+  "recoverConfirmWallet": "Confirm to open {wallet}.",
   "@recoverConfirmWallet": {
     "description": "Shown on the recover screen while the passkey prompt confirms the chosen wallet.",
     "placeholders": {
@@ -7455,6 +7444,12 @@
   "@barNeedPhrase": {
     "description": "Disabled primary button on recovery until the 12-word phrase is entered."
   },
+  "startLogIn": "Log in",
+  "@startLogIn": {"description": "Start screen: the second button, for someone who already has a wallet; also the title of the screen it opens."},
+  "logInChoiceDescription": "Choose how you open your wallet.",
+  "@logInChoiceDescription": {"description": "Log in screen: the line under the title, above the two ways in."},
+  "logInWithWords": "Use your 12 words",
+  "@logInWithWords": {"description": "Log in screen: the choice that opens the 12-word entry."},
   "barNeedPublicKey": "Paste a public key",
   "@barNeedPublicKey": {
     "description": "Disabled primary button on the watch-only import until a valid extended public key is pasted."

@@ -1143,9 +1143,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get startTaglineAccent => 'あなたから。';
 
   @override
-  String get iAlreadyHaveAnAccount => 'すでにアカウントをお持ちの方';
-
-  @override
   String get goBack => '戻る';
 
   @override
@@ -2111,14 +2108,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Kuteで残高とアクティビティを確認できます。';
 
   @override
-  String recoverWithAccount(String account) {
-    return '$accountを使用';
-  }
-
-  @override
-  String get recoverWithPhrase => 'リカバリーフレーズを使用';
-
-  @override
   String get settingsBackupAndRecovery => 'バックアップと復元';
 
   @override
@@ -2151,15 +2140,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'アカウントに保存されたウォレットが見つかりませんでした。代わりにリカバリーフレーズを使用してください。';
+      'ウォレットが見つかりませんでした。もう一度試すか、12個の単語でログインしてください。';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'ウォレットを復元できませんでした。代わりにリカバリーフレーズを使用してください。';
+      'このウォレットを開けませんでした。もう一度試すか、12個の単語でログインしてください。';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'このアカウントのウォレットが見つかりませんでした。代わりにリカバリーフレーズを使用してください。';
+      'ウォレットが見つかりませんでした。代わりに12個の単語でログインしてください。';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2723,9 +2712,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountName => 'アカウント名';
-
-  @override
-  String get recoveryMethodDescription => 'アカウントへのアクセス情報の保存方法を選択してください。';
 
   @override
   String get walletsCheckingYourDevice => 'デバイスを確認中…';
@@ -7660,7 +7646,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return '$walletを復元するには確認してください。';
+    return '$walletを開くには確認してください。';
   }
 
   @override
@@ -10671,6 +10657,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'ログイン';
+
+  @override
+  String get logInChoiceDescription => 'ウォレットを開く方法を選んでください。';
+
+  @override
+  String get logInWithWords => '12個の単語を使う';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

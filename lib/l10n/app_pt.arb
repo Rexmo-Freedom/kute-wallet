@@ -358,7 +358,6 @@
   "createAccount": "Criar conta",
   "startTaglineLead": "A mudança começa em ",
   "startTaglineAccent": "si.",
-  "iAlreadyHaveAnAccount": "Já tenho uma conta",
   "goBack": "Voltar",
   "gotIt": "Entendido",
   "howItWorks2": "Como funciona",
@@ -707,15 +706,6 @@
   "trackAddressWatchOnlyNote": "Pode acompanhar este endereço, mas não pode enviar a partir dele.",
   "trackAddressHeroTitle": "Acompanhar um endereço Bitcoin",
   "trackAddressHeroSubtitle": "Veja o saldo e a atividade no Kute.",
-  "recoverWithAccount": "Usar a sua {account}",
-  "@recoverWithAccount": {
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
-  },
-  "recoverWithPhrase": "Usar a sua frase de recuperação",
   "settingsBackupAndRecovery": "Cópia de segurança e recuperação",
   "settingsBackupAndRecoverySubtitle": "Ver a sua frase de recuperação",
   "recoveryPhraseCopied": "Frase de recuperação copiada. A área de transferência é limpa em 60 segundos.",
@@ -732,9 +722,9 @@
   "recoveryPhraseInvalid": "Estas palavras não formam uma frase de recuperação válida. Verifique cada palavra e tente novamente.",
   "recoverWithRecoveryPhrase": "Introduza a sua frase de recuperação para recuperar a sua carteira.",
   "recoveryPhraseSectionLabel": "Frase de recuperação",
-  "recoverChoicePasskeyLookupFailed": "Não foi possível encontrar uma carteira guardada na sua conta. Use a sua frase de recuperação.",
-  "recoverChoicePasskeyRestoreFailed": "Não foi possível restaurar essa carteira. Use a sua frase de recuperação.",
-  "recoverChoiceNoPasskeyWallet": "Não foi encontrada nenhuma carteira para esta conta. Use a sua frase de recuperação.",
+  "recoverChoicePasskeyLookupFailed": "Não foi possível encontrar a sua carteira. Tente novamente ou inicie sessão com as suas 12 palavras.",
+  "recoverChoicePasskeyRestoreFailed": "Não foi possível abrir essa carteira. Tente novamente ou inicie sessão com as suas 12 palavras.",
+  "recoverChoiceNoPasskeyWallet": "Não foi encontrada nenhuma carteira. Inicie sessão com as suas 12 palavras.",
   "passkeyChoiceTitle": "Desbloquear com {method}",
   "@passkeyChoiceTitle": {
     "placeholders": {
@@ -945,7 +935,6 @@
   "walletsNoXpubStored": "Nenhum xpub guardado para esta carteira.",
   "walletsXpubSafeToShare": "Seguro de partilhar para aplicações apenas-consulta. Não concede acesso para gastar.",
   "accountName": "Nome da conta",
-  "recoveryMethodDescription": "Escolha como guardou o acesso à sua conta.",
   "walletsCheckingYourDevice": "A verificar o seu dispositivo…",
   "walletsNotAvailableOnDevice": "Não disponível neste dispositivo.",
   "walletsNoRecoveryPhraseToManage": "Sem frase de recuperação para gerir.",
@@ -2546,7 +2535,7 @@
   "recoverOlderVersionFailed": "Não foi possível restaurar esta cópia.",
   "restoreRescueOfferBody": "Ainda há cópias das suas carteiras de uma versão anterior do Kute neste telemóvel. Usá-las em vez de começar de novo?",
   "restoreRescueOfferConfirm": "Usar as cópias guardadas",
-  "recoverConfirmWallet": "Confirme para restaurar {wallet}.",
+  "recoverConfirmWallet": "Confirme para abrir {wallet}.",
   "btcSetupCreateTitleShort": "Criar nova carteira",
   "btcSetupWalletNameHint": "Nome da carteira",
   "salControlUnavailable": "Esse controlo não está disponível neste ecrã.",
@@ -3743,6 +3732,9 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "startLogIn": "Iniciar sessão",
+  "logInChoiceDescription": "Escolha como abre a sua carteira.",
+  "logInWithWords": "Usar as suas 12 palavras",
   "barNeedPublicKey": "Paste a public key",
   "barNeedNote": "Write a note",
   "barNeedFee": "Pick a fee",

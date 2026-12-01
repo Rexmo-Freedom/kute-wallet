@@ -1162,9 +1162,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get startTaglineAccent => 'ciebie.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Mam już konto';
-
-  @override
   String get goBack => 'Wróć';
 
   @override
@@ -2168,14 +2165,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zobacz jego saldo i aktywność w Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Użyj: $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Użyj frazy odzyskiwania';
-
-  @override
   String get settingsBackupAndRecovery => 'Kopia i odzyskiwanie';
 
   @override
@@ -2211,15 +2200,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nie znaleziono portfela zapisanego na twoim koncie. Użyj frazy odzyskiwania.';
+      'Nie znaleziono Twojego portfela. Spróbuj ponownie lub zaloguj się za pomocą swoich 12 słów.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Nie udało się przywrócić portfela. Użyj frazy odzyskiwania.';
+      'Nie udało się otworzyć tego portfela. Spróbuj ponownie lub zaloguj się za pomocą swoich 12 słów.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Nie znaleziono portfela dla tego konta. Użyj frazy odzyskiwania.';
+      'Nie znaleziono portfela. Zaloguj się za pomocą swoich 12 słów.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2818,10 +2807,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get accountName => 'Nazwa konta';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Wybierz, jak zapisano dostęp do konta.';
 
   @override
   String get walletsCheckingYourDevice => 'Sprawdzanie urządzenia…';
@@ -8034,7 +8019,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potwierdź, aby przywrócić $wallet.';
+    return 'Potwierdź, aby otworzyć $wallet.';
   }
 
   @override
@@ -11137,6 +11122,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Zaloguj się';
+
+  @override
+  String get logInChoiceDescription => 'Wybierz, jak otworzysz swój portfel.';
+
+  @override
+  String get logInWithWords => 'Użyj swoich 12 słów';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

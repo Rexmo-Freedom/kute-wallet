@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:local_auth/local_auth.dart';
 
 import 'package:kute/services/secure/legacy_keychain_rescue.dart';
 import 'package:kute/services/secure/recovery_check.dart';
@@ -171,6 +172,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   void initState() {
     super.initState();
     final firstWallet = ref.read(settingsProvider).wallets.isEmpty;
+    _frontDoor = firstWallet;
     // Onboarding funnel step for the restore path; the crash breadcrumb
     // is the more specific restore flow started right after.
     if (firstWallet) {
@@ -179,6 +181,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     RestoreFlowAnalytics.start(
         entrySource: firstWallet ? 'onboarding' : 'add_wallet');
     _legacyLookup = _lookUpLegacyCopies();
+    unawaited(_probeUnlockMethod());
     // The phones look up passkey wallets quietly on entry. The web does
     // not: a browser's sign-in sheet cannot be quiet, and one opened
     // without a tap is refused or confusing. There the two choices wait
@@ -215,6 +218,31 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
 
   bool _restoringPasskey = false;
   bool _restoringLegacy = false;
+
+  /// What the phone unlocks with, for the passkey choice's name ("Use
+  /// Face ID", "Use fingerprint"; unlockMethodName). Read once, quietly;
+  /// nothing on the web (the browser's own name comes from its agent).
+  bool _hasFace = false;
+  bool _hasFingerprint = false;
+
+  /// Opened with no wallet yet (the Start screen's Log in, or a PIN set
+  /// for one), not from Add wallet; read once so the title never flips
+  /// while the restore adds the wallet.
+  bool _frontDoor = true;
+
+  Future<void> _probeUnlockMethod() async {
+    if (kIsWeb || !PlatformCaps.hasBiometrics) return;
+    try {
+      final types = await LocalAuthentication().getAvailableBiometrics();
+      if (!mounted) return;
+      setState(() {
+        _hasFace = types.contains(BiometricType.face);
+        _hasFingerprint = types.contains(BiometricType.fingerprint);
+      });
+    } catch (_) {
+      // Unknown: the platform's usual name.
+    }
+  }
 
   /// The passkey wallet waiting on its confirmation ceremony, so the
   /// screen can say which wallet the OS prompt is for.
@@ -1235,8 +1263,15 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             // The question, then the explanation; Sal with
                             // his magnifier below is the screen's picture
                             // (founder, 1 November 2026: no icon square).
+                            // LOG IN (founder, 1 December 2026: "like
+                            // login or smth"): the front door for someone
+                            // who already has a wallet. Adding one more
+                            // wallet from Settings keeps "Recover your
+                            // account".
                             Text(
-                              l10n.recoverYourAccountTitle,
+                              _frontDoor
+                                  ? l10n.startLogIn
+                                  : l10n.recoverYourAccountTitle,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: c.textPrimary,
@@ -1249,7 +1284,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             SizedBox(height: 10.h),
                             Text(
                                 _confirmingLabel == null
-                                    ? l10n.recoveryMethodDescription
+                                    ? l10n.logInChoiceDescription
                                     : l10n.recoverConfirmWallet(
                                         PasskeyService.displayNameForLabel(
                                             _confirmingLabel!)),
@@ -1284,15 +1319,20 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             // lookup spinner inside. Both the wider of
                             // their two widths, centred.
                             Builder(builder: (context) {
-                              final accountLabel = l10n.recoverWithAccount(
-                                  passkeyAccountName(context));
+                              // Named by what the person has: the
+                              // device's own unlock (Face ID, Touch ID,
+                              // fingerprint) and their 12 words.
+                              final accountLabel = l10n.passkeyChoiceToggle(
+                                  unlockMethodName(context,
+                                      hasFace: _hasFace,
+                                      hasFingerprint: _hasFingerprint));
                               // At most the page's own width (its 24
                               // gutters), so the two stay equal.
                               final width = math.min(
                                   MediaQuery.sizeOf(context).width - 48.w,
                                   math.max(
                                       KuteBarPrimaryButton.widthFor(
-                                          context, l10n.recoverWithPhrase),
+                                          context, l10n.logInWithWords),
                                       KuteBarSecondaryPill.widthFor(
                                           context, accountLabel)));
                               return Column(
@@ -1317,7 +1357,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                                   ),
                                   KuteBarContextScope(
                                     barContext: KuteBarContext.primary(
-                                      label: l10n.recoverWithPhrase,
+                                      label: l10n.logInWithWords,
                                       onPrimary: _handleSeedChoice,
                                       enabled: !busy,
                                       source: 'recover_choice',

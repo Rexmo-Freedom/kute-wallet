@@ -9,9 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/creation/set_pin.dart';
-import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
-    show KuteBarPrimaryButton;
+    show KuteBarPrimaryButton, KuteBarSecondaryPill;
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/platform/platform_caps.dart';
@@ -300,27 +299,41 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   }
 
   Widget _buildActions(AppColorsExtension c, Color accentColor, bool isLight) {
+    final l10n = context.l10n;
+    // ONE PAIR (founder, 1 December 2026: "make the i already have an
+    // account more clear ... like login"; the fintech pattern, Sign up and
+    // Log in as two real buttons; recover_choice.dart's pair): Log in is
+    // a pill of the bar's own height in the light look right above Create
+    // account, the bar. Both the wider of their two widths, at most the
+    // page's own width (its 24 gutters), centred.
+    final width = min(
+        MediaQuery.sizeOf(context).width - 48.w,
+        max(
+            KuteBarPrimaryButton.widthFor(context, l10n.createAccount),
+            KuteBarSecondaryPill.widthFor(
+                context, l10n.startLogIn)));
     return FadeTransition(
       opacity: _buttonsFade,
       child: SlideTransition(
         position: _buttonsSlide,
         child: Column(
           children: [
-            // Quiet alternative: a text button above the bar.
-            AppTextButton(
-              text: context.l10n.iAlreadyHaveAnAccount,
-              textColor: c.textSecondary,
-              onPressed: () {
-                TrackingService.onboardingCtaTapped('already_have_wallet');
-                ref.read(recoveryModeProvider.notifier).state = true;
-                context.push('/set_pin');
-              },
+            Center(
+              child: KuteBarSecondaryPill(
+                label: l10n.startLogIn,
+                width: width,
+                onTap: () {
+                  TrackingService.onboardingCtaTapped('already_have_wallet');
+                  ref.read(recoveryModeProvider.notifier).state = true;
+                  context.push('/set_pin');
+                },
+              ),
             ),
             // THE BAR IS THE BUTTON (kute_bar_context.dart): Create account
             // is the floating Sal bar's primary action.
             KuteBarContextScope(
               barContext: KuteBarContext.primary(
-                label: context.l10n.createAccount,
+                label: l10n.createAccount,
                 onPrimary: () {
                   TrackingService.onboardingCtaTapped('get_started');
                   ref.read(recoveryModeProvider.notifier).state = false;
@@ -328,10 +341,11 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                 },
                 source: 'start',
                 disabledLabel: null,
+                pairedWidth: width,
               ),
-              // The link 12 above the bar (founder, 1 November 2026), the
-              // bar centred at its own width: the room the bar takes, less
-              // the 20 the column keeps under it.
+              // The pill 12 above the bar (founder, 1 November 2026), the
+              // bar centred at the pair's width: the room the bar takes,
+              // less the 20 the column keeps under it.
               child: SizedBox(
                   height: KuteBarPrimaryButton.roomUnder(context,
                           pageToFoot: !PlatformOs.isAndroid) -

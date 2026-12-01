@@ -90,3 +90,24 @@ String? webBiometricMethodName(BuildContext context, {String? userAgent}) {
   }
   return null;
 }
+
+/// The device's own name for the way it unlocks a passkey, the one term
+/// the creation screen (passkey_choice.dart) and the login screen
+/// (recover_choice.dart) say: Face ID or Touch ID on an Apple browser
+/// ([webBiometricMethodName]) or iPhone, fingerprint or face unlock on
+/// Android ([hasFace] / [hasFingerprint] from local_auth; unknown: Face
+/// ID on iOS, fingerprint elsewhere). Never "biometrics" or "passkey".
+String unlockMethodName(BuildContext context,
+    {bool hasFace = false, bool hasFingerprint = false}) {
+  final l10n = context.l10n;
+  final web = webBiometricMethodName(context);
+  if (web != null) return web;
+  if (PlatformOs.isIOS) {
+    return hasFace || !hasFingerprint
+        ? l10n.biometricFaceId
+        : l10n.biometricTouchId;
+  }
+  return hasFace && !hasFingerprint
+      ? l10n.biometricFaceUnlock
+      : l10n.biometricFingerprint;
+}

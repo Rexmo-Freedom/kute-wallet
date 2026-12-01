@@ -1163,9 +1163,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get startTaglineAccent => 'te.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Ho già un account';
-
-  @override
   String get goBack => 'Torna indietro';
 
   @override
@@ -2175,14 +2172,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Vedi saldo e attività in Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Usa $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Usa la frase di recupero';
-
-  @override
   String get settingsBackupAndRecovery => 'Backup e recupero';
 
   @override
@@ -2219,15 +2208,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nessun wallet trovato salvato nel tuo account. Usa invece la frase di recupero.';
+      'Impossibile trovare il tuo wallet. Riprova o accedi con le tue 12 parole.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Impossibile ripristinare quel wallet. Usa invece la frase di recupero.';
+      'Impossibile aprire quel wallet. Riprova o accedi con le tue 12 parole.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Nessun wallet trovato per questo account. Usa invece la frase di recupero.';
+      'Nessun wallet trovato. Accedi invece con le tue 12 parole.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2823,10 +2812,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountName => 'Nome del conto';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Scegli come hai salvato l\'accesso al tuo account.';
 
   @override
   String get walletsCheckingYourDevice => 'Verifica del dispositivo…';
@@ -8040,7 +8025,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Conferma per ripristinare $wallet.';
+    return 'Conferma per aprire $wallet.';
   }
 
   @override
@@ -11144,6 +11129,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Accedi';
+
+  @override
+  String get logInChoiceDescription => 'Scegli come aprire il tuo wallet.';
+
+  @override
+  String get logInWithWords => 'Usa le tue 12 parole';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

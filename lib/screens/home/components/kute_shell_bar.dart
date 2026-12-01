@@ -845,25 +845,29 @@ class KuteBarPrimaryButton extends StatefulWidget {
 }
 
 /// A SECOND OPTION PAIRED WITH THE BAR (founder, 1 November 2026: the
-/// Recover screen's account option over "Use your recovery phrase"): the
+/// Log in screen's "Use Face ID" over "Use your 12 words"): the
 /// bar's own shape and height in the light pill look (white, surface in
 /// dark; a hairline; textPrimary words at w600), its [leading] glyph or,
 /// while [busy], a small spinner in its place; [width] wide (the page
 /// gives it and the bar the wider of their two widths:
 /// [KuteBarPrimaryButton.widthFor], [widthFor]), centred by the page. The
 /// press spring; no tap while [busy] or without [onTap].
+///
+/// WITHOUT A GLYPH ([leading] null; the Start screen's "Log in", founder,
+/// 1 December 2026: "make the i already have an account more clear ...
+/// like login") the words alone, centred, on even padding.
 class KuteBarSecondaryPill extends StatelessWidget {
   const KuteBarSecondaryPill({
     super.key,
     required this.label,
-    required this.leading,
+    this.leading,
     required this.onTap,
     this.busy = false,
     this.width,
   });
 
   final String label;
-  final IconData leading;
+  final IconData? leading;
   final VoidCallback? onTap;
   final bool busy;
   final double? width;
@@ -915,8 +919,10 @@ class KuteBarSecondaryPill extends StatelessWidget {
             key: const ValueKey('kute-bar-secondary-pill'),
             width: width,
             height: KuteBarPrimaryButton.height,
-            padding: const EdgeInsetsDirectional.only(
-              start: KuteBarPrimaryButton.paddingStart,
+            padding: EdgeInsetsDirectional.only(
+              start: leading == null && !busy
+                  ? KuteBarPrimaryButton.paddingEnd
+                  : KuteBarPrimaryButton.paddingStart,
               end: KuteBarPrimaryButton.paddingEnd,
             ),
             decoration: BoxDecoration(
@@ -930,22 +936,25 @@ class KuteBarSecondaryPill extends StatelessWidget {
               mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(
-                  width: KuteBarPrimaryButton.salSize,
-                  height: KuteBarPrimaryButton.salSize,
-                  child: Center(
-                    child: busy
-                        ? SizedBox(
-                            key: const ValueKey('kute-bar-secondary-spinner'),
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: c.textPrimary),
-                          )
-                        : Icon(leading, size: _glyph, color: c.textPrimary),
+                if (leading != null || busy) ...[
+                  SizedBox(
+                    width: KuteBarPrimaryButton.salSize,
+                    height: KuteBarPrimaryButton.salSize,
+                    child: Center(
+                      child: busy
+                          ? SizedBox(
+                              key:
+                                  const ValueKey('kute-bar-secondary-spinner'),
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: c.textPrimary),
+                            )
+                          : Icon(leading, size: _glyph, color: c.textPrimary),
+                    ),
                   ),
-                ),
-                SizedBox(width: 8.w),
+                  SizedBox(width: 8.w),
+                ],
                 Flexible(
                   child: Text(
                     label,

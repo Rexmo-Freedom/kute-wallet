@@ -1163,9 +1163,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get startTaglineAccent => 'tebou.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Už mám účet';
-
-  @override
   String get goBack => 'Späť';
 
   @override
@@ -2165,14 +2162,6 @@ class AppLocalizationsSk extends AppLocalizations {
       'Zobraz jej zostatok a aktivitu v Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Použiť $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Použiť frázu na obnovenie';
-
-  @override
   String get settingsBackupAndRecovery => 'Záloha a obnovenie';
 
   @override
@@ -2208,15 +2197,15 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nenašla sa peňaženka uložená s tvojím účtom. Použi radšej frázu na obnovenie.';
+      'Tvoju peňaženku sa nepodarilo nájsť. Skús to znova alebo sa prihlás svojimi 12 slovami.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Túto peňaženku sa nepodarilo obnoviť. Použi radšej frázu na obnovenie.';
+      'Túto peňaženku sa nepodarilo otvoriť. Skús to znova alebo sa prihlás svojimi 12 slovami.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Pre tento účet sa nenašla žiadna peňaženka. Použi radšej frázu na obnovenie.';
+      'Nenašla sa žiadna peňaženka. Prihlás sa radšej svojimi 12 slovami.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2813,10 +2802,6 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get accountName => 'Názov účtu';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Vyber, ako je uložený prístup k účtu.';
 
   @override
   String get walletsCheckingYourDevice => 'Kontroluje sa zariadenie…';
@@ -8015,7 +8000,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potvrď obnovenie peňaženky $wallet.';
+    return 'Potvrď otvorenie peňaženky $wallet.';
   }
 
   @override
@@ -11107,6 +11092,15 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Prihlásiť sa';
+
+  @override
+  String get logInChoiceDescription => 'Vyber, ako otvoríš svoju peňaženku.';
+
+  @override
+  String get logInWithWords => 'Použi svojich 12 slov';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';

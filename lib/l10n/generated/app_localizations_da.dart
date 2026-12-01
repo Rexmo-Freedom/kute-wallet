@@ -1160,9 +1160,6 @@ class AppLocalizationsDa extends AppLocalizations {
   String get startTaglineAccent => 'dig.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Jeg har allerede en konto';
-
-  @override
   String get goBack => 'Gå tilbage';
 
   @override
@@ -2164,14 +2161,6 @@ class AppLocalizationsDa extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Se dens saldo og aktivitet i Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Brug din $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Brug din gendannelsesfrase';
-
-  @override
   String get settingsBackupAndRecovery => 'Backup og gendannelse';
 
   @override
@@ -2207,15 +2196,15 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Kunne ikke finde en tegnebog gemt med din konto. Brug din gendannelsesfrase i stedet.';
+      'Din tegnebog kunne ikke findes. Prøv igen, eller log ind med dine 12 ord.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Kunne ikke gendanne den tegnebog. Brug din gendannelsesfrase i stedet.';
+      'Tegnebogen kunne ikke åbnes. Prøv igen, eller log ind med dine 12 ord.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Der blev ikke fundet nogen tegnebog til denne konto. Brug din gendannelsesfrase i stedet.';
+      'Der blev ikke fundet nogen tegnebog. Log ind med dine 12 ord i stedet.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2810,10 +2799,6 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get accountName => 'Kontonavn';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Vælg, hvordan du har gemt adgangen til din konto.';
 
   @override
   String get walletsCheckingYourDevice => 'Tjekker din enhed…';
@@ -8010,7 +7995,7 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Bekræft for at gendanne $wallet.';
+    return 'Bekræft for at åbne $wallet.';
   }
 
   @override
@@ -11095,6 +11080,15 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get barNeedPhrase => 'Enter your 12 words';
+
+  @override
+  String get startLogIn => 'Log ind';
+
+  @override
+  String get logInChoiceDescription => 'Vælg, hvordan du åbner din tegnebog.';
+
+  @override
+  String get logInWithWords => 'Brug dine 12 ord';
 
   @override
   String get barNeedPublicKey => 'Paste a public key';
