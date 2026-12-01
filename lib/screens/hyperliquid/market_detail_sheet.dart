@@ -4093,12 +4093,18 @@ class _HlCandleChartState extends ConsumerState<HlCandleChart> {
       required VoidCallback onTap,
       bool chevron = false,
     }) =>
+        // QUIET, LIKE THE INTERVALS BESIDE THEM (founder, 1 December 2026,
+        // of the filled, bordered chips these were since 27 November: "make
+        // these buttons like the other ones, they stand out too much"): no
+        // fill and no border, the icon and the name in the secondary text
+        // colour at the row's weight. Still a labelled choice with its icon
+        // and chevron, so the chart type stays findable; the press and
+        // hover ink keep the rounded shape.
         Material(
           key: key,
-          color: context.isDark ? c.surfaceElevated : Colors.white,
+          color: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: c.borderSubtle),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -4106,21 +4112,21 @@ class _HlCandleChartState extends ConsumerState<HlCandleChart> {
             child: SizedBox(
               height: 40,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 18, color: c.textPrimary),
-                    const SizedBox(width: 8),
+                    Icon(icon, size: 16, color: c.textSecondary),
+                    const SizedBox(width: 6),
                     Text(label,
                         style: TextStyle(
-                            color: c.textPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600)),
+                            color: c.textSecondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500)),
                     if (chevron) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 2),
                       Icon(Icons.keyboard_arrow_down_rounded,
-                          size: 18, color: c.textSecondary),
+                          size: 16, color: c.textTertiary),
                     ],
                   ],
                 ),
