@@ -2260,20 +2260,19 @@ class AppLocalizationsBg extends AppLocalizations {
   String get passkeyBackupSyncing => 'Синхронизиране на резервното копие…';
 
   @override
-  String get passkeyFinishBackupTitle =>
-      'Завърши архивирането с ключ за достъп';
+  String get passkeyFinishBackupTitle => 'Довърши запазването на този портфейл';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'За да го възстановиш на нов телефон';
+      'Запазва се името, не частните ключове';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Потвърди с ключа си за достъп, за да можеш да възстановиш този портфейл на нов телефон.';
+      'Потвърди с ключа си за достъп, за да се запази името на този портфейл и нов телефон да може да го намери. Частните ти ключове никога не се споделят.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Архивирането с ключ за достъп не завърши. Провери връзката си и опитай отново.';
+      'Името на този портфейл не беше запазено. Провери връзката си и опитай отново.';
 
   @override
   String get passkeyCreateNewTitle => 'Не е намерен ключ за достъп';

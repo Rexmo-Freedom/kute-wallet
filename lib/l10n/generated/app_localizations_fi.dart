@@ -2254,19 +2254,19 @@ class AppLocalizationsFi extends AppLocalizations {
   String get passkeyBackupSyncing => 'Varmuuskopiota synkronoidaan…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Viimeistele avainkoodivarmuuskopio';
+  String get passkeyFinishBackupTitle => 'Viimeistele tämän lompakon tallennus';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Jotta uusi puhelin voi palauttaa sen';
+      'Tallentaa nimen, ei yksityisiä avaimia';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Vahvista avainkoodillasi, jotta tämä lompakko voidaan palauttaa uuteen puhelimeen.';
+      'Vahvista avainkoodillasi, niin tämän lompakon nimi tallennetaan ja uusi puhelin löytää sen. Yksityisiä avaimiasi ei koskaan jaeta.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Avainkoodivarmuuskopiota ei voitu viimeistellä. Tarkista yhteys ja yritä uudelleen.';
+      'Tämän lompakon nimeä ei voitu tallentaa. Tarkista yhteys ja yritä uudelleen.';
 
   @override
   String get passkeyCreateNewTitle => 'Avainkoodia ei löytynyt';

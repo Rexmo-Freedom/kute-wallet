@@ -2273,19 +2273,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Terminez la sauvegarde par clé d\'accès';
+      'Terminez l\'enregistrement de ce portefeuille';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Pour le restaurer sur un nouveau téléphone';
+      'Enregistre le nom, jamais vos clés privées';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Confirmez avec votre clé d\'accès pour pouvoir restaurer ce portefeuille sur un nouveau téléphone.';
+      'Confirmez avec votre clé d\'accès pour enregistrer le nom de ce portefeuille, afin qu\'un nouveau téléphone le retrouve. Vos clés privées ne sont jamais partagées.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Impossible de terminer la sauvegarde par clé d\'accès. Vérifiez votre connexion et réessayez.';
+      'Impossible d\'enregistrer le nom de ce portefeuille. Vérifiez votre connexion et réessayez.';
 
   @override
   String get passkeyCreateNewTitle => 'Aucune clé d\'accès trouvée';

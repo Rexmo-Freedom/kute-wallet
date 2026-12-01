@@ -2266,19 +2266,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get passkeyBackupSyncing => 'Sincronizzazione del backup…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Completa il backup con passkey';
+  String get passkeyFinishBackupTitle =>
+      'Completa il salvataggio di questo wallet';
 
   @override
-  String get passkeyFinishBackupSubtitle =>
-      'Per ripristinarlo su un nuovo telefono';
+  String get passkeyFinishBackupSubtitle => 'Salva il nome, mai le tue chiavi';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Conferma con la tua passkey per poter ripristinare questo wallet su un nuovo telefono.';
+      'Conferma con la tua passkey per salvare il nome di questo wallet, così un nuovo telefono lo trova. Le tue chiavi non vengono mai condivise.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Impossibile completare il backup con passkey. Controlla la connessione e riprova.';
+      'Impossibile salvare il nome di questo wallet. Controlla la connessione e riprova.';
 
   @override
   String get passkeyCreateNewTitle => 'Nessuna passkey trovata';

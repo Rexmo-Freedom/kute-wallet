@@ -2263,19 +2263,19 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Finalizează backupul cu cheia de acces';
+      'Finalizează salvarea acestui portofel';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Ca să-l poți restaura pe un telefon nou';
+      'Salvează numele, niciodată cheile private';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Confirmă cu cheia de acces, ca acest portofel să poată fi restaurat pe un telefon nou.';
+      'Confirmă cu cheia de acces pentru a salva numele acestui portofel, ca un telefon nou să-l găsească. Cheile tale private nu sunt partajate niciodată.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Backupul cu cheia de acces nu a putut fi finalizat. Verifică conexiunea și încearcă din nou.';
+      'Numele acestui portofel nu a putut fi salvat. Verifică conexiunea și încearcă din nou.';
 
   @override
   String get passkeyCreateNewTitle => 'Nicio cheie de acces găsită';

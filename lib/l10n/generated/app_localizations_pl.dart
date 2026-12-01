@@ -2258,19 +2258,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get passkeyBackupSyncing => 'Synchronizowanie kopii zapasowej…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Dokończ kopię z kluczem dostępu';
+  String get passkeyFinishBackupTitle => 'Dokończ zapisywanie tego portfela';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'By przywrócić go na nowym telefonie';
+      'Zapisuje nazwę, nigdy klucze prywatne';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potwierdź kluczem dostępu, aby ten portfel można było przywrócić na nowym telefonie.';
+      'Potwierdź kluczem dostępu, aby zapisać nazwę tego portfela i by nowy telefon go znalazł. Twoje klucze prywatne nigdy nie są udostępniane.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Nie udało się dokończyć kopii z kluczem dostępu. Sprawdź połączenie i spróbuj ponownie.';
+      'Nie udało się zapisać nazwy tego portfela. Sprawdź połączenie i spróbuj ponownie.';
 
   @override
   String get passkeyCreateNewTitle => 'Nie znaleziono klucza dostępu';

@@ -2255,19 +2255,18 @@ class AppLocalizationsSk extends AppLocalizations {
   String get passkeyBackupSyncing => 'Synchronizácia zálohy…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Dokonči zálohu cez passkey';
+  String get passkeyFinishBackupTitle => 'Dokonči uloženie tejto peňaženky';
 
   @override
-  String get passkeyFinishBackupSubtitle =>
-      'Aby sa dala obnoviť v novom telefóne';
+  String get passkeyFinishBackupSubtitle => 'Uloží sa názov, nikdy tvoje kľúče';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potvrď pomocou passkey, aby sa táto peňaženka dala obnoviť v novom telefóne.';
+      'Potvrď pomocou passkey, aby sa uložil názov tejto peňaženky a nový telefón ju našiel. Tvoje kľúče sa nikdy nezdieľajú.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Zálohu cez passkey sa nepodarilo dokončiť. Skontroluj pripojenie a skús to znova.';
+      'Názov tejto peňaženky sa nepodarilo uložiť. Skontroluj pripojenie a skús to znova.';
 
   @override
   String get passkeyCreateNewTitle => 'Nenašiel sa žiadny passkey';

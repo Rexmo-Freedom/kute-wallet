@@ -2260,20 +2260,19 @@ class AppLocalizationsLt extends AppLocalizations {
   String get passkeyBackupSyncing => 'Sinchronizuojama atsarginė kopija…';
 
   @override
-  String get passkeyFinishBackupTitle =>
-      'Užbaikite atsarginę kopiją su slaptažodžio raktu';
+  String get passkeyFinishBackupTitle => 'Užbaikite šios piniginės išsaugojimą';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Kad galėtumėte atkurti naujame telefone';
+      'Išsaugomas pavadinimas, ne privatieji raktai';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Patvirtinkite savo slaptažodžio raktu, kad šią piniginę būtų galima atkurti naujame telefone.';
+      'Patvirtinkite savo slaptažodžio raktu, kad būtų išsaugotas šios piniginės pavadinimas ir naujas telefonas ją rastų. Jūsų privatieji raktai niekada nebendrinami.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Nepavyko užbaigti atsarginės kopijos su slaptažodžio raktu. Patikrinkite ryšį ir bandykite dar kartą.';
+      'Nepavyko išsaugoti šios piniginės pavadinimo. Patikrinkite ryšį ir bandykite dar kartą.';
 
   @override
   String get passkeyCreateNewTitle => 'Slaptažodžio raktas nerastas';

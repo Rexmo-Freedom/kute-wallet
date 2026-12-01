@@ -2257,20 +2257,19 @@ class AppLocalizationsSl extends AppLocalizations {
   String get passkeyBackupSyncing => 'Sinhronizacija varnostne kopije…';
 
   @override
-  String get passkeyFinishBackupTitle =>
-      'Dokončajte varnostno kopijo s ključem za dostop';
+  String get passkeyFinishBackupTitle => 'Dokončajte shranjevanje te denarnice';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Da jo lahko obnovite v novem telefonu';
+      'Shrani ime, nikoli zasebnih ključev';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potrdite s ključem za dostop, da bo to denarnico mogoče obnoviti v novem telefonu.';
+      'Potrdite s ključem za dostop, da se shrani ime te denarnice in jo nov telefon najde. Vaši zasebni ključi se nikoli ne delijo.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Varnostne kopije s ključem za dostop ni bilo mogoče dokončati. Preverite povezavo in poskusite znova.';
+      'Imena te denarnice ni bilo mogoče shraniti. Preverite povezavo in poskusite znova.';
 
   @override
   String get passkeyCreateNewTitle => 'Ključ za dostop ni bil najden';

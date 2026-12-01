@@ -2250,19 +2250,19 @@ class AppLocalizationsEt extends AppLocalizations {
   String get passkeyBackupSyncing => 'Varukoopia sünkroonimine…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Lõpeta pääsuvõtmega varundamine';
+  String get passkeyFinishBackupTitle => 'Lõpeta selle rahakoti salvestamine';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Et uus telefon saaks selle taastada';
+      'Salvestab nime, mitte privaatvõtmeid';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Kinnita oma pääsuvõtmega, et seda rahakotti saaks uues telefonis taastada.';
+      'Kinnita oma pääsuvõtmega, et salvestada selle rahakoti nimi ja uus telefon selle leiaks. Sinu privaatvõtmeid ei jagata kunagi.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Pääsuvõtmega varundamist ei õnnestunud lõpetada. Kontrolli ühendust ja proovi uuesti.';
+      'Selle rahakoti nime ei õnnestunud salvestada. Kontrolli ühendust ja proovi uuesti.';
 
   @override
   String get passkeyCreateNewTitle => 'Pääsuvõtit ei leitud';

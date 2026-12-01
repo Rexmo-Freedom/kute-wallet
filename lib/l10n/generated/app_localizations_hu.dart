@@ -2258,19 +2258,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get passkeyBackupSyncing => 'Biztonsági mentés szinkronizálása…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Fejezd be a passkey-mentést';
+  String get passkeyFinishBackupTitle => 'Fejezd be a tárca mentését';
 
   @override
-  String get passkeyFinishBackupSubtitle =>
-      'Hogy új telefonon is visszaállíthasd';
+  String get passkeyFinishBackupSubtitle => 'A nevét menti, a kulcsaidat soha';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Erősítsd meg a passkey-ddel, hogy ezt a tárcát új telefonon is vissza lehessen állítani.';
+      'Erősítsd meg a passkey-ddel, hogy elmentsük a tárca nevét, és egy új telefon megtalálja. A kulcsaidat soha nem osztjuk meg.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'A passkey-mentést nem sikerült befejezni. Ellenőrizd a kapcsolatot, és próbáld újra.';
+      'A tárca nevét nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.';
 
   @override
   String get passkeyCreateNewTitle => 'Nem található passkey';

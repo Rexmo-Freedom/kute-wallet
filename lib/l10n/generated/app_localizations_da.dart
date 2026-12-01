@@ -2255,18 +2255,19 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Gør din backup med adgangsnøgle færdig';
+      'Gør gemningen af denne tegnebog færdig';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'Så en ny telefon kan gendanne den';
+  String get passkeyFinishBackupSubtitle =>
+      'Gemmer navnet, aldrig dine private nøgler';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Bekræft med din adgangsnøgle, så denne tegnebog kan gendannes på en ny telefon.';
+      'Bekræft med din adgangsnøgle for at gemme denne tegnebogs navn, så en ny telefon kan finde den. Dine private nøgler deles aldrig.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Din backup med adgangsnøgle kunne ikke gøres færdig. Tjek din forbindelse, og prøv igen.';
+      'Denne tegnebogs navn kunne ikke gemmes. Tjek din forbindelse, og prøv igen.';
 
   @override
   String get passkeyCreateNewTitle => 'Ingen adgangsnøgle fundet';

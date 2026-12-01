@@ -2253,18 +2253,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get passkeyBackupSyncing => 'Synchronizace zálohy…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Dokonči zálohu přes passkey';
+  String get passkeyFinishBackupTitle => 'Dokonči uložení této peněženky';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'Aby šla obnovit na novém telefonu';
+  String get passkeyFinishBackupSubtitle => 'Uloží se název, nikdy tvoje klíče';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potvrď pomocí passkey, aby šlo tuto peněženku obnovit na novém telefonu.';
+      'Potvrď pomocí passkey, aby se uložil název této peněženky a nový telefon ji našel. Tvoje klíče se nikdy nesdílejí.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Zálohu přes passkey se nepodařilo dokončit. Zkontroluj připojení a zkus to znovu.';
+      'Název této peněženky se nepodařilo uložit. Zkontroluj připojení a zkus to znovu.';
 
   @override
   String get passkeyCreateNewTitle => 'Nebyl nalezen žádný passkey';

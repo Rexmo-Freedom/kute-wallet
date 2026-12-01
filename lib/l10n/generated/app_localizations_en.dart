@@ -2250,18 +2250,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passkeyBackupSyncing => 'Syncing your backup…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Finish your passkey backup';
+  String get passkeyFinishBackupTitle => 'Finish saving this wallet';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'So a new phone can restore it';
+  String get passkeyFinishBackupSubtitle => 'Saves its name, never your keys';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Confirm with your passkey so this wallet can be restored on a new phone.';
+      'Confirm with your passkey to save this wallet\'s name, so a new phone can find it. Your keys are never shared.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Couldn\'t finish your passkey backup. Check your connection and try again.';
+      'Couldn\'t save this wallet\'s name. Check your connection and try again.';
 
   @override
   String get passkeyCreateNewTitle => 'No passkey found';

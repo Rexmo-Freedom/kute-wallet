@@ -2255,19 +2255,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Slutför din säkerhetskopia med nyckel';
+      'Slutför sparandet av den här plånboken';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Så att en ny telefon kan återställa den';
+      'Sparar namnet, aldrig dina privata nycklar';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Bekräfta med din nyckel så att den här plånboken kan återställas på en ny telefon.';
+      'Bekräfta med din nyckel för att spara den här plånbokens namn, så att en ny telefon hittar den. Dina privata nycklar delas aldrig.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Det gick inte att slutföra säkerhetskopian med nyckel. Kontrollera anslutningen och försök igen.';
+      'Det gick inte att spara den här plånbokens namn. Kontrollera anslutningen och försök igen.';
 
   @override
   String get passkeyCreateNewTitle => 'Ingen nyckel hittades';

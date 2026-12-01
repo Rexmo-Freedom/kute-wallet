@@ -2197,18 +2197,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get passkeyBackupSyncing => 'バックアップを同期しています…';
 
   @override
-  String get passkeyFinishBackupTitle => 'パスキーのバックアップを完了';
+  String get passkeyFinishBackupTitle => 'このウォレットの保存を完了';
 
   @override
-  String get passkeyFinishBackupSubtitle => '新しい端末で復元できるようにします';
+  String get passkeyFinishBackupSubtitle => '保存されるのは名前だけで、鍵は共有されません';
 
   @override
   String get passkeyFinishBackupBody =>
-      'パスキーで確認すると、このウォレットを新しい端末で復元できるようになります。';
+      'パスキーで確認すると、このウォレットの名前が保存され、新しい端末で見つけられるようになります。鍵が共有されることはありません。';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'パスキーのバックアップを完了できませんでした。接続を確認して、もう一度お試しください。';
+      'このウォレットの名前を保存できませんでした。接続を確認して、もう一度お試しください。';
 
   @override
   String get passkeyCreateNewTitle => 'パスキーが見つかりません';

@@ -2257,20 +2257,19 @@ class AppLocalizationsHr extends AppLocalizations {
   String get passkeyBackupSyncing => 'Sinkronizacija sigurnosne kopije…';
 
   @override
-  String get passkeyFinishBackupTitle =>
-      'Dovrši sigurnosnu kopiju pristupnim ključem';
+  String get passkeyFinishBackupTitle => 'Dovrši spremanje ovog novčanika';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Da ga možeš vratiti na novom telefonu';
+      'Sprema naziv, nikad privatne ključeve';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potvrdi pristupnim ključem kako bi se ovaj novčanik mogao vratiti na novom telefonu.';
+      'Potvrdi pristupnim ključem kako bi se spremio naziv ovog novčanika i novi ga telefon mogao pronaći. Tvoji privatni ključevi nikad se ne dijele.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Sigurnosna kopija pristupnim ključem nije dovršena. Provjeri vezu i pokušaj ponovno.';
+      'Naziv ovog novčanika nije spremljen. Provjeri vezu i pokušaj ponovno.';
 
   @override
   String get passkeyCreateNewTitle => 'Pristupni ključ nije pronađen';

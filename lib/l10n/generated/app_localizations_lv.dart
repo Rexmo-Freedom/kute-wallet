@@ -2248,20 +2248,19 @@ class AppLocalizationsLv extends AppLocalizations {
   String get passkeyBackupSyncing => 'Sinhronizē dublējumu…';
 
   @override
-  String get passkeyFinishBackupTitle =>
-      'Pabeidz dublēšanu ar piekļuves atslēgu';
+  String get passkeyFinishBackupTitle => 'Pabeidz šī maciņa saglabāšanu';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Lai to varētu atjaunot jaunā tālrunī';
+      'Saglabā nosaukumu, nekad privātās atslēgas';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Apstiprini ar savu piekļuves atslēgu, lai šo maciņu varētu atjaunot jaunā tālrunī.';
+      'Apstiprini ar savu piekļuves atslēgu, lai saglabātu šī maciņa nosaukumu un jauns tālrunis to atrastu. Tavas privātās atslēgas nekad netiek kopīgotas.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Dublēšanu ar piekļuves atslēgu neizdevās pabeigt. Pārbaudi savienojumu un mēģini vēlreiz.';
+      'Šī maciņa nosaukumu neizdevās saglabāt. Pārbaudi savienojumu un mēģini vēlreiz.';
 
   @override
   String get passkeyCreateNewTitle => 'Piekļuves atslēga nav atrasta';

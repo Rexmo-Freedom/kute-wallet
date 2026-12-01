@@ -2275,18 +2275,19 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Ολοκλήρωσε το αντίγραφο ασφαλείας με passkey';
+      'Ολοκλήρωσε την αποθήκευση αυτού του πορτοφολιού';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'Για επαναφορά σε νέο τηλέφωνο';
+  String get passkeyFinishBackupSubtitle =>
+      'Αποθηκεύεται το όνομα, ποτέ τα κλειδιά σου';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Επιβεβαίωσε με το passkey σου, ώστε αυτό το πορτοφόλι να μπορεί να επαναφερθεί σε νέο τηλέφωνο.';
+      'Επιβεβαίωσε με το passkey σου για να αποθηκευτεί το όνομα αυτού του πορτοφολιού, ώστε να το βρει ένα νέο τηλέφωνο. Τα κλειδιά σου δεν κοινοποιούνται ποτέ.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Δεν ολοκληρώθηκε το αντίγραφο ασφαλείας με passkey. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
+      'Το όνομα αυτού του πορτοφολιού δεν αποθηκεύτηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
 
   @override
   String get passkeyCreateNewTitle => 'Δεν βρέθηκε passkey';

@@ -2265,19 +2265,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get passkeyBackupSyncing => 'A sincronizar a sua cópia de segurança…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Conclua a cópia com passkey';
+  String get passkeyFinishBackupTitle => 'Termine de guardar esta carteira';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Para a restaurar num novo telemóvel';
+      'Guarda o nome, nunca as suas chaves';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Confirme com a sua passkey para que esta carteira possa ser restaurada num novo telemóvel.';
+      'Confirme com a sua passkey para guardar o nome desta carteira, para que um novo telemóvel a encontre. As suas chaves nunca são partilhadas.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Não foi possível concluir a cópia com passkey. Verifique a ligação e tente novamente.';
+      'Não foi possível guardar o nome desta carteira. Verifique a ligação e tente novamente.';
 
   @override
   String get passkeyCreateNewTitle => 'Nenhuma passkey encontrada';
