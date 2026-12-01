@@ -1162,9 +1162,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startTaglineAccent => 'dir.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Ich habe bereits ein Konto';
-
-  @override
   String get goBack => 'Zurück';
 
   @override
@@ -2178,14 +2175,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sieh ihr Guthaben und ihre Aktivität in Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Dein $account verwenden';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Deine Wiederherstellungsphrase verwenden';
-
-  @override
   String get settingsBackupAndRecovery => 'Sicherung und Wiederherstellung';
 
   @override
@@ -2222,15 +2211,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Kein mit deinem Konto gespeichertes Wallet gefunden. Verwende stattdessen deine Wiederherstellungsphrase.';
+      'Dein Wallet wurde nicht gefunden. Versuche es erneut oder melde dich mit deinen 12 Wörtern an.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Dieses Wallet konnte nicht wiederhergestellt werden. Verwende stattdessen deine Wiederherstellungsphrase.';
+      'Dieses Wallet konnte nicht geöffnet werden. Versuche es erneut oder melde dich mit deinen 12 Wörtern an.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Für dieses Konto wurde kein Wallet gefunden. Verwende stattdessen deine Wiederherstellungsphrase.';
+      'Es wurde kein Wallet gefunden. Melde dich stattdessen mit deinen 12 Wörtern an.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2832,10 +2821,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountName => 'Kontoname';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Wähle, wie du den Zugang zu deinem Konto gesichert hast.';
 
   @override
   String get walletsCheckingYourDevice => 'Dein Gerät wird geprüft…';
@@ -8067,7 +8052,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Bestätige, um $wallet wiederherzustellen.';
+    return 'Bestätige, um $wallet zu öffnen.';
   }
 
   @override
@@ -11176,6 +11161,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Anmelden';
+
+  @override
+  String get logInChoiceDescription => 'Wähle, wie du dein Wallet öffnest.';
+
+  @override
+  String get logInWithWords => 'Deine 12 Wörter verwenden';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12414,6 +12408,28 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shareLater => 'Später';
+
+  @override
+  String get storageWarningBackupTitle => 'Schreib deine 12 Wörter auf';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Dieses Wallet liegt in diesem Browser. Der Browser kann die Daten einer Website löschen, wenn du sie 7 Tage nicht öffnest. Deine 12 Wörter sind der einzige Weg, es zurückzuholen.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Füge Kute zum Home-Bildschirm hinzu';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Auf dem Home-Bildschirm behält Kute seine Daten, auch wenn du es eine Weile nicht öffnest. Öffne das Teilen-Menü und wähle Zum Home-Bildschirm. Dort startet Kute leer: Tippe auf Anmelden und gib deine 12 Wörter ein.';
+
+  @override
+  String get storageWarningDockTitle => 'Füge Kute zum Dock hinzu';
+
+  @override
+  String get storageWarningDockBody =>
+      'Wähle in Safari Ablage und dann Zum Dock hinzufügen. Kute öffnet sich dann aus dem Dock als eigene App, getrennt von Safari. Es startet leer: Wähle Anmelden und gib deine 12 Wörter ein.';
 
   @override
   String get shareSendFailed =>

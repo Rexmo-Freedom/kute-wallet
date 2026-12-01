@@ -1161,9 +1161,6 @@ class AppLocalizationsHr extends AppLocalizations {
   String get startTaglineAccent => 's tobom.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Već imam račun';
-
-  @override
   String get goBack => 'Natrag';
 
   @override
@@ -2167,14 +2164,6 @@ class AppLocalizationsHr extends AppLocalizations {
       'Pogledaj njezin saldo i aktivnost u Kuteu.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Koristi $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Koristi frazu za oporavak';
-
-  @override
   String get settingsBackupAndRecovery => 'Sigurnosna kopija i oporavak';
 
   @override
@@ -2210,15 +2199,15 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nije pronađen novčanik spremljen s tvojim računom. Umjesto toga koristi frazu za oporavak.';
+      'Tvoj novčanik nije pronađen. Pokušaj ponovno ili se prijavi sa svojih 12 riječi.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Nije moguće vratiti taj novčanik. Umjesto toga koristi frazu za oporavak.';
+      'Taj novčanik nije moguće otvoriti. Pokušaj ponovno ili se prijavi sa svojih 12 riječi.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Za ovaj račun nije pronađen novčanik. Umjesto toga koristi frazu za oporavak.';
+      'Novčanik nije pronađen. Umjesto toga prijavi se sa svojih 12 riječi.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2813,10 +2802,6 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get accountName => 'Naziv računa';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Odaberi kako si spremio pristup računu.';
 
   @override
   String get walletsCheckingYourDevice => 'Provjera uređaja…';
@@ -8023,7 +8008,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potvrdi za vraćanje novčanika $wallet.';
+    return 'Potvrdi za otvaranje novčanika $wallet.';
   }
 
   @override
@@ -11119,6 +11104,15 @@ class AppLocalizationsHr extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Prijava';
+
+  @override
+  String get logInChoiceDescription => 'Odaberi kako otvaraš svoj novčanik.';
+
+  @override
+  String get logInWithWords => 'Koristi svojih 12 riječi';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12360,6 +12354,27 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get shareLater => 'Kasnije';
+
+  @override
+  String get storageWarningBackupTitle => 'Zapiši svojih 12 riječi';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ovaj novčanik nalazi se u ovom pregledniku. Preglednik može izbrisati podatke web-mjesta ako ga ne otvoriš 7 dana. Tvojih 12 riječi jedini je način da ga vratiš.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Dodaj Kute na početni zaslon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na početnom zaslonu Kute čuva svoje podatke čak i ako ga neko vrijeme ne otvoriš. Otvori izbornik Dijeli i odaberi Dodaj na početni zaslon. Ondje Kute kreće prazan: dodirni Prijava i unesi svojih 12 riječi.';
+
+  @override
+  String get storageWarningDockTitle => 'Dodaj Kute u Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'U Safariju odaberi Datoteka, zatim Dodaj u Dock. Kute se tada otvara iz Docka kao zasebna aplikacija, odvojeno od Safarija. Kreće prazan: odaberi Prijava i unesi svojih 12 riječi.';
 
   @override
   String get shareSendFailed =>

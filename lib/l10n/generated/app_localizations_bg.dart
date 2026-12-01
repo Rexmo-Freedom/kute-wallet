@@ -1163,9 +1163,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get startTaglineAccent => 'теб.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Вече имам акаунт';
-
-  @override
   String get goBack => 'Назад';
 
   @override
@@ -2169,14 +2166,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Виж баланса и активността му в Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Използвай своя $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Използвай фразата за възстановяване';
-
-  @override
   String get settingsBackupAndRecovery => 'Архив и възстановяване';
 
   @override
@@ -2213,15 +2202,15 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Не открихме портфейл, запазен с акаунта ти. Използвай фразата за възстановяване.';
+      'Портфейлът ти не беше намерен. Опитай отново или влез с твоите 12 думи.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Портфейлът не можа да се възстанови. Използвай фразата за възстановяване.';
+      'Този портфейл не можа да се отвори. Опитай отново или влез с твоите 12 думи.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Няма портфейл за този акаунт. Използвай фразата за възстановяване.';
+      'Не е намерен портфейл. Влез с твоите 12 думи.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2819,10 +2808,6 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get accountName => 'Име на акаунта';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Избери как е запазен достъпът до акаунта ти.';
 
   @override
   String get walletsCheckingYourDevice => 'Проверка на устройството…';
@@ -8021,7 +8006,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Потвърди, за да възстановиш $wallet.';
+    return 'Потвърди, за да отвориш $wallet.';
   }
 
   @override
@@ -11118,6 +11103,15 @@ class AppLocalizationsBg extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Вход';
+
+  @override
+  String get logInChoiceDescription => 'Избери как да отвориш портфейла си.';
+
+  @override
+  String get logInWithWords => 'Използвай своите 12 думи';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12352,6 +12346,27 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get shareLater => 'По-късно';
+
+  @override
+  String get storageWarningBackupTitle => 'Запиши своите 12 думи';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Този портфейл е в този браузър. Браузърът може да изтрие данните на сайта, ако не го отваряш 7 дни. Твоите 12 думи са единственият начин да си го върнеш.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Добави Kute към началния екран';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'На началния екран Kute пази данните си, дори ако не го отваряш известно време. Отвори менюто Сподели и избери Добавяне към началния екран. Там Kute започва празен: докосни Вход и въведи своите 12 думи.';
+
+  @override
+  String get storageWarningDockTitle => 'Добави Kute в Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'В Safari избери Файл, после Добавяне в Dock. Така Kute се отваря от Dock като отделно приложение, извън Safari. Започва празен: избери Вход и въведи своите 12 думи.';
 
   @override
   String get shareSendFailed =>

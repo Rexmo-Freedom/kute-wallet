@@ -2288,12 +2288,6 @@ abstract class AppLocalizations {
   /// **'you.'**
   String get startTaglineAccent;
 
-  /// No description provided for @iAlreadyHaveAnAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'I already have an account'**
-  String get iAlreadyHaveAnAccount;
-
   /// No description provided for @goBack.
   ///
   /// In en, this message translates to:
@@ -4052,18 +4046,6 @@ abstract class AppLocalizations {
   /// **'See its balance and activity in Kute.'**
   String get trackAddressHeroSubtitle;
 
-  /// No description provided for @recoverWithAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your {account}'**
-  String recoverWithAccount(String account);
-
-  /// No description provided for @recoverWithPhrase.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your recovery phrase'**
-  String get recoverWithPhrase;
-
   /// No description provided for @settingsBackupAndRecovery.
   ///
   /// In en, this message translates to:
@@ -4121,19 +4103,19 @@ abstract class AppLocalizations {
   /// No description provided for @recoverChoicePasskeyLookupFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t find a wallet saved with your account. Use your recovery phrase instead.'**
+  /// **'Couldn\'t find your wallet. Try again, or log in with your 12 words.'**
   String get recoverChoicePasskeyLookupFailed;
 
   /// No description provided for @recoverChoicePasskeyRestoreFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t restore that wallet. Use your recovery phrase instead.'**
+  /// **'Couldn\'t open that wallet. Try again, or log in with your 12 words.'**
   String get recoverChoicePasskeyRestoreFailed;
 
   /// No description provided for @recoverChoiceNoPasskeyWallet.
   ///
   /// In en, this message translates to:
-  /// **'No wallet was found for this account. Use your recovery phrase instead.'**
+  /// **'No wallet was found. Log in with your 12 words instead.'**
   String get recoverChoiceNoPasskeyWallet;
 
   /// No description provided for @passkeyChoiceTitle.
@@ -5143,12 +5125,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account name'**
   String get accountName;
-
-  /// No description provided for @recoveryMethodDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how you saved access to your account.'**
-  String get recoveryMethodDescription;
 
   /// No description provided for @walletsCheckingYourDevice.
   ///
@@ -13784,7 +13760,7 @@ abstract class AppLocalizations {
   /// Shown on the recover screen while the passkey prompt confirms the chosen wallet.
   ///
   /// In en, this message translates to:
-  /// **'Confirm to restore {wallet}.'**
+  /// **'Confirm to open {wallet}.'**
   String recoverConfirmWallet(String wallet);
 
   /// No description provided for @btcSetupCreateTitleShort.
@@ -18898,6 +18874,24 @@ abstract class AppLocalizations {
   /// **'Enter your 12 words'**
   String get barNeedPhrase;
 
+  /// Start screen: the second button, for someone who already has a wallet; also the title of the screen it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get startLogIn;
+
+  /// Log in screen: the line under the title, above the two ways in.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you open your wallet.'**
+  String get logInChoiceDescription;
+
+  /// Log in screen: the choice that opens the 12-word entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your 12 words'**
+  String get logInWithWords;
+
   /// Disabled primary button on the watch-only import until a valid extended public key is pasted.
   ///
   /// In en, this message translates to:
@@ -20615,6 +20609,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get shareLater;
+
+  /// Web, Apple browsers, a 12-word wallet not backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down your 12 words'**
+  String get storageWarningBackupTitle;
+
+  /// Web, Apple browsers: the browser can delete site data after 7 days without a visit (WebKit tracking prevention). Plain fact, no fear copy.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet lives in this browser. The browser can erase a site\'s data if you don\'t open it for 7 days. Your 12 words are the only way to get it back.'**
+  String get storageWarningBackupBody;
+
+  /// Web, iPhone/iPad browser, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Home Screen'**
+  String get storageWarningHomeScreenTitle;
+
+  /// Web, iPhone/iPad: the iOS steps (Share menu, Add to Home Screen, as iOS names them). The Home Screen app has its own storage, so the person logs in there with the same 12 words. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'On your Home Screen, Kute keeps its data even when you don\'t open it for a while. Open the Share menu, then choose Add to Home Screen. Kute there starts empty: tap Log in and enter your 12 words.'**
+  String get storageWarningHomeScreenBody;
+
+  /// Web, Safari on a Mac, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Dock'**
+  String get storageWarningDockTitle;
+
+  /// Web, Safari on a Mac: the macOS steps (File, Add to Dock, as Safari names them). The Dock app has its own storage. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In Safari, choose File, then Add to Dock. Kute then opens from your Dock as its own app, apart from Safari. It starts empty: choose Log in and enter your 12 words.'**
+  String get storageWarningDockBody;
 
   /// No description provided for @shareSendFailed.
   ///

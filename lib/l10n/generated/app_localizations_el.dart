@@ -1165,9 +1165,6 @@ class AppLocalizationsEl extends AppLocalizations {
   String get startTaglineAccent => 'εσένα.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Έχω ήδη λογαριασμό';
-
-  @override
   String get goBack => 'Επιστροφή';
 
   @override
@@ -2184,14 +2181,6 @@ class AppLocalizationsEl extends AppLocalizations {
       'Δες το υπόλοιπο και τη δραστηριότητά της στο Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Χρήση του $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Χρήση της φράσης ανάκτησης';
-
-  @override
   String get settingsBackupAndRecovery => 'Αντίγραφο ασφαλείας και ανάκτηση';
 
   @override
@@ -2227,15 +2216,15 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Δεν βρέθηκε πορτοφόλι αποθηκευμένο στον λογαριασμό σου. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν βρέθηκε το πορτοφόλι σου. Δοκίμασε ξανά ή συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Δεν ήταν δυνατή η επαναφορά του πορτοφολιού. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν ήταν δυνατό να ανοίξει αυτό το πορτοφόλι. Δοκίμασε ξανά ή συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Δεν βρέθηκε πορτοφόλι για αυτόν τον λογαριασμό. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν βρέθηκε πορτοφόλι. Συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2841,10 +2830,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get accountName => 'Όνομα λογαριασμού';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Διάλεξε πώς αποθήκευσες την πρόσβαση στον λογαριασμό σου.';
 
   @override
   String get walletsCheckingYourDevice => 'Έλεγχος της συσκευής σου…';
@@ -8069,7 +8054,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Επιβεβαίωσε για να επαναφέρεις το $wallet.';
+    return 'Επιβεβαίωσε για να ανοίξεις το $wallet.';
   }
 
   @override
@@ -11178,6 +11163,15 @@ class AppLocalizationsEl extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Σύνδεση';
+
+  @override
+  String get logInChoiceDescription => 'Διάλεξε πώς ανοίγεις το πορτοφόλι σου.';
+
+  @override
+  String get logInWithWords => 'Χρησιμοποίησε τις 12 λέξεις σου';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12416,6 +12410,28 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get shareLater => 'Αργότερα';
+
+  @override
+  String get storageWarningBackupTitle => 'Γράψε τις 12 λέξεις σου';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Αυτό το πορτοφόλι βρίσκεται σε αυτό το πρόγραμμα περιήγησης. Το πρόγραμμα περιήγησης μπορεί να διαγράψει τα δεδομένα ενός ιστότοπου αν δεν τον ανοίξεις για 7 ημέρες. Οι 12 λέξεις σου είναι ο μόνος τρόπος να το πάρεις πίσω.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Πρόσθεσε το Kute στην οθόνη Αφετηρίας';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Στην οθόνη Αφετηρίας, το Kute κρατά τα δεδομένα του ακόμη κι αν δεν το ανοίγεις για λίγο καιρό. Άνοιξε το μενού Κοινοποίηση και επίλεξε Προσθήκη στην οθόνη Αφετηρίας. Εκεί το Kute ξεκινά άδειο: πάτησε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
+
+  @override
+  String get storageWarningDockTitle => 'Πρόσθεσε το Kute στο Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Στο Safari επίλεξε Αρχείο και μετά Προσθήκη στο Dock. Το Kute τότε ανοίγει από το Dock ως ξεχωριστή εφαρμογή, χωριστά από το Safari. Ξεκινά άδειο: επίλεξε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
 
   @override
   String get shareSendFailed =>

@@ -1162,9 +1162,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get startTaglineAccent => 'jou.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Ik heb al een account';
-
-  @override
   String get goBack => 'Ga terug';
 
   @override
@@ -2173,14 +2170,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Zie het saldo en de activiteit in Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Gebruik je $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Gebruik je herstelzin';
-
-  @override
   String get settingsBackupAndRecovery => 'Back-up en herstel';
 
   @override
@@ -2216,15 +2205,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Geen wallet gevonden die met je account is opgeslagen. Gebruik je herstelzin.';
+      'Je wallet is niet gevonden. Probeer het opnieuw of log in met je 12 woorden.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Kan die wallet niet herstellen. Gebruik je herstelzin.';
+      'Die wallet kon niet worden geopend. Probeer het opnieuw of log in met je 12 woorden.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Geen wallet gevonden voor dit account. Gebruik je herstelzin.';
+      'Geen wallet gevonden. Log in met je 12 woorden.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2822,10 +2811,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountName => 'Accountnaam';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Kies hoe je de toegang tot je account hebt bewaard.';
 
   @override
   String get walletsCheckingYourDevice => 'Je apparaat controleren…';
@@ -8035,7 +8020,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Bevestig om $wallet te herstellen.';
+    return 'Bevestig om $wallet te openen.';
   }
 
   @override
@@ -11136,6 +11121,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Inloggen';
+
+  @override
+  String get logInChoiceDescription => 'Kies hoe je je wallet opent.';
+
+  @override
+  String get logInWithWords => 'Gebruik je 12 woorden';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12369,6 +12363,27 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get shareLater => 'Later';
+
+  @override
+  String get storageWarningBackupTitle => 'Schrijf je 12 woorden op';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Deze wallet staat in deze browser. De browser kan de gegevens van een site wissen als je die 7 dagen niet opent. Je 12 woorden zijn de enige manier om hem terug te krijgen.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Zet Kute op je beginscherm';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Op je beginscherm houdt Kute zijn gegevens, ook als je het een tijdje niet opent. Open het deelmenu en kies Zet op beginscherm. Daar begint Kute leeg: tik op Inloggen en vul je 12 woorden in.';
+
+  @override
+  String get storageWarningDockTitle => 'Zet Kute in je Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Kies in Safari Archief en daarna Voeg toe aan Dock. Kute opent dan vanuit je Dock als eigen app, los van Safari. Het begint leeg: kies Inloggen en vul je 12 woorden in.';
 
   @override
   String get shareSendFailed =>

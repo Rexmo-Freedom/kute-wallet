@@ -1160,9 +1160,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get startTaglineAccent => 'tebou.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Už mám účet';
-
-  @override
   String get goBack => 'Zpět';
 
   @override
@@ -2163,14 +2160,6 @@ class AppLocalizationsCs extends AppLocalizations {
       'Zobraz její zůstatek a aktivitu v Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Použít $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Použít obnovovací frázi';
-
-  @override
   String get settingsBackupAndRecovery => 'Záloha a obnovení';
 
   @override
@@ -2206,15 +2195,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nenašli jsme peněženku uloženou s tvým účtem. Použij raději obnovovací frázi.';
+      'Tvou peněženku se nepodařilo najít. Zkus to znovu, nebo se přihlas svými 12 slovy.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Tuto peněženku se nepodařilo obnovit. Použij raději obnovovací frázi.';
+      'Tuto peněženku se nepodařilo otevřít. Zkus to znovu, nebo se přihlas svými 12 slovy.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Pro tento účet nebyla nalezena žádná peněženka. Použij raději obnovovací frázi.';
+      'Žádná peněženka nebyla nalezena. Přihlas se raději svými 12 slovy.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2808,10 +2797,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get accountName => 'Název účtu';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Vyber, jak máš uložený přístup ke svému účtu.';
 
   @override
   String get walletsCheckingYourDevice => 'Kontroluje se tvé zařízení…';
@@ -8004,7 +7989,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potvrď obnovení peněženky $wallet.';
+    return 'Potvrď otevření peněženky $wallet.';
   }
 
   @override
@@ -11094,6 +11079,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Přihlásit se';
+
+  @override
+  String get logInChoiceDescription => 'Vyber, jak otevřeš svou peněženku.';
+
+  @override
+  String get logInWithWords => 'Použij svých 12 slov';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12333,6 +12327,27 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get shareLater => 'Později';
+
+  @override
+  String get storageWarningBackupTitle => 'Zapiš si svých 12 slov';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Tahle peněženka je v tomto prohlížeči. Prohlížeč může smazat data webu, když ho 7 dní neotevřeš. Tvých 12 slov je jediný způsob, jak ji získat zpět.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Přidej Kute na plochu';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na ploše si Kute uchová svá data, i když ho nějakou dobu neotevřeš. Otevři nabídku Sdílet a vyber Přidat na plochu. Kute tam začne prázdný: klepni na Přihlásit se a zadej svých 12 slov.';
+
+  @override
+  String get storageWarningDockTitle => 'Přidej Kute do Docku';
+
+  @override
+  String get storageWarningDockBody =>
+      'V Safari vyber Soubor a pak Přidat do Docku. Kute se pak otevírá z Docku jako samostatná aplikace, odděleně od Safari. Začne prázdný: vyber Přihlásit se a zadej svých 12 slov.';
 
   @override
   String get shareSendFailed =>

@@ -96,8 +96,8 @@ void main() {
       (tester) async {
     await pump(tester);
     expect(kute.requests, isEmpty);
-    final pill = find.text('Use your Google account');
-    final phrase = find.text('Use your recovery phrase');
+    final pill = find.text('Use fingerprint');
+    final phrase = find.text('Use your 12 words');
     expect(pill, findsOneWidget);
     expect(phrase, findsOneWidget);
 
@@ -111,8 +111,8 @@ void main() {
     expect(kute.requests, hasLength(1));
     expect(kute.requests.single.label, isNull);
     // Cancelled: both choices are still there, nothing retried.
-    expect(find.text('Use your Google account'), findsOneWidget);
-    expect(find.text('Use your recovery phrase'), findsOneWidget);
+    expect(find.text('Use fingerprint'), findsOneWidget);
+    expect(find.text('Use your 12 words'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(kute.requests, hasLength(1));
   });

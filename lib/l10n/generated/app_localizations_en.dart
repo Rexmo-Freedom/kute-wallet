@@ -1162,9 +1162,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startTaglineAccent => 'you.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'I already have an account';
-
-  @override
   String get goBack => 'Go Back';
 
   @override
@@ -2161,14 +2158,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'See its balance and activity in Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Use your $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Use your recovery phrase';
-
-  @override
   String get settingsBackupAndRecovery => 'Backup and recovery';
 
   @override
@@ -2204,15 +2193,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Couldn\'t find a wallet saved with your account. Use your recovery phrase instead.';
+      'Couldn\'t find your wallet. Try again, or log in with your 12 words.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Couldn\'t restore that wallet. Use your recovery phrase instead.';
+      'Couldn\'t open that wallet. Try again, or log in with your 12 words.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'No wallet was found for this account. Use your recovery phrase instead.';
+      'No wallet was found. Log in with your 12 words instead.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2803,10 +2792,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountName => 'Account name';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Choose how you saved access to your account.';
 
   @override
   String get walletsCheckingYourDevice => 'Checking your device…';
@@ -7976,7 +7961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Confirm to restore $wallet.';
+    return 'Confirm to open $wallet.';
   }
 
   @override
@@ -11056,6 +11041,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Log in';
+
+  @override
+  String get logInChoiceDescription => 'Choose how you open your wallet.';
+
+  @override
+  String get logInWithWords => 'Use your 12 words';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12286,6 +12280,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareLater => 'Later';
+
+  @override
+  String get storageWarningBackupTitle => 'Write down your 12 words';
+
+  @override
+  String get storageWarningBackupBody =>
+      'This wallet lives in this browser. The browser can erase a site\'s data if you don\'t open it for 7 days. Your 12 words are the only way to get it back.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Add Kute to your Home Screen';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'On your Home Screen, Kute keeps its data even when you don\'t open it for a while. Open the Share menu, then choose Add to Home Screen. Kute there starts empty: tap Log in and enter your 12 words.';
+
+  @override
+  String get storageWarningDockTitle => 'Add Kute to your Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'In Safari, choose File, then Add to Dock. Kute then opens from your Dock as its own app, apart from Safari. It starts empty: choose Log in and enter your 12 words.';
 
   @override
   String get shareSendFailed =>

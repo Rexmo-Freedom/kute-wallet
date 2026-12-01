@@ -16,6 +16,8 @@ import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/creation/set_pin.dart';
 import 'package:kute/screens/creation/start.dart';
+import 'package:kute/screens/home/components/kute_shell_bar.dart'
+    show KuteBarPrimaryButton, KuteBarSecondaryPill;
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -38,6 +40,19 @@ void _expectNoSparks(WidgetTester tester, Finder root) {
       .map((p) => p.runtimeType.toString());
   expect(painters.where((n) => n.toLowerCase().contains('spark')), isEmpty);
 }
+
+/// The foot of the "Change starts with you." headline.
+double headlineBottom(WidgetTester tester) => tester
+    .getRect(find
+        .descendant(of: find.byType(Start), matching: find.byType(RichText))
+        .evaluate()
+        .map((e) => find.byWidget(e.widget))
+        .firstWhere((f) => tester
+            .widget<RichText>(f)
+            .text
+            .toPlainText()
+            .contains('Change starts')))
+    .bottom;
 
 void main() {
   setUp(() {
@@ -68,12 +83,31 @@ void main() {
             of: find.byType(Start), matching: find.byType(SalSprite));
         expect(sal, findsOneWidget);
         expect(tester.widget<SalSprite>(sal).clip, 'body_idle');
+        // "Log in" is a real second button (founder,
+        // 1 December 2026): the bar's light pill, the pair's width,
+        // right above Create account, no longer a grey text link.
         expect(
             find.descendant(
                 of: find.byType(Start), matching: find.byType(AppTextButton)),
-            findsOneWidget);
-        expect(find.text('I already have an account'), findsOneWidget);
-        expect(kuteBarPrimaryContext(tester).label, 'Create account');
+            findsNothing);
+        final pill = find.descendant(
+            of: find.byType(Start),
+            matching: find.byType(KuteBarSecondaryPill));
+        expect(pill, findsOneWidget);
+        expect(tester.widget<KuteBarSecondaryPill>(pill).label,
+            'Log in');
+        expect(tester.widget<KuteBarSecondaryPill>(pill).leading, isNull);
+        expect(find.text('Log in'), findsOneWidget);
+        final bar = kuteBarPrimaryContext(tester);
+        expect(bar.label, 'Create account');
+        final pillRect = tester.getRect(
+            find.byKey(const ValueKey('kute-bar-secondary-pill')));
+        expect(pillRect.height, KuteBarPrimaryButton.height);
+        expect(bar.pairedWidth, pillRect.width);
+        // Centred, inside the page, never stretched across a laptop.
+        expect(pillRect.center.dx, closeTo(size.width / 2, 1));
+        expect(pillRect.width, lessThan(size.width - 40));
+        expect(pillRect.top, greaterThan(headlineBottom(tester)));
         // Sal centred in the 220 box the burst filled; the headline under.
         final box = tester.getRect(find
             .ancestor(of: sal, matching: find.byType(SizedBox))

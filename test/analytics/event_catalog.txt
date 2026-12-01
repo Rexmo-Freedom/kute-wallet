@@ -713,6 +713,8 @@ step_up_small_action_allowed
 storage_persist_requested
 storage_unavailable_restore_tapped
 storage_unavailable_retry
+storage_warning_action
+storage_warning_shown
 support_opened
 swap_asset_selected
 swap_completed

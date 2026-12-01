@@ -565,20 +565,8 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
   /// The platform's own name for the unlock method: Face ID or Touch ID on
   /// iOS, fingerprint or face unlock on Android. The screen uses this one
   /// term and never says biometrics or passkey.
-  String _methodName(BuildContext context) {
-    final l10n = context.l10n;
-    // Web on an Apple device: Face ID (iPhone, iPad) or Touch ID (Mac).
-    final web = webBiometricMethodName(context);
-    if (web != null) return web;
-    if (PlatformOs.isIOS) {
-      return _hasFace || !_hasFingerprint
-          ? l10n.biometricFaceId
-          : l10n.biometricTouchId;
-    }
-    return _hasFace && !_hasFingerprint
-        ? l10n.biometricFaceUnlock
-        : l10n.biometricFingerprint;
-  }
+  String _methodName(BuildContext context) => unlockMethodName(context,
+      hasFace: _hasFace, hasFingerprint: _hasFingerprint);
 
   bool get _usesFace => _hasFace && (PlatformOs.isIOS || !_hasFingerprint);
 

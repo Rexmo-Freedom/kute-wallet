@@ -1162,9 +1162,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get startTaglineAccent => 'sinusta.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Minulla on jo tili';
-
-  @override
   String get goBack => 'Takaisin';
 
   @override
@@ -2164,14 +2161,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Näe sen saldo ja toiminta Kutessa.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Käytä tiliä $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Käytä palautuslauseketta';
-
-  @override
   String get settingsBackupAndRecovery => 'Varmuuskopio ja palautus';
 
   @override
@@ -2207,15 +2196,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Tililläsi tallennettua lompakkoa ei löytynyt. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoasi ei löytynyt. Yritä uudelleen tai kirjaudu 12 sanallasi.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Lompakkoa ei voitu palauttaa. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoa ei voitu avata. Yritä uudelleen tai kirjaudu 12 sanallasi.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Tälle tilille ei löytynyt lompakkoa. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoa ei löytynyt. Kirjaudu sen sijaan 12 sanallasi.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2809,10 +2798,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get accountName => 'Tilin nimi';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Valitse, miten tallensit pääsyn tiliisi.';
 
   @override
   String get walletsCheckingYourDevice => 'Tarkistetaan laitettasi…';
@@ -8010,7 +7995,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Vahvista, niin $wallet palautetaan.';
+    return 'Vahvista, niin $wallet avataan.';
   }
 
   @override
@@ -11109,6 +11094,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Kirjaudu sisään';
+
+  @override
+  String get logInChoiceDescription => 'Valitse, miten avaat lompakkosi.';
+
+  @override
+  String get logInWithWords => 'Käytä 12 sanaasi';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12345,6 +12339,27 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get shareLater => 'Myöhemmin';
+
+  @override
+  String get storageWarningBackupTitle => 'Kirjoita 12 sanaasi muistiin';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Tämä lompakko on tässä selaimessa. Selain voi poistaa sivuston tiedot, jos et avaa sitä 7 päivään. 12 sanaasi ovat ainoa tapa saada se takaisin.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lisää Kute Koti-valikkoon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Koti-valikossa Kute säilyttää tietonsa, vaikka et avaisi sitä hetkeen. Avaa Jaa-valikko ja valitse Lisää Koti-valikkoon. Siellä Kute alkaa tyhjänä: napauta Kirjaudu sisään ja syötä 12 sanaasi.';
+
+  @override
+  String get storageWarningDockTitle => 'Lisää Kute Dockiin';
+
+  @override
+  String get storageWarningDockBody =>
+      'Valitse Safarissa Arkisto ja sitten Lisää Dockiin. Silloin Kute avautuu Dockista omana appinaan, erillään Safarista. Se alkaa tyhjänä: valitse Kirjaudu sisään ja syötä 12 sanaasi.';
 
   @override
   String get shareSendFailed =>

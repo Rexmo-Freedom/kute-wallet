@@ -1161,9 +1161,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get startTaglineAccent => 'vas.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Račun že imam';
-
-  @override
   String get goBack => 'Nazaj';
 
   @override
@@ -2166,14 +2163,6 @@ class AppLocalizationsSl extends AppLocalizations {
       'Oglejte si njegovo stanje in dejavnost v Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Uporabi $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Uporabi obnovitveno frazo';
-
-  @override
   String get settingsBackupAndRecovery => 'Varnostna kopija in obnova';
 
   @override
@@ -2210,15 +2199,15 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Denarnice, shranjene z vašim računom, ni bilo mogoče najti. Uporabite obnovitveno frazo.';
+      'Vaše denarnice ni bilo mogoče najti. Poskusite znova ali se prijavite s svojimi 12 besedami.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Te denarnice ni bilo mogoče obnoviti. Uporabite obnovitveno frazo.';
+      'Te denarnice ni bilo mogoče odpreti. Poskusite znova ali se prijavite s svojimi 12 besedami.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Za ta račun ni bila najdena nobena denarnica. Uporabite obnovitveno frazo.';
+      'Denarnica ni bila najdena. Prijavite se s svojimi 12 besedami.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2814,10 +2803,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get accountName => 'Ime računa';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Izberite, kako ste shranili dostop do računa.';
 
   @override
   String get walletsCheckingYourDevice => 'Preverjanje naprave …';
@@ -8027,7 +8012,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potrdite za obnovitev denarnice $wallet.';
+    return 'Potrdite za odprtje denarnice $wallet.';
   }
 
   @override
@@ -11135,6 +11120,16 @@ class AppLocalizationsSl extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Prijava';
+
+  @override
+  String get logInChoiceDescription =>
+      'Izberite, kako odprete svojo denarnico.';
+
+  @override
+  String get logInWithWords => 'Uporabite svojih 12 besed';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12374,6 +12369,27 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get shareLater => 'Pozneje';
+
+  @override
+  String get storageWarningBackupTitle => 'Zapišite svojih 12 besed';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ta denarnica je v tem brskalniku. Brskalnik lahko izbriše podatke spletnega mesta, če ga 7 dni ne odprete. Vaših 12 besed je edini način, da jo dobite nazaj.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Dodajte Kute na začetni zaslon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na začetnem zaslonu Kute ohrani svoje podatke, tudi če ga nekaj časa ne odprete. Odprite meni Deli in izberite Dodaj na začetni zaslon. Tam Kute začne prazen: tapnite Prijava in vnesite svojih 12 besed.';
+
+  @override
+  String get storageWarningDockTitle => 'Dodajte Kute v Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'V Safariju izberite Datoteka in nato Dodaj v Dock. Kute se nato odpira iz Docka kot samostojna aplikacija, ločeno od Safarija. Začne prazen: izberite Prijava in vnesite svojih 12 besed.';
 
   @override
   String get shareSendFailed =>

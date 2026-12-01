@@ -1164,9 +1164,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get startTaglineAccent => 'por ti.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Ya tengo una cuenta';
-
-  @override
   String get goBack => 'Volver';
 
   @override
@@ -2174,14 +2171,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Consulta su saldo y su actividad en Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Usa tu $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Usa tu frase de recuperación';
-
-  @override
   String get settingsBackupAndRecovery => 'Copia de seguridad y recuperación';
 
   @override
@@ -2218,15 +2207,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'No se ha encontrado ninguna cartera guardada con tu cuenta. Usa tu frase de recuperación.';
+      'No se ha encontrado tu cartera. Inténtalo de nuevo o inicia sesión con tus 12 palabras.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'No se ha podido restaurar esa cartera. Usa tu frase de recuperación.';
+      'No se ha podido abrir esa cartera. Inténtalo de nuevo o inicia sesión con tus 12 palabras.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'No se ha encontrado ninguna cartera para esta cuenta. Usa tu frase de recuperación.';
+      'No se ha encontrado ninguna cartera. Inicia sesión con tus 12 palabras.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2829,10 +2818,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountName => 'Nombre de la cuenta';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Elige cómo guardaste el acceso a tu cuenta.';
 
   @override
   String get walletsCheckingYourDevice => 'Comprobando tu dispositivo…';
@@ -8044,7 +8029,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Confirma para restaurar $wallet.';
+    return 'Confirma para abrir $wallet.';
   }
 
   @override
@@ -11154,6 +11139,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Iniciar sesión';
+
+  @override
+  String get logInChoiceDescription => 'Elige cómo abres tu cartera.';
+
+  @override
+  String get logInWithWords => 'Usa tus 12 palabras';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12387,6 +12381,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareLater => 'Más tarde';
+
+  @override
+  String get storageWarningBackupTitle => 'Apunta tus 12 palabras';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Esta cartera está en este navegador. El navegador puede borrar los datos de un sitio si no lo abres durante 7 días. Tus 12 palabras son la única forma de recuperarla.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Añade Kute a tu pantalla de inicio';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'En la pantalla de inicio, Kute conserva sus datos aunque no lo abras durante un tiempo. Abre el menú Compartir y elige Añadir a pantalla de inicio. Allí Kute empieza vacío: toca Iniciar sesión e introduce tus 12 palabras.';
+
+  @override
+  String get storageWarningDockTitle => 'Añade Kute a tu Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'En Safari, elige Archivo y luego Añadir al Dock. Así Kute se abre desde el Dock como una app propia, separada de Safari. Empieza vacío: elige Iniciar sesión e introduce tus 12 palabras.';
 
   @override
   String get shareSendFailed =>

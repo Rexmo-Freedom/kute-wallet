@@ -1164,9 +1164,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get startTaglineAccent => 'tine.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Am deja un cont';
-
-  @override
   String get goBack => 'Înapoi';
 
   @override
@@ -2172,14 +2169,6 @@ class AppLocalizationsRo extends AppLocalizations {
       'Vezi soldul și activitatea ei în Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Folosește $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Folosește fraza de recuperare';
-
-  @override
   String get settingsBackupAndRecovery => 'Backup și recuperare';
 
   @override
@@ -2215,15 +2204,15 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nu s-a găsit niciun portofel salvat în contul tău. Folosește fraza de recuperare.';
+      'Portofelul tău nu a fost găsit. Încearcă din nou sau conectează-te cu cele 12 cuvinte.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Portofelul nu a putut fi restaurat. Folosește fraza de recuperare.';
+      'Portofelul nu a putut fi deschis. Încearcă din nou sau conectează-te cu cele 12 cuvinte.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Nu s-a găsit niciun portofel pentru acest cont. Folosește fraza de recuperare.';
+      'Nu s-a găsit niciun portofel. Conectează-te cu cele 12 cuvinte.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2827,10 +2816,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get accountName => 'Numele contului';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Alege cum ai salvat accesul la cont.';
 
   @override
   String get walletsCheckingYourDevice => 'Se verifică dispozitivul…';
@@ -8048,7 +8033,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Confirmă pentru a restaura $wallet.';
+    return 'Confirmă pentru a deschide $wallet.';
   }
 
   @override
@@ -11156,6 +11141,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Conectare';
+
+  @override
+  String get logInChoiceDescription => 'Alege cum îți deschizi portofelul.';
+
+  @override
+  String get logInWithWords => 'Folosește cele 12 cuvinte';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12395,6 +12389,28 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get shareLater => 'Mai târziu';
+
+  @override
+  String get storageWarningBackupTitle => 'Notează-ți cele 12 cuvinte';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Acest portofel se află în acest browser. Browserul poate șterge datele unui site dacă nu îl deschizi timp de 7 zile. Cele 12 cuvinte sunt singura cale de a-l recupera.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Adaugă Kute pe ecranul principal';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Pe ecranul principal, Kute își păstrează datele chiar dacă nu îl deschizi o vreme. Deschide meniul Partajare și alege Adaugă pe ecranul principal. Acolo Kute pornește gol: atinge Conectare și introdu cele 12 cuvinte.';
+
+  @override
+  String get storageWarningDockTitle => 'Adaugă Kute în Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'În Safari, alege Fișier, apoi Adaugă în Dock. Kute se deschide apoi din Dock ca aplicație separată, despărțită de Safari. Pornește gol: alege Conectare și introdu cele 12 cuvinte.';
 
   @override
   String get shareSendFailed =>

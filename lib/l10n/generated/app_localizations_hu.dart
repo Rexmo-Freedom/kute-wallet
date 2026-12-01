@@ -1161,9 +1161,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get startTaglineAccent => 'veled kezdődik.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Már van fiókom';
-
-  @override
   String get goBack => 'Vissza';
 
   @override
@@ -2167,14 +2164,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Lásd az egyenlegét és tevékenységét a Kute-ban.';
 
   @override
-  String recoverWithAccount(String account) {
-    return '$account használata';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Helyreállítási kifejezés használata';
-
-  @override
   String get settingsBackupAndRecovery => 'Mentés és helyreállítás';
 
   @override
@@ -2211,15 +2200,15 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nem találtunk a fiókodhoz mentett tárcát. Használd inkább a helyreállítási kifejezést.';
+      'Nem található a tárcád. Próbáld újra, vagy jelentkezz be a 12 szavaddal.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Nem sikerült visszaállítani a tárcát. Használd inkább a helyreállítási kifejezést.';
+      'Ezt a tárcát nem sikerült megnyitni. Próbáld újra, vagy jelentkezz be a 12 szavaddal.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Ehhez a fiókhoz nem található tárca. Használd inkább a helyreállítási kifejezést.';
+      'Nem található tárca. Jelentkezz be inkább a 12 szavaddal.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2816,10 +2805,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get accountName => 'Fiók neve';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Válaszd ki, hogyan mentetted a fiókod hozzáférését.';
 
   @override
   String get walletsCheckingYourDevice => 'Az eszközöd ellenőrzése…';
@@ -8025,7 +8010,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Erősítsd meg a(z) $wallet visszaállítását.';
+    return 'Erősítsd meg a(z) $wallet megnyitását.';
   }
 
   @override
@@ -11122,6 +11107,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Bejelentkezés';
+
+  @override
+  String get logInChoiceDescription =>
+      'Válaszd ki, hogyan nyitod meg a tárcádat.';
+
+  @override
+  String get logInWithWords => 'A 12 szavad használata';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12358,6 +12353,28 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get shareLater => 'Később';
+
+  @override
+  String get storageWarningBackupTitle => 'Írd le a 12 szavadat';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ez a tárca ebben a böngészőben van. A böngésző törölheti egy webhely adatait, ha 7 napig nem nyitod meg. A 12 szavad az egyetlen módja, hogy visszakapd.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Add hozzá a Kute-ot a Főképernyőhöz';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'A Főképernyőn a Kute megtartja az adatait akkor is, ha egy ideig nem nyitod meg. Nyisd meg a Megosztás menüt, és válaszd a Főképernyőhöz adás lehetőséget. Ott a Kute üresen indul: koppints a Bejelentkezés gombra, és add meg a 12 szavadat.';
+
+  @override
+  String get storageWarningDockTitle => 'Add hozzá a Kute-ot a Dockhoz';
+
+  @override
+  String get storageWarningDockBody =>
+      'A Safariban válaszd a Fájl, majd a Hozzáadás a Dockhoz menüpontot. Ezután a Kute a Dockból nyílik meg saját appként, a Safaritól külön. Üresen indul: válaszd a Bejelentkezés lehetőséget, és add meg a 12 szavadat.';
 
   @override
   String get shareSendFailed =>

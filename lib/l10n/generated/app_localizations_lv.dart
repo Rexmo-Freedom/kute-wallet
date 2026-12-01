@@ -1161,9 +1161,6 @@ class AppLocalizationsLv extends AppLocalizations {
   String get startTaglineAccent => 'tevi.';
 
   @override
-  String get iAlreadyHaveAnAccount => 'Man jau ir konts';
-
-  @override
   String get goBack => 'Atpakaļ';
 
   @override
@@ -2158,14 +2155,6 @@ class AppLocalizationsLv extends AppLocalizations {
       'Skati tās atlikumu un aktivitāti Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Izmantot $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Izmantot atkopšanas frāzi';
-
-  @override
   String get settingsBackupAndRecovery => 'Dublēšana un atkopšana';
 
   @override
@@ -2201,15 +2190,15 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Neizdevās atrast maciņu, kas saglabāts ar tavu kontu. Izmanto atkopšanas frāzi.';
+      'Tavs maciņš netika atrasts. Mēģini vēlreiz vai piesakies ar saviem 12 vārdiem.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Neizdevās atjaunot šo maciņu. Izmanto atkopšanas frāzi.';
+      'Šo maciņu neizdevās atvērt. Mēģini vēlreiz vai piesakies ar saviem 12 vārdiem.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Šim kontam maciņš netika atrasts. Izmanto atkopšanas frāzi.';
+      'Maciņš netika atrasts. Piesakies ar saviem 12 vārdiem.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2801,10 +2790,6 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get accountName => 'Konta nosaukums';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Izvēlies, kā saglabāji piekļuvi savam kontam.';
 
   @override
   String get walletsCheckingYourDevice => 'Pārbauda tavu ierīci…';
@@ -7982,7 +7967,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Apstiprini, lai atjaunotu $wallet.';
+    return 'Apstiprini, lai atvērtu $wallet.';
   }
 
   @override
@@ -11070,6 +11055,15 @@ class AppLocalizationsLv extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get startLogIn => 'Pieteikties';
+
+  @override
+  String get logInChoiceDescription => 'Izvēlies, kā atvērsi savu maciņu.';
+
+  @override
+  String get logInWithWords => 'Izmanto savus 12 vārdus';
+
+  @override
   String get barNeedPublicKey => 'Paste a public key';
 
   @override
@@ -12300,6 +12294,27 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get shareLater => 'Vēlāk';
+
+  @override
+  String get storageWarningBackupTitle => 'Pieraksti savus 12 vārdus';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Šis maciņš atrodas šajā pārlūkā. Pārlūks var izdzēst vietnes datus, ja to neatver 7 dienas. Tavi 12 vārdi ir vienīgais veids, kā to atgūt.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Pievieno Kute sākuma ekrānam';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Sākuma ekrānā Kute saglabā savus datus, pat ja to kādu laiku neatver. Atver izvēlni Kopīgot un izvēlies Pievienot sākuma ekrānam. Tur Kute sāk bez datiem: pieskaries Pieteikties un ievadi savus 12 vārdus.';
+
+  @override
+  String get storageWarningDockTitle => 'Pievieno Kute Dock joslai';
+
+  @override
+  String get storageWarningDockBody =>
+      'Safari izvēlies Fails un pēc tam Pievienot Dock. Tad Kute atveras no Dock kā atsevišķa lietotne, nošķirta no Safari. Kute sāk bez datiem: izvēlies Pieteikties un ievadi savus 12 vārdus.';
 
   @override
   String get shareSendFailed =>
