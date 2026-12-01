@@ -203,4 +203,22 @@ void main() {
       expect(max, 50);
     });
   });
+
+  group('RouteCostModel: Max sizes the move the Confirm sends', () {
+    for (final (flat, rate) in [(1.0, 0.001), (1.24, 0.0), (0.0, 0.02)]) {
+      test('flat \$$flat, rate $rate', () async {
+        final route = _Route(flat: flat, rate: rate, min: 0.8);
+        final model = RouteCostModel.fromQuote(await route.estimate(500),
+            askedUsd: 500)!;
+        for (final target in [1.0, 4.6, 25.0, 480.0]) {
+          final size = await HyperliquidVenueFunder.sizeFunding(route,
+              neededUsd: target);
+          expect(size.covers(target), isTrue);
+          expect(model.fundFor(target), greaterThanOrEqualTo(size.fundUsd),
+              reason: 'target $target');
+          expect(model.fundFor(target), lessThan(size.fundUsd + 0.02));
+        }
+      });
+    }
+  });
 }

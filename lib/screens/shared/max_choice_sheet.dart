@@ -24,6 +24,7 @@ import 'package:kute/services/funding/venue_shortfall.dart';
 import 'package:kute/services/one_balance/bet_funding_plan.dart';
 import 'package:kute/services/one_balance/order_funding.dart';
 import 'package:kute/services/one_balance/predictions_venue_funder.dart';
+import 'package:kute/services/one_balance/venue_funder.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
 
@@ -64,6 +65,7 @@ bool maxChoiceOffered({
 }) {
   if (bitcoinUsd != null && !(bitcoinUsd > 0)) return false;
   if (dollarsUsd != null && dollarsUsd + 1e-9 < minimumUsd) return false;
+  if (walletUsd != null && walletUsd + 1e-9 < minimumUsd) return false;
   if (dollarsUsd == null || walletUsd == null) return true;
   return _cents(walletUsd) > _cents(dollarsUsd);
 }
@@ -111,6 +113,61 @@ double investingDollarsFundBoundUsd({
   return bound > min ? bound : min;
 }
 
+/// The Dollars → Investing route as one estimate prices it: a flat part
+/// and a proportional share, split the way
+/// `HyperliquidVenueFunder.fundUsdFor` splits a quote (the quote's own
+/// fixed cost, the rest proportional up to the quote guard's 4%, anything
+/// past that flat). What Max sizes the move on, so the figure it writes is
+/// one the Confirm's own sizing funds while the route prices the same.
+@immutable
+class RouteCostModel {
+  const RouteCostModel(
+      {required this.flatUsd, required this.rate, this.minUsd = 0});
+
+  /// [quote] priced for a move of [askedUsd]. Null when it says nothing
+  /// usable.
+  static RouteCostModel? fromQuote(VenueMoveQuote quote,
+      {required double askedUsd}) {
+    if (!askedUsd.isFinite || askedUsd <= 0) return null;
+    final declared =
+        quote.feeUsd.isFinite && quote.feeUsd > 0 ? quote.feeUsd : 0.0;
+    final implied = quote.arrivingUsd.isFinite && quote.arrivingUsd > 0
+        ? askedUsd - quote.arrivingUsd
+        : 0.0;
+    final whole = declared > implied ? declared : implied;
+    if (!whole.isFinite || whole < 0) return null;
+    var flat = quote.fixedCostUsd.isFinite && quote.fixedCostUsd > 0
+        ? (quote.fixedCostUsd < whole ? quote.fixedCostUsd : whole)
+        : 0.0;
+    var proportional = whole - flat;
+    final cap = askedUsd * ShortfallRules.maxRouteFee;
+    if (proportional > cap) {
+      flat += proportional - cap;
+      proportional = cap;
+    }
+    final min = quote.minUsd.isFinite && quote.minUsd > 0 ? quote.minUsd : 0.0;
+    return RouteCostModel(
+        flatUsd: flat, rate: proportional / askedUsd, minUsd: min);
+  }
+
+  final double flatUsd;
+  final double rate;
+  final double minUsd;
+
+  /// The route's whole cost on a move of [usd].
+  double costAt(double usd) => flatUsd + rate * usd;
+
+  /// What to send so that [targetUsd] lands, to the cent above, never
+  /// under the rail's minimum.
+  double fundFor(double targetUsd) {
+    if (!targetUsd.isFinite || targetUsd <= 0) return 0;
+    final fund =
+        (((targetUsd + flatUsd) / (1 - rate)) * 100 - 1e-9).ceilToDouble() /
+            100;
+    return fund > minUsd ? fund : (minUsd * 100 - 1e-9).ceilToDouble() / 100;
+  }
+}
+
 /// The Dollars row's figure: the largest amount, to the cent, in
 /// `[0, upperUsd]` whose move ([fundBoundFor]: zero when the venue's cash
 /// covers it, null when it cannot be bounded) fits in [dollarsUsd] with
@@ -155,6 +212,7 @@ Future<void> showMaxChoiceSheet(
   required ValueListenable<MaxChoiceAmounts> amounts,
   required String Function(double usd) money,
   required void Function(MaxChoice choice, double usd) onChosen,
+  double minimumUsd = 0.01,
 }) async {
   final opened = amounts.value;
   TrackingService.track('max_choice_shown', params: {
@@ -171,7 +229,8 @@ Future<void> showMaxChoiceSheet(
   } else {
     picked = await showAppBottomSheet<MaxChoice>(
       context: context,
-      builder: (sheetContext) => _MaxChoiceSheet(amounts: amounts, money: money),
+      builder: (sheetContext) => _MaxChoiceSheet(
+          amounts: amounts, money: money, minimumUsd: minimumUsd),
     );
   }
   final now = amounts.value;
@@ -180,7 +239,7 @@ Future<void> showMaxChoiceSheet(
     MaxChoice.wallet => now.walletUsd,
     null => null,
   };
-  if (picked == null || usd == null || usd <= 0) {
+  if (picked == null || usd == null || usd + 1e-9 < minimumUsd) {
     TrackingService.track('max_choice_dismissed',
         params: {'venue': venue, 'wallet_kind': 'hot'});
     return;
@@ -195,10 +254,15 @@ Future<void> showMaxChoiceSheet(
 }
 
 class _MaxChoiceSheet extends StatelessWidget {
-  const _MaxChoiceSheet({required this.amounts, required this.money});
+  const _MaxChoiceSheet(
+      {required this.amounts, required this.money, required this.minimumUsd});
 
   final ValueListenable<MaxChoiceAmounts> amounts;
   final String Function(double usd) money;
+
+  /// A row whose figure falls under it is left out (never a $0.00 row
+  /// that cannot be placed).
+  final double minimumUsd;
 
   @override
   Widget build(BuildContext context) {
@@ -216,22 +280,26 @@ class _MaxChoiceSheet extends StatelessWidget {
                 trailing: usd == null
                     ? SkeletonBar(64.w, 16.h)
                     : _Amount(money(usd)),
-                onTap: usd == null || usd <= 0
+                onTap: usd == null
                     ? null
                     : () {
                         HapticFeedback.selectionClick();
                         Navigator.of(context).pop(choice);
                       },
               );
+          bool shows(double? usd) => usd == null || usd + 1e-9 >= minimumUsd;
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppBottomSheetHeader(title: l10n.amountUseMaximum),
-              row(MaxChoice.dollars, l10n.maxChoiceDollars,
-                  figures.dollarsUsd),
-              row(MaxChoice.wallet, l10n.maxChoiceWallet, figures.walletUsd,
-                  subtitle: l10n.maxChoiceWalletNote),
+              if (shows(figures.dollarsUsd))
+                row(MaxChoice.dollars, l10n.maxChoiceDollars,
+                    figures.dollarsUsd),
+              if (shows(figures.walletUsd))
+                row(MaxChoice.wallet, l10n.maxChoiceWallet,
+                    figures.walletUsd,
+                    subtitle: l10n.maxChoiceWalletNote),
               SizedBox(height: 8.h),
               AppBottomSheetTextButton(
                 text: l10n.cancel,

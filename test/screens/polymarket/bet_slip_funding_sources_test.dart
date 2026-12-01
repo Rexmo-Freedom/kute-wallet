@@ -896,6 +896,19 @@ void main() {
       await release(tester);
     });
 
+    testWidgets('a double tap on Max opens one sheet', (tester) async {
+      await _pumpSlip(tester,
+          initialAmountUsd: null, dollars: 50, bitcoinUsd: 590);
+      await tester.tap(find.text('Max'));
+            // Both taps land before the sheet is up.
+      // Both taps land before the sheet is up.
+    await tester.tap(find.text('Max'), warnIfMissed: false);
+      await _frames(tester, 6);
+      expect(find.text('Use maximum'), findsOneWidget);
+      expect(events.where((e) => e.$1 == 'max_choice_shown'), hasLength(1));
+      await release(tester);
+    });
+
     testWidgets('no Bitcoin: Max fills at once', (tester) async {
       await _pumpSlip(tester, initialAmountUsd: null, dollars: 50);
       await tester.tap(find.text('Max'));

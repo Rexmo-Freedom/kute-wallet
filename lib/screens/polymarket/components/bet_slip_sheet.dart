@@ -6415,31 +6415,43 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// what Dollars fund and the whole wallet (founder, 1 December 2026);
   /// otherwise the whole of [walletStake] at once, as always. Either way
   /// the figure goes in through [_fillAmount], Max's own path.
-  void _onMaxTapped(double walletStake, double? walletBudget) {
+  Future<void> _onMaxTapped(double walletStake, double? walletBudget) async {
+    // A second tap while the sheet is up does nothing.
+    if (_maxSheetOpen) return;
     final latest = _maxChoiceLatest;
+    final minimum = max(_kMinBetUsd, _effectiveMinBetUsd);
     if (!maxChoiceOffered(
         bitcoinUsd: _maxChoiceBitcoinUsd,
         dollarsUsd: latest.dollarsUsd,
         walletUsd: latest.walletUsd,
-        minimumUsd: _kMinBetUsd)) {
+        minimumUsd: minimum)) {
       _fillAmount(walletStake, 100, budget: walletBudget);
       return;
     }
+    _maxSheetOpen = true;
     _maxChoiceAmounts.value = latest;
-    unawaited(showMaxChoiceSheet(
-      context,
-      venue: 'predictions',
-      amounts: _maxChoiceAmounts,
-      money: formatDollars,
-      onChosen: (choice, usd) {
-        if (!mounted) return;
-        _fillAmount(usd, 100,
-            budget: choice == MaxChoice.dollars
-                ? _maxChoiceDollarsBudget
-                : _maxChoiceWalletBudget);
-      },
-    ));
+    try {
+      await showMaxChoiceSheet(
+        context,
+        venue: 'predictions',
+        amounts: _maxChoiceAmounts,
+        money: formatDollars,
+        minimumUsd: minimum,
+        onChosen: (choice, usd) {
+          if (!mounted) return;
+          _fillAmount(usd, 100,
+              budget: choice == MaxChoice.dollars
+                  ? _maxChoiceDollarsBudget
+                  : _maxChoiceWalletBudget);
+        },
+      );
+    } finally {
+      _maxSheetOpen = false;
+    }
   }
+
+  /// The Max choice sheet is up.
+  bool _maxSheetOpen = false;
 
   /// Writes [pct] percent of [cash] into the figure. The quick-percent
   /// row this replaced is gone from every ticket (owner decision); the
