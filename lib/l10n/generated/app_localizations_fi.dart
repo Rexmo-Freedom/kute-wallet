@@ -14987,4 +14987,32 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Bitcoinisi vaihdetaan dollareiksi tätä toimeksiantoa varten.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Löysimme lompakkosi';
+
+  @override
+  String get passkeyFoundTitleMany => 'Löysimme lompakoitasi';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Se on tallennettu menetelmällä $method. Palauta se tai luo uusi lompakko.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Ne on tallennettu menetelmällä $method. Palauta yksi tai luo uusi lompakko.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Palauta';
+
+  @override
+  String get passkeyFoundCreateNew => 'Luo uusi lompakko';
+
+  @override
+  String get passkeyFoundFindOlder => 'Etsi vanhempia lompakoita';
+
+  @override
+  String get passkeyFoundFindNewer => 'Etsi uudempia lompakoita';
 }

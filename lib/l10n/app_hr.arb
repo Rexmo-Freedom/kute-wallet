@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Zatvaranje Ledgerom ne otkazuje stop i take profit naloge pozicije: svako otkazivanje traži vaš Ledger. Otkažite ih u Nalozima da ne zatvore novu poziciju.",
   "maxChoiceDollars": "Dolari",
   "maxChoiceWallet": "Dolari i Bitcoin",
-  "maxChoiceWalletNote": "Vaš Bitcoin mijenja se u dolare za ovaj nalog."
+  "maxChoiceWalletNote": "Vaš Bitcoin mijenja se u dolare za ovaj nalog.",
+  "passkeyFoundTitleOne": "Pronašli smo tvoj novčanik",
+  "passkeyFoundTitleMany": "Pronašli smo tvoje novčanike",
+  "passkeyFoundBodyOne": "Spremljen je pomoću {method}. Vrati ga ili izradi novi novčanik.",
+  "passkeyFoundBodyMany": "Spremljeni su pomoću {method}. Vrati jedan od njih ili izradi novi novčanik.",
+  "passkeyFoundRestore": "Vrati",
+  "passkeyFoundCreateNew": "Izradi novi novčanik",
+  "passkeyFoundFindOlder": "Pronađi starije novčanike",
+  "passkeyFoundFindNewer": "Pronađi novije novčanike"
 }

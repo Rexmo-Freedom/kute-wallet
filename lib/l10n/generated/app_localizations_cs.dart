@@ -14952,4 +14952,32 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Váš Bitcoin se pro tento příkaz směnil na dolary.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Našli jsme tvou peněženku';
+
+  @override
+  String get passkeyFoundTitleMany => 'Našli jsme tvé peněženky';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Je uložená pomocí $method. Obnov ji, nebo vytvoř novou peněženku.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Jsou uložené pomocí $method. Obnov jednu z nich, nebo vytvoř novou peněženku.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Obnovit';
+
+  @override
+  String get passkeyFoundCreateNew => 'Vytvořit novou peněženku';
+
+  @override
+  String get passkeyFoundFindOlder => 'Najít starší peněženky';
+
+  @override
+  String get passkeyFoundFindNewer => 'Najít novější peněženky';
 }

@@ -25,6 +25,7 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/bitcoin_config_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/passkey_prf_unsupported_sheet.dart';
 import 'package:kute/screens/creation/set_pin.dart'
     show recoveryModeProvider, trackOnboardingStep;
@@ -116,6 +117,12 @@ class RestoreFlowAnalytics {
 
 /// Attempts passkey recovery once on entry. Dismissing the native prompt
 /// reveals recovery-phrase entry and an explicit passkey retry.
+///
+/// Arriving from the "We found your wallet" offer (founder, 1 December
+/// 2026; passkey_found_offer.dart), the chosen wallet is handed over in
+/// memory with its discovery ([PasskeyFoundHandoff.takeRestore]) and
+/// restored straight away through `_restoreFromPasskeys`, with no second
+/// discovery; the entry lookup does not run then.
 class RecoverChoiceScreen extends ConsumerStatefulWidget {
   const RecoverChoiceScreen({
     super.key,
@@ -182,6 +189,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         entrySource: firstWallet ? 'onboarding' : 'add_wallet');
     _legacyLookup = _lookUpLegacyCopies();
     unawaited(_probeUnlockMethod());
+    // A wallet chosen on the "We found your wallet" offer (start screen or
+    // Create account; passkey_found_offer.dart) arrives with its discovery
+    // in hand: restore it straight away, without asking the discovery
+    // again.
+    final handed = PasskeyFoundHandoff.takeRestore();
+    if (handed != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _restoreFromPasskeys([handed], trigger: 'found_offer');
+      });
+      return;
+    }
     // The phones look up passkey wallets quietly on entry. The web does
     // not: a browser's sign-in sheet cannot be quiet, and one opened
     // without a tap is refused or confusing. There the two choices wait
@@ -304,7 +322,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       //    Every wallet either home lists is offered, each tagged with its
       //    home and credential. The web asks Kute's RP only, with the
       //    browser's own sheet.
-      final found = <_FoundPasskeyWallet>[];
+      final found = <FoundPasskeyWallet>[];
       var promptShown = false;
       for (final home in _passkeyHomes) {
         PasskeyDiscovery? discovery;
@@ -346,7 +364,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         }
         if (!mounted) return;
         for (final label in discovery?.labels ?? const <String>[]) {
-          found.add(_FoundPasskeyWallet(
+          found.add(FoundPasskeyWallet(
             label: label,
             home: home,
             credentialId: discovery!.credentialId,
@@ -431,7 +449,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// Everything the sheet shows is captured here, before it opens: the
   /// sheet outlives this screen when a restore navigates away, and the
   /// builder must never read the screen's own context then.
-  void _showLabelPicker(List<_FoundPasskeyWallet> labels,
+  void _showLabelPicker(List<FoundPasskeyWallet> labels,
       {List<LegacyWalletCopy> legacy = const []}) {
     final c = context.colors;
     final l10n = context.l10n;
@@ -540,46 +558,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// only the sheet's [ctx] and the values captured in [row].
   Widget _pickerButton(BuildContext ctx, AppColorsExtension c, _PickerRow row,
       VoidCallback markPicked) {
-    return Padding(
+    // The one row style, shared with the found-wallets offer
+    // (passkey_found_offer.dart).
+    return RestorePickerRowButton(
       key: row.key,
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: ElevatedButton(
-        onPressed: () {
-          markPicked();
-          Navigator.of(ctx).pop();
-          row.onTap();
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: c.surfaceLight,
-          foregroundColor: c.textPrimary,
-          minimumSize: Size.fromHeight(48.h),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          elevation: 0,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              row.title,
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
-            ),
-            if (row.subtitle != null)
-              Padding(
-                padding: EdgeInsets.only(top: 2.h),
-                child: Text(
-                  row.subtitle!,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w400,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      title: row.title,
+      subtitle: row.subtitle,
+      onPressed: () {
+        markPicked();
+        Navigator.of(ctx).pop();
+        row.onTap();
+      },
     );
   }
 
@@ -773,7 +762,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// discovery sign-in resolved: the confirmation ceremony is pinned to it
   /// so a different passkey can never answer for this wallet. [trigger] is
   /// 'auto' when discovery found a single wallet and no one tapped.
-  Future<void> _restoreFromPasskeys(List<_FoundPasskeyWallet> wallets,
+  Future<void> _restoreFromPasskeys(List<FoundPasskeyWallet> wallets,
       {String trigger = 'tap'}) async {
     if (!mounted) return;
     setState(() => _restoringPasskey = true);
@@ -1389,20 +1378,6 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       ),
     );
   }
-}
-
-/// A wallet a passkey home's discovery listed: its label, the home it
-/// lives on and the credential that owns it there. Never sent anywhere.
-class _FoundPasskeyWallet {
-  const _FoundPasskeyWallet({
-    required this.label,
-    required this.home,
-    required this.credentialId,
-  });
-
-  final String label;
-  final PasskeyHome home;
-  final Uint8List? credentialId;
 }
 
 /// One row of the restore picker, captured before the sheet opens.

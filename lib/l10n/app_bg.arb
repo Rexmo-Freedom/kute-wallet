@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Затварянето с Ledger не отменя стоп и тейк профит поръчките на позицията: всяка отмяна изисква вашия Ledger. Отменете ги в Поръчки, за да не затворят нова позиция.",
   "maxChoiceDollars": "Долари",
   "maxChoiceWallet": "Долари и Bitcoin",
-  "maxChoiceWalletNote": "Вашите Bitcoin се обменят в долари за тази поръчка."
+  "maxChoiceWalletNote": "Вашите Bitcoin се обменят в долари за тази поръчка.",
+  "passkeyFoundTitleOne": "Намерихме портфейла ти",
+  "passkeyFoundTitleMany": "Намерихме портфейлите ти",
+  "passkeyFoundBodyOne": "Запазен е с {method}. Възстанови го или създай нов портфейл.",
+  "passkeyFoundBodyMany": "Запазени са с {method}. Възстанови един от тях или създай нов портфейл.",
+  "passkeyFoundRestore": "Възстанови",
+  "passkeyFoundCreateNew": "Създай нов портфейл",
+  "passkeyFoundFindOlder": "Потърси по-стари портфейли",
+  "passkeyFoundFindNewer": "Потърси по-нови портфейли"
 }

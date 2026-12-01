@@ -15010,4 +15010,32 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Je Bitcoin wordt voor deze order omgewisseld naar dollars.';
+
+  @override
+  String get passkeyFoundTitleOne => 'We hebben je wallet gevonden';
+
+  @override
+  String get passkeyFoundTitleMany => 'We hebben je wallets gevonden';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Hij is bewaard met $method. Herstel hem of maak een nieuwe wallet.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Ze zijn bewaard met $method. Herstel er een of maak een nieuwe wallet.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Herstellen';
+
+  @override
+  String get passkeyFoundCreateNew => 'Nieuwe wallet maken';
+
+  @override
+  String get passkeyFoundFindOlder => 'Oudere wallets zoeken';
+
+  @override
+  String get passkeyFoundFindNewer => 'Nieuwere wallets zoeken';
 }

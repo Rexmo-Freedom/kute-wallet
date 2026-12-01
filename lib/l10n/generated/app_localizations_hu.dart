@@ -14995,4 +14995,32 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'A Bitcoinod dollárra váltjuk ehhez a megbízáshoz.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Megtaláltuk a tárcádat';
+
+  @override
+  String get passkeyFoundTitleMany => 'Megtaláltuk a tárcáidat';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Ezzel van mentve: $method. Állítsd vissza, vagy hozz létre új tárcát.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Ezzel vannak mentve: $method. Állíts vissza egyet, vagy hozz létre új tárcát.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Visszaállítás';
+
+  @override
+  String get passkeyFoundCreateNew => 'Új tárca létrehozása';
+
+  @override
+  String get passkeyFoundFindOlder => 'Régebbi tárcák keresése';
+
+  @override
+  String get passkeyFoundFindNewer => 'Újabb tárcák keresése';
 }

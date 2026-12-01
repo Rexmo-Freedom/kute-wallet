@@ -13124,5 +13124,47 @@
   "maxChoiceWalletNote": "Your Bitcoin is swapped to dollars for this order.",
   "@maxChoiceWalletNote": {
     "description": "Quiet second line under the 'Dollars and Bitcoin' row of the Max choice sheet."
+  },
+  "passkeyFoundTitleOne": "We found your wallet",
+  "@passkeyFoundTitleOne": {
+    "description": "Title of the sheet offering the one wallet found on the passkey (start screen or Create account)."
+  },
+  "passkeyFoundTitleMany": "We found your wallets",
+  "@passkeyFoundTitleMany": {
+    "description": "Title of the sheet offering the several wallets found on the passkey."
+  },
+  "passkeyFoundBodyOne": "It is saved with your {method}. Restore it, or create a new wallet.",
+  "@passkeyFoundBodyOne": {
+    "description": "One-line body of the found-wallet sheet, one wallet. {method} is the device unlock name (Face ID, Touch ID, fingerprint).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "passkeyFoundBodyMany": "They are saved with your {method}. Restore one, or create a new wallet.",
+  "@passkeyFoundBodyMany": {
+    "description": "One-line body of the found-wallets sheet, several wallets. {method} is the device unlock name (Face ID, Touch ID, fingerprint).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "passkeyFoundRestore": "Restore",
+  "@passkeyFoundRestore": {
+    "description": "Primary button of the found-wallet sheet: restore the found wallet."
+  },
+  "passkeyFoundCreateNew": "Create a new wallet",
+  "@passkeyFoundCreateNew": {
+    "description": "Secondary button of the found-wallet sheet: create a new wallet on the same passkey instead."
+  },
+  "passkeyFoundFindOlder": "Find older wallets",
+  "@passkeyFoundFindOlder": {
+    "description": "Quiet text action on the found-wallet sheet (phones): look for wallets on the older passkey home too."
+  },
+  "passkeyFoundFindNewer": "Find newer wallets",
+  "@passkeyFoundFindNewer": {
+    "description": "Quiet text action on the found-wallet sheet (phones): look for wallets on the newer passkey home too."
   }
 }

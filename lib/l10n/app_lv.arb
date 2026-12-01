@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Aizverot ar Ledger, pozīcijas stop un take profit rīkojumi netiek atcelti: katrai atcelšanai vajadzīgs jūsu Ledger. Atceliet tos sadaļā Rīkojumi, lai tie neaizvērtu jaunu pozīciju.",
   "maxChoiceDollars": "Dolāri",
   "maxChoiceWallet": "Dolāri un Bitcoin",
-  "maxChoiceWalletNote": "Jūsu Bitcoin šim rīkojumam tiek apmainīts pret dolāriem."
+  "maxChoiceWalletNote": "Jūsu Bitcoin šim rīkojumam tiek apmainīts pret dolāriem.",
+  "passkeyFoundTitleOne": "Mēs atradām tavu maciņu",
+  "passkeyFoundTitleMany": "Mēs atradām tavus maciņus",
+  "passkeyFoundBodyOne": "Tas ir saglabāts ar {method}. Atjauno to vai izveido jaunu maciņu.",
+  "passkeyFoundBodyMany": "Tie ir saglabāti ar {method}. Atjauno vienu no tiem vai izveido jaunu maciņu.",
+  "passkeyFoundRestore": "Atjaunot",
+  "passkeyFoundCreateNew": "Izveidot jaunu maciņu",
+  "passkeyFoundFindOlder": "Meklēt vecākus maciņus",
+  "passkeyFoundFindNewer": "Meklēt jaunākus maciņus"
 }

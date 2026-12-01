@@ -14983,4 +14983,32 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Вашите Bitcoin се обменят в долари за тази поръчка.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Намерихме портфейла ти';
+
+  @override
+  String get passkeyFoundTitleMany => 'Намерихме портфейлите ти';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Запазен е с $method. Възстанови го или създай нов портфейл.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Запазени са с $method. Възстанови един от тях или създай нов портфейл.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Възстанови';
+
+  @override
+  String get passkeyFoundCreateNew => 'Създай нов портфейл';
+
+  @override
+  String get passkeyFoundFindOlder => 'Потърси по-стари портфейли';
+
+  @override
+  String get passkeyFoundFindNewer => 'Потърси по-нови портфейли';
 }

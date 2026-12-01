@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Ledgeriga sulgemine ei tühista positsiooni stop- ja take profit-ordereid: iga tühistamine vajab teie Ledgerit. Tühistage need Orderite all, et need ei sulgeks uut positsiooni.",
   "maxChoiceDollars": "Dollarid",
   "maxChoiceWallet": "Dollarid ja Bitcoin",
-  "maxChoiceWalletNote": "Sinu Bitcoin vahetatakse selle tehingu jaoks dollariteks."
+  "maxChoiceWalletNote": "Sinu Bitcoin vahetatakse selle tehingu jaoks dollariteks.",
+  "passkeyFoundTitleOne": "Leidsime sinu rahakoti",
+  "passkeyFoundTitleMany": "Leidsime sinu rahakotid",
+  "passkeyFoundBodyOne": "See on salvestatud {method} abil. Taasta see või loo uus rahakott.",
+  "passkeyFoundBodyMany": "Need on salvestatud {method} abil. Taasta üks neist või loo uus rahakott.",
+  "passkeyFoundRestore": "Taasta",
+  "passkeyFoundCreateNew": "Loo uus rahakott",
+  "passkeyFoundFindOlder": "Otsi vanemaid rahakotte",
+  "passkeyFoundFindNewer": "Otsi uuemaid rahakotte"
 }

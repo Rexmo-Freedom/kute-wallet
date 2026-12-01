@@ -15021,4 +15021,32 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Jūsų Bitcoin šiam pavedimui iškeičiamas į dolerius.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Radome jūsų piniginę';
+
+  @override
+  String get passkeyFoundTitleMany => 'Radome jūsų pinigines';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Ji išsaugota naudojant $method. Atkurkite ją arba sukurkite naują piniginę.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Jos išsaugotos naudojant $method. Atkurkite vieną iš jų arba sukurkite naują piniginę.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Atkurti';
+
+  @override
+  String get passkeyFoundCreateNew => 'Sukurti naują piniginę';
+
+  @override
+  String get passkeyFoundFindOlder => 'Ieškoti senesnių piniginių';
+
+  @override
+  String get passkeyFoundFindNewer => 'Ieškoti naujesnių piniginių';
 }

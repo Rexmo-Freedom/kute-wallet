@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Sulkeminen Ledgerillä ei peru position stop- ja take profit -toimeksiantoja: jokainen peruutus tarvitsee Ledgerisi. Peru ne Toimeksiannoissa, jotta ne eivät sulje uutta positiota.",
   "maxChoiceDollars": "Dollarit",
   "maxChoiceWallet": "Dollarit ja Bitcoin",
-  "maxChoiceWalletNote": "Bitcoinisi vaihdetaan dollareiksi tätä toimeksiantoa varten."
+  "maxChoiceWalletNote": "Bitcoinisi vaihdetaan dollareiksi tätä toimeksiantoa varten.",
+  "passkeyFoundTitleOne": "Löysimme lompakkosi",
+  "passkeyFoundTitleMany": "Löysimme lompakoitasi",
+  "passkeyFoundBodyOne": "Se on tallennettu menetelmällä {method}. Palauta se tai luo uusi lompakko.",
+  "passkeyFoundBodyMany": "Ne on tallennettu menetelmällä {method}. Palauta yksi tai luo uusi lompakko.",
+  "passkeyFoundRestore": "Palauta",
+  "passkeyFoundCreateNew": "Luo uusi lompakko",
+  "passkeyFoundFindOlder": "Etsi vanhempia lompakoita",
+  "passkeyFoundFindNewer": "Etsi uudempia lompakoita"
 }

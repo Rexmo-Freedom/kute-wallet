@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "A Ledgerrel történő zárás nem törli a pozíció stop és take profit megbízásait: minden törléshez a Ledgerére van szükség. Törölje őket a Megbízásokban, hogy ne zárjanak le egy új pozíciót.",
   "maxChoiceDollars": "Dollár",
   "maxChoiceWallet": "Dollár és Bitcoin",
-  "maxChoiceWalletNote": "A Bitcoinod dollárra váltjuk ehhez a megbízáshoz."
+  "maxChoiceWalletNote": "A Bitcoinod dollárra váltjuk ehhez a megbízáshoz.",
+  "passkeyFoundTitleOne": "Megtaláltuk a tárcádat",
+  "passkeyFoundTitleMany": "Megtaláltuk a tárcáidat",
+  "passkeyFoundBodyOne": "Ezzel van mentve: {method}. Állítsd vissza, vagy hozz létre új tárcát.",
+  "passkeyFoundBodyMany": "Ezzel vannak mentve: {method}. Állíts vissza egyet, vagy hozz létre új tárcát.",
+  "passkeyFoundRestore": "Visszaállítás",
+  "passkeyFoundCreateNew": "Új tárca létrehozása",
+  "passkeyFoundFindOlder": "Régebbi tárcák keresése",
+  "passkeyFoundFindNewer": "Újabb tárcák keresése"
 }

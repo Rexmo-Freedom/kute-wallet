@@ -14988,4 +14988,32 @@ class AppLocalizationsHr extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Vaš Bitcoin mijenja se u dolare za ovaj nalog.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Pronašli smo tvoj novčanik';
+
+  @override
+  String get passkeyFoundTitleMany => 'Pronašli smo tvoje novčanike';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Spremljen je pomoću $method. Vrati ga ili izradi novi novčanik.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Spremljeni su pomoću $method. Vrati jedan od njih ili izradi novi novčanik.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Vrati';
+
+  @override
+  String get passkeyFoundCreateNew => 'Izradi novi novčanik';
+
+  @override
+  String get passkeyFoundFindOlder => 'Pronađi starije novčanike';
+
+  @override
+  String get passkeyFoundFindNewer => 'Pronađi novije novčanike';
 }

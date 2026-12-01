@@ -14481,4 +14481,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get maxChoiceWalletNote => 'この注文のために、ビットコインはドルに交換されます。';
+
+  @override
+  String get passkeyFoundTitleOne => 'ウォレットが見つかりました';
+
+  @override
+  String get passkeyFoundTitleMany => '複数のウォレットが見つかりました';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return '$methodで保存されています。復元するか、新しいウォレットを作成してください。';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return '$methodで保存されています。いずれかを復元するか、新しいウォレットを作成してください。';
+  }
+
+  @override
+  String get passkeyFoundRestore => '復元';
+
+  @override
+  String get passkeyFoundCreateNew => '新しいウォレットを作成';
+
+  @override
+  String get passkeyFoundFindOlder => '以前のウォレットを探す';
+
+  @override
+  String get passkeyFoundFindNewer => '新しいウォレットを探す';
 }

@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Cerrar con un Ledger no cancela las órdenes stop y take profit de la posición: cada cancelación necesita tu Ledger. Cancélalas en Órdenes para que no cierren una posición nueva.",
   "maxChoiceDollars": "Dólares",
   "maxChoiceWallet": "Dólares y Bitcoin",
-  "maxChoiceWalletNote": "Tu Bitcoin se cambia a dólares para esta orden."
+  "maxChoiceWalletNote": "Tu Bitcoin se cambia a dólares para esta orden.",
+  "passkeyFoundTitleOne": "Hemos encontrado tu cartera",
+  "passkeyFoundTitleMany": "Hemos encontrado tus carteras",
+  "passkeyFoundBodyOne": "Está guardada con {method}. Restáurala o crea una cartera nueva.",
+  "passkeyFoundBodyMany": "Están guardadas con {method}. Restaura una o crea una cartera nueva.",
+  "passkeyFoundRestore": "Restaurar",
+  "passkeyFoundCreateNew": "Crear una cartera nueva",
+  "passkeyFoundFindOlder": "Buscar carteras antiguas",
+  "passkeyFoundFindNewer": "Buscar carteras más recientes"
 }

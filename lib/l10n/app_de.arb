@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Das Schließen mit einem Ledger storniert die Stop- und Take-Profit-Aufträge der Position nicht: Jede Stornierung braucht deinen Ledger. Storniere sie unter Aufträge, damit sie keine neue Position schließen.",
   "maxChoiceDollars": "Dollar",
   "maxChoiceWallet": "Dollar und Bitcoin",
-  "maxChoiceWalletNote": "Dein Bitcoin wird für diesen Auftrag in Dollar getauscht."
+  "maxChoiceWalletNote": "Dein Bitcoin wird für diesen Auftrag in Dollar getauscht.",
+  "passkeyFoundTitleOne": "Wir haben dein Wallet gefunden",
+  "passkeyFoundTitleMany": "Wir haben deine Wallets gefunden",
+  "passkeyFoundBodyOne": "Es ist mit {method} gesichert. Stell es wieder her oder erstelle ein neues Wallet.",
+  "passkeyFoundBodyMany": "Sie sind mit {method} gesichert. Stell eins wieder her oder erstelle ein neues Wallet.",
+  "passkeyFoundRestore": "Wiederherstellen",
+  "passkeyFoundCreateNew": "Neues Wallet erstellen",
+  "passkeyFoundFindOlder": "Ältere Wallets suchen",
+  "passkeyFoundFindNewer": "Neuere Wallets suchen"
 }

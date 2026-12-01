@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Uždarymas su Ledger neatšaukia pozicijos stop ir take profit pavedimų: kiekvienam atšaukimui reikia jūsų Ledger. Atšaukite juos skiltyje Pavedimai, kad jie neuždarytų naujos pozicijos.",
   "maxChoiceDollars": "Doleriai",
   "maxChoiceWallet": "Doleriai ir Bitcoin",
-  "maxChoiceWalletNote": "Jūsų Bitcoin šiam pavedimui iškeičiamas į dolerius."
+  "maxChoiceWalletNote": "Jūsų Bitcoin šiam pavedimui iškeičiamas į dolerius.",
+  "passkeyFoundTitleOne": "Radome jūsų piniginę",
+  "passkeyFoundTitleMany": "Radome jūsų pinigines",
+  "passkeyFoundBodyOne": "Ji išsaugota naudojant {method}. Atkurkite ją arba sukurkite naują piniginę.",
+  "passkeyFoundBodyMany": "Jos išsaugotos naudojant {method}. Atkurkite vieną iš jų arba sukurkite naują piniginę.",
+  "passkeyFoundRestore": "Atkurti",
+  "passkeyFoundCreateNew": "Sukurti naują piniginę",
+  "passkeyFoundFindOlder": "Ieškoti senesnių piniginių",
+  "passkeyFoundFindNewer": "Ieškoti naujesnių piniginių"
 }

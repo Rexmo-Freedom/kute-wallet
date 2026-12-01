@@ -15009,4 +15009,32 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Twój Bitcoin zostanie wymieniony na dolary na potrzeby tego zlecenia.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Znaleźliśmy Twój portfel';
+
+  @override
+  String get passkeyFoundTitleMany => 'Znaleźliśmy Twoje portfele';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Jest chroniony przez $method. Przywróć go lub utwórz nowy portfel.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Są chronione przez $method. Przywróć jeden z nich lub utwórz nowy portfel.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Przywróć';
+
+  @override
+  String get passkeyFoundCreateNew => 'Utwórz nowy portfel';
+
+  @override
+  String get passkeyFoundFindOlder => 'Znajdź starsze portfele';
+
+  @override
+  String get passkeyFoundFindNewer => 'Znajdź nowsze portfele';
 }

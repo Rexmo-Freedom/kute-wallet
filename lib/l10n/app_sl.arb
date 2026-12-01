@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Zapiranje z Ledgerjem ne prekliče naročil stop in take profit pozicije: vsak preklic potrebuje vaš Ledger. Prekličite jih v Naročilih, da ne zaprejo nove pozicije.",
   "maxChoiceDollars": "Dolarji",
   "maxChoiceWallet": "Dolarji in Bitcoin",
-  "maxChoiceWalletNote": "Vaš Bitcoin se za to naročilo zamenja v dolarje."
+  "maxChoiceWalletNote": "Vaš Bitcoin se za to naročilo zamenja v dolarje.",
+  "passkeyFoundTitleOne": "Našli smo vašo denarnico",
+  "passkeyFoundTitleMany": "Našli smo vaše denarnice",
+  "passkeyFoundBodyOne": "Shranjena je z {method}. Obnovite jo ali ustvarite novo denarnico.",
+  "passkeyFoundBodyMany": "Shranjene so z {method}. Obnovite eno od njih ali ustvarite novo denarnico.",
+  "passkeyFoundRestore": "Obnovi",
+  "passkeyFoundCreateNew": "Ustvari novo denarnico",
+  "passkeyFoundFindOlder": "Poišči starejše denarnice",
+  "passkeyFoundFindNewer": "Poišči novejše denarnice"
 }

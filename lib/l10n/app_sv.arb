@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Att stänga med en Ledger avbryter inte positionens stop- och take profit-order: varje avbrytande kräver din Ledger. Avbryt dem under Order så att de inte stänger en ny position.",
   "maxChoiceDollars": "Dollar",
   "maxChoiceWallet": "Dollar och Bitcoin",
-  "maxChoiceWalletNote": "Din Bitcoin växlas till dollar för den här ordern."
+  "maxChoiceWalletNote": "Din Bitcoin växlas till dollar för den här ordern.",
+  "passkeyFoundTitleOne": "Vi hittade din plånbok",
+  "passkeyFoundTitleMany": "Vi hittade dina plånböcker",
+  "passkeyFoundBodyOne": "Den är sparad med {method}. Återställ den eller skapa en ny plånbok.",
+  "passkeyFoundBodyMany": "De är sparade med {method}. Återställ en av dem eller skapa en ny plånbok.",
+  "passkeyFoundRestore": "Återställ",
+  "passkeyFoundCreateNew": "Skapa en ny plånbok",
+  "passkeyFoundFindOlder": "Hitta äldre plånböcker",
+  "passkeyFoundFindNewer": "Hitta nyare plånböcker"
 }

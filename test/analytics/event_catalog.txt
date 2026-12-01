@@ -388,6 +388,8 @@ passkey_choice_toggled
 passkey_create_mint_blocked
 passkey_create_post_save_failed
 passkey_forget_wallet_step_failed
+passkey_found_offer_action
+passkey_found_offer_shown
 passkey_label_backup_failed
 passkey_label_backup_shown
 passkey_label_backup_started
@@ -403,6 +405,7 @@ passkey_restore_failed
 passkey_restore_post_save_failed
 passkey_restore_prompt_shown
 passkey_seed_cache_write_failed
+passkey_start_check
 passkey_unsupported_device
 pay_address_entry_method
 pay_amount_unit_flipped

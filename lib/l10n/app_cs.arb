@@ -4207,5 +4207,13 @@
   "hlLeftLedgerStopsOpen": "Uzavření s Ledgerem nezruší příkazy stop a take profit dané pozice: každé zrušení vyžaduje váš Ledger. Zrušte je v Příkazech, aby neuzavřely novou pozici.",
   "maxChoiceDollars": "Dolary",
   "maxChoiceWallet": "Dolary a Bitcoin",
-  "maxChoiceWalletNote": "Váš Bitcoin se pro tento příkaz směnil na dolary."
+  "maxChoiceWalletNote": "Váš Bitcoin se pro tento příkaz směnil na dolary.",
+  "passkeyFoundTitleOne": "Našli jsme tvou peněženku",
+  "passkeyFoundTitleMany": "Našli jsme tvé peněženky",
+  "passkeyFoundBodyOne": "Je uložená pomocí {method}. Obnov ji, nebo vytvoř novou peněženku.",
+  "passkeyFoundBodyMany": "Jsou uložené pomocí {method}. Obnov jednu z nich, nebo vytvoř novou peněženku.",
+  "passkeyFoundRestore": "Obnovit",
+  "passkeyFoundCreateNew": "Vytvořit novou peněženku",
+  "passkeyFoundFindOlder": "Najít starší peněženky",
+  "passkeyFoundFindNewer": "Najít novější peněženky"
 }
