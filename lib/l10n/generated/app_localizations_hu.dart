@@ -12356,6 +12356,28 @@ class AppLocalizationsHu extends AppLocalizations {
   String get shareLater => 'Később';
 
   @override
+  String get storageWarningBackupTitle => 'Írd le a 12 szavadat';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ez a tárca ebben a böngészőben van. A böngésző törölheti egy webhely adatait, ha 7 napig nem nyitod meg. A 12 szavad az egyetlen módja, hogy visszakapd.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Add hozzá a Kute-ot a Főképernyőhöz';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'A Főképernyőn a Kute megtartja az adatait akkor is, ha egy ideig nem nyitod meg. Nyisd meg a Megosztás menüt, és válaszd a Főképernyőhöz adás lehetőséget. Ott a Kute üresen indul: koppints a Bejelentkezés gombra, és add meg a 12 szavadat.';
+
+  @override
+  String get storageWarningDockTitle => 'Add hozzá a Kute-ot a Dockhoz';
+
+  @override
+  String get storageWarningDockBody =>
+      'A Safariban válaszd a Fájl, majd a Hozzáadás a Dockhoz menüpontot. Ezután a Kute a Dockból nyílik meg saját appként, a Safaritól külön. Üresen indul: válaszd a Bejelentkezés lehetőséget, és add meg a 12 szavadat.';
+
+  @override
   String get shareSendFailed =>
       'Nem sikerült elküldeni. A Kute a következő megnyitáskor újra rákérdez.';
 

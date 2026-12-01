@@ -20610,6 +20610,42 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get shareLater;
 
+  /// Web, Apple browsers, a 12-word wallet not backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down your 12 words'**
+  String get storageWarningBackupTitle;
+
+  /// Web, Apple browsers: the browser can delete site data after 7 days without a visit (WebKit tracking prevention). Plain fact, no fear copy.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet lives in this browser. The browser can erase a site\'s data if you don\'t open it for 7 days. Your 12 words are the only way to get it back.'**
+  String get storageWarningBackupBody;
+
+  /// Web, iPhone/iPad browser, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Home Screen'**
+  String get storageWarningHomeScreenTitle;
+
+  /// Web, iPhone/iPad: the iOS steps (Share menu, Add to Home Screen, as iOS names them). The Home Screen app has its own storage, so the person logs in there with the same 12 words. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'On your Home Screen, Kute keeps its data even when you don\'t open it for a while. Open the Share menu, then choose Add to Home Screen. Kute there starts empty: tap Log in and enter your 12 words.'**
+  String get storageWarningHomeScreenBody;
+
+  /// Web, Safari on a Mac, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Dock'**
+  String get storageWarningDockTitle;
+
+  /// Web, Safari on a Mac: the macOS steps (File, Add to Dock, as Safari names them). The Dock app has its own storage. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In Safari, choose File, then Add to Dock. Kute then opens from your Dock as its own app, apart from Safari. It starts empty: choose Log in and enter your 12 words.'**
+  String get storageWarningDockBody;
+
   /// No description provided for @shareSendFailed.
   ///
   /// In en, this message translates to:

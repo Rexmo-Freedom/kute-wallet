@@ -12388,6 +12388,28 @@ class AppLocalizationsLt extends AppLocalizations {
   String get shareLater => 'Vėliau';
 
   @override
+  String get storageWarningBackupTitle => 'Užsirašykite savo 12 žodžių';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ši piniginė yra šioje naršyklėje. Naršyklė gali ištrinti svetainės duomenis, jei jos neatidarysite 7 dienas. Jūsų 12 žodžių yra vienintelis būdas ją susigrąžinti.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Pridėkite Kute prie pradžios ekrano';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Pradžios ekrane Kute išsaugo savo duomenis, net jei kurį laiką jos neatidarote. Atidarykite meniu Bendrinti ir pasirinkite Pridėti prie pradžios ekrano. Ten Kute prasideda tuščia: palieskite Prisijungti ir įveskite savo 12 žodžių.';
+
+  @override
+  String get storageWarningDockTitle => 'Pridėkite Kute prie Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Safari pasirinkite Failas, tada Pridėti prie Dock. Tada Kute atsidarys iš Dock kaip atskira programa, atskirai nuo Safari. Ji prasideda tuščia: pasirinkite Prisijungti ir įveskite savo 12 žodžių.';
+
+  @override
   String get shareSendFailed =>
       'Nepavyko išsiųsti. Kute paklaus dar kartą, kai kitą kartą bus atidaryta.';
 

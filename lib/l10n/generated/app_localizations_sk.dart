@@ -12346,6 +12346,27 @@ class AppLocalizationsSk extends AppLocalizations {
   String get shareLater => 'Neskôr';
 
   @override
+  String get storageWarningBackupTitle => 'Zapíš si svojich 12 slov';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Táto peňaženka je v tomto prehliadači. Prehliadač môže vymazať údaje stránky, ak ju 7 dní neotvoríš. Tvojich 12 slov je jediný spôsob, ako ju získať späť.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Pridaj Kute na plochu';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na ploche si Kute uchová svoje údaje, aj keď ho nejaký čas neotvoríš. Otvor ponuku Zdieľať a vyber Pridať na plochu. Kute tam začne prázdny: ťukni na Prihlásiť sa a zadaj svojich 12 slov.';
+
+  @override
+  String get storageWarningDockTitle => 'Pridaj Kute do Docku';
+
+  @override
+  String get storageWarningDockBody =>
+      'V Safari vyber Súbor a potom Pridať do Docku. Kute sa potom otvára z Docku ako samostatná aplikácia, oddelene od Safari. Začne prázdny: vyber Prihlásiť sa a zadaj svojich 12 slov.';
+
+  @override
   String get shareSendFailed =>
       'Odoslanie zlyhalo. Kute sa opýta znova pri ďalšom otvorení.';
 

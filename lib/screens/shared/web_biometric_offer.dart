@@ -23,7 +23,8 @@
 //     sheet away for 30 days in this browser (plain localStorage); the
 //     Settings switch is always there.
 //   * Once per page load, never over another sheet or page, never off the
-//     web.
+//     web, and never in a load that showed the storage warning
+//     (web_storage_warning.dart), which goes first.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +40,7 @@ import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_mascot.dart';
+import 'package:kute/screens/shared/web_storage_warning.dart';
 import 'package:kute/services/secure/web_vault/web_vault.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -85,8 +87,14 @@ abstract final class WebBiometricOffer {
     return at != null && _now().difference(at) < snooze;
   }
 
-  /// Whether the sheet should be shown now.
-  static bool get due => !_asked && _canEnrol && !_snoozed();
+  /// Whether the sheet should be shown now. Never in a page load that
+  /// already showed the storage warning (web_storage_warning.dart): one
+  /// offer sheet per load, that one first.
+  static bool get due =>
+      !_asked &&
+      !WebStorageWarning.askedThisLoad &&
+      _canEnrol &&
+      !_snoozed();
 
   /// What this browser's check is called: Face ID on an iPhone or iPad,
   /// Touch ID on a Mac, Windows Hello on Windows, a fingerprint elsewhere.

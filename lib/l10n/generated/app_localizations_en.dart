@@ -12282,6 +12282,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareLater => 'Later';
 
   @override
+  String get storageWarningBackupTitle => 'Write down your 12 words';
+
+  @override
+  String get storageWarningBackupBody =>
+      'This wallet lives in this browser. The browser can erase a site\'s data if you don\'t open it for 7 days. Your 12 words are the only way to get it back.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Add Kute to your Home Screen';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'On your Home Screen, Kute keeps its data even when you don\'t open it for a while. Open the Share menu, then choose Add to Home Screen. Kute there starts empty: tap Log in and enter your 12 words.';
+
+  @override
+  String get storageWarningDockTitle => 'Add Kute to your Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'In Safari, choose File, then Add to Dock. Kute then opens from your Dock as its own app, apart from Safari. It starts empty: choose Log in and enter your 12 words.';
+
+  @override
   String get shareSendFailed =>
       'Could not send. Kute will ask again next time it opens.';
 

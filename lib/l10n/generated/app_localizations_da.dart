@@ -12324,6 +12324,27 @@ class AppLocalizationsDa extends AppLocalizations {
   String get shareLater => 'Senere';
 
   @override
+  String get storageWarningBackupTitle => 'Skriv dine 12 ord ned';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Denne tegnebog ligger i denne browser. Browseren kan slette et websteds data, hvis du ikke åbner det i 7 dage. Dine 12 ord er den eneste måde at få den tilbage på.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Føj Kute til din hjemmeskærm';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'På hjemmeskærmen beholder Kute sine data, selv når du ikke åbner den i et stykke tid. Åbn Del-menuen, og vælg Føj til hjemmeskærm. Kute starter tom der: tryk på Log ind, og indtast dine 12 ord.';
+
+  @override
+  String get storageWarningDockTitle => 'Føj Kute til din Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'I Safari skal du vælge Arkiv og derefter Føj til Dock. Så åbner Kute fra din Dock som sin egen app, adskilt fra Safari. Den starter tom: vælg Log ind, og indtast dine 12 ord.';
+
+  @override
   String get shareSendFailed =>
       'Kunne ikke sende. Kute spørger igen, næste gang appen åbnes.';
 

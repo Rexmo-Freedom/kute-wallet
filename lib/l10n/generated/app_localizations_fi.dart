@@ -12341,6 +12341,27 @@ class AppLocalizationsFi extends AppLocalizations {
   String get shareLater => 'Myöhemmin';
 
   @override
+  String get storageWarningBackupTitle => 'Kirjoita 12 sanaasi muistiin';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Tämä lompakko on tässä selaimessa. Selain voi poistaa sivuston tiedot, jos et avaa sitä 7 päivään. 12 sanaasi ovat ainoa tapa saada se takaisin.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lisää Kute Koti-valikkoon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Koti-valikossa Kute säilyttää tietonsa, vaikka et avaisi sitä hetkeen. Avaa Jaa-valikko ja valitse Lisää Koti-valikkoon. Siellä Kute alkaa tyhjänä: napauta Kirjaudu sisään ja syötä 12 sanaasi.';
+
+  @override
+  String get storageWarningDockTitle => 'Lisää Kute Dockiin';
+
+  @override
+  String get storageWarningDockBody =>
+      'Valitse Safarissa Arkisto ja sitten Lisää Dockiin. Silloin Kute avautuu Dockista omana appinaan, erillään Safarista. Se alkaa tyhjänä: valitse Kirjaudu sisään ja syötä 12 sanaasi.';
+
+  @override
   String get shareSendFailed =>
       'Lähetys epäonnistui. Kute kysyy uudelleen, kun se avataan seuraavan kerran.';
 

@@ -12324,6 +12324,27 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shareLater => 'Senare';
 
   @override
+  String get storageWarningBackupTitle => 'Skriv ner dina 12 ord';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Den här plånboken finns i den här webbläsaren. Webbläsaren kan radera en webbplats data om du inte öppnar den på 7 dagar. Dina 12 ord är det enda sättet att få tillbaka den.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lägg till Kute på hemskärmen';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'På hemskärmen behåller Kute sina data även om du inte öppnar den på ett tag. Öppna Dela-menyn och välj Lägg till på hemskärmen. Där startar Kute tom: tryck på Logga in och ange dina 12 ord.';
+
+  @override
+  String get storageWarningDockTitle => 'Lägg till Kute i Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Välj Arkiv och sedan Lägg till i Dock i Safari. Kute öppnas då från Dock som en egen app, skild från Safari. Den startar tom: välj Logga in och ange dina 12 ord.';
+
+  @override
   String get shareSendFailed =>
       'Kunde inte skicka. Kute frågar igen nästa gång appen öppnas.';
 

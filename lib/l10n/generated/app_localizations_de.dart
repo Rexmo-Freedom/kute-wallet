@@ -12409,6 +12409,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shareLater => 'Später';
 
   @override
+  String get storageWarningBackupTitle => 'Schreib deine 12 Wörter auf';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Dieses Wallet liegt in diesem Browser. Der Browser kann die Daten einer Website löschen, wenn du sie 7 Tage nicht öffnest. Deine 12 Wörter sind der einzige Weg, es zurückzuholen.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Füge Kute zum Home-Bildschirm hinzu';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Auf dem Home-Bildschirm behält Kute seine Daten, auch wenn du es eine Weile nicht öffnest. Öffne das Teilen-Menü und wähle Zum Home-Bildschirm. Dort startet Kute leer: Tippe auf Anmelden und gib deine 12 Wörter ein.';
+
+  @override
+  String get storageWarningDockTitle => 'Füge Kute zum Dock hinzu';
+
+  @override
+  String get storageWarningDockBody =>
+      'Wähle in Safari Ablage und dann Zum Dock hinzufügen. Kute öffnet sich dann aus dem Dock als eigene App, getrennt von Safari. Es startet leer: Wähle Anmelden und gib deine 12 Wörter ein.';
+
+  @override
   String get shareSendFailed =>
       'Senden fehlgeschlagen. Kute fragt beim nächsten Öffnen erneut.';
 

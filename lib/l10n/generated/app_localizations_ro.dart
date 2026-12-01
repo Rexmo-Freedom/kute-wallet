@@ -12391,6 +12391,28 @@ class AppLocalizationsRo extends AppLocalizations {
   String get shareLater => 'Mai târziu';
 
   @override
+  String get storageWarningBackupTitle => 'Notează-ți cele 12 cuvinte';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Acest portofel se află în acest browser. Browserul poate șterge datele unui site dacă nu îl deschizi timp de 7 zile. Cele 12 cuvinte sunt singura cale de a-l recupera.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Adaugă Kute pe ecranul principal';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Pe ecranul principal, Kute își păstrează datele chiar dacă nu îl deschizi o vreme. Deschide meniul Partajare și alege Adaugă pe ecranul principal. Acolo Kute pornește gol: atinge Conectare și introdu cele 12 cuvinte.';
+
+  @override
+  String get storageWarningDockTitle => 'Adaugă Kute în Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'În Safari, alege Fișier, apoi Adaugă în Dock. Kute se deschide apoi din Dock ca aplicație separată, despărțită de Safari. Pornește gol: alege Conectare și introdu cele 12 cuvinte.';
+
+  @override
   String get shareSendFailed =>
       'Nu s-a putut trimite. Kute te va întreba din nou la următoarea deschidere.';
 

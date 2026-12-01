@@ -11883,6 +11883,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shareLater => 'あとで';
 
   @override
+  String get storageWarningBackupTitle => '12個の単語を書き留めてください';
+
+  @override
+  String get storageWarningBackupBody =>
+      'このウォレットはこのブラウザの中にあります。ブラウザは、7日間開かれなかったサイトのデータを消去することがあります。ウォレットを取り戻す方法は、12個の単語だけです。';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Kuteをホーム画面に追加';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'ホーム画面のKuteは、しばらく開かなくてもデータが保持されます。共有メニューを開き、ホーム画面に追加を選んでください。そこではKuteは空の状態で始まります。ログインをタップして、12個の単語を入力してください。';
+
+  @override
+  String get storageWarningDockTitle => 'KuteをDockに追加';
+
+  @override
+  String get storageWarningDockBody =>
+      'Safariでファイル、次にDockに追加を選んでください。KuteはSafariとは別の独立したアプリとしてDockから開きます。空の状態で始まるので、ログインを選んで12個の単語を入力してください。';
+
+  @override
   String get shareSendFailed => '送金できませんでした。次回Kuteを開いたときに再度確認します。';
 
   @override

@@ -12349,6 +12349,27 @@ class AppLocalizationsBg extends AppLocalizations {
   String get shareLater => 'По-късно';
 
   @override
+  String get storageWarningBackupTitle => 'Запиши своите 12 думи';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Този портфейл е в този браузър. Браузърът може да изтрие данните на сайта, ако не го отваряш 7 дни. Твоите 12 думи са единственият начин да си го върнеш.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Добави Kute към началния екран';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'На началния екран Kute пази данните си, дори ако не го отваряш известно време. Отвори менюто Сподели и избери Добавяне към началния екран. Там Kute започва празен: докосни Вход и въведи своите 12 думи.';
+
+  @override
+  String get storageWarningDockTitle => 'Добави Kute в Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'В Safari избери Файл, после Добавяне в Dock. Така Kute се отваря от Dock като отделно приложение, извън Safari. Започва празен: избери Вход и въведи своите 12 думи.';
+
+  @override
   String get shareSendFailed =>
       'Изпращането не успя. Kute ще попита отново при следващото отваряне.';
 

@@ -12314,6 +12314,27 @@ class AppLocalizationsEt extends AppLocalizations {
   String get shareLater => 'Hiljem';
 
   @override
+  String get storageWarningBackupTitle => 'Kirjuta oma 12 sõna üles';
+
+  @override
+  String get storageWarningBackupBody =>
+      'See rahakott asub selles brauseris. Brauser võib saidi andmed kustutada, kui sa seda 7 päeva ei ava. Sinu 12 sõna on ainus viis seda tagasi saada.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lisa Kute avakuvale';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Avakuval hoiab Kute oma andmeid ka siis, kui sa seda mõnda aega ei ava. Ava Jaga-menüü ja vali Lisa avakuvale. Seal alustab Kute tühjalt: puuduta Logi sisse ja sisesta oma 12 sõna.';
+
+  @override
+  String get storageWarningDockTitle => 'Lisa Kute Docki';
+
+  @override
+  String get storageWarningDockBody =>
+      'Vali Safaris Fail ja seejärel Lisa Docki. Siis avaneb Kute Dockist eraldi rakendusena, Safarist lahus. See alustab tühjalt: vali Logi sisse ja sisesta oma 12 sõna.';
+
+  @override
   String get shareSendFailed =>
       'Saatmine ebaõnnestus. Kute küsib uuesti, kui see järgmine kord avatakse.';
 

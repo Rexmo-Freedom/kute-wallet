@@ -14,7 +14,7 @@ import 'package:kute/providers/venue_sweeper_provider.dart'
     show venueSweeperProvider;
 import 'package:kute/providers/usd_account_provider.dart'
     show usdBalanceCheckProvider;
-import 'package:kute/models/settings_model.dart' show Settings;
+import 'package:kute/models/settings_model.dart' show Settings, WalletConfig;
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/platform/web_edge_colors.dart';
 import 'package:kute/platform/web_safe_area.dart';
@@ -29,6 +29,7 @@ import 'package:kute/services/secure/storage_bootstrap.dart'
     show storageBootStateProvider;
 import 'package:kute/screens/shared/lock_overlay.dart';
 import 'package:kute/screens/shared/web_biometric_offer.dart';
+import 'package:kute/screens/shared/web_storage_warning.dart';
 import 'package:kute/screens/shared/standing_orders_shell.dart';
 import 'package:kute/screens/home/components/wallet_cards.dart'
     show WalletCardType, persistSelectedWalletCard, selectedWalletCardProvider;
@@ -245,12 +246,14 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
       if (next) _openParkedShareTarget();
     });
-    // The web's one-time "Unlock with Face ID" sheet
-    // (web_biometric_offer.dart), once an unlocked session is on the tabs.
+    // The web's one-time sheets, once an unlocked session is on the tabs:
+    // an Apple browser's storage warning for a 12-word wallet
+    // (web_storage_warning.dart), else "Unlock with Face ID"
+    // (web_biometric_offer.dart). One per page load.
     if (kIsWeb) {
-      _router.routerDelegate.addListener(_offerWebBiometrics);
+      _router.routerDelegate.addListener(_offerWebSheets);
       ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
-        if (next) _offerWebBiometrics();
+        if (next) _offerWebSheets();
       });
     }
     WidgetsBinding.instance.addObserver(this);
@@ -575,12 +578,19 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
-  /// Asks once, on the web, to unlock with the browser's biometrics next
-  /// time (web_biometric_offer.dart): an unlocked session with a wallet,
-  /// on the tabs with nothing over them, and no shared market waiting to
-  /// open first.
-  void _offerWebBiometrics() {
-    if (!mounted || !WebBiometricOffer.due) return;
+  /// Once per page load on the web, one sheet: an Apple browser's warning
+  /// that it can erase a 12-word wallet (web_storage_warning.dart) first,
+  /// else the offer to unlock with the browser's biometrics next time
+  /// (web_biometric_offer.dart; it waits for the next load when the
+  /// warning was shown). An unlocked session with a wallet, on the tabs
+  /// with nothing over them, and no shared market waiting to open first.
+  void _offerWebSheets() {
+    if (!mounted) return;
+    WalletConfig? active() => ref.read(settingsProvider).activeWallet;
+    if (WebStorageWarning.kindFor(active()) == null &&
+        !WebBiometricOffer.due) {
+      return;
+    }
     if (!ref.read(sessionUnlockedProvider)) return;
     if (ref.read(settingsProvider).wallets.isEmpty) return;
     if (ShareTargets.hasParked) return;
@@ -597,6 +607,11 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       // A sheet or a page over the tabs: not now, the next route change
       // asks again.
       if (navigator == null || navigator.canPop()) return;
+      final wallet = active();
+      if (WebStorageWarning.kindFor(wallet) != null) {
+        unawaited(WebStorageWarning.showIfDue(navigator.context, wallet));
+        return;
+      }
       unawaited(WebBiometricOffer.showIfDue(navigator.context));
     });
   }
@@ -627,7 +642,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _capabilities?.removeListener(_onCapabilitiesChanged);
     ShareLinksStore.revision.removeListener(_onShareLinksStoreChanged);
     _router.routerDelegate.removeListener(_openParkedShareTarget);
-    _router.routerDelegate.removeListener(_offerWebBiometrics);
+    _router.routerDelegate.removeListener(_offerWebSheets);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

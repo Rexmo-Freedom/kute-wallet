@@ -12297,6 +12297,27 @@ class AppLocalizationsLv extends AppLocalizations {
   String get shareLater => 'Vēlāk';
 
   @override
+  String get storageWarningBackupTitle => 'Pieraksti savus 12 vārdus';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Šis maciņš atrodas šajā pārlūkā. Pārlūks var izdzēst vietnes datus, ja to neatver 7 dienas. Tavi 12 vārdi ir vienīgais veids, kā to atgūt.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Pievieno Kute sākuma ekrānam';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Sākuma ekrānā Kute saglabā savus datus, pat ja to kādu laiku neatver. Atver izvēlni Kopīgot un izvēlies Pievienot sākuma ekrānam. Tur Kute sāk bez datiem: pieskaries Pieteikties un ievadi savus 12 vārdus.';
+
+  @override
+  String get storageWarningDockTitle => 'Pievieno Kute Dock joslai';
+
+  @override
+  String get storageWarningDockBody =>
+      'Safari izvēlies Fails un pēc tam Pievienot Dock. Tad Kute atveras no Dock kā atsevišķa lietotne, nošķirta no Safari. Kute sāk bez datiem: izvēlies Pieteikties un ievadi savus 12 vārdus.';
+
+  @override
   String get shareSendFailed =>
       'Neizdevās nosūtīt. Kute jautās vēlreiz nākamajā atvēršanas reizē.';
 

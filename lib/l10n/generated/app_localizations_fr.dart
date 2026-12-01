@@ -12414,6 +12414,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shareLater => 'Plus tard';
 
   @override
+  String get storageWarningBackupTitle => 'Notez vos 12 mots';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ce portefeuille se trouve dans ce navigateur. Le navigateur peut effacer les données d\'un site si vous ne l\'ouvrez pas pendant 7 jours. Vos 12 mots sont le seul moyen de le récupérer.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Ajoutez Kute à votre écran d\'accueil';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Sur l\'écran d\'accueil, Kute garde ses données même si vous ne l\'ouvrez pas pendant un moment. Ouvrez le menu Partager, puis choisissez Sur l\'écran d\'accueil. Kute y démarre vide : touchez Se connecter et saisissez vos 12 mots.';
+
+  @override
+  String get storageWarningDockTitle => 'Ajoutez Kute à votre Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Dans Safari, choisissez Fichier, puis Ajouter au Dock. Kute s\'ouvre alors depuis le Dock comme une app à part, séparée de Safari. Il démarre vide : choisissez Se connecter et saisissez vos 12 mots.';
+
+  @override
   String get shareSendFailed =>
       'Envoi impossible. Kute vous le redemandera à sa prochaine ouverture.';
 

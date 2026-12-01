@@ -12411,6 +12411,28 @@ class AppLocalizationsEl extends AppLocalizations {
   String get shareLater => 'Αργότερα';
 
   @override
+  String get storageWarningBackupTitle => 'Γράψε τις 12 λέξεις σου';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Αυτό το πορτοφόλι βρίσκεται σε αυτό το πρόγραμμα περιήγησης. Το πρόγραμμα περιήγησης μπορεί να διαγράψει τα δεδομένα ενός ιστότοπου αν δεν τον ανοίξεις για 7 ημέρες. Οι 12 λέξεις σου είναι ο μόνος τρόπος να το πάρεις πίσω.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Πρόσθεσε το Kute στην οθόνη Αφετηρίας';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Στην οθόνη Αφετηρίας, το Kute κρατά τα δεδομένα του ακόμη κι αν δεν το ανοίγεις για λίγο καιρό. Άνοιξε το μενού Κοινοποίηση και επίλεξε Προσθήκη στην οθόνη Αφετηρίας. Εκεί το Kute ξεκινά άδειο: πάτησε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
+
+  @override
+  String get storageWarningDockTitle => 'Πρόσθεσε το Kute στο Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Στο Safari επίλεξε Αρχείο και μετά Προσθήκη στο Dock. Το Kute τότε ανοίγει από το Dock ως ξεχωριστή εφαρμογή, χωριστά από το Safari. Ξεκινά άδειο: επίλεξε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
+
+  @override
   String get shareSendFailed =>
       'Η αποστολή απέτυχε. Το Kute θα ρωτήσει ξανά την επόμενη φορά που θα ανοίξει.';
 

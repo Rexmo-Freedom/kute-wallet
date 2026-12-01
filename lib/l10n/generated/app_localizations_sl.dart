@@ -12372,6 +12372,27 @@ class AppLocalizationsSl extends AppLocalizations {
   String get shareLater => 'Pozneje';
 
   @override
+  String get storageWarningBackupTitle => 'Zapišite svojih 12 besed';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ta denarnica je v tem brskalniku. Brskalnik lahko izbriše podatke spletnega mesta, če ga 7 dni ne odprete. Vaših 12 besed je edini način, da jo dobite nazaj.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Dodajte Kute na začetni zaslon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na začetnem zaslonu Kute ohrani svoje podatke, tudi če ga nekaj časa ne odprete. Odprite meni Deli in izberite Dodaj na začetni zaslon. Tam Kute začne prazen: tapnite Prijava in vnesite svojih 12 besed.';
+
+  @override
+  String get storageWarningDockTitle => 'Dodajte Kute v Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'V Safariju izberite Datoteka in nato Dodaj v Dock. Kute se nato odpira iz Docka kot samostojna aplikacija, ločeno od Safarija. Začne prazen: izberite Prijava in vnesite svojih 12 besed.';
+
+  @override
   String get shareSendFailed =>
       'Pošiljanje ni uspelo. Kute bo znova vprašal ob naslednjem odpiranju.';
 

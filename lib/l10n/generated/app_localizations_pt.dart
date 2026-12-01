@@ -12371,6 +12371,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shareLater => 'Mais tarde';
 
   @override
+  String get storageWarningBackupTitle => 'Anote as suas 12 palavras';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Esta carteira está neste navegador. O navegador pode apagar os dados de um site se não o abrir durante 7 dias. As suas 12 palavras são a única forma de a recuperar.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Adicione a Kute ao ecrã principal';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'No ecrã principal, a Kute guarda os seus dados mesmo que não a abra durante algum tempo. Abra o menu Partilhar e escolha Adicionar ao ecrã principal. Aí a Kute começa vazia: toque em Iniciar sessão e introduza as suas 12 palavras.';
+
+  @override
+  String get storageWarningDockTitle => 'Adicione a Kute à Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'No Safari, escolha Ficheiro e depois Adicionar à Dock. A Kute passa a abrir a partir da Dock como uma app própria, separada do Safari. Começa vazia: escolha Iniciar sessão e introduza as suas 12 palavras.';
+
+  @override
   String get shareSendFailed =>
       'Não foi possível enviar. A Kute volta a perguntar da próxima vez que abrir.';
 
