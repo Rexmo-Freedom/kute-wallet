@@ -67,6 +67,17 @@ abstract final class PairRefs {
     } catch (_) {/* analytics only */}
   }
 
+  /// [rememberSent] for a payment still inside the send's own response.
+  /// The read happens INSIDE the guard: this runs right after the money
+  /// moved, in the send's own try block, so nothing here (not even
+  /// reading the response) may ever throw and turn a payment that went
+  /// through into a reported failure.
+  static void rememberSentFrom(breez.Payment Function() read) {
+    try {
+      rememberSent(read());
+    } catch (_) {/* analytics only */}
+  }
+
   /// The `pay_ref` remembered for the sent payment [paymentId], or null.
   static String? sentPayRef(String? paymentId) =>
       paymentId == null ? null : _sent[paymentId];

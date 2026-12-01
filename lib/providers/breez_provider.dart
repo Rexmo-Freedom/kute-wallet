@@ -525,11 +525,11 @@ final executeLightningPaymentProvider = FutureProvider.autoDispose.family<String
       final response = await runSparkMutation(sdk, () => sdk.sendPayment(request: SendPaymentRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
       // Analytics only: the payment hash's pair reference for send_completed.
-      PairRefs.rememberSent(response.payment);
+      PairRefs.rememberSentFrom(() => response.payment);
     } else if (prepareResponse is PrepareLnurlPayResponse) {
       final response = await runSparkMutation(sdk, () => sdk.lnurlPay(request: LnurlPayRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
-      PairRefs.rememberSent(response.payment);
+      PairRefs.rememberSentFrom(() => response.payment);
     } else {
       throw Exception("Invalid prepare response type for lightning payment");
     }

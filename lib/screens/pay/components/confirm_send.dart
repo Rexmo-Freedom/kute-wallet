@@ -4445,7 +4445,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             sentPaymentId = sparkResp.payment.id;
             // A Spark HTLC transfer has a payment hash; a plain Spark
             // transfer has none (pair_refs.dart).
-            PairRefs.rememberSent(sparkResp.payment);
+            PairRefs.rememberSentFrom(() => sparkResp.payment);
 
             // Phase 9 — log Spark internal transfer fee. Spark→Spark
             // sends carry a small service fee exposed on the prepared
