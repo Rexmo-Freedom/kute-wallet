@@ -16,10 +16,23 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/polymarket_model.dart'
-    show PolymarketEvent, PolymarketOutcome;
+    show Btc5MinEvent, PolymarketEvent, PolymarketOutcome, PolymarketPricePoint;
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
+import 'package:kute/providers/hyperliquid_sparkline_provider.dart';
+import 'package:kute/providers/polymarket_card_spark_provider.dart';
+import 'package:kute/providers/polymarket_provider.dart'
+    show
+        BtcPriceSnapshot,
+        CryptoPredictState,
+        CryptoRoundKey,
+        CryptoRoundNotifier,
+        cryptoRoundProvider;
+import 'package:kute/screens/home/components/btc_predict_chart.dart'
+    show BtcPredictChart;
+import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart'
+    show HlSparkline;
 import 'package:kute/providers/placing_polymarket_bet_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition;
@@ -64,6 +77,70 @@ class _Prices extends LivePriceNotifier {
   @override
   void unregisterCardTokens(List<String> tokens) {}
 }
+
+/// An Investing market's series for the lone card's line.
+class _Spark extends HlSparklineNotifier {
+  @override
+  HlSparkline? build(String wire) =>
+      const HlSparkline(closes: [90, 92, 91, 95, 94, 97], day: 0);
+}
+
+/// No Investing series at all.
+class _NoSpark extends HlSparklineNotifier {
+  @override
+  HlSparkline? build(String wire) => null;
+}
+
+/// A prediction's week line.
+class _Week extends PolyCardSparkNotifier {
+  @override
+  List<PolymarketPricePoint>? build(({String tokenId, String interval}) arg) {
+    final now = DateTime.now();
+    return [
+      for (var i = 0; i < 6; i++)
+        PolymarketPricePoint(
+            timestamp: now.subtract(Duration(days: 6 - i)),
+            price: 0.5 + i * 0.04),
+    ];
+  }
+}
+
+/// The 5-minute round in play right now, with a live series.
+class _Round extends CryptoRoundNotifier {
+  @override
+  Future<CryptoPredictState> build(CryptoRoundKey arg) async {
+    final start = _roundStart();
+    return CryptoPredictState(
+      asset: arg.asset,
+      currentPrice: 97120,
+      priceToBeat: 97080,
+      event: Btc5MinEvent(
+          slug: _roundSlug(),
+          title: 'Bitcoin Up or Down',
+          windowStartTime: start,
+          endDate: start.add(const Duration(minutes: 5)),
+          upPrice: 0.6,
+          downPrice: 0.4),
+      priceHistory: [
+        for (var i = 0; i < 30; i++)
+          BtcPriceSnapshot(
+              timestamp: DateTime.now().subtract(Duration(seconds: 30 - i)),
+              price: 97060 + i * 2.0),
+      ],
+      secondsRemaining: 120,
+    );
+  }
+}
+
+/// The start of the 5-minute round in play on the real clock.
+DateTime _roundStart() {
+  final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+  return DateTime.fromMillisecondsSinceEpoch((now ~/ 300) * 300 * 1000,
+      isUtc: true);
+}
+
+String _roundSlug() =>
+    'btc-updown-5m-${_roundStart().millisecondsSinceEpoch ~/ 1000}';
 
 /// The live feed the rows read (none by default).
 LivePriceState _livePrices = const LivePriceState();
@@ -879,7 +956,7 @@ void main() {
 
     for (final (name, rows) in [
       ('a square', 2),
-      ('the wide card', 1),
+      ('the lone card', 1),
     ]) {
       testWidgets(
           '$name with balances hidden: the value and the P&L masked with no '
@@ -910,13 +987,18 @@ void main() {
         expect(find.text('Long'), findsNWidgets(rows));
         final value =
             tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-value')).first);
-        final usd =
-            tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-pnl-usd')).first);
         final percent =
             tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-pnl')).first);
         expect(value.text, '••••••');
-        expect(usd.text, '••••••');
-        expect(percent.text, '••%');
+        if (rows == 1) {
+          // The lone card writes the P&L as the desk card does, on one line.
+          expect(percent.text, '•••••• · ••%');
+        } else {
+          final usd = tester.widget<RollingFigure>(
+              find.byKey(const ValueKey('portfolio-row-pnl-usd')).first);
+          expect(usd.text, '••••••');
+          expect(percent.text, '••%');
+        }
         expect(percent.style.color, AppColorsExtension.light().textSecondary);
         await tester.tap(find.text('P0'));
         expect(tapped, 1);
@@ -1028,11 +1110,16 @@ void main() {
       }
     });
 
-    testWidgets('the lone full-width card: under the line, the list row\'s bar',
-        (tester) async {
+    testWidgets(
+        'the lone card (founder, 1 December 2026): under the line, across '
+        'the card\'s inner width', (tester) async {
       await held(tester, [const PolyPositionRow(position: _kane)]);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+      final lone = find.byKey(const ValueKey('portfolio-lone'));
+      expect(lone, findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      expect(tester.getSize(find.byKey(bar)).width,
+          moreOrLessEquals(tester.getSize(lone).width - 2 * 14.w, epsilon: 1));
       final widget = tester.widget<PortfolioChanceBar>(find.byKey(bar));
       expect(widget.chance, _kane.currentPrice);
       expect(widget.entry, _kane.avgPrice);
@@ -1215,6 +1302,179 @@ void main() {
           holdings: false);
       expect(tester.takeException(), isNull);
       expect(find.byKey(bar), findsNothing);
+    });
+  });
+
+  group('the lone card (founder, 1 December 2026)', () {
+    const lone = ValueKey('portfolio-lone');
+    const line = ValueKey('portfolio-lone-line');
+
+    PortfolioPositionRow row(String title, {String value = r'$12.34'}) =>
+        PortfolioPositionRow(
+          key: ValueKey(title),
+          leading: const SizedBox(),
+          title: title,
+          subtitle: 'Long · 0.5 BTC',
+          value: value,
+          pnl: const (text: '+5.4%', tone: PortfolioPnlTone.up),
+          pnlAmount: r'$0.61',
+          onTap: () {},
+        );
+
+    testWidgets('one alone is the lone card; an odd last one under squares '
+        'stays the compact wide card', (tester) async {
+      await _pump(tester, width: 375,
+          PortfolioPositionSquares(holdings: true, rows: [row('A')]));
+      expect(find.byKey(lone), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      await _pump(tester, width: 375, height: 900,
+          PortfolioPositionSquares(
+              holdings: true, rows: [row('A'), row('B'), row('C')]));
+      expect(find.byKey(lone), findsNothing);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
+      // Asked without holdings, one alone stays the wide card.
+      await _pump(tester, width: 375,
+          PortfolioPositionSquares(rows: [row('A')]));
+      expect(find.byKey(lone), findsNothing);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+    });
+
+    testWidgets('the P&L as the desk card writes it, beside the name',
+        (tester) async {
+      await _pump(tester,
+          PortfolioPositionSquares(holdings: true, rows: [row('A')]));
+      expect(_figure(tester, 'portfolio-row-pnl').text, r'▲ $0.61 · 5.4%');
+      expect(_figure(tester, 'portfolio-row-value').text, r'$12.34');
+    });
+
+    const long = 'Will the Federal Reserve cut interest rates by more than '
+        'fifty basis points at the December 2026 meeting';
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets(
+          'at 375 pt and ${(scale * 100).round()} % text nothing is cut: '
+          'the name whole, the figures inside the card', (tester) async {
+        await _pump(
+            tester,
+            width: 375,
+            height: 900,
+            textScale: scale,
+            overrides: [hyperliquidSparklineProvider.overrideWith(_Spark.new)],
+            PortfolioPositionSquares(holdings: true, rows: [
+              row(long, value: r'$123,456,789.00'),
+            ]));
+        expect(tester.takeException(), isNull);
+        final title = tester.widget<Text>(
+            find.byKey(const ValueKey('portfolio-row-title')));
+        expect(title.data, long);
+        expect(title.maxLines, isNull);
+        expect(title.overflow, isNull);
+        final card = tester.getRect(find.byKey(lone));
+        final figures =
+            tester.getRect(find.byKey(const ValueKey('portfolio-row-figures')));
+        expect(figures.right, lessThanOrEqualTo(card.right));
+        expect(figures.left, greaterThanOrEqualTo(card.left));
+      });
+    }
+
+    testWidgets('Investing: the desk card\'s sparkline across the inner '
+        'width under the header; no series, no line row', (tester) async {
+      await _pump(tester,
+          overrides: [hyperliquidSparklineProvider.overrideWith(_Spark.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [HlPositionRow(position: _btc)]));
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byKey(lone));
+      final at = tester.getRect(find.byKey(line));
+      expect(at.width, moreOrLessEquals(card.width - 2 * 14.w, epsilon: 1));
+      expect(at.top, greaterThanOrEqualTo(
+          tester.getRect(find.byKey(const ValueKey('portfolio-row-subtitle'))).bottom - 0.5));
+      expect(card.height, greaterThan(at.height + 40.w));
+    });
+
+    testWidgets('Investing with no series: no line row, the card closes up',
+        (tester) async {
+      await _pump(tester,
+          overrides: [hyperliquidSparklineProvider.overrideWith(_NoSpark.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [HlPositionRow(position: _btc)]));
+      expect(find.byKey(line), findsNothing);
+      expect(find.byKey(lone), findsOneWidget);
+      // The header alone: the picture and the padding.
+      expect(tester.getRect(find.byKey(lone)).height,
+          lessThan(14.w * 2 + kPortfolioSquareIcon.w + 24));
+    });
+
+    testWidgets('a prediction: its week line, then the chance bar under it '
+        'across the inner width', (tester) async {
+      await _pump(tester,
+          height: 600,
+          overrides: [polyCardSparkProvider.overrideWith(_Week.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [PolyPositionRow(position: _kane)]));
+      expect(tester.takeException(), isNull);
+      final at = tester.getRect(find.byKey(line));
+      final bar = tester.getRect(find.byKey(const ValueKey('portfolio-row-chance')));
+      expect(bar.top, greaterThanOrEqualTo(at.bottom));
+      expect(bar.width, moreOrLessEquals(at.width, epsilon: 1));
+    });
+
+    testWidgets('balances hidden: the figures masked, no entry tick, the '
+        'market line stays', (tester) async {
+      await _pump(tester,
+          height: 600,
+          balancePrivacy: 1,
+          overrides: [polyCardSparkProvider.overrideWith(_Week.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [PolyPositionRow(position: _kane)]));
+      expect(_figure(tester, 'portfolio-row-value').text, '••••••');
+      expect(find.byKey(line), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-row-chance')), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-row-entry-tick')),
+          findsNothing);
+    });
+
+    testWidgets('a 5-minute round in play: the round card\'s chart against '
+        'its target, the time left in its countdown pill', (tester) async {
+      final slug = _roundSlug();
+      await _pump(tester,
+          height: 600,
+          overrides: [
+            cryptoRoundProvider.overrideWith(_Round.new),
+            polyCardSparkProvider.overrideWith(_Week.new),
+            polyPositionEventProvider(slug).overrideWith((_) => null),
+          ],
+          PortfolioPositionSquares(holdings: true, rows: [
+            PolyPositionRow(
+                position: PolymarketPosition(
+                    marketId: 'round',
+                    marketQuestion: 'Bitcoin Up or Down - 5 minutes',
+                    outcome: 'Up',
+                    size: 10,
+                    avgPrice: 0.5,
+                    currentPrice: 0.6,
+                    pnl: 1,
+                    pnlPercent: 20,
+                    isResolved: false,
+                    tokenId: 'round-up',
+                    eventSlug: slug)),
+          ]));
+      expect(tester.takeException(), isNull);
+      expect(find.descendant(
+              of: find.byKey(line), matching: find.byType(BtcPredictChart)),
+          findsOneWidget);
+      final pill = find.byKey(const ValueKey('portfolio-lone-countdown'));
+      expect(pill, findsOneWidget);
+      expect(
+          find.descendant(
+              of: pill, matching: find.textContaining(RegExp(r'^\d\d:\d\d$'))),
+          findsOneWidget);
+      final chart = tester.getRect(find.byType(BtcPredictChart));
+      expect(tester.getRect(find.byKey(line)).height,
+          moreOrLessEquals(kPortfolioLoneLineHeight.h + 12.h, epsilon: 1));
+      expect(chart.right, lessThanOrEqualTo(tester.getRect(pill).left));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
     });
   });
 }

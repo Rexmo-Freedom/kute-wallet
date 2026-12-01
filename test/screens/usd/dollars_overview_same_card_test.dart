@@ -228,7 +228,8 @@ _Card _read(WidgetTester tester, Finder card) {
 }
 
 final _squares = find.byKey(const ValueKey('dollars-activity-squares'));
-final _wide = find.byKey(const ValueKey('portfolio-wide'));
+// One position alone is the lone card (founder, 1 December 2026).
+final _wide = find.byKey(const ValueKey('portfolio-lone'));
 final _strip = find.byKey(const ValueKey('dollars-pnl-strip'));
 
 Finder _overviewCard() => find.descendant(of: _squares, matching: _wide);
@@ -409,8 +410,9 @@ void main() {
       expect(overview.title, 'Pete Hegseth');
       expect(overview.line, _line);
       expect(overview.value, r'$14.85');
-      expect(overview.pnlUsd, r'▼ $0.15');
-      expect(overview.pnl, '1.0%');
+      // The lone card writes the P&L as the desk card does, on one line.
+      expect(overview.pnlUsd, isNull);
+      expect(overview.pnl, r'▼ $0.15 · 1.0%');
       expect(overview.pnlColor, AppColors.marketDown);
       expect(overview.chance, _now);
       expect(overview.entry, _entry);
@@ -424,7 +426,9 @@ void main() {
           matching: find.byKey(const ValueKey('portfolio-row-subtitle'))));
       expect(bar.top, greaterThanOrEqualTo(line.bottom));
       expect(bar.bottom, lessThanOrEqualTo(card.bottom));
-      expect(bar.left, moreOrLessEquals(line.left, epsilon: 0.5));
+      // Across the card's inner width.
+      expect(bar.left - card.left,
+          moreOrLessEquals(card.right - bar.right, epsilon: 0.5));
       expect(bar.right, lessThanOrEqualTo(card.right));
       expect(bar.width, greaterThan(40));
       expect(
@@ -523,8 +527,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     card = _read(tester, _overviewCard());
-    expect(card.pnlUsd, r'▼ $0.15');
-    expect(card.pnl, '1.0%');
+    // The lone card writes the P&L as the desk card does, on one line.
+    expect(card.pnlUsd, isNull);
+    expect(card.pnl, r'▼ $0.15 · 1.0%');
     expect(card.entry, _entry);
     expect(_strip, findsOneWidget);
     expect(
@@ -668,8 +673,9 @@ void main() {
       final overview = _read(tester, _overviewCard());
       expect(overview.line, _line);
       expect(overview.value, r'$14.85');
-      expect(overview.pnlUsd, r'▼ $0.15');
-      expect(overview.pnl, '1.0%');
+      // The lone card writes the P&L as the desk card does, on one line.
+      expect(overview.pnlUsd, isNull);
+      expect(overview.pnl, r'▼ $0.15 · 1.0%');
       expect(overview.pnlColor, AppColors.marketDown);
       expect(overview.chance, _now);
       expect(overview.entry, closeTo(_entry, 1e-9));
@@ -728,7 +734,6 @@ void main() {
       for (final f in [
         find.byType(PortfolioChanceBar),
         find.byKey(const ValueKey('portfolio-row-value')),
-        find.byKey(const ValueKey('portfolio-row-pnl-usd')),
         find.byKey(const ValueKey('portfolio-row-pnl')),
       ]) {
         final r =

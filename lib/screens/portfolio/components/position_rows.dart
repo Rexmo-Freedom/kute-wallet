@@ -82,6 +82,21 @@
 //     "••%", no colour) and the line says nothing of the money or the size
 //     ([PortfolioPositionRow.hiddenSquareLine]); the bar stays, the market's
 //     own chance, without its entry tick, which would give the masked % away.
+// THE LONE CARD (founder, 1 December 2026, with screenshots of the Dollars
+// Overview and the Portfolio screen each showing ONE open position: "Single
+// cards are a bit bland and not good. can you fix please?"): a position
+// ALONE there (exactly one row given to [PortfolioPositionSquares] as
+// holdings) is no longer the compact wide card but the lone card
+// ([PortfolioRowLayout.lone], [kPortfolioLoneLineHeight]): the desk card's
+// header (the picture, the name over the side-first line, the value over
+// "▲ $0.20 · 1.0%"), the market's own line across the card (the desk
+// card's sparkline or week line; a crypto round in play its own live
+// price against the dashed target with the round card's countdown pill;
+// no series, no row), an open prediction's chance bar across the card
+// under it. Same surface, radius, press spring, tap and event; masked the
+// same way with balances hidden, the market line kept. An odd last card
+// under squares stays the compact wide card; squares, desk cards and list
+// rows are unchanged.
 // The rows drawn the older way: the Investing list's own row
 // ([PortfolioRowLayout.market]), and the P&L tab's closed positions
 // ([PortfolioClosedRow], [PortfolioRowLayout.position]: the name with its
@@ -115,9 +130,15 @@ import 'package:kute/providers/hyperliquid_markets_provider.dart'
 import 'package:kute/providers/placing_polymarket_bet_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition;
+import 'package:kute/providers/polymarket_card_spark_provider.dart'
+    show polyCardSparkProvider;
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
+import 'package:kute/providers/polymarket_provider.dart'
+    show BtcPriceSnapshot, cryptoRoundProvider;
 import 'package:kute/providers/polymarket_trading_provider.dart'
     show polymarketTradingProvider;
+import 'package:kute/screens/home/components/btc_predict_chart.dart'
+    show BtcPredictChart, kBtcPredictChartWindow;
 import 'package:kute/screens/hyperliquid/components/hl_charts.dart'
     show HlLineSparkline;
 import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart';
@@ -131,6 +152,8 @@ import 'package:kute/screens/hyperliquid/components/hl_position_detail_sheet.dar
 import 'package:kute/screens/hyperliquid/market_detail_sheet.dart';
 import 'package:kute/screens/polymarket/components/round_window_label.dart';
 import 'package:kute/screens/polymarket/components/combo_detail_sheet.dart';
+import 'package:kute/screens/polymarket/components/crypto_round_card.dart'
+    show CryptoCardOnScreen, CryptoRoundCountdownPill, cryptoRoundClockText;
 import 'package:kute/screens/polymarket/components/game_time.dart'
     show polyMinuteTickProvider;
 import 'package:kute/screens/polymarket/components/live_token_scope.dart';
@@ -154,7 +177,11 @@ import 'package:kute/screens/shared/market_groups.dart' show marketGroupDivider;
 import 'package:kute/screens/shared/transactions_builder.dart'
     show kActivitySquareHeight;
 import 'package:kute/services/polymarket/combos/combo_models.dart';
+import 'package:kute/services/polymarket/crypto_round.dart'
+    show PolyCryptoRound, polyCryptoRoundOf, polyRoundTicker;
 import 'package:kute/services/polymarket/market_display_title.dart';
+import 'package:kute/services/polymarket/poly_card_spark_store.dart'
+    show polyCardSparkValues;
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart'
     show hlSparklineWithLivePrice;
 import 'package:kute/services/tracking_service.dart';
@@ -353,7 +380,11 @@ class PortfolioRowStatusScope extends InheritedWidget {
 /// screen's Positions row ([position]: the name and its side chip, a
 /// quiet note under it where there is one, the value over the P&L since
 /// it was opened, "+$1.20 (+8.0%)").
-enum PortfolioRowLayout { list, market, square, wide, position, desk }
+///
+/// [lone]: a position alone on the Portfolio screen's Positions or the
+/// Dollars Overview (see [PortfolioPositionSquares], founder 1 December
+/// 2026).
+enum PortfolioRowLayout { list, market, square, wide, position, desk, lone }
 
 /// The [PortfolioRowLayout] of the position rows under it; none above:
 /// [PortfolioRowLayout.list].
@@ -405,8 +436,8 @@ class PortfolioRowLayoutScope extends InheritedWidget {
 /// How many of [positions] open positions the Portfolio screen draws as
 /// squares: full rows of two only, two for two or three, four from four
 /// (the rest are their venue's rows); a single position is the one
-/// full-width compact card ([PortfolioPositionSquares]: never a lone
-/// half square). Pure for the tests.
+/// full-width lone card ([PortfolioPositionSquares]: never a lone half
+/// square). Pure for the tests.
 int portfolioSquareCount(int positions) => positions >= 4
     ? 4
     : positions >= 2
@@ -427,13 +458,17 @@ const double kPortfolioSquareGap = 10;
 /// on the Dollars Activity tab, the third a half square alone on its row:
 /// "should the 3rd one be rectangular and not with this disposition?"):
 /// [rows] (the positions' own rows, biggest first) as squares two by two
-/// (ActivitySquareGrid, [PortfolioRowLayout.square]), and an odd last one,
-/// one alone included, as one full-width compact card under them
+/// (ActivitySquareGrid, [PortfolioRowLayout.square]), and an odd last one
+/// as one full-width compact card under them
 /// ([PortfolioRowLayout.wide]: the logo, the name over the side held, the
 /// value, the P&L in money over its %), never a lone half square. The
 /// Dollars Activity tab's squares (up to four) and the Portfolio screen's
 /// Positions (every position of a venue) both draw through it, both as
-/// [holdings].
+/// [holdings]. A position ALONE there (exactly one row, [holdings]) is the
+/// lone card ([PortfolioRowLayout.lone], founder 1 December 2026: "Single
+/// cards are a bit bland"): the desk card's header with the market's own
+/// line under it at the card's width; an odd last card under squares
+/// stays the compact wide card.
 class PortfolioPositionSquares extends StatelessWidget {
   const PortfolioPositionSquares(
       {super.key, required this.rows, this.holdings = false});
@@ -452,6 +487,13 @@ class PortfolioPositionSquares extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (holdings && rows.length == 1) {
+      return PortfolioRowLayoutScope(
+        layout: PortfolioRowLayout.lone,
+        holdings: true,
+        child: rows.single,
+      );
+    }
     final paired = rows.length - rows.length % 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1165,7 +1207,14 @@ class PortfolioPositionRow extends StatelessWidget {
     this.squareLine,
     this.hiddenSquareLine,
     this.spark,
+    this.loneLine,
   });
+
+  /// The market's own line on the lone card ([PortfolioRowLayout.lone]),
+  /// across [width] logical pixels with its gap above it, or nothing at
+  /// all while there is no series (the card closes up): built only there,
+  /// so no other shape asks for a series. Null: none.
+  final Widget Function(double width)? loneLine;
 
   /// The market's own small line for the desk card
   /// ([PortfolioRowLayout.desk]), [width] by [height] logical pixels:
@@ -1227,7 +1276,9 @@ class PortfolioPositionRow extends StatelessWidget {
   /// Positions (see the file header): whole, and masked with balances
   /// hidden. The one place these shapes read the setting, so the rows
   /// elsewhere go on needing no provider above them.
-  Widget _holding({required bool square, bool desk = false}) => Consumer(
+  Widget _holding(
+          {required bool square, bool desk = false, bool lone = false}) =>
+      Consumer(
         builder: (context, ref, _) {
           final visible =
               ref.watch(settingsProvider.select((s) => s.balanceVisible));
@@ -1254,6 +1305,19 @@ class PortfolioPositionRow extends StatelessWidget {
               entry: visible ? entry : null,
               width: width);
           final inner = PortfolioRowLayoutScope.squareInnerWidthOf(context);
+          if (lone) {
+            return _PositionLone(
+              leading: leading,
+              name: title,
+              subtitle: line,
+              value: shown,
+              change: change,
+              detail: detail,
+              onTap: onTap,
+              bar: held == null ? null : bar,
+              line: loneLine,
+            );
+          }
           if (desk) {
             return _PositionDesk(
               leading: leading,
@@ -1327,6 +1391,9 @@ class PortfolioPositionRow extends StatelessWidget {
       case PortfolioRowLayout.wide
           when PortfolioRowLayoutScope.holdingsOf(context):
         return _holding(square: false);
+      case PortfolioRowLayout.lone
+          when PortfolioRowLayoutScope.holdingsOf(context):
+        return _holding(square: false, lone: true);
       case PortfolioRowLayout.square:
         // The line under the name says the side held: the title alone.
         // Whole, as the Portfolio's: nothing cut ([PortfolioPositionSquares]).
@@ -1342,7 +1409,7 @@ class PortfolioPositionRow extends StatelessWidget {
           onTap: onTap,
           whole: true,
         );
-      case PortfolioRowLayout.wide:
+      case PortfolioRowLayout.wide || PortfolioRowLayout.lone:
         return _PositionWide(
           leading: leading,
           name: title,
@@ -2243,6 +2310,336 @@ Widget _hlDeskSpark(String? wire, double? live, double width, double height) {
   });
 }
 
+/// THE LONE CARD (founder, 1 December 2026, of the Dollars Overview and
+/// the Portfolio screen each with ONE open position: "Single cards are a
+/// bit bland and not good"): a position alone ([PortfolioPositionSquares]
+/// given exactly one row as [PortfolioPositionSquares.holdings]) is drawn
+/// on the same card surface, radius, press spring and tap as the other
+/// shapes, top to bottom:
+///   * the desk card's header: the picture at [kPortfolioSquareIcon], the
+///     name (15 w600, whole) over the line under it (13, whole), at the
+///     end the value (17 w700) over the P&L as the desk card writes it
+///     ("▲ $0.20 · 1.0%", or the quiet detail word); the figures take at
+///     most [kPortfolioLoneFiguresShare] of the card and scale down past
+///     that, never cut;
+///   * the market's own line across the card's inner width,
+///     [kPortfolioLoneLineHeight] tall, 12 under the header
+///     ([PortfolioPositionRow.loneLine]): an Investing market's sparkline
+///     (the desk card's), a prediction's week line (the desk card's), a
+///     crypto round in play its own live price against the dashed target
+///     (the Predictions round card's chart, [BtcPredictChart]) with the
+///     time left in that card's countdown pill beside it; no series, no
+///     row (the card closes up, never an empty box or a spinner);
+///   * an open prediction's chance bar ([PortfolioChanceBar]) across the
+///     inner width under that.
+/// With balances hidden the figures are masked as the holdings' are and
+/// the bar has no entry tick; the market's line stays (market data). An
+/// odd last card under squares stays the compact wide card.
+const double kPortfolioLoneLineHeight = 56;
+
+/// The most of the lone card's header its figures take before they scale
+/// down (the desk card's share).
+const double kPortfolioLoneFiguresShare = 0.36;
+
+/// One lone card (see [kPortfolioLoneLineHeight]).
+class _PositionLone extends StatelessWidget {
+  const _PositionLone({
+    this.leading,
+    required this.name,
+    required this.subtitle,
+    required this.value,
+    required this.change,
+    required this.detail,
+    required this.onTap,
+    this.bar,
+    this.line,
+  });
+
+  final Widget? leading;
+  final String name;
+  final String subtitle;
+  final String value;
+  final PortfolioCornerPnl? change;
+  final String? detail;
+  final VoidCallback? onTap;
+  final Widget Function(double width)? bar;
+  final Widget Function(double width)? line;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final decoration = PremiumGroupContainer.decorationOf(context);
+    final radius = decoration.borderRadius as BorderRadius?;
+    final bar = this.bar;
+    final line = this.line;
+    final change = this.change;
+    final corner = change?.percent ?? detail;
+    final amount = change?.amount;
+    final cornerStyle = TextStyle(
+      color: change?.color ?? c.textSecondary,
+      fontSize: 13.sp,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
+      height: 1.25,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return MouseRegion(
+      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      child: KutePressable(
+        enabled: onTap != null,
+        child: Container(
+          key: const ValueKey('portfolio-lone'),
+          decoration: decoration,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: Padding(
+                padding: EdgeInsets.all(_kSquarePad.w),
+                child: LayoutBuilder(builder: (context, box) {
+                  final header = Row(
+                    children: [
+                      if (leading != null) ...[
+                        SizedBox.square(
+                          dimension: kPortfolioSquareIcon.w,
+                          child: FittedBox(child: leading),
+                        ),
+                        SizedBox(width: kPortfolioRowGap.w),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Whole, as the holdings: nothing cut.
+                            Text(name,
+                                key: const ValueKey('portfolio-row-title'),
+                                style: portfolioRowTitleStyle(context)
+                                    .copyWith(fontWeight: FontWeight.w600)),
+                            SizedBox(height: 3.h),
+                            Text(subtitle,
+                                key: const ValueKey('portfolio-row-subtitle'),
+                                style: portfolioRowSubStyle(context)),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      ConstrainedBox(
+                        key: const ValueKey('portfolio-row-figures'),
+                        constraints: BoxConstraints(
+                            maxWidth:
+                                box.maxWidth * kPortfolioLoneFiguresShare),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              RollingFigure(
+                                key: const ValueKey('portfolio-row-value'),
+                                text: value,
+                                style: TextStyle(
+                                  color: c.textPrimary,
+                                  fontSize: 17.sp,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.4,
+                                  height: 1.2,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                              if (corner != null) ...[
+                                SizedBox(height: 4.h),
+                                RollingFigure(
+                                  key: ValueKey(change != null
+                                      ? 'portfolio-row-pnl'
+                                      : 'portfolio-row-detail'),
+                                  text: amount == null
+                                      ? corner
+                                      : '$amount · $corner',
+                                  style: cornerStyle,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      header,
+                      if (line != null) line(box.maxWidth),
+                      if (bar != null) ...[
+                        SizedBox(height: 12.h),
+                        bar(box.maxWidth),
+                      ],
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The lone card's line row: [chart] under a 12 gap, read by no screen
+/// reader (the figures above say it).
+Widget _loneLineRow(Widget chart) => Padding(
+      key: const ValueKey('portfolio-lone-line'),
+      padding: EdgeInsetsDirectional.only(top: 12.h),
+      child: ExcludeSemantics(child: chart),
+    );
+
+/// An Investing market's line on the lone card: the desk card's sparkline
+/// ([_hlDeskSpark]) across [width] logical pixels; nothing until the
+/// series lands, nothing without one.
+Widget _hlLoneLine(String? wire, double? live, double width) {
+  if (wire == null || wire.isEmpty) return const SizedBox.shrink();
+  return Consumer(builder: (context, ref, _) {
+    final series = ref.watch(hyperliquidSparklineProvider(wire));
+    if (series == null || series.closes.length < 2) {
+      return const SizedBox.shrink();
+    }
+    // HlLineSparkline takes design units.
+    return _loneLineRow(_hlDeskSpark(
+        wire, live, width / 1.w, kPortfolioLoneLineHeight));
+  });
+}
+
+/// A prediction's line on the lone card: a crypto round in play its own
+/// live price against its target with the time left ([_RoundLoneLine]),
+/// else the desk card's week line of the held outcome ([polyCardWeekLine]);
+/// nothing without a series.
+class _PolyLoneLine extends ConsumerWidget {
+  const _PolyLoneLine(
+      {required this.position, required this.live, required this.width});
+
+  final PolymarketPosition position;
+  final double live;
+  final double width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = position;
+    final round =
+        polyCryptoRoundOf(p.eventSlug ?? '', endDate: polyPositionEnd(p));
+    final weekLine = _PolyWeekLoneLine(
+        token: p.tokenId!, live: live, width: width);
+    if (round != null &&
+        const {5, 15, 60, 240}.contains(round.window.inMinutes) &&
+        round.inPlayAt(DateTime.now())) {
+      return CryptoCardOnScreen(
+        child: _RoundLoneLine(round: round, width: width, after: weekLine),
+      );
+    }
+    return weekLine;
+  }
+}
+
+/// The held outcome's week line ([polyCardWeekLine], the desk card's)
+/// across [width]; nothing while it has fewer than two points.
+class _PolyWeekLoneLine extends ConsumerWidget {
+  const _PolyWeekLoneLine(
+      {required this.token, required this.live, required this.width});
+
+  final String token;
+  final double live;
+  final double width;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final points =
+        ref.watch(polyCardSparkProvider((tokenId: token, interval: '1w')));
+    if (polyCardSparkValues(points, live: live).length < 2) {
+      return const SizedBox.shrink();
+    }
+    return _loneLineRow(polyCardWeekLine(
+        token: token,
+        live: live,
+        color: context.colors.textPrimary,
+        width: width / 1.w,
+        height: kPortfolioLoneLineHeight));
+  }
+}
+
+/// A crypto round in play on the lone card: the Predictions round card's
+/// own chart ([BtcPredictChart], the live price against the dashed
+/// target, its time labels clipped away as the compact card does) at
+/// [kPortfolioLoneLineHeight], the time left in that card's countdown
+/// pill ([CryptoRoundCountdownPill]) beside it. Nothing until the series
+/// lands; [after] (the held outcome's own line) once the round has ended.
+class _RoundLoneLine extends ConsumerWidget {
+  const _RoundLoneLine(
+      {required this.round, required this.width, required this.after});
+
+  final PolyCryptoRound round;
+  final double width;
+  final Widget after;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = DateTime.now();
+    if (!round.inPlayAt(now)) return after;
+    final minutes = round.window.inMinutes;
+    final state = ref
+        .watch(cryptoRoundProvider(
+            (asset: polyRoundTicker(round.asset), minutes: minutes)))
+        .valueOrNull;
+    final history = state?.priceHistory ?? const <BtcPriceSnapshot>[];
+    if (history.length < 2) return const SizedBox.shrink();
+    // The target only once the feed's round is this one.
+    final shown = state?.event?.windowStartTime;
+    final beat = shown != null && shown.isAtSameMomentAs(round.start)
+        ? state?.priceToBeat
+        : null;
+    final height = kPortfolioLoneLineHeight.h;
+    return _loneLineRow(Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: height,
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: 0,
+                maxHeight: height + 18,
+                child: BtcPredictChart(
+                  height: height + 18,
+                  externalHistory: history,
+                  externalPriceToBeat: beat,
+                  roundStart: round.start,
+                  maxWindow: minutes > 5
+                      ? Duration(minutes: minutes)
+                      : kBtcPredictChartWindow,
+                  showLiveIndicator: false,
+                  showHeader: false,
+                  showTargetBadge: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: 10.w),
+        CryptoRoundCountdownPill(
+          key: const ValueKey('portfolio-lone-countdown'),
+          countdown: cryptoRoundClockText(
+              round.end.difference(now).inSeconds, minutes),
+        ),
+      ],
+    ));
+  }
+}
+
 /// A Predictions picture: the market's image in the row's circle.
 /// Web: only a picture a backend image route draws ([polyThumbShown]);
 /// else none, and the name closes up.
@@ -2391,6 +2788,11 @@ class PolyPositionRow extends ConsumerWidget {
         squareLine: polyPositionSquareLine(names, p.outcome, status: status),
         chip: polyPositionRowChip(names, p.outcome),
         note: polyPositionRowNote(names, status: status),
+        // The lone card's line: a round in play's own chart, else the
+        // held outcome's week line.
+        loneLine: p.isResolved || p.tokenId == null || p.tokenId!.isEmpty
+            ? null
+            : (w) => _PolyLoneLine(position: p, live: price, width: w),
         // The Predictions cards' week line of the held outcome.
         spark: p.isResolved || p.tokenId == null || p.tokenId!.isEmpty
             ? null
@@ -2581,6 +2983,7 @@ class HlPositionRow extends ConsumerWidget {
       chip: side,
       spark: (w, h) =>
           _hlDeskSpark(descriptor?.wireCoin ?? p.coin, mid, w, h),
+      loneLine: (w) => _hlLoneLine(descriptor?.wireCoin ?? p.coin, mid, w),
       value: money(hlCloseValue(p, liveMid: mid)),
       pnl: portfolioPnlPill(pnl, percent: roe * 100),
       pnlAmount: money(pnl.abs()),
@@ -2634,6 +3037,7 @@ class HlSpotRow extends ConsumerWidget {
           ? '${l10n.investingSpot} · ${standing.status}'
           : l10n.investingSpot,
       spark: (w, h) => _hlDeskSpark(market?.wireCoin, market?.midPx, w, h),
+      loneLine: (w) => _hlLoneLine(market?.wireCoin, market?.midPx, w),
       value: value == null ? '—' : money(value),
       pnl: pnl == null
           ? null

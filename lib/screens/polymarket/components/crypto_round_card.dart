@@ -371,37 +371,7 @@ class CompactCryptoCard extends StatelessWidget {
                 PastRoundDots(results: pastResults),
                 SizedBox(width: 8.w),
               ],
-              Container(
-                key: const ValueKey('crypto-round-countdown'),
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: c.surfaceLight,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6.w,
-                      height: 6.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF4444),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    SizedBox(width: 5.w),
-                    // The time left, or a skeleton bar while it is not
-                    // known (no event): never a made-up "0:00:00".
-                    if (countdown case final countdown?)
-                      Text(countdown, style: pillStyle)
-                    else
-                      KuteSkeleton(
-                        key: const ValueKey('crypto-round-countdown-skeleton'),
-                        child: SkeletonBar(34.w, 12.sp, radius: 4.r),
-                      ),
-                  ],
-                ),
-              ),
+              CryptoRoundCountdownPill(countdown: countdown),
             ],
           );
           }),
@@ -561,6 +531,58 @@ class CompactCryptoCard extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The compact card's countdown pill: the live red dot and the time left
+/// ([cryptoRoundClockText]) on the quiet surface, or a skeleton bar while
+/// it is not known (no event): never a made-up "0:00:00". The lone
+/// position card (position_rows.dart) writes a held round's time left the
+/// same way.
+class CryptoRoundCountdownPill extends StatelessWidget {
+  const CryptoRoundCountdownPill(
+      {super.key = const ValueKey('crypto-round-countdown'),
+      required this.countdown});
+
+  final String? countdown;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final pillStyle = TextStyle(
+      color: c.textPrimary,
+      fontSize: 12.sp,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: c.surfaceLight,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6.w,
+            height: 6.w,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFF4444),
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(width: 5.w),
+          if (countdown case final countdown?)
+            Text(countdown, style: pillStyle)
+          else
+            KuteSkeleton(
+              key: const ValueKey('crypto-round-countdown-skeleton'),
+              child: SkeletonBar(34.w, 12.sp, radius: 4.r),
+            ),
         ],
       ),
     );
