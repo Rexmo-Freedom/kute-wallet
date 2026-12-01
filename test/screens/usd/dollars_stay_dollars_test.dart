@@ -203,8 +203,9 @@ void main() {
         w.text,
     ];
     // Worth $0.98 (the $1 margin, down 2 cents), down 2 cents, 2%: the USD
-    // inputs, no rate on either, the percent untouched.
-    expect(figures, [r'$0.98', r'▼ $0.02', '2.0%']);
+    // inputs, no rate on either, the percent untouched (one alone: the
+    // lone card, the money and its % on one line).
+    expect(figures, [r'$0.98', r'▼ $0.02 · 2.0%']);
     expect(
         tester
             .widget<RollingNumberText>(

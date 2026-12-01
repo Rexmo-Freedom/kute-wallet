@@ -428,25 +428,25 @@ void main() {
         find.descendant(of: squares, matching: find.byKey(ValueKey(key)));
 
     testWidgets(
-        'one position: the full-width compact card, the logo left and the '
-        'value with its P&L at the end; no square', (tester) async {
+        'one position: the full-width lone card (founder, 1 December '
+        '2026), the logo left and the value with its P&L at the end of its '
+        'header; no square, no compact wide card', (tester) async {
       await mount(tester, 1);
       expect(inSquares('portfolio-square'), findsNothing);
-      final wide = inSquares('portfolio-wide');
-      expect(wide, findsOneWidget);
+      expect(inSquares('portfolio-wide'), findsNothing);
+      final lone = inSquares('portfolio-lone');
+      expect(lone, findsOneWidget);
       final list =
           tester.getRect(find.byKey(const ValueKey('dollars-activity-list')));
-      final card = tester.getRect(wide);
+      final card = tester.getRect(lone);
       expect(list.width - card.width, moreOrLessEquals(32.w, epsilon: 0.5));
-      // Compact: well under a square's height.
-      expect(card.height, lessThan(110.h));
-      // The name on the left, the value toward the end.
+      // The name on the left, the value toward the end, on one header.
       final title = tester.getRect(find.descendant(
-          of: wide, matching: find.byKey(const ValueKey('portfolio-row-title'))));
+          of: lone, matching: find.byKey(const ValueKey('portfolio-row-title'))));
       final value = tester.getRect(find.descendant(
-          of: wide, matching: find.byKey(const ValueKey('portfolio-row-value'))));
+          of: lone, matching: find.byKey(const ValueKey('portfolio-row-value'))));
       expect(value.left, greaterThan(title.left));
-      expect(value.center.dy, moreOrLessEquals(card.center.dy, epsilon: 6));
+      expect(value.top, lessThan(title.bottom));
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
@@ -493,9 +493,9 @@ void main() {
   });
 
   testWidgets(
-      'an open-position square says what it is winning in money: "▲ \$0.61" '
-      'over "5.4%" in the corner, the value the big number (founder, 6 '
-      'November 2026)', (tester) async {
+      'an open position says what it is winning in money: "▲ \$0.61 · '
+      '5.4%" (the lone card, founder 1 December 2026), the value beside it '
+      '(founder, 6 November 2026)', (tester) async {
     await pumpInvestments(tester, child: _onOverview, overrides: [
       hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
           const HyperliquidTradingState(isInitialized: true, positions: [
@@ -518,8 +518,8 @@ void main() {
         .widget<RollingFigure>(find.descendant(
             of: squares, matching: find.byKey(ValueKey(key))))
         .text;
-    expect(figure('portfolio-row-pnl-usd'), r'▲ $0.61');
-    expect(figure('portfolio-row-pnl'), '5.4%');
+    // One alone: the lone card writes the money and its % on one line.
+    expect(figure('portfolio-row-pnl'), r'▲ $0.61 · 5.4%');
     expect(figure('portfolio-row-value'), r'$11.91');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);

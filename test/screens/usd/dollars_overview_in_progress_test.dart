@@ -570,8 +570,9 @@ void main() {
   });
 
   testWidgets(
-      'nothing else open: the in-progress card alone, the full-width '
-      'compact card, under the heading; never the empty Sal',
+      'nothing else open: the in-progress card alone, the full-width lone '
+      'card (founder, 1 December 2026), under the heading; never the '
+      'empty Sal',
       (tester) async {
     await pumpInvestments(tester, child: _onOverview);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsOneWidget);
@@ -582,7 +583,7 @@ void main() {
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
         findsOneWidget);
-    expect(inSquares(find.byKey(const ValueKey('portfolio-wide'))),
+    expect(inSquares(find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);

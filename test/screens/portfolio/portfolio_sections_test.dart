@@ -979,7 +979,8 @@ void main() {
       r'$1.20'
     ]);
     // The squares two by two, the odd third the wide card; one lone
-    // Investing position the wide card too. Never a lone half square.
+    // Investing position the lone card (founder, 1 December 2026). Never
+    // a lone half square.
     expect(
         find.descendant(
             of: predictions,
@@ -993,7 +994,7 @@ void main() {
     expect(
         find.descendant(
             of: investing,
-            matching: find.byKey(const ValueKey('portfolio-wide'))),
+            matching: find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     // The P&L since each was opened: the money over its percent.
     expect(_rolling(tester, rows.at(0), 'portfolio-row-pnl-usd'), r'▲ $0.80');
