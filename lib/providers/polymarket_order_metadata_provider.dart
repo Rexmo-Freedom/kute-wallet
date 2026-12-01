@@ -9,7 +9,12 @@ class PolymarketOrderMetadata {
   final String title;
   final String imageUrl;
 
-  const PolymarketOrderMetadata({required this.title, required this.imageUrl});
+  /// The public slug of the event the market belongs to, when the venue
+  /// gives it (the order screen's View market opens that event).
+  final String? eventSlug;
+
+  const PolymarketOrderMetadata(
+      {required this.title, required this.imageUrl, this.eventSlug});
 }
 
 /// Public market identity independent of any spending-wallet order session.
@@ -74,10 +79,15 @@ Future<Map<String, PolymarketOrderMetadata>> loadPolymarketOrderMetadata(
       final id = item['conditionId']?.toString() ?? '';
       if (!batch.contains(id)) continue;
       final icon = item['icon']?.toString().trim() ?? '';
+      final events = item['events'];
+      final slug = events is List && events.isNotEmpty && events.first is Map
+          ? (events.first as Map)['slug']?.toString().trim()
+          : null;
       result[id] = PolymarketOrderMetadata(
         title: item['question']?.toString().trim() ?? '',
         imageUrl:
             icon.isNotEmpty ? icon : item['image']?.toString().trim() ?? '',
+        eventSlug: slug == null || slug.isEmpty ? null : slug,
       );
     }
   }

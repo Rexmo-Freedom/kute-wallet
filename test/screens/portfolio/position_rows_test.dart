@@ -210,6 +210,34 @@ const _nvda = HlPerpPosition(
     leverageValue: 1,
     maxLeverage: 10);
 
+/// [_btc] at 1x: nothing of leverage anywhere.
+const _btc1x = HlPerpPosition(
+    coin: 'BTC',
+    szi: 0.00012,
+    entryPx: 90120,
+    positionValue: 11.22,
+    unrealizedPnl: 0.4,
+    returnOnEquity: 0.04,
+    liquidationPx: null,
+    marginUsed: 10.82,
+    leverageType: 'cross',
+    leverageValue: 1,
+    maxLeverage: 40);
+
+/// A 5x isolated long whose venue gives its liquidation price.
+const _btc5x = HlPerpPosition(
+    coin: 'BTC',
+    szi: 0.0125,
+    entryPx: 92000,
+    positionValue: 1150,
+    unrealizedPnl: 0,
+    returnOnEquity: 0,
+    liquidationPx: 81000,
+    marginUsed: 230,
+    leverageType: 'isolated',
+    leverageValue: 5,
+    maxLeverage: 40);
+
 final _nvdaMarket = HlMarket(
     coin: 'NVDA',
     wireCoin: 'xyz:NVDA',
@@ -562,15 +590,16 @@ void main() {
   });
 
   testWidgets(
-      'a Hyperliquid long: the coin logo, "Long · 0.00012 BTC", no entry '
-      'price, no chance bar, never a leverage figure', (tester) async {
+      'a Hyperliquid long at 3x: the coin logo, "Long · 3x · 0.00012 BTC" '
+      '(founder, 1 December 2026: the leverage after the side), no entry '
+      'price, no chance bar, no liquidation on the list row',
+      (tester) async {
     await _pump(tester, const HlPositionRow(position: _btc));
     expect(find.byType(HlCoinIcon), findsOneWidget);
     expect(_text(tester, 'portfolio-row-title'), 'Bitcoin');
-    expect(_text(tester, 'portfolio-row-subtitle'), 'Long · 0.00012 BTC');
+    expect(_text(tester, 'portfolio-row-subtitle'), 'Long · 3x · 0.00012 BTC');
     expect(find.textContaining('entry'), findsNothing);
     expect(find.byType(PortfolioChanceBar), findsNothing);
-    expect(find.textContaining('3x'), findsNothing);
     expect(find.textContaining('Liq'), findsNothing);
     final pnl = _figure(tester, 'portfolio-row-pnl');
     expect(_figure(tester, 'portfolio-row-pnl-usd').text, r'$0.40');
@@ -1452,7 +1481,7 @@ void main() {
       await _pump(tester,
           overrides: [hyperliquidSparklineProvider.overrideWith(_NoSpark.new)],
           const PortfolioPositionSquares(
-              holdings: true, rows: [HlPositionRow(position: _btc)]));
+              holdings: true, rows: [HlPositionRow(position: _btc1x)]));
       expect(find.byKey(line), findsNothing);
       expect(find.byKey(lone), findsOneWidget);
       // The header alone: the picture and the padding.

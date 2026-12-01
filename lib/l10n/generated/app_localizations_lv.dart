@@ -14962,4 +14962,98 @@ class AppLocalizationsLv extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method ir gatavs. Vai izveidot maciņu ar to?';
   }
+
+  @override
+  String get orderWaiting => 'Gaida';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Pirkt $outcome · par $price vai mazāk';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Pārdot $outcome · par $price vai vairāk';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Tagad $now · izpildās par $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Izpildās par $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'pirkt par $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'pārdot par $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Tagad $now · $percent virs jūsu cenas';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Tagad $now · $percent zem jūsu cenas';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Tagad $now · jūsu cenā';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Pagājuši $percent%';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Jūsu cena';
+
+  @override
+  String get orderScreenNow => 'Tagad';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent virs';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent zem';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Līdz šim izpildīts';
+
+  @override
+  String get orderScreenChangePrice => 'Mainīt cenu';
+
+  @override
+  String get orderScreenChangePriceSub => 'Velciet savas cenas līniju grafikā';
+
+  @override
+  String get orderScreenCancel => 'Atcelt rīkojumu';
+
+  @override
+  String get orderScreenEnded => 'Vairs negaida';
 }

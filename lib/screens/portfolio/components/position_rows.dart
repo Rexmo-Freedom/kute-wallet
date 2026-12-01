@@ -23,8 +23,10 @@
 //   * under it one line: the event and the side held ("Brazil
 //     Presidential Election · Yes"; the state in place of the side where
 //     there is one: "… · Settled", "… · Selling…", the awaiting-result
-//     caption), or "Long · 0.0125 BTC" (never a leverage figure: leverage
-//     is blocked in the app; the entry price is on the position screen);
+//     caption), or "Long · 0.0125 BTC" (the entry price is on the position
+//     screen); above 1x the leverage after the side, "Long · 5x · 0.0125
+//     BTC", in every shape that writes the line (LEVERAGE AND PROTECTION
+//     below);
 //   * a Predictions row that is still open adds a thin bar, the held
 //     side's live chance ([PortfolioChanceBar]);
 //   * on the right what it is worth now (15 w600) with the P&L under it
@@ -102,6 +104,37 @@
 // before); with holdings the compact wide card ([PortfolioRowLayout.wide])
 // is no longer drawn, kept only for a caller without holdings (none in the
 // app today).
+// LEVERAGE AND PROTECTION (founder, 1 December 2026: "how does when
+// leverage is enabled the open bet [look]? how is when it is a stop limit
+// set ... we have to design the open predictions and hyperliquid"). The
+// position's own facts, never advice, never a nudge either way:
+//   * above 1x the line under the name says the leverage after the side
+//     ([hlPositionLine], hlLeverageFigure: "5x", "3.5x"), lone, desk,
+//     square and list alike; masked balances keep it (no money in it). At
+//     1x nothing changes anywhere;
+//   * the lone and desk cards, above 1x ([HlPositionFacts]): the
+//     liquidation price as a dashed level on the market's line when within
+//     the line's range extended by at most a third (position_levels.dart;
+//     the line is never squashed), then the chance bar's own bar filled
+//     with the room left between the entry and the liquidation
+//     ([HlLiquidationBar], [hlLiquidationRoom]) and one quiet line,
+//     "Liquidation $58,200 · 12% away", the position screen's Liquidation
+//     tile's own price, distance and colour (neutral until the price
+//     closes in, hl_liquidation_distance.dart). The price is the venue's
+//     (hlLiquidationPrice), cross included; a leveraged cross position
+//     the venue gives none for writes "Depends on the other positions
+//     sharing this balance" and draws no level or bar;
+//   * a square above 1x: the liquidation bar where a prediction's chance
+//     bar goes ([PortfolioPositionRow.squareBar]); no extra line;
+//   * the lone and desk cards, any leverage: the resting stop loss and take
+//     profit (the spending account's protective orders) as dashed levels
+//     under the same rule and as chips under the line ("Stop $58,000",
+//     "Take profit $70,000", HlMetaChip); a trailing stop has no fixed
+//     price and is not drawn. Squares: nothing more.
+//   Predictions positions carry no app-side sell rule (standing orders only
+//   place; "Protect it" there is a resting limit sell at the venue), so a
+//   prediction's card is unchanged; its resting sell is a waiting-order
+//   card (waiting_order_cards.dart).
 // The rows drawn the older way: the Investing list's own row
 // ([PortfolioRowLayout.market]), and the P&L tab's closed positions
 // ([PortfolioClosedRow], [PortfolioRowLayout.position]: the name with its
@@ -128,6 +161,8 @@ import 'package:kute/models/portfolio_performance.dart' show PredictionRecord;
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/models/polymarket_model.dart' show PolymarketEvent;
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
+import 'package:kute/providers/hyperliquid_trading_provider.dart'
+    show hyperliquidTradingProvider;
 import 'package:kute/providers/hyperliquid_sparkline_provider.dart'
     show hyperliquidSparklineProvider;
 import 'package:kute/providers/hyperliquid_markets_provider.dart'
@@ -151,6 +186,16 @@ import 'package:kute/screens/hyperliquid/components/hl_format.dart';
 import 'package:kute/screens/home/components/action_pill.dart'
     show greenColor, redColor;
 import 'package:kute/screens/hyperliquid/components/hl_isolated_margin.dart';
+import 'package:kute/screens/hyperliquid/components/hl_liquidation_distance.dart'
+    show
+        HlLiquidationText,
+        hlLiqDistanceColor,
+        hlLiquidationDistance,
+        hlLiquidationPrice,
+        hlPositionMark;
+import 'package:kute/screens/hyperliquid/components/hl_protect_rules.dart'
+    show hlProtectiveOrdersFor;
+import 'package:kute/screens/portfolio/components/position_levels.dart';
 import 'package:kute/screens/hyperliquid/components/hl_market_card.dart'
     show HlListRow;
 import 'package:kute/screens/hyperliquid/components/hl_position_detail_sheet.dart';
@@ -1037,7 +1082,11 @@ const double kPortfolioRowValueRoom = 96;
 /// tick is the way to a gain.
 class PortfolioChanceBar extends StatelessWidget {
   const PortfolioChanceBar(
-      {super.key, required this.chance, required this.width, this.entry});
+      {super.key,
+      required this.chance,
+      required this.width,
+      this.entry,
+      this.color});
 
   /// 0 to 1.
   final double chance;
@@ -1045,6 +1094,11 @@ class PortfolioChanceBar extends StatelessWidget {
 
   /// The average price paid, 0 to 1; null draws no tick.
   final double? entry;
+
+  /// The fill's colour; null: the accent (the chance bar's own). The
+  /// liquidation bar turns it as the position screen's Liquidation tile
+  /// turns its distance (hlLiqDistanceColor).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1069,7 +1123,7 @@ class PortfolioChanceBar extends StatelessWidget {
                   widthFactor: fill,
                   alignment: AlignmentDirectional.centerStart,
                   heightFactor: 1,
-                  child: ColoredBox(color: c.accent),
+                  child: ColoredBox(color: color ?? c.accent),
                 ),
               ),
             ),
@@ -1218,7 +1272,20 @@ class PortfolioPositionRow extends StatelessWidget {
     this.hiddenSquareLine,
     this.spark,
     this.loneLine,
+    this.facts,
+    this.squareBar,
   });
+
+  /// What else the lone and desk cards say of the position under its line
+  /// ([width] logical pixels across): a leveraged position's liquidation
+  /// bar and line, its stop and take profit chips (founder, 1 December
+  /// 2026; [HlPositionRow]). Built only there. Null: nothing.
+  final Widget Function(double width)? facts;
+
+  /// The bar a square draws where a prediction's chance bar goes when
+  /// there is no chance to show ([holdingChance] null): a leveraged
+  /// position's liquidation bar. Null: none.
+  final Widget Function(double width)? squareBar;
 
   /// The market's own line on the lone card ([PortfolioRowLayout.lone]),
   /// across [width] logical pixels with its gap above it, or nothing at
@@ -1326,6 +1393,7 @@ class PortfolioPositionRow extends StatelessWidget {
               onTap: onTap,
               bar: held == null ? null : bar,
               line: loneLine,
+              facts: facts,
             );
           }
           if (desk) {
@@ -1339,6 +1407,7 @@ class PortfolioPositionRow extends StatelessWidget {
               onTap: onTap,
               bar: held == null ? null : bar,
               spark: spark,
+              facts: facts,
             );
           }
           return square
@@ -1351,7 +1420,11 @@ class PortfolioPositionRow extends StatelessWidget {
                   detail: detail,
                   onTap: onTap,
                   whole: true,
-                  bar: held == null || inner == null ? null : bar(inner),
+                  bar: inner == null
+                      ? null
+                      : held != null
+                          ? bar(inner)
+                          : squareBar?.call(inner),
                 )
               : _PositionWide(
                   leading: leading,
@@ -2155,6 +2228,7 @@ class _PositionDesk extends StatelessWidget {
     required this.onTap,
     this.bar,
     this.spark,
+    this.facts,
   });
 
   final Widget? leading;
@@ -2166,6 +2240,7 @@ class _PositionDesk extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget Function(double width)? bar;
   final Widget Function(double width, double height)? spark;
+  final Widget Function(double width)? facts;
 
   @override
   Widget build(BuildContext context) {
@@ -2239,6 +2314,13 @@ class _PositionDesk extends StatelessWidget {
                                       bar(math.min(column.maxWidth, 160.w)),
                                 ),
                               ],
+                              if (facts case final facts?) ...[
+                                SizedBox(height: 8.h),
+                                LayoutBuilder(
+                                  builder: (context, column) =>
+                                      facts(column.maxWidth),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -2305,13 +2387,20 @@ class _PositionDesk extends StatelessWidget {
 /// An Investing market's line for the desk card: the browse cards' own
 /// sparkline ([hyperliquidSparklineProvider], ending on [live] where it is
 /// known), coloured by its own move; nothing until the series lands.
-Widget _hlDeskSpark(String? wire, double? live, double width, double height) {
+Widget _hlDeskSpark(String? wire, double? live, double width, double height,
+    {List<double> levels = const []}) {
   if (wire == null || wire.isEmpty) return SizedBox(width: width, height: height);
   return Consumer(builder: (context, ref, _) {
     final series = ref.watch(hyperliquidSparklineProvider(wire));
     final closes = series == null
         ? const <double>[]
         : hlSparklineWithLivePrice(series.closes, live ?? 0);
+    // Dashed levels (a liquidation, a stop, a take profit, a waiting
+    // order's price) within the range rule (position_levels.dart).
+    if (levels.isNotEmpty && closes.length >= 2) {
+      return PortfolioLevelsLine(
+          closes: closes, levels: levels, width: width.w, height: height);
+    }
     return HlLineSparkline(
       closes: closes,
       width: width,
@@ -2364,6 +2453,7 @@ class _PositionLone extends StatelessWidget {
     required this.onTap,
     this.bar,
     this.line,
+    this.facts,
   });
 
   final Widget? leading;
@@ -2375,6 +2465,7 @@ class _PositionLone extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget Function(double width)? bar;
   final Widget Function(double width)? line;
+  final Widget Function(double width)? facts;
 
   @override
   Widget build(BuildContext context) {
@@ -2491,6 +2582,10 @@ class _PositionLone extends StatelessWidget {
                         SizedBox(height: 12.h),
                         bar(box.maxWidth),
                       ],
+                      if (facts case final facts?) ...[
+                        SizedBox(height: 12.h),
+                        facts(box.maxWidth),
+                      ],
                     ],
                   );
                 }),
@@ -2514,7 +2609,8 @@ Widget _loneLineRow(Widget chart) => Padding(
 /// An Investing market's line on the lone card: the desk card's sparkline
 /// ([_hlDeskSpark]) across [width] logical pixels; nothing until the
 /// series lands, nothing without one.
-Widget _hlLoneLine(String? wire, double? live, double width) {
+Widget _hlLoneLine(String? wire, double? live, double width,
+    {List<double> levels = const []}) {
   if (wire == null || wire.isEmpty) return const SizedBox.shrink();
   return Consumer(builder: (context, ref, _) {
     final series = ref.watch(hyperliquidSparklineProvider(wire));
@@ -2523,9 +2619,37 @@ Widget _hlLoneLine(String? wire, double? live, double width) {
     }
     // HlLineSparkline takes design units.
     return _loneLineRow(_hlDeskSpark(
-        wire, live, width / 1.w, kPortfolioLoneLineHeight));
+        wire, live, width / 1.w, kPortfolioLoneLineHeight,
+        levels: levels));
   });
 }
+
+/// The lone card's Investing line for another card of its family (a
+/// waiting order, waiting_order_cards.dart): [_hlLoneLine], dashed
+/// [levels] on it.
+Widget portfolioHlLoneLine(String? wire, double? live, double width,
+        {List<double> levels = const []}) =>
+    _hlLoneLine(wire, live, width, levels: levels);
+
+/// The desk card's Investing line for another card of its family:
+/// [_hlDeskSpark], dashed [levels] on it.
+Widget portfolioHlDeskSpark(
+        String? wire, double? live, double width, double height,
+        {List<double> levels = const []}) =>
+    _hlDeskSpark(wire, live, width, height, levels: levels);
+
+/// A Predictions picture in a row's circle ([_polyImage]).
+Widget? portfolioPolyImage(String title, String? imageUrl) =>
+    _polyImage(title, imageUrl);
+
+/// An Investing logo in a row's circle ([_hlImage]).
+Widget? portfolioHlImage(
+        {required String coin,
+        String? wireCoin,
+        String? iconUrl,
+        String? category}) =>
+    _hlImage(
+        coin: coin, wireCoin: wireCoin, iconUrl: iconUrl, category: category);
 
 /// A prediction's line on the lone card: a crypto round in play its own
 /// live price against its target with the time left ([_RoundLoneLine]),
@@ -2951,11 +3075,17 @@ Widget? _hlImage(
 /// The ticker without its dex ("xyz:NVDA" → "NVDA").
 String _ticker(String coin) => coin.contains(':') ? coin.split(':').last : coin;
 
-/// One open Hyperliquid perp: its logo and name, "Long · 0.0125 BTC" (no
-/// leverage figure; the entry price is on the position screen), what
-/// closing it now gives back ([hlCloseValue]) with its return on the
-/// margin in the pill, at the live mid. Tap: the position details, as the
-/// card did.
+/// One open Hyperliquid perp: its logo and name, "Long · 0.0125 BTC"
+/// ("Long · 5x · 0.0125 BTC" above 1x, [hlPositionLine]; the entry price
+/// is on the position screen), what closing it now gives back
+/// ([hlCloseValue]) with its return on the margin in the pill, at the live
+/// mid. On the lone and desk cards (founder, 1 December 2026) a leveraged
+/// position adds its liquidation ([HlPositionFacts]: the dashed level on
+/// the market's line within the range rule, the bar of how far the price
+/// is from it, "Liquidation $58,200 · 12% away"); any position its stop and
+/// take profit (dashed levels and chips). A square above 1x draws the
+/// liquidation bar where a prediction's chance bar goes. Tap: the position
+/// details, as the card did.
 class HlPositionRow extends ConsumerWidget {
   const HlPositionRow({super.key, required this.position});
 
@@ -2973,12 +3103,26 @@ class HlPositionRow extends ConsumerWidget {
     final coin = descriptor?.coin ?? p.coin;
     String money(double usd) => formatDollars(usd);
     final side = p.isLong ? l10n.longLabel : l10n.shortLabel;
+    // Above 1x the line says it after the side (founder, 1 December 2026).
+    final leverage = hlLeverageFigure(p.leverageValue);
     // A standing order placing into it says so in place of the size.
     final standing = PortfolioRowStatusScope.maybeOf(context);
+    // Only this position's stop and take profit prices are watched (a
+    // record compared by value), never the whole trading state: a read
+    // that changes neither rebuilds no card. The trading state is not
+    // started from here (it is alive wherever a position is listed).
+    final protection = ref.exists(hyperliquidTradingProvider)
+        ? ref.watch(hyperliquidTradingProvider.select((s) =>
+            hlProtectionPricesOf(
+                s.valueOrNull?.openOrders ?? const <HlOpenOrder>[], p.coin)))
+        : (stop: null, take: null);
+    final facts = hlPositionFactsOf(
+        p, mid, protection, descriptor?.pxDecimalCap);
+    final wire = descriptor?.wireCoin ?? p.coin;
     return PortfolioPositionRow(
       leading: _hlImage(
           coin: coin,
-          wireCoin: descriptor?.wireCoin ?? p.coin,
+          wireCoin: wire,
           iconUrl: descriptor?.iconUrl,
           category: descriptor?.category),
       title: hlFriendlyName(p.coin) ??
@@ -2987,14 +3131,21 @@ class HlPositionRow extends ConsumerWidget {
           coin,
       subtitle: standing != null
           ? '$side · ${standing.status}'
-          : '$side · ${formatHlSize(p.szi.abs())} ${_ticker(coin)}',
-      // Balances hidden: the side alone, no size.
-      hiddenSquareLine:
-          standing != null ? '$side · ${standing.status}' : side,
+          : hlPositionLine(side, leverage,
+              '${formatHlSize(p.szi.abs())} ${_ticker(coin)}'),
+      // Balances hidden: the side (and its leverage), no size.
+      hiddenSquareLine: standing != null
+          ? '$side · ${standing.status}'
+          : hlPositionLine(side, leverage, null),
       chip: side,
-      spark: (w, h) =>
-          _hlDeskSpark(descriptor?.wireCoin ?? p.coin, mid, w, h),
-      loneLine: (w) => _hlLoneLine(descriptor?.wireCoin ?? p.coin, mid, w),
+      spark: (w, h) => _hlDeskSpark(wire, mid, w, h, levels: facts.levels),
+      loneLine: (w) => _hlLoneLine(wire, mid, w, levels: facts.levels),
+      facts: facts.isEmpty
+          ? null
+          : (w) => HlPositionFacts(facts: facts, width: w),
+      squareBar: facts.distance == null
+          ? null
+          : (w) => HlLiquidationBar(facts: facts, width: w),
       value: money(hlCloseValue(p, liveMid: mid)),
       pnl: portfolioPnlPill(pnl, percent: roe * 100),
       pnlAmount: money(pnl.abs()),
@@ -3006,6 +3157,194 @@ class HlPositionRow extends ConsumerWidget {
             HlPositionDetailSheet.show(context,
                 position: p, market: descriptor);
           },
+    );
+  }
+}
+
+/// The line under an Investing position's name: "Long · 0.0125 BTC", the
+/// [leverage] after the side when there is one ("Long · 5x · 0.0125 BTC",
+/// [hlLeverageFigure]), [size] left out with balances hidden ("Long ·
+/// 5x"). Pure for the tests.
+String hlPositionLine(String side, String? leverage, String? size) =>
+    [side, if (leverage != null) leverage, if (size != null) size].join(' · ');
+
+/// What the lone and desk cards say of an Investing position under its
+/// line ([hlPositionFactsOf]).
+class HlPositionFactsData {
+  const HlPositionFactsData({
+    required this.leveraged,
+    required this.liquidation,
+    required this.mark,
+    required this.entry,
+    required this.shared,
+    required this.stop,
+    required this.take,
+    required this.decimalCap,
+  });
+
+  /// Above 1x: the liquidation is said.
+  final bool leveraged;
+
+  /// The venue's liquidation price, the position screen's tile's
+  /// ([hlLiquidationPrice]); null when it reports none.
+  final double? liquidation;
+  final double mark;
+  final double entry;
+
+  /// A leveraged cross position whose liquidation the venue does not
+  /// give: "Depends on the other positions sharing this balance", no bar
+  /// and no level.
+  final bool shared;
+
+  /// The resting stop loss's and take profit's trigger prices (the
+  /// spending account's protective orders, [hlProtectiveOrdersFor]).
+  final double? stop;
+  final double? take;
+  final int? decimalCap;
+
+  /// How far the price is from the liquidation (the tile's distance), or
+  /// null when it is not said.
+  double? get distance => leveraged
+      ? hlLiquidationDistance(mark: mark, liq: liquidation)
+      : null;
+
+  /// The dashed levels on the market's line: the liquidation (above 1x),
+  /// the stop, the take profit.
+  List<double> get levels => [
+        if (distance != null) liquidation!,
+        if (stop != null) stop!,
+        if (take != null) take!,
+      ];
+
+  bool get isEmpty =>
+      distance == null && !shared && stop == null && take == null;
+}
+
+/// The trigger prices of [coin]'s resting stop loss and take profit among
+/// [orders] (the first of each, trailing stops left out). Pure for the
+/// tests.
+({double? stop, double? take}) hlProtectionPricesOf(
+    List<HlOpenOrder> orders, String coin) {
+  double? priceOf(HlOpenOrder o) {
+    final px = o.triggerPx ?? o.limitPx;
+    return px > 0 ? px : null;
+  }
+
+  double? stop, take;
+  for (final o in hlProtectiveOrdersFor(orders, coin)) {
+    if (o.isTrailingStop) continue;
+    if (o.tpsl == 'sl') stop ??= priceOf(o);
+    if (o.tpsl == 'tp') take ??= priceOf(o);
+  }
+  return (stop: stop, take: take);
+}
+
+/// [p]'s facts for the cards (see [HlPositionFactsData]), at the live
+/// [mid], with its resting stop and take profit ([protection],
+/// [hlProtectionPricesOf]). Pure for the tests.
+HlPositionFactsData hlPositionFactsOf(HlPerpPosition p, double? mid,
+    ({double? stop, double? take}) protection, int? decimalCap) {
+  final leveraged = p.leverageValue > 1;
+  final liq = hlLiquidationPrice(p);
+  return HlPositionFactsData(
+    leveraged: leveraged,
+    liquidation: liq,
+    mark: hlPositionMark(p, liveMid: mid),
+    entry: p.entryPx,
+    shared: leveraged && liq == null && p.isCross,
+    stop: protection.stop,
+    take: protection.take,
+    decimalCap: decimalCap,
+  );
+}
+
+/// How much of the room between the entry and the liquidation is left at
+/// the price now: 1 at the entry or better, 0 at the liquidation. Pure for
+/// the tests.
+double hlLiquidationRoom(
+    {required double mark, required double entry, required double liq}) {
+  final whole = (entry - liq).abs();
+  if (!(whole > 0) || !mark.isFinite) return 0;
+  return ((mark - liq).abs() / whole).clamp(0.0, 1.0);
+}
+
+/// The liquidation bar: the chance bar's own style ([PortfolioChanceBar]),
+/// filled with the room left before the liquidation
+/// ([hlLiquidationRoom]), in the accent until the price closes in, then
+/// in the colour the position screen's Liquidation tile gives its distance
+/// (hlLiqDistanceColor).
+class HlLiquidationBar extends StatelessWidget {
+  const HlLiquidationBar(
+      {super.key, required this.facts, required this.width});
+
+  final HlPositionFactsData facts;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => PortfolioChanceBar(
+        key: const ValueKey('portfolio-row-liquidation-bar'),
+        chance: hlLiquidationRoom(
+            mark: facts.mark, entry: facts.entry, liq: facts.liquidation!),
+        width: width,
+        color: hlLiqDistanceColor(facts.distance!, context.colors),
+      );
+}
+
+/// Under the lone or desk card's line ([width] across): above 1x the
+/// liquidation bar and "Liquidation $58,200 · 12% away" (the tile's price,
+/// distance and colour), or a cross position's shared-balance words; then
+/// the stop and take profit as chips ("Stop $58,000", "Take profit
+/// $70,000"). The position's own facts only, never advice.
+class HlPositionFacts extends StatelessWidget {
+  const HlPositionFacts({super.key, required this.facts, required this.width});
+
+  final HlPositionFactsData facts;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final style = portfolioRowSubStyle(context);
+    final f = facts;
+    String px(double v) => formatHlPrice(v, decimalCap: f.decimalCap);
+    return Column(
+      key: const ValueKey('portfolio-row-facts'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (f.distance != null) ...[
+          HlLiquidationBar(facts: f, width: width),
+          SizedBox(height: 6.h),
+          HlLiquidationText(
+            key: const ValueKey('portfolio-row-liquidation'),
+            liquidation: f.liquidation,
+            mark: f.mark,
+            label: l10n.hlLiquidation,
+            decimalCap: f.decimalCap,
+            style: style,
+          ),
+        ] else if (f.shared)
+          Text(l10n.slipLiqDependsOnShared,
+              key: const ValueKey('portfolio-row-liquidation-shared'),
+              style: style),
+        if (f.stop != null || f.take != null) ...[
+          if (f.distance != null || f.shared) SizedBox(height: 8.h),
+          Wrap(
+            spacing: 6.w,
+            runSpacing: 6.h,
+            children: [
+              if (f.stop case final stop?)
+                HlMetaChip(
+                    key: const ValueKey('portfolio-row-stop-chip'),
+                    text: l10n.positionCardStopChip(px(stop))),
+              if (f.take case final take?)
+                HlMetaChip(
+                    key: const ValueKey('portfolio-row-take-chip'),
+                    text: l10n.positionCardTakeProfitChip(px(take))),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

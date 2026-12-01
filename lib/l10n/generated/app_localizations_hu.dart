@@ -15031,4 +15031,99 @@ class AppLocalizationsHu extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return 'Kész: $method. Létrehozod vele a tárcádat?';
   }
+
+  @override
+  String get orderWaiting => 'Várakozik';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return '$outcome vétele · $price vagy kevesebb áron';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return '$outcome eladása · $price vagy több áron';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Most $now · teljesül $price áron';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Teljesül $price áron';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'vétel $price áron';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'eladás $price áron';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Most $now · $percent az árad felett';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Most $now · $percent az árad alatt';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Most $now · az áradon';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% telt el';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Az árad';
+
+  @override
+  String get orderScreenNow => 'Most';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent felett';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent alatt';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Eddig teljesült';
+
+  @override
+  String get orderScreenChangePrice => 'Ár módosítása';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Húzd el az árad vonalát a grafikonon';
+
+  @override
+  String get orderScreenCancel => 'Megbízás törlése';
+
+  @override
+  String get orderScreenEnded => 'Már nem várakozik';
 }

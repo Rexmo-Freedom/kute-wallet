@@ -15024,4 +15024,99 @@ class AppLocalizationsHr extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method je spreman. Izraditi novčanik s njim?';
   }
+
+  @override
+  String get orderWaiting => 'Na čekanju';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Kupnja $outcome · po $price ili manje';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Prodaja $outcome · po $price ili više';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Sada $now · izvršava se po $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Izvršava se po $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'kupnja po $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'prodaja po $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Sada $now · $percent iznad vaše cijene';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Sada $now · $percent ispod vaše cijene';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Sada $now · na vašoj cijeni';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Proteklo $percent %';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Vaša cijena';
+
+  @override
+  String get orderScreenNow => 'Sada';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent iznad';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent ispod';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Dosad izvršeno';
+
+  @override
+  String get orderScreenChangePrice => 'Promijeni cijenu';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Povucite liniju svoje cijene na grafikonu';
+
+  @override
+  String get orderScreenCancel => 'Otkaži nalog';
+
+  @override
+  String get orderScreenEnded => 'Više nije na čekanju';
 }

@@ -15023,4 +15023,98 @@ class AppLocalizationsFi extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return 'Menetelmä $method on valmis. Luodaanko lompakkosi sillä?';
   }
+
+  @override
+  String get orderWaiting => 'Odottaa';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Voitonkotiutus $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Osta $outcome · hintaan $price tai alle';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Myy $outcome · hintaan $price tai yli';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Nyt $now · toteutuu hintaan $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Toteutuu hintaan $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'osta hintaan $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'myy hintaan $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Nyt $now · $percent hintasi yläpuolella';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Nyt $now · $percent hintasi alapuolella';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Nyt $now · hinnassasi';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent % kulunut';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Hintasi';
+
+  @override
+  String get orderScreenNow => 'Nyt';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent yli';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent alle';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Toteutunut tähän mennessä';
+
+  @override
+  String get orderScreenChangePrice => 'Muuta hintaa';
+
+  @override
+  String get orderScreenChangePriceSub => 'Vedä hintaviivaasi kaaviossa';
+
+  @override
+  String get orderScreenCancel => 'Peru tilaus';
+
+  @override
+  String get orderScreenEnded => 'Ei enää odota';
 }

@@ -14984,4 +14984,98 @@ class AppLocalizationsEt extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method on valmis. Kas luua rahakott selle abil?';
   }
+
+  @override
+  String get orderWaiting => 'Ootel';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stopp $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Osta $outcome · hinnaga $price või vähem';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Müü $outcome · hinnaga $price või rohkem';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Praegu $now · täitub hinnaga $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Täitub hinnaga $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'osta hinnaga $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'müü hinnaga $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Praegu $now · $percent üle sinu hinna';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Praegu $now · $percent alla sinu hinna';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Praegu $now · sinu hinnal';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% möödas';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Sinu hind';
+
+  @override
+  String get orderScreenNow => 'Praegu';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent kõrgem';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent madalam';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Siiani täitunud';
+
+  @override
+  String get orderScreenChangePrice => 'Muuda hinda';
+
+  @override
+  String get orderScreenChangePriceSub => 'Lohista graafikul oma hinna joont';
+
+  @override
+  String get orderScreenCancel => 'Tühista tellimus';
+
+  @override
+  String get orderScreenEnded => 'Pole enam ootel';
 }

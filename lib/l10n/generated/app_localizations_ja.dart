@@ -14517,4 +14517,98 @@ class AppLocalizationsJa extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$methodの準備ができました。これでウォレットを作成しますか？';
   }
+
+  @override
+  String get orderWaiting => '待機中';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'ストップ $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return '利益確定 $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return '$outcomeを購入 · $price以下';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return '$outcomeを売却 · $price以上';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return '現在 $now · $priceで約定';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return '$priceで約定';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return '$priceで買い';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return '$priceで売り';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return '現在 $now · 指定価格より$percent上';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return '現在 $now · 指定価格より$percent下';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return '現在 $now · 指定価格と同じ';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent%経過';
+  }
+
+  @override
+  String get orderScreenYourPrice => '指定価格';
+
+  @override
+  String get orderScreenNow => '現在';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent上';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent下';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'これまでの約定';
+
+  @override
+  String get orderScreenChangePrice => '価格を変更';
+
+  @override
+  String get orderScreenChangePriceSub => 'チャート上の価格ラインをドラッグ';
+
+  @override
+  String get orderScreenCancel => '注文をキャンセル';
+
+  @override
+  String get orderScreenEnded => '待機中ではありません';
 }

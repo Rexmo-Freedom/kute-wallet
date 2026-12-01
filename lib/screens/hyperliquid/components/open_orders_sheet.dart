@@ -6,6 +6,10 @@
 // through HyperliquidTradingNotifier.cancelOrder, which needs the
 // order-wire asset id — resolved here from the order's WIRE coin
 // ('xyz:TSLA', '@107', 'PURR/USDC'), exactly, never by display name.
+//
+// The single-order routines (hlCancelOneOrder, hlStopTwap) are shared with
+// the order screen's Cancel order (waiting_order_sheet.dart, founder 1
+// December 2026), so its receipt, events and error words are the rows'.
 
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/platform/kute_wide_frames.dart'
@@ -456,6 +460,33 @@ class _CancelAllButtonState extends ConsumerState<_CancelAllButton> {
   }
 }
 
+/// Stops a running TWAP with this sheet's receipt and error wording: the
+/// TWAP row's Stop, and the order screen's Cancel order
+/// (waiting_order_sheet.dart). True when it was stopped.
+Future<bool> hlStopTwap(
+    BuildContext context, WidgetRef ref, HlRunningTwap twap) async {
+  HapticFeedback.lightImpact();
+  final walletId = pickSpendingWallet(ref.read(settingsProvider))?.id;
+  try {
+    await ref.read(hyperliquidTradingProvider.notifier).cancelTwap(twap);
+    if (context.mounted &&
+        pickSpendingWallet(ref.read(settingsProvider))?.id == walletId) {
+      _showCancellationReceipt(context,
+          coin: twap.coin, reference: '${twap.twapId}', stopped: true);
+    }
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      showMessageSnackBar(
+        context: context,
+        message: context.l10n.investingCancelUnconfirmed,
+        error: true,
+      );
+    }
+    return false;
+  }
+}
+
 /// A running TWAP — same card chrome as [HlOrderRow], with a Stop button
 /// (twapCancel) and an elapsed-time bar instead of a fill bar. Client-
 /// tracked: HL never lists running TWAPs, so this row exists only
@@ -475,24 +506,8 @@ class _HlTwapRowState extends ConsumerState<HlTwapRow> {
   Future<void> _stop() async {
     if (_stopping) return;
     setState(() => _stopping = true);
-    HapticFeedback.lightImpact();
-    final walletId = pickSpendingWallet(ref.read(settingsProvider))?.id;
-    final twap = widget.twap;
     try {
-      await ref.read(hyperliquidTradingProvider.notifier).cancelTwap(twap);
-      if (mounted &&
-          pickSpendingWallet(ref.read(settingsProvider))?.id == walletId) {
-        _showCancellationReceipt(context,
-            coin: twap.coin, reference: '${twap.twapId}', stopped: true);
-      }
-    } catch (_) {
-      if (mounted) {
-        showMessageSnackBar(
-          context: context,
-          message: context.l10n.investingCancelUnconfirmed,
-          error: true,
-        );
-      }
+      await hlStopTwap(context, ref, widget.twap);
     } finally {
       if (mounted) setState(() => _stopping = false);
     }

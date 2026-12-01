@@ -15068,4 +15068,99 @@ class AppLocalizationsIt extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method è pronto. Vuoi creare il tuo wallet con questo?';
   }
+
+  @override
+  String get orderWaiting => 'In attesa';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Compra $outcome · a $price o meno';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Vendi $outcome · a $price o più';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Ora $now · eseguito a $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Eseguito a $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'compra a $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'vendi a $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Ora $now · $percent sopra il tuo prezzo';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Ora $now · $percent sotto il tuo prezzo';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Ora $now · al tuo prezzo';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% trascorso';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Il tuo prezzo';
+
+  @override
+  String get orderScreenNow => 'Ora';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent sopra';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent sotto';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Eseguito finora';
+
+  @override
+  String get orderScreenChangePrice => 'Cambia prezzo';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Trascina la linea del tuo prezzo sul grafico';
+
+  @override
+  String get orderScreenCancel => 'Annulla ordine';
+
+  @override
+  String get orderScreenEnded => 'Non più in attesa';
 }

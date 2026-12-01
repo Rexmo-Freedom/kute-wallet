@@ -13,7 +13,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/models/hyperliquid_market.dart'
-    show HlFill, HlPerpPosition;
+    show HlFill, HlOpenOrder, HlPerpPosition;
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
@@ -530,5 +530,63 @@ void main() {
 
   test('the bar sends the key the Portfolio button sent', () {
     expect(UsdAccountActionBar.portfolioActionId, 'portfolio');
+  });
+
+  group('waiting orders on the Overview (founder, 1 December 2026)', () {
+    const limit = HlOpenOrder(
+        coin: 'BTC',
+        oid: 7,
+        isBuy: true,
+        limitPx: 90000,
+        sz: 0.01,
+        origSz: 0.01,
+        timestamp: 1,
+        cloid: null,
+        reduceOnly: false,
+        orderType: 'Limit',
+        isTrigger: false,
+        triggerPx: null);
+    List<Override> waitingOnly() => [
+          hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
+              const HyperliquidTradingState(
+                  isInitialized: true, openOrders: [limit]))),
+          hyperliquidLivePricesProvider.overrideWith(_LivePrices.new),
+        ];
+
+    testWidgets('only a waiting order: "Waiting" over its card, no "Open '
+        'positions" heading over nothing, no empty state', (tester) async {
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: waitingOnly());
+      expect(find.byKey(const ValueKey('dollars-activity-waiting-heading')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
+          findsNothing);
+      expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets('wide, stacked (the hero over the positions): no "Open '
+        'positions" heading over waiting orders alone', (tester) async {
+      // A window where the hero does not fit beside the column.
+      var width = 900.0;
+      while (dollarsOverviewSplits(width) && width < 1400) {
+        width += 1;
+      }
+      expect(dollarsOverviewSplits(width), isFalse);
+      await pumpInvestments(tester,
+          child: const Scaffold(body: DollarsActivityTab(wide: true)),
+          size: Size(width, 1600),
+          overrides: waitingOnly());
+      expect(find.byKey(const ValueKey('dollars-activity-waiting-heading')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
+          findsNothing);
+      expect(find.byKey(const ValueKey('dollars-activity-loading')),
+          findsNothing);
+      await unmountInvestments(tester);
+    });
   });
 }

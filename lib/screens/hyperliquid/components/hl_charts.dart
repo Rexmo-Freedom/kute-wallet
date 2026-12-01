@@ -7191,6 +7191,16 @@ class _HlPanePainter extends CustomPainter {
   }
 }
 
+/// The points [HlLineSparkline] paints for [closes] (its own thinning on
+/// a low-end phone): what a level drawn over the line is placed against
+/// (position_levels.dart).
+List<double> hlSparklineShownData(List<double> closes) =>
+    _sparklineData(closes);
+
+/// The share of [HlLineSparkline]'s height left empty above and below the
+/// line, so a level drawn over it is placed as the line is.
+const double kHlSparklinePadFrac = HlLineSparklinePainter.padFrac;
+
 /// The points a list-row sparkline paints. A low-end phone paints about
 /// four dozen closes at most (a dozen rows are on screen, each repainting
 /// on a live tick); other devices paint them all.

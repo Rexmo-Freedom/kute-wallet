@@ -14998,4 +14998,98 @@ class AppLocalizationsDa extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method er klar. Vil du oprette din tegnebog med den?';
   }
+
+  @override
+  String get orderWaiting => 'Venter';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Køb $outcome · til $price eller mindre';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Sælg $outcome · til $price eller mere';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Nu $now · udføres til $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Udføres til $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'køb til $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'sælg til $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Nu $now · $percent over din pris';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Nu $now · $percent under din pris';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Nu $now · på din pris';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% forløbet';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Din pris';
+
+  @override
+  String get orderScreenNow => 'Nu';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent over';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent under';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Udført indtil nu';
+
+  @override
+  String get orderScreenChangePrice => 'Ændr pris';
+
+  @override
+  String get orderScreenChangePriceSub => 'Træk din prislinje på grafen';
+
+  @override
+  String get orderScreenCancel => 'Annuller ordre';
+
+  @override
+  String get orderScreenEnded => 'Venter ikke længere';
 }
