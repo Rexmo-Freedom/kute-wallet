@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bitcoindevkit/bdk-swift",
       "state" : {
-        "revision" : "3c36306e4ff46df772a950905706e8d79b5f876b",
-        "version" : "3.1.0"
+        "revision" : "0548979f4be34d2495a361edd3f54e8e631e159a",
+        "version" : "3.2.0"
       }
     }
   ],
