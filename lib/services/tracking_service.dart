@@ -52,6 +52,15 @@ import 'package:kute/platform/platform_caps.dart';
 /// Users are identified by a random device UUID stored in secure storage,
 /// with the affiliate code aliased onto it.
 ///
+/// PAIR REFERENCES (founder decision, 1 December 2026): so PostHog can
+/// join the two people of one interaction, both sides carry the same
+/// one-way [orderRef] of a value both apps observe and nobody can look up
+/// publicly: `pay_ref` (the Lightning payment hash; never on-chain, public
+/// chains or plain Spark / token transfers, whose ids a public explorer
+/// lists), `share_ref` (a share link's random token or a claim link's id),
+/// `sharer_ref` / `self_ref` (the referral code's reference). Only the
+/// reference leaves; the hash, id, token and code never do.
+///
 /// HARD RULE — anything seed-, mnemonic-, key-, or address-derived
 /// stays out of every event payload. That includes secondary signals
 /// people sometimes add by reflex: word count, first/last word, hash
@@ -92,6 +101,11 @@ class TrackingService {
 
   static const _storage = secureStorage;
   static const _deviceIdKey = 'kute_device_uuid';
+  static const _localRefSecretKey = 'kute_local_ref_secret';
+
+  /// Per-install random secret behind [localRef]. Generated once, kept in
+  /// secure storage beside the device UUID; never sent, never logged.
+  static String? _localRefSecret;
 
   // ─── Initialization ──────────────────────────────────────────────
 
@@ -121,6 +135,7 @@ class TrackingService {
 
     // Generate or restore device UUID
     await _initDeviceId();
+    await _initLocalRefSecret();
 
     // Crash context: keep the previous session's screen/flow snapshot for
     // the post-mortem crash markers, then start persisting this one's.
@@ -154,6 +169,47 @@ class TrackingService {
     // Tag Crashlytics as early as possible so even a crash during boot
     // (before AffiliateService restores) carries the same id as PostHog.
     _setCrashlyticsUser(_deviceId);
+  }
+
+  /// Loads (or creates once) the per-install secret behind [localRef].
+  static Future<void> _initLocalRefSecret() async {
+    try {
+      var secret = await _storage.read(key: _localRefSecretKey);
+      if (secret == null || secret.length < 32) {
+        secret = _randomHex(32);
+        await _storage.write(key: _localRefSecretKey, value: secret);
+      }
+      _localRefSecret = secret;
+    } catch (_) {
+      // Storage failed: a process-only secret (dedupe still holds within
+      // this run). Never a fallback to the public [orderRef].
+      _localRefSecret ??= _randomHex(32);
+    }
+  }
+
+  static String _randomHex(int bytes) {
+    final rng = Random.secure();
+    return List.generate(
+        bytes, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Test seam: the per-install secret (null: a fresh one on next use).
+  @visibleForTesting
+  static void debugSetLocalRefSecret(String? secret) =>
+      _localRefSecret = secret;
+
+  /// A reference that only dedupes on THIS install: HMAC-SHA256 of [id]
+  /// under the per-install secret, as `ref_` + 16 hex like [orderRef]. For
+  /// identifiers anyone can read from public data (an on-chain txid, a
+  /// Spark transfer id a public explorer lists): hashing them with
+  /// [orderRef] would let anyone match the reference back by hashing the
+  /// public ids. Not a join key: two installs give different values.
+  static String localRef(String id) {
+    if (id.isEmpty) return id;
+    final secret = _localRefSecret ??= _randomHex(32);
+    final mac = Hmac(sha256, utf8.encode('kute:analytics-local-ref:v1:$secret'))
+        .convert(utf8.encode(id));
+    return 'ref_${mac.toString().substring(0, 16)}';
   }
 
   /// Crashlytics user id = the PostHog distinct_id (device UUID). Never the
@@ -224,6 +280,11 @@ class TrackingService {
         userProperties: {
           if (_deviceId != null) 'device_uuid': _deviceId!,
           if (affiliateCode.isNotEmpty) 'affiliate_code': affiliateCode,
+          // Pair reference of the person's own code: the same value a
+          // sharer's link puts on the opener as `sharer_ref`, and the
+          // same on every device of one wallet (phone and browser are
+          // separate PostHog persons when the alias was refused).
+          if (affiliateCode.isNotEmpty) 'self_ref': orderRef(affiliateCode),
           'affiliate_status': affiliateCode.isEmpty ? 'unknown' : 'assigned',
         },
       ).timeout(const Duration(seconds: 2), onTimeout: () {});
@@ -1430,6 +1491,7 @@ class TrackingService {
   /// for anything the SDK doesn't handle gracefully.
   static void track(String event, {Map<String, Object>? params}) {
     params = sanitizeParams(params);
+    params = _withShareArrival(event, params);
     if (params != null) params = scrubProperties(params);
     debugTrackObserver?.call(event, params);
     // Crash breadcrumb (categorical only). Crash reporting is not covered
@@ -1613,6 +1675,75 @@ class TrackingService {
     _userPropsFlushTimer?.cancel();
     _userPropsFlushTimer =
         Timer(const Duration(milliseconds: 500), _flushUserProperties);
+  }
+
+  /// Sets [name] on the person only if it has no value yet (`$set_once`):
+  /// a first-touch fact such as `first_share_ref`. Not coalesced (rare).
+  static void setUserPropertyOnce(String name, Object value) {
+    debugSetOnceObserver?.call(name, value);
+    if (_muted) return;
+    final props = scrubProperties({name: value});
+    _whenAnalyticsReady(() {
+      try {
+        Posthog().capture(
+          eventName: r'$set',
+          properties: {r'$set_once': props},
+        );
+      } catch (_) {/* never crash on tracking */}
+    });
+  }
+
+  /// Test hook: every [setUserPropertyOnce] call, muted or not.
+  @visibleForTesting
+  static void Function(String name, Object value)? debugSetOnceObserver;
+
+  // ─── Share arrival (pair references) ─────────────────────────────
+
+  /// `share_ref` of the share link this app run arrived through (a market
+  /// link with a token, or a claim link), for the opener's journey events.
+  static String? _shareArrivalRef;
+
+  /// Whether the next completed money action still has to carry
+  /// [_shareArrivalRef] (the first money action after the arrival).
+  static bool _shareArrivalMoneyPending = false;
+
+  /// The share arrival's reference, or null when this run arrived through
+  /// no share link carrying one.
+  static String? get shareArrivalRef => _shareArrivalRef;
+
+  /// `{share_ref}` of the share arrival, or nothing.
+  static Map<String, Object> shareArrivalParams() =>
+      _shareArrivalRef == null ? const {} : {'share_ref': _shareArrivalRef!};
+
+  /// This run arrived through a share link whose reference is [shareRef]
+  /// (already [orderRef]-ed). The person keeps the first one ever as
+  /// `first_share_ref`, and the next completed money action carries it.
+  static void noteShareArrival(String shareRef) {
+    if (shareRef.isEmpty) return;
+    final ref = orderRef(shareRef);
+    _shareArrivalRef = ref;
+    _shareArrivalMoneyPending = true;
+    setUserPropertyOnce('first_share_ref', ref);
+  }
+
+  /// Test seam (ShareTargets.debugReset calls it too).
+  static void debugResetShareArrival() {
+    _shareArrivalRef = null;
+    _shareArrivalMoneyPending = false;
+  }
+
+  /// [params] with the share arrival's `share_ref` when [event] is the
+  /// first completed money action since the arrival (a funding leg is not
+  /// one: its parent flow is).
+  static Map<String, Object>? _withShareArrival(
+      String event, Map<String, Object>? params) {
+    final ref = _shareArrivalRef;
+    if (ref == null || !_shareArrivalMoneyPending) return params;
+    if (!completedMoneyEvents.contains(event)) return params;
+    if (params?['purpose'] == 'conversion_leg') return params;
+    _shareArrivalMoneyPending = false;
+    if (params != null && params.containsKey('share_ref')) return params;
+    return {...?params, 'share_ref': ref};
   }
 
   static void _flushUserProperties() {
@@ -2292,9 +2423,12 @@ class TrackingService {
     // 'transfer' (a user send) | 'conversion_leg' (the funding leg of a
     // swap/deposit, already counted by that flow's own events).
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): Lightning only.
+    String? payRef,
   }) {
     track('transaction_sent', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -2337,9 +2471,13 @@ class TrackingService {
     String? walletKind,
     String asset = 'btc',
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): the same value
+    // the payer's `send_completed` carries. Lightning only.
+    String? payRef,
   }) {
     track('transaction_received', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -3449,8 +3587,11 @@ class TrackingService {
   /// bitcoin | polygon | ... . [asset]: btc | usdc | usdt. [walletKind]:
   /// see [walletKind]. [provider]: breez | bdk | psbt | orchestra |
   /// native. [dedupeKey] (e.g. a payment id) is hashed and only used to
-  /// fire once per send across retries/rebuilds; its reference travels
-  /// as `send_ref`.
+  /// fire once per send across retries/rebuilds; its install-local
+  /// reference ([localRef], not joinable across devices) travels as
+  /// `send_ref`. [payRef] is the payment's pair reference
+  /// (PairRefs.payRefOf): the payee's `transaction_received` carries the
+  /// same value. Lightning only; null on every other rail.
   static void sendCompleted({
     required String flow,
     required String network,
@@ -3467,8 +3608,14 @@ class TrackingService {
     double? networkFeeUsd,
     int? feeSats,
     String? feeTier,
+    String? payRef,
+    // Where it went, never what (send_destination_analytics.dart):
+    // dest_type, dest_provider, dest_repeat, dest_send_count.
+    Map<String, Object> destination = const {},
   }) {
-    final ref = dedupeKey == null ? null : orderRef(dedupeKey);
+    // A txid / Spark transfer id is public data: the reference is keyed
+    // by this install's secret ([localRef]) so nobody can match it back.
+    final ref = dedupeKey == null ? null : localRef(dedupeKey);
     if (ref != null && !_sendOutcomeSeen.add('ok:$ref')) return;
     track('send_completed', params: {
       'flow': flow,
@@ -3476,6 +3623,8 @@ class TrackingService {
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (ref != null) 'send_ref': ref,
+      if (payRef != null) 'pay_ref': payRef,
+      ...destination,
       ...moneyParams(
         amountUsd: amountUsd,
         amount: amount ??
@@ -3513,6 +3662,8 @@ class TrackingService {
     int? feeSats,
     String? feeTier,
     StackTrace? stackTrace,
+    // dest_type / dest_provider when the destination is known here.
+    Map<String, Object> destination = const {},
   }) {
     recordHandled(errorCategory(error), error, stackTrace,
         flow: 'send_$flow', stage: stage);
@@ -3520,6 +3671,7 @@ class TrackingService {
       'flow': flow,
       'network': network,
       'error_category': errorCategory(error),
+      ...destination,
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (stage != null) 'stage': stage,

@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/l10n/generated/app_localizations.dart';
 import 'package:kute/l10n/generated/app_localizations_de.dart';
 import 'package:kute/l10n/generated/app_localizations_en.dart';
@@ -1403,7 +1404,10 @@ void main() {
         text,
         'Ana, I sent you \$10.00 with Kute. Claim it here: '
         'https://web.test/c/lnk_3');
-    expect(env.paramsOf('share_link_shared').single,
-        {'kind': 'dollars', 'result': 'success'});
+    expect(env.paramsOf('share_link_shared').single, {
+      'kind': 'dollars',
+      'result': 'success',
+      'share_ref': TrackingService.orderRef('lnk_3'),
+    });
   });
 }

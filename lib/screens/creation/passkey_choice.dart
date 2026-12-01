@@ -220,6 +220,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
           'entry_source': 'share_link',
           'error_category': TrackingService.errorCategory(e),
           'stage': _useBiometrics ? 'passkey' : 'phrase',
+          ...TrackingService.shareArrivalParams(),
         });
       }
       TrackingService.recordHandled(TrackingService.errorCategory(e), e, st,
@@ -263,6 +264,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       'method': passkey ? 'passkey' : 'phrase',
       if (ShareWalletGate.elapsedMs != null)
         'duration_ms': ShareWalletGate.elapsedMs!,
+      ...TrackingService.shareArrivalParams(),
     });
     TrackingService.onboardingCompletedOnce();
     TrackingService.clearFlowContext('onboarding');

@@ -64,6 +64,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 
+import 'package:kute/screens/shared/send/send_destination_analytics.dart';
 import 'package:kute/models/advisor_context.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/handlers/response_handlers.dart' show Result;
@@ -1896,6 +1897,21 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
 
   // ─── The send ─────────────────────────────────────────────────────
 
+  /// Completed dollar sends to [address] for [destination] (this one
+  /// included) from the activity rows; null when they cannot say.
+  int? _coinSendCount(
+      String address, UsdSendDestination destination, String orderId) {
+    try {
+      return coinAddressSendCount(ref.read(swapOrdersProvider),
+          address: address,
+          coinTo: destination.assetCode,
+          networkTo: destination.chain,
+          orderId: orderId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Tap to settlement, in order:
   ///
   ///   1. Local gates: a destination, an address it accepts, an amount
@@ -1989,6 +2005,7 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
             currency: 'USD',
             amountFiat: usdForDisplay,
             stage: 'sign',
+            destination: sendDestType(SendDestType.coinAddress),
           );
           TrackingService.moneyFlowError('usd_send',
               const SettlementStopped(SettlementStopReason.declined));
@@ -2194,6 +2211,12 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
         amountFiat: usdForDisplay,
         feeUsd: feeUsd != null && feeUsd >= 0 ? feeUsd : null,
         dedupeKey: settled.operation.operationId,
+        // Where it went: a coin address, and whether this device sent
+        // there before (its own activity rows; never the address).
+        destination: {
+          ...sendDestType(SendDestType.coinAddress),
+          ...sendDestRepeat(_coinSendCount(recipient, destination, orderId)),
+        },
       );
       TrackingService.moneyFlowFinished('usd_send');
 
@@ -2255,6 +2278,7 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
               'quote',
             _ => 'settle',
           },
+          destination: sendDestType(SendDestType.coinAddress),
         );
         TrackingService.moneyFlowError('usd_send', e);
       }

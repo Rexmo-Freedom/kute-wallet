@@ -124,6 +124,8 @@ import 'package:kute/screens/shared/amount_keypad_panel.dart'
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' hide PaymentType;
+import 'package:kute/services/pair_refs.dart';
+import 'package:kute/screens/shared/send/send_destination_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
@@ -3309,6 +3311,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         currency: orchFiat.currency,
         amountFiat: orchFiat.amountFiat,
         stage: stage,
+        destination: sendDestType(SendDestType.coinAddress),
       );
       TrackingService.moneyFlowError('send', error);
     }
@@ -3513,6 +3516,11 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         amountFiat: orchFiat.amountFiat,
         feeUsd: orchFeeUsd != null && orchFeeUsd >= 0 ? orchFeeUsd : null,
         dedupeKey: settled.operation.operationId,
+        destination: {
+          ...sendDestType(SendDestType.coinAddress),
+          ...sendDestRepeat(_coinSendCount(
+              toAddress, asset.code, network.network, orderId)),
+        },
       );
       TrackingService.moneyFlowFinished('send');
       final exchange = SwapOrder(
@@ -4212,6 +4220,11 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
     int? sentFeeSats;
     int? sentNetworkFeeSats;
     String? sentFeeTier;
+    // Where the send goes, as categories only
+    // (send_destination_analytics.dart); the Lightning address behind an
+    // LNURL-pay send, kept on the device to count repeat sends.
+    Map<String, Object> sendDest = const {};
+    String? sendDestLnAddress;
     final sendFiat = _sendFiatContext();
     int actualSentAmount =
         amount; // Track the actual amount sent (may differ when draining)
@@ -4257,6 +4270,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             return;
           }
           final method = prepareResp.paymentMethod;
+          sendDest = sendDestForMethod(method);
 
           if (method is SendPaymentMethod_BitcoinAddress) {
             final feeQuote = method.feeQuote;
@@ -4429,6 +4443,9 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             final sparkResp = await ref
                 .read(executeSparkTransactionProvider(prepareResp).future);
             sentPaymentId = sparkResp.payment.id;
+            // A Spark HTLC transfer has a payment hash; a plain Spark
+            // transfer has none (pair_refs.dart).
+            PairRefs.rememberSent(sparkResp.payment);
 
             // Phase 9 — log Spark internal transfer fee. Spark→Spark
             // sends carry a small service fee exposed on the prepared
@@ -4483,6 +4500,15 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             confirmAmount = rawPrepareResp.amountSats.toInt();
           } else {
             throw StateError('Invalid prepared Lightning payment.');
+          }
+          if (rawPrepareResp is PrepareLnurlPayResponse) {
+            sendDestLnAddress = rawPrepareResp.payRequest.address;
+            sendDest = sendDestLnurl(
+                address: sendDestLnAddress,
+                lnurlDomain: rawPrepareResp.payRequest.domain);
+          } else {
+            // A BOLT11 invoice or a BOLT12 offer.
+            sendDest = sendDestType(SendDestType.invoice);
           }
           if (!context.mounted ||
               !await _reviewPreparedAmount(context, amount, confirmAmount)) {
@@ -4619,6 +4645,12 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
             sentNetworkFeeSats == null ? null : _usdForSats(sentNetworkFeeSats),
         feeTier: sentFeeTier,
         dedupeKey: sentPaymentId,
+        payRef: PairRefs.sentPayRef(sentPaymentId),
+        destination: {
+          ...sendDest,
+          ...sendDestRepeat(_lnAddressSendCount(
+              sendDestLnAddress, sentPaymentId)),
+        },
       );
       TrackingService.moneyFlowFinished('send');
       _storeConfirmedPayee(ref, [sentPaymentId]);
@@ -4738,6 +4770,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
           feeSats: sentFeeSats,
           feeUsd: sentFeeSats == null ? null : _usdForSats(sentFeeSats),
           feeTier: sentFeeTier,
+          destination: sendDest,
           stage: sendStage,
         );
         TrackingService.moneyFlowError('send', e);
@@ -4883,6 +4916,11 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         networkFeeUsd: _usdForSats(result.feeSats),
         feeTier: softwareFeeTier,
         dedupeKey: result.txid,
+        // No local history names an on-chain destination: unknown.
+        destination: {
+          ...sendDestType(SendDestType.onchainAddress),
+          ...sendDestRepeat(null),
+        },
       );
       TrackingService.moneyFlowFinished('send');
       _storeConfirmedPayee(ref, [result.txid]);
@@ -4930,6 +4968,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
           feeUsd: softwareFeeSats == null ? null : _usdForSats(softwareFeeSats),
           feeTier: softwareFeeTier,
           stage: softwareStage,
+          destination: sendDestType(SendDestType.onchainAddress),
         );
         TrackingService.moneyFlowError('send', error);
       }
@@ -6391,6 +6430,35 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
   /// it (services/branta/branta_payee_records.dart), once, so the activity
   /// rows and the receipt show the logo and name without asking Branta
   /// again. Best effort, never part of the send.
+  /// Completed sends to the coin address [address] on [network] (this
+  /// one included) from the activity rows; null when they cannot say.
+  int? _coinSendCount(
+      String address, String coin, String network, String orderId) {
+    try {
+      return coinAddressSendCount(ref.read(swapOrdersProvider),
+          address: address,
+          coinTo: coin,
+          networkTo: network,
+          orderId: orderId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Completed sends to the Lightning address [address] (this one
+  /// included) from the wallet's Spark history; null when there is no
+  /// address or no history to ask (`dest_repeat: unknown`).
+  int? _lnAddressSendCount(String? address, String? sentPaymentId) {
+    if (address == null || address.trim().isEmpty) return null;
+    try {
+      return lnAddressSendCount(
+          ref.read(transactionNotifierProvider).sparkTransactions, address,
+          sentPaymentId: sentPaymentId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _storeConfirmedPayee(WidgetRef ref, Iterable<String?> paymentIds) {
     final kept = _confirmedPayee;
     _confirmedPayee = null;

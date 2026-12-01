@@ -148,6 +148,7 @@ abstract final class ShareWalletGate {
         'entry_source': 'share_link',
         'stage': 'gate',
         'venue': venue,
+        ...TrackingService.shareArrivalParams(),
       });
       return;
     }
@@ -157,6 +158,7 @@ abstract final class ShareWalletGate {
       'entry_source': 'share_link',
       'venue': venue,
       'browser': InAppBrowser.kind,
+      ...TrackingService.shareArrivalParams(),
     });
     if (target != null) {
       ShareTargets.parkForOnboarding(target);

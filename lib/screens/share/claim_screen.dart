@@ -298,7 +298,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
       await ref
           .read(shareLinksApiProvider)
           .claim(link.id, destination: destination);
-      ShareLinkEvents.claimed(link.kind, link.amountMinor);
+      ShareLinkEvents.claimed(link.kind, link.amountMinor, linkId: link.id);
       if (!mounted) return;
       setState(() => _phase = _Phase.claimed);
       if (link.hasPick) _watchArrival(link);
@@ -384,7 +384,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
     if (link == null || !link.hasPick) return;
     if (_challenge) {
       ShareLinkEvents.challengeAnswered(link.kind, link.amountMinor,
-          otherSide: otherSide, marketSlug: link.marketSlug);
+          otherSide: otherSide, marketSlug: link.marketSlug, linkId: link.id);
     }
     final amountUsd =
         link.kind == ShareLinkKind.dollars ? link.amountMinor / 100 : null;
@@ -466,7 +466,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
 
   Future<void> _openMarket() async {
     final slug = _link?.marketSlug?.trim();
-    ShareLinkEvents.marketOpened(marketSlug: slug);
+    ShareLinkEvents.marketOpened(marketSlug: slug, linkId: _link?.id);
     final debug = ClaimScreen.debugOpenPick;
     if (debug != null) {
       debug((outcomeIndex: null, market: true));
