@@ -15007,4 +15007,40 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Vaš Bitcoin se za to naročilo zamenja v dolarje.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Našli smo vašo denarnico';
+
+  @override
+  String get passkeyFoundTitleMany => 'Našli smo vaše denarnice';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Shranjena je z $method. Obnovite jo ali ustvarite novo denarnico.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Shranjene so z $method. Obnovite eno od njih ali ustvarite novo denarnico.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Obnovi';
+
+  @override
+  String get passkeyFoundCreateNew => 'Ustvari novo denarnico';
+
+  @override
+  String get passkeyFoundFindOlder => 'Poišči starejše denarnice';
+
+  @override
+  String get passkeyFoundFindNewer => 'Poišči novejše denarnice';
+
+  @override
+  String get passkeyReadyTitle => 'Ustvarite denarnico';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method je pripravljen. Želite z njim ustvariti denarnico?';
+  }
 }

@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Chiudere con un Ledger non annulla gli ordini stop e take profit della posizione: ogni annullamento richiede il tuo Ledger. Annullali in Ordini, così non chiuderanno una nuova posizione.",
   "maxChoiceDollars": "Dollari",
   "maxChoiceWallet": "Dollari e Bitcoin",
-  "maxChoiceWalletNote": "I tuoi Bitcoin vengono cambiati in dollari per questo ordine."
+  "maxChoiceWalletNote": "I tuoi Bitcoin vengono cambiati in dollari per questo ordine.",
+  "passkeyFoundTitleOne": "Abbiamo trovato il tuo wallet",
+  "passkeyFoundTitleMany": "Abbiamo trovato i tuoi wallet",
+  "passkeyFoundBodyOne": "È salvato con {method}. Ripristinalo o crea un nuovo wallet.",
+  "passkeyFoundBodyMany": "Sono salvati con {method}. Ripristinane uno o crea un nuovo wallet.",
+  "passkeyFoundRestore": "Ripristina",
+  "passkeyFoundCreateNew": "Crea un nuovo wallet",
+  "passkeyFoundFindOlder": "Cerca wallet meno recenti",
+  "passkeyFoundFindNewer": "Cerca wallet più recenti",
+  "passkeyReadyTitle": "Crea il tuo wallet",
+  "passkeyReadyBody": "{method} è pronto. Vuoi creare il tuo wallet con questo?"
 }

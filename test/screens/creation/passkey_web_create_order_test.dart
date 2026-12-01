@@ -9,6 +9,12 @@
 // closing it is a cancel on the SIGN-IN sheet (nothing minted, nothing
 // saved), after which passkey_choice.dart offers a new passkey and re-runs
 // with skipSignIn (passkey_choice_signin_cancel_test.dart).
+//
+// Since the same day ("We found your wallet"), PasskeyChoice asks with
+// `discoverFirst`: a browser or phone that knows no Kute credential runs a
+// DISCOVERY first, so wallets already on the passkey are offered before
+// anything is created (passkey_found_create_test.dart). The sign-in order
+// below is what runs without it: a known credential, or after the offer.
 
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,5 +129,39 @@ void main() {
     final fresh = await run(creation(web: false, signInError: _notFound));
     expect(order, ['sign_in', 'register']);
     expect(fresh.path, 'create');
+  });
+
+  test('with discoverFirst and nothing known: the discovery replaces the '
+      'sign-in', () async {
+    final c = PasskeyWalletCreation(
+      ceremonies: PasskeyCeremonies(
+        hasLegacyCredential: () async => false,
+        kute: PasskeyHomeCeremonies(
+          platformRefusesRp: () async => false,
+          signIn: (label) async {
+            order.add('sign_in');
+            return _wallet(label);
+          },
+          register: (label, name) async {
+            order.add('register');
+            return _wallet(label);
+          },
+          discover: () async {
+            order.add('discover');
+            throw _notFound;
+          },
+          hasKnownCredential: () async => false,
+          markPending: (_) async {},
+          publishLabel: (_) {},
+          breezFallback: false,
+        ),
+      ),
+      addWallet: (config) async => saved.add(config),
+      primeSpark: () {},
+    );
+    final r = await c.create(
+        walletId: 'w1', label: 'Daily · 1', name: 'Daily', discoverFirst: true);
+    expect(order, ['discover', 'register']);
+    expect(r.path, 'create');
   });
 }

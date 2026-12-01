@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Ledgerで決済しても、このポジションのストップ注文とテイクプロフィット注文は取り消されません。取り消しには毎回Ledgerが必要です。新しいポジションを決済しないよう、注文画面で取り消してください。",
   "maxChoiceDollars": "ドル",
   "maxChoiceWallet": "ドルとビットコイン",
-  "maxChoiceWalletNote": "この注文のために、ビットコインはドルに交換されます。"
+  "maxChoiceWalletNote": "この注文のために、ビットコインはドルに交換されます。",
+  "passkeyFoundTitleOne": "ウォレットが見つかりました",
+  "passkeyFoundTitleMany": "複数のウォレットが見つかりました",
+  "passkeyFoundBodyOne": "{method}で保存されています。復元するか、新しいウォレットを作成してください。",
+  "passkeyFoundBodyMany": "{method}で保存されています。いずれかを復元するか、新しいウォレットを作成してください。",
+  "passkeyFoundRestore": "復元",
+  "passkeyFoundCreateNew": "新しいウォレットを作成",
+  "passkeyFoundFindOlder": "以前のウォレットを探す",
+  "passkeyFoundFindNewer": "新しいウォレットを探す",
+  "passkeyReadyTitle": "ウォレットを作成",
+  "passkeyReadyBody": "{method}の準備ができました。これでウォレットを作成しますか？"
 }

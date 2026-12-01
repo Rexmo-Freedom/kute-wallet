@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Închiderea cu un Ledger nu anulează ordinele stop și take profit ale poziției: fiecare anulare are nevoie de Ledger-ul dvs. Anulați-le în Ordine ca să nu închidă o poziție nouă.",
   "maxChoiceDollars": "Dolari",
   "maxChoiceWallet": "Dolari și Bitcoin",
-  "maxChoiceWalletNote": "Bitcoin-ul tău este schimbat în dolari pentru acest ordin."
+  "maxChoiceWalletNote": "Bitcoin-ul tău este schimbat în dolari pentru acest ordin.",
+  "passkeyFoundTitleOne": "Ți-am găsit portofelul",
+  "passkeyFoundTitleMany": "Ți-am găsit portofelele",
+  "passkeyFoundBodyOne": "Este salvat cu {method}. Restaurează-l sau creează un portofel nou.",
+  "passkeyFoundBodyMany": "Sunt salvate cu {method}. Restaurează unul sau creează un portofel nou.",
+  "passkeyFoundRestore": "Restaurează",
+  "passkeyFoundCreateNew": "Creează un portofel nou",
+  "passkeyFoundFindOlder": "Caută portofele mai vechi",
+  "passkeyFoundFindNewer": "Caută portofele mai noi",
+  "passkeyReadyTitle": "Creează-ți portofelul",
+  "passkeyReadyBody": "{method} este gata. Creezi portofelul cu el?"
 }

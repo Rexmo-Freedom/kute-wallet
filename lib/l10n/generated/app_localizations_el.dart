@@ -15067,4 +15067,40 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Τα Bitcoin σας ανταλλάσσονται σε δολάρια για αυτήν την εντολή.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Βρήκαμε το πορτοφόλι σου';
+
+  @override
+  String get passkeyFoundTitleMany => 'Βρήκαμε τα πορτοφόλια σου';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Είναι αποθηκευμένο με $method. Επανάφερέ το ή δημιούργησε νέο πορτοφόλι.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Είναι αποθηκευμένα με $method. Επανάφερε ένα ή δημιούργησε νέο πορτοφόλι.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Επαναφορά';
+
+  @override
+  String get passkeyFoundCreateNew => 'Δημιουργία νέου πορτοφολιού';
+
+  @override
+  String get passkeyFoundFindOlder => 'Εύρεση παλαιότερων πορτοφολιών';
+
+  @override
+  String get passkeyFoundFindNewer => 'Εύρεση νεότερων πορτοφολιών';
+
+  @override
+  String get passkeyReadyTitle => 'Δημιούργησε το πορτοφόλι σου';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Το $method είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;';
+  }
 }

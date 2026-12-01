@@ -1,3 +1,25 @@
+// lib/screens/creation/start.dart
+//
+// The welcome screen: Log in (pill) over Create account (the bar).
+//
+// WE FOUND YOUR WALLET (founder, 1 December 2026: "if we detect a passkey
+// we instantly open a sheet saying we have detected that you have had a
+// wallet with you. would you like to recover it?"): on iOS and Android,
+// when the app has NO wallet at all, one quiet passkey discovery runs after
+// the first frame, at most ONCE per install (PasskeyStartCheck in
+// passkey_found_offer.dart: Kute's home, then Breez's only when Kute's
+// reported no wallet, so nobody gets two system sheets they did not ask
+// for; the offer's "Find older wallets" asks the other home on a tap). A
+// phone with no
+// passkey fails fast and nothing shows; closing the system sheet changes
+// nothing either. Found wallets open the offer: Restore goes through the
+// PIN screens in recovery mode to the existing restore with the chosen
+// wallet in memory; Create a new wallet goes through the normal create
+// path, which then asks no discovery again. Never on the web, and never
+// for a share arrival (its own onboarding sheets come first). Log in stays
+// the manual way.
+
+import 'dart:async';
 import 'dart:math';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -8,7 +30,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
 import 'package:kute/l10n/l10n.dart';
+import 'package:kute/helpers/passkey_account_name.dart';
+import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/set_pin.dart';
+import 'package:kute/services/share_targets.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
     show KuteBarPrimaryButton, KuteBarSecondaryPill;
 import 'package:kute/screens/shared/kute_bar_context.dart';
@@ -17,7 +44,17 @@ import 'package:kute/platform/platform_caps.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 
 class Start extends ConsumerStatefulWidget {
-  const Start({super.key});
+  const Start({
+    super.key,
+    @visibleForTesting this.passkeyCheck,
+    @visibleForTesting this.localAuth,
+  });
+
+  /// Test seam: the first-open passkey check. Null: the real one.
+  final PasskeyStartCheck? passkeyCheck;
+
+  /// Test seam: the unlock-method probe. Null: the real one.
+  final LocalAuthentication? localAuth;
 
   @override
   _StartState createState() => _StartState();
@@ -94,8 +131,88 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
     // honour the platform "reduce motion" setting (read off MediaQuery,
     // which is only reliable after initState). See _startAnimations.
 
-    // Passkey discovery happens on /recover_wallet so the welcome
-    // screen stays uncluttered — see RecoverWallet._checkForPasskeys.
+    // A fresh start screen (back from the PIN screens by their fallback,
+    // say) begins no offer flow: nothing handed over survives it.
+    PasskeyFoundHandoff.clear();
+    // The phones' one quiet look for wallets already under a passkey
+    // (see the header). Everything else waits on /recover_wallet.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkForPasskeyWallets());
+    });
+  }
+
+  Future<void> _checkForPasskeyWallets() async {
+    final check = widget.passkeyCheck ?? const PasskeyStartCheck();
+    if (!mounted || !check.applies) return;
+    if (ref.read(settingsProvider).wallets.isNotEmpty) return;
+    // A share arrival's own onboarding sheets come first: one at a time.
+    if (ShareTargets.arrivedThroughShare) return;
+    // Once per install, whatever the outcome.
+    if (!check.claim()) return;
+    final wallets = await check.run();
+    if (!mounted || wallets.isEmpty || !_onTop()) return;
+    final method = await _unlockMethodName();
+    // Checked again after the probe: a tap on Log in or Create account in
+    // that window must never get the offer over the PIN screen.
+    if (!mounted || !_onTop()) return;
+    final choice = await showPasskeyFoundOffer(
+      context,
+      wallets: wallets,
+      surface: PasskeyFoundSurface.start,
+      methodName: method,
+    );
+    if (!mounted) return;
+    switch (choice.action) {
+      case PasskeyFoundAction.restore:
+        // The PIN first (recovery mode), then the restore with this
+        // wallet already in hand (recover_choice.dart).
+        PasskeyFoundHandoff.holdRestore(choice.wallet!,
+            walletCount: ref.read(settingsProvider).wallets.length);
+        ref.read(recoveryModeProvider.notifier).state = true;
+        _pushPinForOffer();
+      case PasskeyFoundAction.createNew:
+        // The normal create path: on the Kute passkey that was found, or,
+        // with Breez-home wallets only, on Kute's home as creation does
+        // today (a refused Kute RP falls back to Breez there, as ever).
+        final kute = choice.wallet;
+        if (kute != null) {
+          PasskeyFoundHandoff.holdCreate(kute.home, kute.credentialId,
+              walletCount: ref.read(settingsProvider).wallets.length);
+        }
+        ref.read(recoveryModeProvider.notifier).state = false;
+        _pushPinForOffer();
+      case PasskeyFoundAction.dismissed:
+      case PasskeyFoundAction.findOtherHome: // never closes the sheet
+        break;
+    }
+  }
+
+  /// The start screen is the route on top (the person has not moved on).
+  bool _onTop() => ModalRoute.of(context)?.isCurrent ?? true;
+
+  /// The PIN screens for the offer's own continuation. Backing out of them
+  /// to this screen drops the hand-off: it belongs to that flow alone.
+  void _pushPinForOffer() {
+    context.push('/set_pin').then((_) {
+      if (mounted && _onTop()) PasskeyFoundHandoff.clear();
+    });
+  }
+
+  /// The phone's own unlock name for the offer (Face ID, Touch ID,
+  /// fingerprint), read quietly; unknown: the platform's usual name.
+  Future<String> _unlockMethodName() async {
+    var hasFace = false;
+    var hasFingerprint = false;
+    try {
+      final types = await (widget.localAuth ?? LocalAuthentication())
+          .getAvailableBiometrics()
+          .timeout(const Duration(seconds: 2));
+      hasFace = types.contains(BiometricType.face);
+      hasFingerprint = types.contains(BiometricType.fingerprint);
+    } catch (_) {}
+    if (!mounted) return '';
+    return unlockMethodName(context,
+        hasFace: hasFace, hasFingerprint: hasFingerprint);
   }
 
   bool _animationsStarted = false;
@@ -323,6 +440,8 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                 label: l10n.startLogIn,
                 width: width,
                 onTap: () {
+                  // Another flow than the offer's: drop its hand-off.
+                  PasskeyFoundHandoff.clear();
                   TrackingService.onboardingCtaTapped('already_have_wallet');
                   ref.read(recoveryModeProvider.notifier).state = true;
                   context.push('/set_pin');
@@ -335,6 +454,7 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
               barContext: KuteBarContext.primary(
                 label: l10n.createAccount,
                 onPrimary: () {
+                  PasskeyFoundHandoff.clear();
                   TrackingService.onboardingCtaTapped('get_started');
                   ref.read(recoveryModeProvider.notifier).state = false;
                   context.push('/set_pin');

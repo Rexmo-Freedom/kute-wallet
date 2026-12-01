@@ -15037,4 +15037,40 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Bitcoin-ul tău este schimbat în dolari pentru acest ordin.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Ți-am găsit portofelul';
+
+  @override
+  String get passkeyFoundTitleMany => 'Ți-am găsit portofelele';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Este salvat cu $method. Restaurează-l sau creează un portofel nou.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Sunt salvate cu $method. Restaurează unul sau creează un portofel nou.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Restaurează';
+
+  @override
+  String get passkeyFoundCreateNew => 'Creează un portofel nou';
+
+  @override
+  String get passkeyFoundFindOlder => 'Caută portofele mai vechi';
+
+  @override
+  String get passkeyFoundFindNewer => 'Caută portofele mai noi';
+
+  @override
+  String get passkeyReadyTitle => 'Creează-ți portofelul';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method este gata. Creezi portofelul cu el?';
+  }
 }

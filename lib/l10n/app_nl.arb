@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Sluiten met een Ledger annuleert de stop- en take-profitorders van de positie niet: elke annulering vraagt je Ledger. Annuleer ze bij Orders, zodat ze geen nieuwe positie sluiten.",
   "maxChoiceDollars": "Dollars",
   "maxChoiceWallet": "Dollars en Bitcoin",
-  "maxChoiceWalletNote": "Je Bitcoin wordt voor deze order omgewisseld naar dollars."
+  "maxChoiceWalletNote": "Je Bitcoin wordt voor deze order omgewisseld naar dollars.",
+  "passkeyFoundTitleOne": "We hebben je wallet gevonden",
+  "passkeyFoundTitleMany": "We hebben je wallets gevonden",
+  "passkeyFoundBodyOne": "Hij is bewaard met {method}. Herstel hem of maak een nieuwe wallet.",
+  "passkeyFoundBodyMany": "Ze zijn bewaard met {method}. Herstel er een of maak een nieuwe wallet.",
+  "passkeyFoundRestore": "Herstellen",
+  "passkeyFoundCreateNew": "Nieuwe wallet maken",
+  "passkeyFoundFindOlder": "Oudere wallets zoeken",
+  "passkeyFoundFindNewer": "Nieuwere wallets zoeken",
+  "passkeyReadyTitle": "Maak je wallet",
+  "passkeyReadyBody": "{method} is klaar. Je wallet hiermee maken?"
 }

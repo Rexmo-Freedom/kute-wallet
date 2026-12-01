@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Lukning med en Ledger annullerer ikke positionens stop- og take profit-ordrer: hver annullering kræver din Ledger. Annuller dem under Ordrer, så de ikke lukker en ny position.",
   "maxChoiceDollars": "Dollars",
   "maxChoiceWallet": "Dollars og Bitcoin",
-  "maxChoiceWalletNote": "Din Bitcoin veksles til dollars til denne ordre."
+  "maxChoiceWalletNote": "Din Bitcoin veksles til dollars til denne ordre.",
+  "passkeyFoundTitleOne": "Vi fandt din tegnebog",
+  "passkeyFoundTitleMany": "Vi fandt dine tegnebøger",
+  "passkeyFoundBodyOne": "Den er gemt med {method}. Gendan den, eller opret en ny tegnebog.",
+  "passkeyFoundBodyMany": "De er gemt med {method}. Gendan en af dem, eller opret en ny tegnebog.",
+  "passkeyFoundRestore": "Gendan",
+  "passkeyFoundCreateNew": "Opret en ny tegnebog",
+  "passkeyFoundFindOlder": "Find ældre tegnebøger",
+  "passkeyFoundFindNewer": "Find nyere tegnebøger",
+  "passkeyReadyTitle": "Opret din tegnebog",
+  "passkeyReadyBody": "{method} er klar. Vil du oprette din tegnebog med den?"
 }

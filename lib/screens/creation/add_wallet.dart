@@ -21,6 +21,7 @@ import 'package:kute/helpers/user_error_copy.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -52,6 +53,9 @@ class _AddWalletState extends ConsumerState<AddWallet> {
   @override
   void initState() {
     super.initState();
+    // Add wallet is never the "We found your wallet" offer's flow: nothing
+    // it handed over may be consumed here or after (passkey_found_offer.dart).
+    PasskeyFoundHandoff.clear();
     TrackingService.setFlowContext(flow: 'wallet_add', step: 'choose_type');
     TrackingService.track('wallet_add_step', params: {
       'step': 'choose_type',

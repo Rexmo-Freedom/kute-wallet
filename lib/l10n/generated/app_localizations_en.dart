@@ -14916,4 +14916,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Your Bitcoin is swapped to dollars for this order.';
+
+  @override
+  String get passkeyFoundTitleOne => 'We found your wallet';
+
+  @override
+  String get passkeyFoundTitleMany => 'We found your wallets';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'It is saved with your $method. Restore it, or create a new wallet.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'They are saved with your $method. Restore one, or create a new wallet.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Restore';
+
+  @override
+  String get passkeyFoundCreateNew => 'Create a new wallet';
+
+  @override
+  String get passkeyFoundFindOlder => 'Find older wallets';
+
+  @override
+  String get passkeyFoundFindNewer => 'Find newer wallets';
+
+  @override
+  String get passkeyReadyTitle => 'Create your wallet';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Your $method is ready. Create your wallet with it?';
+  }
 }

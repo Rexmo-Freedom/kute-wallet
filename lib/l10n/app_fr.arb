@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Clôturer avec un Ledger n'annule pas les ordres stop et take profit de la position : chaque annulation nécessite votre Ledger. Annulez-les dans Ordres pour qu'ils ne clôturent pas une nouvelle position.",
   "maxChoiceDollars": "Dollars",
   "maxChoiceWallet": "Dollars et Bitcoin",
-  "maxChoiceWalletNote": "Votre Bitcoin est échangé en dollars pour cet ordre."
+  "maxChoiceWalletNote": "Votre Bitcoin est échangé en dollars pour cet ordre.",
+  "passkeyFoundTitleOne": "Nous avons trouvé votre portefeuille",
+  "passkeyFoundTitleMany": "Nous avons trouvé vos portefeuilles",
+  "passkeyFoundBodyOne": "Il est enregistré avec {method}. Restaurez-le ou créez un nouveau portefeuille.",
+  "passkeyFoundBodyMany": "Ils sont enregistrés avec {method}. Restaurez-en un ou créez un nouveau portefeuille.",
+  "passkeyFoundRestore": "Restaurer",
+  "passkeyFoundCreateNew": "Créer un nouveau portefeuille",
+  "passkeyFoundFindOlder": "Chercher d'anciens portefeuilles",
+  "passkeyFoundFindNewer": "Chercher des portefeuilles plus récents",
+  "passkeyReadyTitle": "Créer votre portefeuille",
+  "passkeyReadyBody": "{method} est prêt. Créer votre portefeuille avec ?"
 }

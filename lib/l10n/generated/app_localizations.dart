@@ -25106,6 +25106,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your Bitcoin is swapped to dollars for this order.'**
   String get maxChoiceWalletNote;
+
+  /// Title of the sheet offering the one wallet found on the passkey (start screen or Create account).
+  ///
+  /// In en, this message translates to:
+  /// **'We found your wallet'**
+  String get passkeyFoundTitleOne;
+
+  /// Title of the sheet offering the several wallets found on the passkey.
+  ///
+  /// In en, this message translates to:
+  /// **'We found your wallets'**
+  String get passkeyFoundTitleMany;
+
+  /// One-line body of the found-wallet sheet, one wallet. {method} is the device unlock name (Face ID, Touch ID, fingerprint).
+  ///
+  /// In en, this message translates to:
+  /// **'It is saved with your {method}. Restore it, or create a new wallet.'**
+  String passkeyFoundBodyOne(String method);
+
+  /// One-line body of the found-wallets sheet, several wallets. {method} is the device unlock name (Face ID, Touch ID, fingerprint).
+  ///
+  /// In en, this message translates to:
+  /// **'They are saved with your {method}. Restore one, or create a new wallet.'**
+  String passkeyFoundBodyMany(String method);
+
+  /// Primary button of the found-wallet sheet: restore the found wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get passkeyFoundRestore;
+
+  /// Secondary button of the found-wallet sheet: create a new wallet on the same passkey instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new wallet'**
+  String get passkeyFoundCreateNew;
+
+  /// Quiet text action on the found-wallet sheet (phones): look for wallets on the older passkey home too.
+  ///
+  /// In en, this message translates to:
+  /// **'Find older wallets'**
+  String get passkeyFoundFindOlder;
+
+  /// Quiet text action on the found-wallet sheet (phones): look for wallets on the newer passkey home too.
+  ///
+  /// In en, this message translates to:
+  /// **'Find newer wallets'**
+  String get passkeyFoundFindNewer;
+
+  /// Title of the web confirmation after a passkey with no wallet answered at Create account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your wallet'**
+  String get passkeyReadyTitle;
+
+  /// Web confirmation body: the passkey answered and holds no wallet; Continue creates the wallet on it. {method} is the unlock name (Face ID, Touch ID).
+  ///
+  /// In en, this message translates to:
+  /// **'Your {method} is ready. Create your wallet with it?'**
+  String passkeyReadyBody(String method);
 }
 
 class _AppLocalizationsDelegate

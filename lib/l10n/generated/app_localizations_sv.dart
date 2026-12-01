@@ -14956,4 +14956,40 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Din Bitcoin växlas till dollar för den här ordern.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Vi hittade din plånbok';
+
+  @override
+  String get passkeyFoundTitleMany => 'Vi hittade dina plånböcker';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Den är sparad med $method. Återställ den eller skapa en ny plånbok.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'De är sparade med $method. Återställ en av dem eller skapa en ny plånbok.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Återställ';
+
+  @override
+  String get passkeyFoundCreateNew => 'Skapa en ny plånbok';
+
+  @override
+  String get passkeyFoundFindOlder => 'Hitta äldre plånböcker';
+
+  @override
+  String get passkeyFoundFindNewer => 'Hitta nyare plånböcker';
+
+  @override
+  String get passkeyReadyTitle => 'Skapa din plånbok';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method är redo. Vill du skapa din plånbok med den?';
+  }
 }

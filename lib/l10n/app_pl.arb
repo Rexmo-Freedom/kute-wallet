@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Zamknięcie z Ledgerem nie anuluje zleceń stop i take profit tej pozycji: każde anulowanie wymaga Twojego Ledgera. Anuluj je w Zleceniach, aby nie zamknęły nowej pozycji.",
   "maxChoiceDollars": "Dolary",
   "maxChoiceWallet": "Dolary i Bitcoin",
-  "maxChoiceWalletNote": "Twój Bitcoin zostanie wymieniony na dolary na potrzeby tego zlecenia."
+  "maxChoiceWalletNote": "Twój Bitcoin zostanie wymieniony na dolary na potrzeby tego zlecenia.",
+  "passkeyFoundTitleOne": "Znaleźliśmy Twój portfel",
+  "passkeyFoundTitleMany": "Znaleźliśmy Twoje portfele",
+  "passkeyFoundBodyOne": "Jest chroniony przez {method}. Przywróć go lub utwórz nowy portfel.",
+  "passkeyFoundBodyMany": "Są chronione przez {method}. Przywróć jeden z nich lub utwórz nowy portfel.",
+  "passkeyFoundRestore": "Przywróć",
+  "passkeyFoundCreateNew": "Utwórz nowy portfel",
+  "passkeyFoundFindOlder": "Znajdź starsze portfele",
+  "passkeyFoundFindNewer": "Znajdź nowsze portfele",
+  "passkeyReadyTitle": "Utwórz portfel",
+  "passkeyReadyBody": "{method} jest gotowy. Utworzyć z nim portfel?"
 }

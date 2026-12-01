@@ -4207,5 +4207,15 @@
   "hlLeftLedgerStopsOpen": "Το κλείσιμο με Ledger δεν ακυρώνει τις εντολές stop και take profit της θέσης: κάθε ακύρωση χρειάζεται το Ledger σας. Ακυρώστε τις στις Εντολές, ώστε να μην κλείσουν νέα θέση.",
   "maxChoiceDollars": "Δολάρια",
   "maxChoiceWallet": "Δολάρια και Bitcoin",
-  "maxChoiceWalletNote": "Τα Bitcoin σας ανταλλάσσονται σε δολάρια για αυτήν την εντολή."
+  "maxChoiceWalletNote": "Τα Bitcoin σας ανταλλάσσονται σε δολάρια για αυτήν την εντολή.",
+  "passkeyFoundTitleOne": "Βρήκαμε το πορτοφόλι σου",
+  "passkeyFoundTitleMany": "Βρήκαμε τα πορτοφόλια σου",
+  "passkeyFoundBodyOne": "Είναι αποθηκευμένο με {method}. Επανάφερέ το ή δημιούργησε νέο πορτοφόλι.",
+  "passkeyFoundBodyMany": "Είναι αποθηκευμένα με {method}. Επανάφερε ένα ή δημιούργησε νέο πορτοφόλι.",
+  "passkeyFoundRestore": "Επαναφορά",
+  "passkeyFoundCreateNew": "Δημιουργία νέου πορτοφολιού",
+  "passkeyFoundFindOlder": "Εύρεση παλαιότερων πορτοφολιών",
+  "passkeyFoundFindNewer": "Εύρεση νεότερων πορτοφολιών",
+  "passkeyReadyTitle": "Δημιούργησε το πορτοφόλι σου",
+  "passkeyReadyBody": "Το {method} είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;"
 }

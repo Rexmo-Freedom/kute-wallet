@@ -15043,4 +15043,40 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Tu Bitcoin se cambia a dólares para esta orden.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Hemos encontrado tu cartera';
+
+  @override
+  String get passkeyFoundTitleMany => 'Hemos encontrado tus carteras';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Está guardada con $method. Restáurala o crea una cartera nueva.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Están guardadas con $method. Restaura una o crea una cartera nueva.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Restaurar';
+
+  @override
+  String get passkeyFoundCreateNew => 'Crear una cartera nueva';
+
+  @override
+  String get passkeyFoundFindOlder => 'Buscar carteras antiguas';
+
+  @override
+  String get passkeyFoundFindNewer => 'Buscar carteras más recientes';
+
+  @override
+  String get passkeyReadyTitle => 'Crea tu cartera';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method está listo. ¿Crear tu cartera con él?';
+  }
 }

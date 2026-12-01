@@ -14948,4 +14948,40 @@ class AppLocalizationsEt extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Sinu Bitcoin vahetatakse selle tehingu jaoks dollariteks.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Leidsime sinu rahakoti';
+
+  @override
+  String get passkeyFoundTitleMany => 'Leidsime sinu rahakotid';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'See on salvestatud $method abil. Taasta see või loo uus rahakott.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Need on salvestatud $method abil. Taasta üks neist või loo uus rahakott.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Taasta';
+
+  @override
+  String get passkeyFoundCreateNew => 'Loo uus rahakott';
+
+  @override
+  String get passkeyFoundFindOlder => 'Otsi vanemaid rahakotte';
+
+  @override
+  String get passkeyFoundFindNewer => 'Otsi uuemaid rahakotte';
+
+  @override
+  String get passkeyReadyTitle => 'Loo oma rahakott';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method on valmis. Kas luua rahakott selle abil?';
+  }
 }

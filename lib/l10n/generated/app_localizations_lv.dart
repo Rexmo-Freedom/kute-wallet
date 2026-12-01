@@ -14926,4 +14926,40 @@ class AppLocalizationsLv extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Jūsu Bitcoin šim rīkojumam tiek apmainīts pret dolāriem.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Mēs atradām tavu maciņu';
+
+  @override
+  String get passkeyFoundTitleMany => 'Mēs atradām tavus maciņus';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Tas ir saglabāts ar $method. Atjauno to vai izveido jaunu maciņu.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Tie ir saglabāti ar $method. Atjauno vienu no tiem vai izveido jaunu maciņu.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Atjaunot';
+
+  @override
+  String get passkeyFoundCreateNew => 'Izveidot jaunu maciņu';
+
+  @override
+  String get passkeyFoundFindOlder => 'Meklēt vecākus maciņus';
+
+  @override
+  String get passkeyFoundFindNewer => 'Meklēt jaunākus maciņus';
+
+  @override
+  String get passkeyReadyTitle => 'Izveido savu maciņu';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method ir gatavs. Vai izveidot maciņu ar to?';
+  }
 }

@@ -16,6 +16,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart' as settings_model;
 import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/recover_choice.dart';
 import 'package:kute/services/passkey_prf_service.dart';
 import 'package:kute/services/passkey_service.dart';
@@ -93,6 +94,7 @@ void main() {
     TrackingService.debugTrackObserver = null;
     PasskeyService.debugSetClient(null);
     PasskeyService.debugSetHomeClient(PasskeyHome.kute, null);
+    PasskeyFoundHandoff.debugReset();
     PasskeyPrfService.clearMemory();
     SecretStores.debugReset();
     await Hive.close();
@@ -267,4 +269,31 @@ void main() {
     expect(breez.requests, isEmpty);
     await tester.pump(const Duration(seconds: 5));
   });
+
+  // "We found your wallet" (passkey_found_offer.dart): the wallet chosen on
+  // the offer arrives in memory and is restored at once, on its own home,
+  // pinned to its credential, with no second discovery.
+  for (final (home, cred, label) in [
+    (PasskeyHome.kute, kuteCred, 'Savings · 1710000000000'),
+    (PasskeyHome.breez, breezCred, 'Daily · 1700000000000'),
+  ]) {
+    testWidgets('a wallet handed over by the offer restores on ${home.name} '
+        'without a discovery', (tester) async {
+      final breez = _Client('breez', log, breezCred, published: [label]);
+      final kute = _Client('kute', log, kuteCred, published: [label]);
+      install(breez, kute);
+      PasskeyFoundHandoff.holdRestore(
+          FoundPasskeyWallet(label: label, home: home, credentialId: cred),
+          walletCount: 0);
+
+      await pumpScreen(tester);
+
+      expect(log, ['${home.name}:$label']);
+      final client = home == PasskeyHome.kute ? kute : breez;
+      expect(client.requests.single.allowCredentials, [cred]);
+      expect(events.where((e) => e.$1 == 'restore_step').map((e) => e.$2),
+          contains(containsPair('trigger', 'found_offer')));
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
 }

@@ -14962,4 +14962,40 @@ class AppLocalizationsDa extends AppLocalizations {
   @override
   String get maxChoiceWalletNote =>
       'Din Bitcoin veksles til dollars til denne ordre.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Vi fandt din tegnebog';
+
+  @override
+  String get passkeyFoundTitleMany => 'Vi fandt dine tegnebøger';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Den er gemt med $method. Gendan den, eller opret en ny tegnebog.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'De er gemt med $method. Gendan en af dem, eller opret en ny tegnebog.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Gendan';
+
+  @override
+  String get passkeyFoundCreateNew => 'Opret en ny tegnebog';
+
+  @override
+  String get passkeyFoundFindOlder => 'Find ældre tegnebøger';
+
+  @override
+  String get passkeyFoundFindNewer => 'Find nyere tegnebøger';
+
+  @override
+  String get passkeyReadyTitle => 'Opret din tegnebog';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method er klar. Vil du oprette din tegnebog med den?';
+  }
 }
