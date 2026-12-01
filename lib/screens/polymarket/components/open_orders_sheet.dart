@@ -7,6 +7,9 @@ import 'package:kute/providers/ledger/ledger_polymarket_account_provider.dart';
 // Open (resting, unfilled) GTC limit orders — the trading side of
 // Predictions. Lists each order with its resting price, fill progress, and
 // how far the market is from filling it, plus a per-order Cancel.
+// The row's Cancel is one routine (polyCancelOneOrder), shared with the
+// order screen's Cancel order (waiting_order_sheet.dart, founder 1
+// December 2026): the same events, words and list refresh.
 import 'package:flutter/material.dart';
 import 'package:kute/screens/home/components/kute_dock_host.dart'
     show KuteDockClearance, kuteDockScrollClearance;
@@ -179,6 +182,62 @@ class OpenOrdersSheet extends ConsumerWidget {
   }
 }
 
+/// Cancels one resting Predictions order [order] with this sheet's events
+/// and error wording, and reads the list again: the order row's Cancel
+/// (one tap per order needs no ask), and the order screen's Cancel order
+/// (waiting_order_sheet.dart). True when the venue confirmed it.
+Future<bool> polyCancelOneOrder(
+    BuildContext context, WidgetRef ref, Order order,
+    {String? ledgerWalletId}) async {
+  HapticFeedback.lightImpact();
+  final walletKind = ledgerWalletId == null ? 'hot' : 'ledger';
+  try {
+    if (ledgerWalletId == null) {
+      await ref.read(polymarketTradingProvider.notifier).cancelOrder(order.id);
+      // The venue confirmed it: its leaving the list is this cancel,
+      // never a fill to announce (a failed cancel marks nothing).
+      if (ref.exists(polymarketRestingFillsProvider)) {
+        ref
+            .read(polymarketRestingFillsProvider.notifier)
+            .noteCancelled([order.id]);
+      }
+    } else {
+      await cancelLedgerPmOrder(ref, ledgerWalletId, order.id);
+    }
+    TrackingService.track('polymarket_order_cancelled', params: {
+      'venue': 'polymarket',
+      'scope': 'single',
+      'wallet_kind': walletKind,
+      'market_id': order.assetId,
+      ...VenueAnalytics.pmKindParams([order.assetId]),
+    });
+    return true;
+  } catch (e) {
+    TrackingService.track('polymarket_order_cancel_failed', params: {
+      'venue': 'polymarket',
+      'scope': 'single',
+      'wallet_kind': walletKind,
+      'error_category': TrackingService.errorCategory(e),
+    });
+    if (context.mounted) {
+      showMessageSnackBar(
+        context: context,
+        message: context.l10n.betCouldNotCancel,
+        error: true,
+      );
+    }
+    return false;
+  } finally {
+    if (context.mounted) {
+      if (ledgerWalletId == null) {
+        ref.invalidate(polymarketOpenOrdersProvider);
+      } else {
+        ref.invalidate(ledgerPmOpenOrdersProvider(ledgerWalletId));
+      }
+    }
+  }
+}
+
 /// A resting Predictions limit order with its Cancel. Public: the
 /// Portfolio's merged Orders list draws the same row.
 class PolyOrderRow extends ConsumerStatefulWidget {
@@ -196,54 +255,11 @@ class _OrderRowState extends ConsumerState<PolyOrderRow> {
   Future<void> _cancel() async {
     if (_cancelling) return;
     setState(() => _cancelling = true);
-    HapticFeedback.lightImpact();
-    final walletKind = widget.ledgerWalletId == null ? 'hot' : 'ledger';
     try {
-      final walletId = widget.ledgerWalletId;
-      if (walletId == null) {
-        await ref
-            .read(polymarketTradingProvider.notifier)
-            .cancelOrder(widget.order.id);
-        // The venue confirmed it: its leaving the list is this cancel,
-        // never a fill to announce (a failed cancel marks nothing).
-        if (ref.exists(polymarketRestingFillsProvider)) {
-          ref
-              .read(polymarketRestingFillsProvider.notifier)
-              .noteCancelled([widget.order.id]);
-        }
-      } else {
-        await cancelLedgerPmOrder(ref, walletId, widget.order.id);
-      }
-      TrackingService.track('polymarket_order_cancelled', params: {
-        'venue': 'polymarket',
-        'scope': 'single',
-        'wallet_kind': walletKind,
-        'market_id': widget.order.assetId,
-        ...VenueAnalytics.pmKindParams([widget.order.assetId]),
-      });
-    } catch (e) {
-      TrackingService.track('polymarket_order_cancel_failed', params: {
-        'venue': 'polymarket',
-        'scope': 'single',
-        'wallet_kind': walletKind,
-        'error_category': TrackingService.errorCategory(e),
-      });
-      if (mounted) {
-        showMessageSnackBar(
-          context: context,
-          message: context.l10n.betCouldNotCancel,
-          error: true,
-        );
-      }
+      await polyCancelOneOrder(context, ref, widget.order,
+          ledgerWalletId: widget.ledgerWalletId);
     } finally {
-      if (mounted) {
-        if (widget.ledgerWalletId == null) {
-          ref.invalidate(polymarketOpenOrdersProvider);
-        } else {
-          ref.invalidate(ledgerPmOpenOrdersProvider(widget.ledgerWalletId!));
-        }
-        setState(() => _cancelling = false);
-      }
+      if (mounted) setState(() => _cancelling = false);
     }
   }
 

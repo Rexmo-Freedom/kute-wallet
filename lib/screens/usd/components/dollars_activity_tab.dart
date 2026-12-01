@@ -57,6 +57,17 @@
 //     "Open profits +$14.85" over a $14.85 prediction down $0.14); alone,
 //     no card.
 //
+// WAITING ORDERS (founder, 1 December 2026): under the open positions, an
+// order resting at a venue that is not a position's protection is a card
+// of the lone card's family (waiting_order_cards.dart), under its own small
+// "Waiting" heading in this page's heading style: at most
+// [kDollarsWaitingCards], biggest first, then "View orders" (the Portfolio
+// on P&L charts, where every resting order is listed) when more remain. The
+// desk cards' shape on EXPANDED (the column and the stacked hero). Waiting
+// orders alone count as something held (no Sal, no "Start investing"
+// bar); the "Open positions" heading only over positions. Not on a market
+// page's column. A tap opens the order screen (waiting_order_sheet.dart).
+//
 // IN PROGRESS FIRST (founder, 9 November 2026: "On the Overview we must
 // show exactly there what bets or investments are in progress of being
 // implemented, as soon as they touch"): a standing order (a prediction or
@@ -198,6 +209,8 @@ import 'package:kute/screens/portfolio/components/position_rows.dart'
         PortfolioPositionSquares,
         PortfolioRowStatusScope,
         PortfolioSquaresSkeleton;
+import 'package:kute/screens/portfolio/components/waiting_order_cards.dart'
+    show WaitingOrdersSection, watchWaitingOrders;
 import 'package:kute/screens/portfolio/investments_portfolio.dart'
     show PortfolioSection;
 import 'package:kute/screens/portfolio/open_investments_screen.dart'
@@ -231,6 +244,9 @@ import 'package:kute/theme/app_theme.dart';
 
 /// The open positions drawn as squares, at most.
 const int kDollarsActivitySquares = 4;
+
+/// The waiting orders drawn under them, at most (founder, 1 December 2026).
+const int kDollarsWaitingCards = 2;
 
 /// The compact P&L line's height, design units.
 const double kDollarsPnlPlotHeight = 64;
@@ -549,7 +565,8 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
   Widget _wideOverview(BuildContext context,
       {required List<Widget> squares,
       required bool loading,
-      required Widget? empty}) {
+      required Widget? empty,
+      Widget? waiting}) {
     final clearance = SizedBox(height: 24.h + kuteDockScrollClearance(context));
     const physics =
         AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
@@ -631,9 +648,10 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
                   PortfolioPositionDeskCards(
                       key: const ValueKey('dollars-activity-squares'),
                       rows: squares)
-                else
+                else if (waiting == null || loading)
                   const PortfolioDeskCardsSkeleton(
                       key: ValueKey('dollars-activity-loading')),
+                if (waiting != null) waiting,
               ],
             ),
           ),
@@ -781,7 +799,29 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
               onTap: reopen));
     }
     final loading = squares.isEmpty && lists.values.any((list) => list.loading);
-    final held = squares.isNotEmpty || loading;
+    // WAITING ORDERS (founder, 1 December 2026; see the file header):
+    // under the open positions, at most two, biggest first. Not on a
+    // market page's column (it lists that market's own).
+    final waitingShown = widget.exclude.isEmpty && venues.any;
+    final waiting = waitingShown &&
+        watchWaitingOrders(ref,
+                investing: venues.trading, predictions: venues.predictions)
+            .isNotEmpty;
+    final held = squares.isNotEmpty || loading || waiting;
+    Widget waitingSection({required bool desk}) => WaitingOrdersSection(
+          key: const ValueKey('dollars-activity-waiting'),
+          investing: venues.trading,
+          predictions: venues.predictions,
+          surface: 'overview',
+          limit: kDollarsWaitingCards,
+          desk: desk,
+          heading: (label) => _Heading(label,
+              key: const ValueKey('dollars-activity-waiting-heading')),
+          // The existing way into the full orders list: the Portfolio on
+          // P&L charts, where every resting order is listed.
+          onSeeAll: () =>
+              openInvestmentsPortfolio(context, PortfolioSection.charts),
+        );
     // The Overview page's own copy tells the bar (dollarsOverviewEmpty).
     if (widget.startInvesting && !widget.inPane && _toldEmpty != !held) {
       _toldEmpty = !held;
@@ -794,7 +834,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     }
 
     final blocks = <Widget>[
-      if (held)
+      if (squares.isNotEmpty || loading)
         _Heading(l10n.accountOpenPositions,
             key: const ValueKey('dollars-activity-positions-heading')),
       if (squares.isNotEmpty)
@@ -811,6 +851,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
       else if (loading)
         const PortfolioSquaresSkeleton(
             key: ValueKey('dollars-activity-loading')),
+      if (waiting) waitingSection(desk: false),
       const DollarsPnlStrip(),
     ];
     // Nothing open: Sal (see the file header).
@@ -856,14 +897,17 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
 
     if (widget.wide) {
       return _wideOverview(context,
-          squares: squares, loading: loading, empty: empty);
+          squares: squares,
+          loading: loading,
+          empty: empty,
+          waiting: waiting ? waitingSection(desk: true) : null);
     }
 
     if (widget.inPane) {
       // On EXPANDED (the only place the column is drawn) the desk cards,
       // one per line (PortfolioPositionDeskCards).
       final paneBlocks = <Widget>[
-        if (held)
+        if (squares.isNotEmpty || loading)
           _Heading(l10n.accountOpenPositions,
               key: const ValueKey('dollars-activity-positions-heading')),
         if (squares.isNotEmpty)
@@ -872,6 +916,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
         else if (loading)
           const PortfolioDeskCardsSkeleton(
               key: ValueKey('dollars-activity-loading')),
+        if (waiting) waitingSection(desk: true),
         if (widget.pnl) const DollarsPnlStrip(),
       ];
       final onHeld = widget.onHeld;
