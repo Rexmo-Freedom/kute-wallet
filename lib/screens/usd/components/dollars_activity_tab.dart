@@ -104,16 +104,20 @@
 //     itself (StandingOrdersNotifier.settleInvestingFromFills: Sal's
 //     "Order placed", its slip closes).
 //
-// A FILLED ORDER HANDS OVER ONCE (founder, 10 November 2026: sold, the
-// Overview still showed "Prediction placed"). The moment its position
-// lists, or is being sold or was sold (a prediction's token, an Investing
-// perp closing or closed by a fill, [dollarsHlCloses]), the order is
-// handed over ([dollarsHandedOverProvider], for the app's session, so
-// leaving the Overview and coming back changes nothing): its own card
-// never returns, a sold or closed position brings nothing back
-// ([dollarsEndedOrders]), and the tab rebuilds itself when the next hold
-// ends ([dollarsNextHoldEnd]), so nothing outlives its hold. Failed or
-// cancelled, the order goes (Sal says so, standing_order_toasts.dart).
+// A FILLED ORDER ENDS ONCE (founder, 10 November 2026: sold, the Overview
+// still showed "Prediction placed"). The moment its position is being sold
+// or was sold (a prediction's token, an Investing perp closing or closed by
+// a fill, [dollarsHlCloses]) or its result is in (a settled prediction),
+// the order has ended ([dollarsEndedOrders]): its own card never returns
+// and a sold or closed position brings nothing back. Until then, within
+// its card hold, its slot stays whatever a read says (founder, 1 December
+// 2026: "after placing prediction or hyperliquid bet, when it is still
+// thinking it shows up and disappears constantly"): the listed position
+// where a read lists it, the order's own card from the fill's figures where
+// a lagging read leaves it out, never nothing. The tab rebuilds itself when
+// the next hold ends ([dollarsNextHoldEnd]), so nothing outlives its hold.
+// Failed or cancelled, the order goes (Sal says so,
+// standing_order_toasts.dart).
 // A perp closed in full leaves the squares the moment the close fills, not
 // on the next account read (hlPositionsAfterCloses,
 // hyperliquid_trading_provider.dart; founder, 10 November 2026, on 2.2.0
@@ -234,16 +238,11 @@ const double kDollarsPnlPlotHeight = 64;
 /// the Overview, from the fill ([dollarsPinnedRanked]).
 const Duration kDollarsFilledHold = Duration(minutes: 5);
 
-/// How long a filled standing order's card waits for its position to list,
-/// from the fill; it hands over sooner the moment the position lists or is
-/// sold (see the file header).
+/// How long a filled standing order holds its slot, from the fill: the
+/// listed position where a read lists it, else its own card (a read that
+/// lags never empties it); it ends sooner the moment the position is sold
+/// or its result is in (see the file header).
 const Duration kDollarsFilledCardHold = Duration(seconds: 90);
-
-/// The filled standing orders whose card has handed over to its position
-/// (the position listed, or its token was being sold or sold): their card
-/// never comes back, for the app's session. Filled by the Overview as it
-/// builds ([dollarsHandingOver]); a plain set, read and never watched.
-final dollarsHandedOverProvider = Provider<Set<String>>((ref) => <String>{});
 
 /// The Overview's clock (a test's own).
 final dollarsOverviewClockProvider =
@@ -317,16 +316,15 @@ typedef DollarsOverviewSlot = ({String id, StandingOrder? order});
 /// The Overview's slots in order (see the file header): first the
 /// standing orders, newest first, one slot per position: every open one
 /// on a venue shown, and one filled within [kDollarsFilledCardHold] that
-/// has not [ended] and whose position is [listed] or, not listed yet,
-/// that has not [handedOver]; then the positions of [ranked] in
-/// [dollarsPinnedRanked]'s order, each once. Not cut to the four: a slot
-/// whose row is not there is skipped by the tab. Pure for the tests.
+/// has not [ended], whether a read lists its position now or not (a read
+/// that lags never takes its card away); then the positions of [ranked]
+/// in [dollarsPinnedRanked]'s order, each once. Not cut to the four: a
+/// slot whose row is not there is skipped by the tab. Pure for the tests.
 List<DollarsOverviewSlot> dollarsOverviewSlots(
   List<String> ranked,
   List<StandingOrder> all, {
   required Set<String> listed,
   required DateTime now,
-  Set<String> handedOver = const {},
   Set<String> ended = const {},
   bool predictions = true,
   bool investing = true,
@@ -343,8 +341,7 @@ List<DollarsOverviewSlot> dollarsOverviewSlots(
     if (taken.contains(id)) continue;
     final placed = o.state == StandingOrderState.filled &&
         now.difference(o.updatedAt) < kDollarsFilledCardHold &&
-        !ended.contains(o.id) &&
-        (listed.contains(id) || !handedOver.contains(o.id));
+        !ended.contains(o.id);
     if (!o.isOpen && !placed) continue;
     taken.add(id);
     slots.add((id: id, order: o));
@@ -356,36 +353,21 @@ List<DollarsOverviewSlot> dollarsOverviewSlots(
 }
 
 /// The ids of the filled orders of [all] whose position is being sold
-/// ([selling], position ids) or was sold after the order was accepted
-/// ([soldAt], position id to the latest sale): they never say placed
-/// again, listed or not. Pure for the tests.
+/// ([selling], position ids), was sold after the order was accepted
+/// ([soldAt], position id to the latest sale) or has its result in
+/// ([settled], position ids): they never say placed again, listed or not.
+/// Pure for the tests.
 List<String> dollarsEndedOrders(
   List<StandingOrder> all, {
   Set<String> selling = const {},
   Map<String, DateTime> soldAt = const {},
+  Set<String> settled = const {},
 }) =>
     [
       for (final o in all)
         if (o.state == StandingOrderState.filled &&
-            _dollarsStandingSold(o, selling, soldAt))
-          o.id,
-    ];
-
-/// The ids of the filled orders of [all] whose card hands over now: their
-/// position is [listed], is being sold ([selling], position ids), or was
-/// sold after the order was accepted ([soldAt], position id to the latest
-/// sale). Pure for the tests.
-List<String> dollarsHandingOver(
-  List<StandingOrder> all, {
-  required Set<String> listed,
-  Set<String> selling = const {},
-  Map<String, DateTime> soldAt = const {},
-}) =>
-    [
-      for (final o in all)
-        if (o.state == StandingOrderState.filled &&
-            (listed.any((id) => dollarsStandingPlacesInto(o, id)) ||
-                _dollarsStandingSold(o, selling, soldAt)))
+            (_dollarsStandingSold(o, selling, soldAt) ||
+                settled.any((id) => dollarsStandingPlacesInto(o, id))))
           o.id,
     ];
 
@@ -683,9 +665,8 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           if (row.key case ValueKey<String>(:final value)) value: row,
     };
     final listed = rows.keys.toSet();
-    // A filled order hands over once: its position listed, or is being
-    // sold or was sold (see the file header).
-    final handedOver = ref.read(dollarsHandedOverProvider);
+    // A filled order ends once: its position is being sold or was sold,
+    // or its result is in (see the file header).
     var ended = const <String>{};
     if (all.any((o) => o.state == StandingOrderState.filled)) {
       final (selling, sales) = venues.predictions
@@ -718,10 +699,18 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           if (was == null || at.isAfter(was)) soldAt[id] = at;
         });
       }
-      handedOver.addAll(dollarsHandingOver(all,
-          listed: listed, selling: sellingIds, soldAt: soldAt));
-      ended =
-          dollarsEndedOrders(all, selling: sellingIds, soldAt: soldAt).toSet();
+      // A settled prediction lists among its venue's results
+      // ("poly-r-" and its token), never as open.
+      final settled = {
+        for (final list in lists.values)
+          for (final row in list.settled)
+            if (row.key case ValueKey<String>(:final value)
+                when value.startsWith('poly-r-'))
+              'poly-${value.substring('poly-r-'.length)}',
+      };
+      ended = dollarsEndedOrders(all,
+              selling: sellingIds, soldAt: soldAt, settled: settled)
+          .toSet();
     }
     // An Investing order the account already shows placed (a fill of its
     // own after its accept, standingHlPlacedBy) is placed here at once,
@@ -754,7 +743,6 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
         ? dollarsOverviewSlots(ranked, all,
             listed: listed,
             now: now,
-            handedOver: handedOver,
             ended: ended,
             predictions: venues.predictions,
             investing: venues.trading)

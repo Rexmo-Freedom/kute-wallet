@@ -445,16 +445,39 @@ double polymarketLockedSellShares(
   return polymarketSharesInRestingSells(state.openOrders, tokenId);
 }
 
+/// [read] (a refresh's answer) merged into [live] (the state as it is when
+/// the answer lands). [stale]: a read sent before the one already applied
+/// landed after it (the refreshes after a fill run side by side): its
+/// positions and cash are older than what is shown, so those stay as they
+/// are, never stepped back (founder, 1 December 2026: a bet's row and the
+/// balance came and went while it was being confirmed); the rest of it is
+/// taken as before.
 @visibleForTesting
 PolymarketTradingState? mergePolymarketRefresh({
   required PolymarketTradingState live,
   required PolymarketTradingState read,
+  bool stale = false,
 }) {
   String? norm(String? a) => a == null || a.isEmpty ? null : a.toLowerCase();
   if (norm(read.walletAddress) != norm(live.walletAddress)) return null;
   final liveProxy = norm(live.proxyWalletAddress);
   final readProxy = norm(read.proxyWalletAddress);
   if (liveProxy != null && readProxy != liveProxy) return null;
+  if (stale) {
+    return read.copyWith(
+      isAuthenticated: live.isAuthenticated,
+      isPlacingOrder: live.isPlacingOrder,
+      refreshing: live.refreshing,
+      proxyWalletAddress: read.proxyWalletAddress ?? live.proxyWalletAddress,
+      openPositions: live.openPositions,
+      totalPnl: live.totalPnl,
+      totalPnlPercent: live.totalPnlPercent,
+      usdcBalance: live.usdcBalance,
+      balanceKnown: live.balanceKnown,
+      pendingFills: live.pendingFills,
+      confirmedSales: live.confirmedSales,
+    );
+  }
   final keepBalance = !read.balanceKnown && live.balanceKnown;
   return read.copyWith(
     isAuthenticated: live.isAuthenticated,
@@ -899,6 +922,46 @@ class PolymarketTradingNotifier
           ? _pendingFills
           : const [];
 
+  /// The rows reads listed for tokens bought this session, for the deposit
+  /// wallet [_boughtRowsWallet], held against the reads that leave them
+  /// out (pending_fills.dart, "The bought row").
+  Map<String, PolymarketBoughtRow> _boughtRows = const {};
+  String? _boughtRowsWallet;
+
+  /// The positions read [read] of [wallet] with the bought rows standing
+  /// in where it lags ([applyBoughtRows]), the rows it lists in full kept
+  /// for the next read ([noteBoughtRows]). A token being sold or sold
+  /// (its fewer shares are the sale, never a lag: the sell sheet reads the
+  /// row going as its evidence), a market just claimed and a token or
+  /// market in [settled] (a result on record) keep no row.
+  List<Position> _holdBoughtRows(String? wallet, List<Position> read,
+      {Set<String> settled = const {}}) {
+    final w = wallet?.toLowerCase();
+    if (w == null || w.isEmpty) return read;
+    if (_boughtRowsWallet != w) {
+      _boughtRows = const {};
+      _boughtRowsWallet = w;
+    }
+    final kept =
+        noteBoughtRows(_boughtRows, read, _fillsFor(w), DateTime.now());
+    if (kept.isEmpty) {
+      _boughtRows = kept;
+      return read;
+    }
+    final ended = {
+      ...settled,
+      ..._recentlyClaimedIds.keys,
+      ..._pendingSaleTokens.keys,
+      for (final sale in _salesFor(w)) sale.tokenId,
+    };
+    _boughtRows = {
+      for (final e in kept.entries)
+        if (!ended.contains(e.key) && !ended.contains(e.value.row.conditionId))
+          e.key: e.value,
+    };
+    return applyBoughtRows(read, _boughtRows);
+  }
+
   /// The pending fills against a fresh read of [wallet]: [rawCashUsd] (a
   /// cash read, or null when none was made) and [positions] (a positions
   /// read, or null). Returns the cash net of the unsettled fills (null
@@ -1195,10 +1258,15 @@ class PolymarketTradingNotifier
   void debugApplyPositionsRead(List<Position> read) {
     final current = state.valueOrNull;
     if (current == null) return;
-    final sales = _salesFor(current.proxyWalletAddress);
+    final wallet = current.proxyWalletAddress;
+    final sales = _salesFor(wallet);
+    final positions =
+        applyConfirmedSales(_holdBoughtRows(wallet, read), sales);
+    final settled = _settlePendingFills(wallet, positions: positions);
     _setData(current.copyWith(
-      openPositions: applyConfirmedSales(read, sales),
+      openPositions: positions,
       confirmedSales: sales,
+      pendingFills: settled.$2,
     ));
   }
 
@@ -2598,6 +2666,12 @@ class PolymarketTradingNotifier
     // is only forgotten after [kConfirmedSaleTtl] or on a new buy of the
     // token; rows the read already shows in line are left as they are.
     final sales = _salesFor(addr);
+    // A buy the read lags on: the row an earlier read listed stands in
+    // (pending_fills.dart, "The bought row"), before the sales, which
+    // outrank it; never for a result on record.
+    positions = _holdBoughtRows(addr, positions, settled: {
+      for (final c in heldToResult) ...[c.asset, c.conditionId],
+    });
     positions = applyConfirmedSales(positions, sales);
 
     // A claim opens only once the result is on chain. The Data API flags a
@@ -2710,6 +2784,7 @@ class PolymarketTradingNotifier
       return;
     }
     final generation = _accountGeneration;
+    final readNo = ++_readsSent;
     _refreshInFlight = true;
     _tick++;
     try {
@@ -2735,7 +2810,8 @@ class PolymarketTradingNotifier
       if (_disposed || generation != _accountGeneration || live == null) {
         return;
       }
-      final merged = mergePolymarketRefresh(live: live, read: data);
+      final merged = mergePolymarketRefresh(
+          live: live, read: data, stale: _readIsStale(readNo));
       if (merged == null) return;
 
       // Detect newly resolved positions (was not redeemable, now is).
@@ -2796,6 +2872,22 @@ class PolymarketTradingNotifier
 
   /// Overlap guard for [_silentRefresh] — see comment at its top.
   bool _refreshInFlight = false;
+
+  /// The refreshes' reads, numbered as they are sent, and the newest one
+  /// applied: [refresh] runs beside the poll and beside itself (a fill
+  /// asks for one now and at 3, 6 and 10 s), so an older read can land
+  /// after a newer one.
+  int _readsSent = 0;
+  int _newestReadApplied = 0;
+
+  /// Whether the read numbered [readNo] was sent before the newest one
+  /// applied ([mergePolymarketRefresh]'s `stale`); else it is the newest
+  /// applied from now on.
+  bool _readIsStale(int readNo) {
+    if (readNo < _newestReadApplied) return true;
+    _newestReadApplied = readNo;
+    return false;
+  }
 
   /// Periodic refreshes so far; every third one reads everything.
   int _tick = 0;
@@ -3221,6 +3313,7 @@ class PolymarketTradingNotifier
       return;
     }
     final generation = _accountGeneration;
+    final readNo = ++_readsSent;
     try {
       final data = await _fetchAllData(
         current.walletAddress!,
@@ -3231,7 +3324,8 @@ class PolymarketTradingNotifier
       if (_disposed || generation != _accountGeneration || live == null) {
         return;
       }
-      final merged = mergePolymarketRefresh(live: live, read: data);
+      final merged = mergePolymarketRefresh(
+          live: live, read: data, stale: _readIsStale(readNo));
       if (merged == null) return;
       _setData(merged);
       _persistSnapshot(state.valueOrNull ?? merged);
