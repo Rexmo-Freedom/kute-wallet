@@ -25154,6 +25154,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Find newer wallets'**
   String get passkeyFoundFindNewer;
+
+  /// Title of the web confirmation after a passkey with no wallet answered at Create account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your wallet'**
+  String get passkeyReadyTitle;
+
+  /// Web confirmation body: the passkey answered and holds no wallet; Continue creates the wallet on it. {method} is the unlock name (Face ID, Touch ID).
+  ///
+  /// In en, this message translates to:
+  /// **'Your {method} is ready. Create your wallet with it?'**
+  String passkeyReadyBody(String method);
 }
 
 class _AppLocalizationsDelegate

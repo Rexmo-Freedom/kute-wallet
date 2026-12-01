@@ -14984,4 +14984,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Hitta nyare plånböcker';
+
+  @override
+  String get passkeyReadyTitle => 'Skapa din plånbok';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method är redo. Vill du skapa din plånbok med den?';
+  }
 }

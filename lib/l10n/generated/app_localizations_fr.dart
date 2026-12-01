@@ -15102,4 +15102,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Chercher des portefeuilles plus récents';
+
+  @override
+  String get passkeyReadyTitle => 'Créer votre portefeuille';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method est prêt. Créer votre portefeuille avec ?';
+  }
 }

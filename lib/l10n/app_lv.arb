@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Atjaunot",
   "passkeyFoundCreateNew": "Izveidot jaunu maciņu",
   "passkeyFoundFindOlder": "Meklēt vecākus maciņus",
-  "passkeyFoundFindNewer": "Meklēt jaunākus maciņus"
+  "passkeyFoundFindNewer": "Meklēt jaunākus maciņus",
+  "passkeyReadyTitle": "Izveido savu maciņu",
+  "passkeyReadyBody": "{method} ir gatavs. Vai izveidot maciņu ar to?"
 }

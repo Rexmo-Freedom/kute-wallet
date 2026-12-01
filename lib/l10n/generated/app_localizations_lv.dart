@@ -14954,4 +14954,12 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Meklēt jaunākus maciņus';
+
+  @override
+  String get passkeyReadyTitle => 'Izveido savu maciņu';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method ir gatavs. Vai izveidot maciņu ar to?';
+  }
 }

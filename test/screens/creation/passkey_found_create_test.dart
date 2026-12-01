@@ -38,6 +38,7 @@ void main() {
     List<String> labels = const [],
     Object? discoverError,
     Object? signInOnError,
+    bool tapBeforeFoundSignIn = false,
   }) =>
       PasskeyWalletCreation(
         ceremonies: PasskeyCeremonies(
@@ -81,6 +82,7 @@ void main() {
             markPending: (_) async {},
             publishLabel: (_) {},
             breezFallback: !web,
+            tapBeforeFoundSignIn: tapBeforeFoundSignIn,
           ),
         ),
         addWallet: (config) async => saved.add(config),
@@ -146,10 +148,33 @@ void main() {
     expect(saved, isEmpty);
   });
 
-  test('any other discovery failure never mints', () async {
-    await expectLater(run(creation(discoverError: StateError('timeout'))),
-        throwsA(isA<PasskeyStepFailed>()));
+  // Review item 3(a): a discovery that fails for another reason (the relays
+  // that list the wallets unreachable, a timeout) creates NOTHING: no mint,
+  // and not the recovery-phrase fallback either (PasskeyStepFailed would
+  // lead there).
+  for (final (name, error) in [
+    ('relays unreachable', PasskeyError.relayConnectionFailed('offline')),
+    ('relay read failed', PasskeyError.nostrReadFailed('timeout')),
+    ('anything else', StateError('timeout')),
+  ]) {
+    test('discovery fails ($name): nothing created, no fallback', () async {
+      await expectLater(
+          run(creation(web: name == 'anything else', discoverError: error)),
+          throwsA(isA<PasskeyDiscoveryFailed>()
+              .having((e) => e.cause, 'cause', error)));
+      expect(order, ['discover']);
+      expect(saved, isEmpty);
+    });
+  }
+
+  test('web: a passkey with no wallet stops for a tap before the pinned '
+      'sign-in', () async {
+    await expectLater(
+        run(creation(web: true, tapBeforeFoundSignIn: true)),
+        throwsA(isA<PasskeyFoundEmpty>().having(
+            (e) => e.discovery.credentialId, 'credential', _cred)));
     expect(order, ['discover']);
+    expect(saved, isEmpty);
   });
 
   test('a known Kute credential signs in as today, no discovery', () async {

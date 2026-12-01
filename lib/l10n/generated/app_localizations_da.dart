@@ -14990,4 +14990,12 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Find nyere tegnebøger';
+
+  @override
+  String get passkeyReadyTitle => 'Opret din tegnebog';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method er klar. Vil du oprette din tegnebog med den?';
+  }
 }

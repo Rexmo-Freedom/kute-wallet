@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Obnovi",
   "passkeyFoundCreateNew": "Ustvari novo denarnico",
   "passkeyFoundFindOlder": "Poišči starejše denarnice",
-  "passkeyFoundFindNewer": "Poišči novejše denarnice"
+  "passkeyFoundFindNewer": "Poišči novejše denarnice",
+  "passkeyReadyTitle": "Ustvarite denarnico",
+  "passkeyReadyBody": "{method} je pripravljen. Želite z njim ustvariti denarnico?"
 }

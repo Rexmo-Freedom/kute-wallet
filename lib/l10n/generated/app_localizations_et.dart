@@ -14976,4 +14976,12 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Otsi uuemaid rahakotte';
+
+  @override
+  String get passkeyReadyTitle => 'Loo oma rahakott';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method on valmis. Kas luua rahakott selle abil?';
+  }
 }

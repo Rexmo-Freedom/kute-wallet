@@ -15035,4 +15035,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Poišči novejše denarnice';
+
+  @override
+  String get passkeyReadyTitle => 'Ustvarite denarnico';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method je pripravljen. Želite z njim ustvariti denarnico?';
+  }
 }

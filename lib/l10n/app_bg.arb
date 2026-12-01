@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Възстанови",
   "passkeyFoundCreateNew": "Създай нов портфейл",
   "passkeyFoundFindOlder": "Потърси по-стари портфейли",
-  "passkeyFoundFindNewer": "Потърси по-нови портфейли"
+  "passkeyFoundFindNewer": "Потърси по-нови портфейли",
+  "passkeyReadyTitle": "Създай портфейла си",
+  "passkeyReadyBody": "{method} е готов. Да създадем ли портфейла ти с него?"
 }

@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Palauta",
   "passkeyFoundCreateNew": "Luo uusi lompakko",
   "passkeyFoundFindOlder": "Etsi vanhempia lompakoita",
-  "passkeyFoundFindNewer": "Etsi uudempia lompakoita"
+  "passkeyFoundFindNewer": "Etsi uudempia lompakoita",
+  "passkeyReadyTitle": "Luo lompakkosi",
+  "passkeyReadyBody": "Menetelmä {method} on valmis. Luodaanko lompakkosi sillä?"
 }

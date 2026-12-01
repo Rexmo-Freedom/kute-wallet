@@ -4474,5 +4474,7 @@
   "passkeyFoundRestore": "Restaurar",
   "passkeyFoundCreateNew": "Criar uma nova carteira",
   "passkeyFoundFindOlder": "Procurar carteiras antigas",
-  "passkeyFoundFindNewer": "Procurar carteiras mais recentes"
+  "passkeyFoundFindNewer": "Procurar carteiras mais recentes",
+  "passkeyReadyTitle": "Criar a sua carteira",
+  "passkeyReadyBody": "{method} está pronto. Criar a sua carteira com ele?"
 }

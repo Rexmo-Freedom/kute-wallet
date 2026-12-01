@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Επαναφορά",
   "passkeyFoundCreateNew": "Δημιουργία νέου πορτοφολιού",
   "passkeyFoundFindOlder": "Εύρεση παλαιότερων πορτοφολιών",
-  "passkeyFoundFindNewer": "Εύρεση νεότερων πορτοφολιών"
+  "passkeyFoundFindNewer": "Εύρεση νεότερων πορτοφολιών",
+  "passkeyReadyTitle": "Δημιούργησε το πορτοφόλι σου",
+  "passkeyReadyBody": "Το {method} είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;"
 }

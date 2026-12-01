@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Atkurti",
   "passkeyFoundCreateNew": "Sukurti naują piniginę",
   "passkeyFoundFindOlder": "Ieškoti senesnių piniginių",
-  "passkeyFoundFindNewer": "Ieškoti naujesnių piniginių"
+  "passkeyFoundFindNewer": "Ieškoti naujesnių piniginių",
+  "passkeyReadyTitle": "Sukurkite piniginę",
+  "passkeyReadyBody": "{method} paruoštas. Sukurti piniginę naudojant jį?"
 }

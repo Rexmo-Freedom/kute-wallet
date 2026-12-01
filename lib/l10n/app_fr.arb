@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Restaurer",
   "passkeyFoundCreateNew": "Créer un nouveau portefeuille",
   "passkeyFoundFindOlder": "Chercher d'anciens portefeuilles",
-  "passkeyFoundFindNewer": "Chercher des portefeuilles plus récents"
+  "passkeyFoundFindNewer": "Chercher des portefeuilles plus récents",
+  "passkeyReadyTitle": "Créer votre portefeuille",
+  "passkeyReadyBody": "{method} est prêt. Créer votre portefeuille avec ?"
 }

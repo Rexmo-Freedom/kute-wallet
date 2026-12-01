@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Ripristina",
   "passkeyFoundCreateNew": "Crea un nuovo wallet",
   "passkeyFoundFindOlder": "Cerca wallet meno recenti",
-  "passkeyFoundFindNewer": "Cerca wallet più recenti"
+  "passkeyFoundFindNewer": "Cerca wallet più recenti",
+  "passkeyReadyTitle": "Crea il tuo wallet",
+  "passkeyReadyBody": "{method} è pronto. Vuoi creare il tuo wallet con questo?"
 }

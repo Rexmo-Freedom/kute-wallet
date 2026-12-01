@@ -15004,4 +15004,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Nájsť novšie peňaženky';
+
+  @override
+  String get passkeyReadyTitle => 'Vytvor si peňaženku';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method je pripravené. Vytvoriť s ním peňaženku?';
+  }
 }

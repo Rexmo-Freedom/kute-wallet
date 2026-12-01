@@ -50,7 +50,8 @@
 //
 // MEMORY ONLY: the handed-over wallet (label, home, credential id) and the
 // create pin live in this file's statics for at most [PasskeyFoundHandoff.ttl]
-// (10 minutes), never on disk; a restart forgets them. The only thing
+// (10 minutes), never on disk; a restart forgets them. Only the flow the
+// offer started consumes them: any other flow clears them first. The only thing
 // stored is the once-per-install flag of the start check (OnceFlagsService
 // key `passkey_start_check`, whatever its outcome).
 //
@@ -152,66 +153,78 @@ abstract final class PasskeyFoundHandoff {
   static Set<PasskeyHome> get homesChecked => Set.unmodifiable(_checked);
   static void markChecked(PasskeyHome home) => _checked.add(home);
   static FoundPasskeyWallet? _restore;
-  static DateTime? _restoreAt;
   static ({PasskeyHome home, Uint8List? credentialId})? _create;
-  static DateTime? _createAt;
+  static DateTime? _heldAt;
+  static int? _heldWalletCount;
 
   /// The person has been through the offer in this run of the app: Create
   /// account does not ask the discovery again.
   static bool get offeredThisSession => _offered;
   static void markOffered() => _offered = true;
 
-  static bool _fresh(DateTime? at) =>
-      at != null && clock().difference(at) <= ttl;
+  // ONLY THE FLOW THE OFFER STARTED may consume a hold (review, 1 December
+  // 2026). A hold is dropped by [clear] whenever another flow starts (Log
+  // in / Create account tapped on Start, Add wallet opened, the PIN screens
+  // backed out of, a wallet created or restored), and a take refuses one
+  // that is stale ([ttl]) or was made with a different number of wallets
+  // on the device (a wallet was added in between), so an old pick can
+  // never restore itself into a later flow.
 
-  /// The wallet chosen on the start screen, for the restore screen.
-  static void holdRestore(FoundPasskeyWallet wallet) {
-    _restore = wallet;
-    _restoreAt = clock();
+  /// Drops both hand-offs.
+  static void clear() {
+    _restore = null;
     _create = null;
-    _createAt = null;
+    _heldAt = null;
+    _heldWalletCount = null;
   }
 
-  /// The handed-over wallet, once; null when none or expired.
-  static FoundPasskeyWallet? takeRestore() {
-    final wallet = _restore;
-    final fresh = _fresh(_restoreAt);
-    _restore = null;
-    _restoreAt = null;
-    return fresh ? wallet : null;
+  static bool _valid(int walletCount) =>
+      _heldAt != null &&
+      clock().difference(_heldAt!) <= ttl &&
+      _heldWalletCount == walletCount;
+
+  /// The wallet chosen on the offer, for the restore screen. [walletCount]
+  /// is the number of wallets on the device now.
+  static void holdRestore(FoundPasskeyWallet wallet,
+      {required int walletCount}) {
+    clear();
+    _restore = wallet;
+    _heldAt = clock();
+    _heldWalletCount = walletCount;
+  }
+
+  /// The handed-over wallet, once; null when none, stale or made for
+  /// another flow. Taking it drops every hold.
+  static FoundPasskeyWallet? takeRestore({required int walletCount}) {
+    final wallet = _valid(walletCount) ? _restore : null;
+    clear();
+    return wallet;
   }
 
   /// "Create a new wallet" on the start screen: the passkey it goes on.
-  static void holdCreate(PasskeyHome home, Uint8List? credentialId) {
+  static void holdCreate(PasskeyHome home, Uint8List? credentialId,
+      {required int walletCount}) {
+    clear();
     _create = (home: home, credentialId: credentialId);
-    _createAt = clock();
-    _restore = null;
-    _restoreAt = null;
+    _heldAt = clock();
+    _heldWalletCount = walletCount;
   }
 
-  /// The passkey a new wallet goes on, while fresh. Kept until the wallet
-  /// is created ([clearCreate]), so a dismissed sheet can be retried.
-  static ({PasskeyHome home, Uint8List? credentialId})? get pendingCreate {
-    if (!_fresh(_createAt)) {
-      _create = null;
-      _createAt = null;
-    }
-    return _create;
-  }
-
-  static void clearCreate() {
-    _create = null;
-    _createAt = null;
+  /// The passkey a new wallet goes on, once (the creation screen keeps it
+  /// for its own retries); null when none, stale or made for another flow.
+  /// Taking it drops every hold.
+  static ({PasskeyHome home, Uint8List? credentialId})? takeCreate(
+      {required int walletCount}) {
+    final create = _valid(walletCount) ? _create : null;
+    clear();
+    return create;
   }
 
   @visibleForTesting
   static void debugReset() {
     _offered = false;
     _checked.clear();
-    _restore = null;
-    _restoreAt = null;
-    _create = null;
-    _createAt = null;
+    clear();
     clock = DateTime.now;
   }
 }

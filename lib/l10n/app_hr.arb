@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Vrati",
   "passkeyFoundCreateNew": "Izradi novi novčanik",
   "passkeyFoundFindOlder": "Pronađi starije novčanike",
-  "passkeyFoundFindNewer": "Pronađi novije novčanike"
+  "passkeyFoundFindNewer": "Pronađi novije novčanike",
+  "passkeyReadyTitle": "Izradi novčanik",
+  "passkeyReadyBody": "{method} je spreman. Izraditi novčanik s njim?"
 }

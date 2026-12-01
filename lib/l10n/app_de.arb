@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Wiederherstellen",
   "passkeyFoundCreateNew": "Neues Wallet erstellen",
   "passkeyFoundFindOlder": "Ältere Wallets suchen",
-  "passkeyFoundFindNewer": "Neuere Wallets suchen"
+  "passkeyFoundFindNewer": "Neuere Wallets suchen",
+  "passkeyReadyTitle": "Wallet erstellen",
+  "passkeyReadyBody": "{method} ist bereit. Dein Wallet damit erstellen?"
 }

@@ -15071,4 +15071,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Buscar carteras más recientes';
+
+  @override
+  String get passkeyReadyTitle => 'Crea tu cartera';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method está listo. ¿Crear tu cartera con él?';
+  }
 }

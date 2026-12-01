@@ -23,6 +23,7 @@ import 'package:kute/screens/creation/passkey_choice.dart';
 import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/set_pin.dart' show recoveryModeProvider;
 import 'package:kute/screens/creation/start.dart';
+import 'package:kute/screens/shared/custom_alert_dialog.dart';
 import 'package:kute/services/passkey_service.dart';
 import 'package:kute/services/secure/flutter_secret_store.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -60,6 +61,13 @@ class _FakeLocalAuth extends LocalAuthentication {
   @override
   Future<List<BiometricType>> getAvailableBiometrics() async =>
       const [BiometricType.face];
+}
+
+class _SlowLocalAuth extends LocalAuthentication {
+  _SlowLocalAuth(this.types);
+  final Future<List<BiometricType>> types;
+  @override
+  Future<List<BiometricType>> getAvailableBiometrics() => types;
 }
 
 class _Settings extends SettingsModel {
@@ -212,22 +220,51 @@ void main() {
     test('a held wallet is taken once, and never after the time limit', () {
       var now = DateTime(2026, 12, 1, 12);
       PasskeyFoundHandoff.clock = () => now;
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'));
-      expect(PasskeyFoundHandoff.takeRestore()?.label, 'Savings · 1');
-      expect(PasskeyFoundHandoff.takeRestore(), isNull);
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'));
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+          walletCount: 0);
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0)?.label,
+          'Savings · 1');
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+          walletCount: 0);
       now = now.add(const Duration(minutes: 11));
-      expect(PasskeyFoundHandoff.takeRestore(), isNull);
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
     });
 
-    test('a held pin stays until cleared or expired', () {
+    test('a held pin is taken once, and never after the time limit', () {
       var now = DateTime(2026, 12, 1, 12);
       PasskeyFoundHandoff.clock = () => now;
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred);
-      expect(PasskeyFoundHandoff.pendingCreate?.credentialId, kuteCred);
-      expect(PasskeyFoundHandoff.pendingCreate, isNotNull);
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+          walletCount: 0);
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 0)?.credentialId,
+          kuteCred);
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+          walletCount: 0);
       now = now.add(const Duration(minutes: 11));
-      expect(PasskeyFoundHandoff.pendingCreate, isNull);
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
+    });
+
+    test('review sequence 1: a pick from before a wallet was created never '
+        'restores itself into Add wallet', () {
+      // Start offer → Restore (held with no wallet) → … a wallet is created
+      // in between → Add wallet → Restore within 10 minutes.
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+          walletCount: 0);
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 1), isNull);
+      // And it is gone, not just refused.
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
+    });
+
+    test('clear drops both hand-offs', () {
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+          walletCount: 0);
+      PasskeyFoundHandoff.clear();
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+          walletCount: 0);
+      PasskeyFoundHandoff.clear();
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
     });
   });
 
@@ -401,7 +438,8 @@ void main() {
     late bool claimed;
 
     Future<GoRouter> pumpStart(WidgetTester tester,
-        {List<String> kuteLabels = const ['Savings · 1710000000000']}) async {
+        {List<String> kuteLabels = const ['Savings · 1710000000000'],
+        LocalAuthentication? localAuth}) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -425,7 +463,9 @@ void main() {
         GoRoute(
             path: '/start',
             builder: (_, __) =>
-                Start(passkeyCheck: check, localAuth: _FakeLocalAuth())),
+                Start(
+                    passkeyCheck: check,
+                    localAuth: localAuth ?? _FakeLocalAuth())),
         GoRoute(
             path: '/set_pin',
             builder: (_, __) => const Scaffold(body: Text('SET PIN'))),
@@ -457,9 +497,57 @@ void main() {
       await _frames(tester, 20);
       expect(find.text('SET PIN'), findsOneWidget);
       expect(container.read(recoveryModeProvider), isTrue);
-      final held = PasskeyFoundHandoff.takeRestore()!;
+      final held = PasskeyFoundHandoff.takeRestore(walletCount: 0)!;
       expect(held.label, 'Savings · 1710000000000');
       expect(held.credentialId, kuteCred);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('review sequence 2: Restore, back out of the PIN, then Log in: '
+        'the pick is gone', (tester) async {
+      final router = await pumpStart(tester);
+      await tester.tap(find.text('Restore'));
+      await _frames(tester, 20);
+      expect(find.text('SET PIN'), findsOneWidget);
+      router.pop();
+      await _frames(tester, 20);
+      expect(find.byType(Start), findsOneWidget);
+      // Backing out alone drops it.
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
+      // Held again, then Log in (another flow) drops it too.
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+          walletCount: 0);
+      await tester.tap(find.text('Log in'));
+      await _frames(tester, 20);
+      expect(find.text('SET PIN'), findsOneWidget);
+      expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('Create account tapped on Start drops a held pin',
+        (tester) async {
+      await pumpStart(tester, kuteLabels: const []);
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+          walletCount: 0);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester, 20);
+      expect(find.text('SET PIN'), findsOneWidget);
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('a tap on Log in while the unlock name is read: no offer over '
+        'the PIN screen', (tester) async {
+      final probe = Completer<List<BiometricType>>();
+      await pumpStart(tester, localAuth: _SlowLocalAuth(probe.future));
+      expect(asked, [PasskeyHome.kute]);
+      expect(find.text('We found your wallet'), findsNothing);
+      await tester.tap(find.text('Log in'));
+      await _frames(tester, 20);
+      probe.complete(const [BiometricType.face]);
+      await _frames(tester, 20);
+      expect(find.text('SET PIN'), findsOneWidget);
+      expect(find.text('We found your wallet'), findsNothing);
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -472,9 +560,10 @@ void main() {
       await _frames(tester, 20);
       expect(find.text('SET PIN'), findsOneWidget);
       expect(container.read(recoveryModeProvider), isFalse);
-      expect(PasskeyFoundHandoff.pendingCreate?.home, PasskeyHome.kute);
-      expect(PasskeyFoundHandoff.pendingCreate?.credentialId, kuteCred);
       expect(PasskeyFoundHandoff.offeredThisSession, isTrue);
+      final held = PasskeyFoundHandoff.takeCreate(walletCount: 0)!;
+      expect(held.home, PasskeyHome.kute);
+      expect(held.credentialId, kuteCred);
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -509,7 +598,10 @@ void main() {
     });
     tearDown(SecretStores.debugReset);
 
-    Future<_Settings> pumpChoice(WidgetTester tester) async {
+    Future<_Settings> pumpChoice(WidgetTester tester,
+        {List<String> labels = const ['Savings · 1710000000000'],
+        Object? discoverError,
+        bool web = false}) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -541,7 +633,8 @@ void main() {
           },
           discover: () async {
             order.add('discover');
-            return _found(PasskeyHome.kute, ['Savings · 1710000000000']);
+            if (discoverError != null) throw discoverError;
+            return _found(PasskeyHome.kute, labels);
           },
           signInOnCredential: (l, id) async {
             order.add('sign_in_on');
@@ -551,6 +644,8 @@ void main() {
           hasKnownCredential: () async => false,
           markPending: (_) async {},
           publishLabel: (_) {},
+          breezFallback: !web,
+          tapBeforeFoundSignIn: web,
         ),
       );
       final router = GoRouter(initialLocation: '/passkey_choice', routes: [
@@ -618,7 +713,7 @@ void main() {
       await _frames(tester, 20);
       expect(find.text('RECOVER'), findsOneWidget);
       expect(settings.state.wallets, isEmpty);
-      final held = PasskeyFoundHandoff.takeRestore()!;
+      final held = PasskeyFoundHandoff.takeRestore(walletCount: 0)!;
       expect(held.label, 'Savings · 1710000000000');
       expect(held.home, PasskeyHome.kute);
       expect(held.credentialId, kuteCred);
@@ -637,6 +732,80 @@ void main() {
       await _frames(tester, 30);
       expect(order, ['discover', 'sign_in']);
       expect(settings.state.wallets, hasLength(1));
+    });
+
+    testWidgets('the discovery fails (relays unreachable): the connection '
+        'message, nothing created, no 12-word wallet, Continue works again',
+        (tester) async {
+      final settings = await pumpChoice(tester,
+          discoverError: PasskeyError.relayConnectionFailed('offline'));
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester);
+      expect(order, ['discover']);
+      expect(settings.state.wallets, isEmpty);
+      expect(find.text('You seem to be offline. Check your connection and '
+          'try again.'), findsOneWidget);
+      expect(kuteBarPrimaryProbe(tester).onPressed, isNotNull);
+      expect(last('passkey_found_discovery_failed'), isNotNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('web, a passkey with no wallet: one confirmation, and its '
+        'Continue runs the pinned sign-in', (tester) async {
+      final settings =
+          await pumpChoice(tester, labels: const [], web: true);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester);
+      expect(order, ['discover']);
+      expect(find.text('Create your wallet'), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(CustomAlertDialog),
+          matching: find.text('Continue')));
+      await _frames(tester, 30);
+      expect(order, ['discover', 'sign_in_on']);
+      expect(pinnedTo.single, kuteCred);
+      expect(settings.state.wallets.single.passkeyProvider,
+          PasskeyHomes.markerKute);
+    });
+
+    testWidgets('web, the confirmation cancelled: nothing created, and the '
+        'retry signs in on that passkey without a second discovery',
+        (tester) async {
+      final settings =
+          await pumpChoice(tester, labels: const [], web: true);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester);
+      await tester.tap(find.text('Cancel'));
+      await _frames(tester);
+      expect(settings.state.wallets, isEmpty);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester, 30);
+      expect(order, ['discover', 'sign_in_on']);
+      expect(pinnedTo.single, kuteCred);
+      expect(settings.state.wallets, hasLength(1));
+    });
+
+    testWidgets('phones, a passkey with no wallet: no confirmation',
+        (tester) async {
+      final settings = await pumpChoice(tester, labels: const []);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester, 30);
+      expect(find.text('Create your wallet'), findsNothing);
+      expect(order, ['discover', 'sign_in_on']);
+      expect(settings.state.wallets, hasLength(1));
+    });
+
+    testWidgets('entered by another route: a stale start-screen pin is '
+        'dropped, not used', (tester) async {
+      // Held for a flow with no wallet, then this screen opens with one.
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+          walletCount: 5);
+      await pumpChoice(tester);
+      expect(PasskeyFoundHandoff.takeCreate(walletCount: 5), isNull);
+      await tester.tap(kuteBarPrimary);
+      await _frames(tester);
+      // Not pinned: the discovery ran.
+      expect(order, ['discover']);
     });
   });
 }

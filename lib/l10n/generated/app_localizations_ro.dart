@@ -15065,4 +15065,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Caută portofele mai noi';
+
+  @override
+  String get passkeyReadyTitle => 'Creează-ți portofelul';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method este gata. Creezi portofelul cu el?';
+  }
 }

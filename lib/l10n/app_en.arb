@@ -13166,5 +13166,18 @@
   "passkeyFoundFindNewer": "Find newer wallets",
   "@passkeyFoundFindNewer": {
     "description": "Quiet text action on the found-wallet sheet (phones): look for wallets on the newer passkey home too."
+  },
+  "passkeyReadyTitle": "Create your wallet",
+  "@passkeyReadyTitle": {
+    "description": "Title of the web confirmation after a passkey with no wallet answered at Create account."
+  },
+  "passkeyReadyBody": "Your {method} is ready. Create your wallet with it?",
+  "@passkeyReadyBody": {
+    "description": "Web confirmation body: the passkey answered and holds no wallet; Continue creates the wallet on it. {method} is the unlock name (Face ID, Touch ID).",
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
   }
 }

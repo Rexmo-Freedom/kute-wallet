@@ -123,6 +123,13 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
   /// The wallet name field is folded into a quiet row until Rename.
   bool _renaming = false;
 
+  /// The Kute passkey this screen's new wallet goes on, from a "We found
+  /// your wallet" offer: handed over by the start screen's offer (taken
+  /// once, on entry; any other route into this screen finds nothing and
+  /// drops what is there), or kept here after a web discovery found a
+  /// passkey with no wallet, so a retry never repeats the discovery.
+  FoundPasskeyCredential? _foundPasskey;
+
   @override
   void initState() {
     super.initState();
@@ -132,6 +139,11 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       if (mounted) setState(() {});
     });
     trackOnboardingStep('wallet_type', path: 'create');
+    final handed = PasskeyFoundHandoff.takeCreate(
+        walletCount: ref.read(settingsProvider).wallets.length);
+    if (handed != null && handed.home == PasskeyHome.kute) {
+      _foundPasskey = FoundPasskeyCredential(handed.credentialId);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TrackingService.screenView('passkey_choice');
       _probeBiometrics();
@@ -350,6 +362,27 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       // The discovery found wallets on the passkey: nothing was created.
       // Offer them first.
       return _offerFoundWallets(e.discovery);
+    } on PasskeyFoundEmpty catch (e) {
+      // Web: a passkey with no wallet answered. The next WebAuthn call
+      // needs its own tap (Safari), so ask first.
+      return _confirmCreateOnFound(e.discovery);
+    } on PasskeyDiscoveryFailed catch (e) {
+      // The discovery could not finish (most likely the relays that list
+      // the wallets could not be reached). Nothing was created, minted or
+      // saved, and no recovery-phrase wallet is made in its place: say so
+      // and let the person try again.
+      TrackingService.track('passkey_found_discovery_failed', params: {
+        'error_category': TrackingService.errorCategory(e.cause),
+      });
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        showMessageSnackBar(
+          context: context,
+          message: context.l10n.errorCopyOffline,
+          error: true,
+        );
+      }
+      return false;
     } on PasskeyPrfUnsupported catch (e) {
       // The password manager the user picked made (or found) a passkey
       // but returned no PRF key, so no wallet can come from it. Nothing
@@ -400,7 +433,8 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     if (!mounted) return false;
     switch (choice.action) {
       case PasskeyFoundAction.restore:
-        PasskeyFoundHandoff.holdRestore(choice.wallet!);
+        PasskeyFoundHandoff.holdRestore(choice.wallet!,
+            walletCount: ref.read(settingsProvider).wallets.length);
         ref.read(recoveryModeProvider.notifier).state = true;
         context.go('/recover_wallet');
         return false;
@@ -416,6 +450,43 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
         setState(() => _isProcessing = false);
         return false;
     }
+  }
+
+  /// Web: the discovery found a passkey that holds no wallet. Deriving the
+  /// new wallet on it is a second WebAuthn call, which Safari may refuse
+  /// without a fresh tap, so one small confirmation gives it that tap. The
+  /// passkey is kept on this screen, so a retry signs in on it directly
+  /// and never repeats the discovery. Cancel creates nothing.
+  Future<bool> _confirmCreateOnFound(PasskeyDiscovery discovery) async {
+    PasskeyFoundHandoff.markOffered();
+    _foundPasskey = FoundPasskeyCredential(discovery.credentialId);
+    if (!mounted) return false;
+    final l10n = context.l10n;
+    var accepted = false;
+    await showCustomAlertDialog(
+      context: context,
+      title: l10n.passkeyReadyTitle,
+      content: l10n.passkeyReadyBody(_methodName(context)),
+      buttons: [
+        CustomAlertAction(
+          text: l10n.continueLabel,
+          onPressed: () {
+            accepted = true;
+            Navigator.of(context, rootNavigator: true).pop();
+          },
+        ),
+        CustomAlertAction.secondary(
+          text: l10n.cancel,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+        ),
+      ],
+    );
+    if (!mounted) return false;
+    if (accepted) {
+      return _attemptPasskey(skipSignIn: false, onFound: _foundPasskey);
+    }
+    setState(() => _isProcessing = false);
+    return false;
   }
 
   /// "No passkey found" → Create a new passkey / Cancel. Resolves to
@@ -502,13 +573,9 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       primeSpark: () => primeSparkConnect(ref),
     );
     // "Create a new wallet" on the start screen's offer handed over the
-    // Kute passkey the wallet goes on (memory only, short-lived). A Breez
-    // passkey hands nothing over: new wallets live on Kute's home.
-    final pending = PasskeyFoundHandoff.pendingCreate;
-    final found = onFound ??
-        (pending != null && pending.home == PasskeyHome.kute
-            ? FoundPasskeyCredential(pending.credentialId)
-            : null);
+    // Kute passkey the wallet goes on ([_foundPasskey], taken on entry). A
+    // Breez passkey hands nothing over: new wallets live on Kute's home.
+    final found = onFound ?? _foundPasskey;
     final result = await creation.create(
       walletId: walletId,
       label: label,
@@ -519,7 +586,9 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       discoverFirst: !PasskeyFoundHandoff.offeredThisSession,
       onFoundPasskey: found,
     );
-    PasskeyFoundHandoff.clearCreate();
+    // Created: nothing handed over may outlive this flow.
+    PasskeyFoundHandoff.clear();
+    _foundPasskey = null;
     // The wallet is saved: nothing below may fail creation (a "failed"
     // creation would be retried as a SECOND wallet under a new label).
     // Each step is reported by kind only.
@@ -592,6 +661,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       createdEmpty: true,
     );
     await ref.read(settingsProvider.notifier).addWallet(config);
+    PasskeyFoundHandoff.clear();
     // Start the Spark connect now so it runs while the user is on the
     // survey and referral screens instead of when home first watches it.
     primeSparkConnect(ref);
@@ -991,6 +1061,32 @@ class PasskeyWalletsFound implements Exception {
   String toString() => 'PasskeyWalletsFound(${discovery.labels.length})';
 }
 
+/// Web: the discovery Create account ran first resolved a passkey that holds
+/// no wallet. Nothing was created; the caller asks for a tap before the
+/// pinned sign-in on it (Safari may refuse a second WebAuthn call without
+/// one). The phones go on to that sign-in straight away.
+class PasskeyFoundEmpty implements Exception {
+  const PasskeyFoundEmpty(this.discovery);
+  final PasskeyDiscovery discovery;
+
+  @override
+  String toString() => 'PasskeyFoundEmpty';
+}
+
+/// The discovery Create account ran first failed for a reason other than
+/// no passkey, a cancel, a password manager without PRF or a refused RP:
+/// typically the relays that list the wallets could not be reached
+/// (`PasskeyError.relayConnectionFailed` / `nostrReadFailed`). Nothing was
+/// created or minted, and no recovery-phrase wallet replaces it: the caller
+/// shows the connection message and lets the person retry.
+class PasskeyDiscoveryFailed implements Exception {
+  const PasskeyDiscoveryFailed(this.cause);
+  final Object cause;
+
+  @override
+  String toString() => 'PasskeyDiscoveryFailed: $cause';
+}
+
 /// The Kute passkey a new wallet goes on, from a discovery: the new label
 /// is derived on it (pinned to [credentialId]), and nothing is minted.
 class FoundPasskeyCredential {
@@ -1200,7 +1296,13 @@ class PasskeyHomeCeremonies {
     this.discover,
     this.signInOnCredential,
     this.breezFallback = !kIsWeb,
+    this.tapBeforeFoundSignIn = kIsWeb,
   });
+
+  /// Whether a discovery that found a passkey with no wallet stops for a
+  /// tap before the pinned sign-in ([PasskeyFoundEmpty]): the web (Safari
+  /// may refuse a second WebAuthn call without one). The phones go on.
+  final bool tapBeforeFoundSignIn;
 
   /// Recovery discovery on Kute's RP (one sign-in, no label): the labels
   /// the passkey holds and its credential id. Create account's first
@@ -1633,13 +1735,16 @@ class PasskeyWalletCreation {
         if (PasskeyService.isRpNotAssociatedError(e)) {
           throw _KuteRpRefused('sign_in', e);
         }
-        // ONLY the typed "no credential resolved" verdict may mint.
+        // ONLY the typed "no credential resolved" verdict may mint. Any
+        // other failure (the relays unreachable, say) creates nothing at
+        // all: no mint, and no recovery-phrase wallet either.
         if (!PasskeyService.isCredentialNotFoundError(e)) {
-          throw PasskeyStepFailed('sign_in', e);
+          throw PasskeyDiscoveryFailed(e);
         }
       }
       if (discovery != null) {
         if (discovery.labels.isNotEmpty) throw PasskeyWalletsFound(discovery);
+        if (kute.tapBeforeFoundSignIn) throw PasskeyFoundEmpty(discovery);
         wallet = await signInOnFound(discovery.credentialId, signIn);
         signInMs = signIn.elapsedMilliseconds;
         path = 'sign_in';

@@ -131,6 +131,9 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
     // honour the platform "reduce motion" setting (read off MediaQuery,
     // which is only reliable after initState). See _startAnimations.
 
+    // A fresh start screen (back from the PIN screens by their fallback,
+    // say) begins no offer flow: nothing handed over survives it.
+    PasskeyFoundHandoff.clear();
     // The phones' one quiet look for wallets already under a passkey
     // (see the header). Everything else waits on /recover_wallet.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -147,11 +150,11 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
     // Once per install, whatever the outcome.
     if (!check.claim()) return;
     final wallets = await check.run();
-    if (!mounted || wallets.isEmpty) return;
-    // The person moved on meanwhile: stay quiet.
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!mounted || wallets.isEmpty || !_onTop()) return;
     final method = await _unlockMethodName();
-    if (!mounted) return;
+    // Checked again after the probe: a tap on Log in or Create account in
+    // that window must never get the offer over the PIN screen.
+    if (!mounted || !_onTop()) return;
     final choice = await showPasskeyFoundOffer(
       context,
       wallets: wallets,
@@ -163,23 +166,36 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
       case PasskeyFoundAction.restore:
         // The PIN first (recovery mode), then the restore with this
         // wallet already in hand (recover_choice.dart).
-        PasskeyFoundHandoff.holdRestore(choice.wallet!);
+        PasskeyFoundHandoff.holdRestore(choice.wallet!,
+            walletCount: ref.read(settingsProvider).wallets.length);
         ref.read(recoveryModeProvider.notifier).state = true;
-        context.push('/set_pin');
+        _pushPinForOffer();
       case PasskeyFoundAction.createNew:
         // The normal create path: on the Kute passkey that was found, or,
         // with Breez-home wallets only, on Kute's home as creation does
         // today (a refused Kute RP falls back to Breez there, as ever).
         final kute = choice.wallet;
         if (kute != null) {
-          PasskeyFoundHandoff.holdCreate(kute.home, kute.credentialId);
+          PasskeyFoundHandoff.holdCreate(kute.home, kute.credentialId,
+              walletCount: ref.read(settingsProvider).wallets.length);
         }
         ref.read(recoveryModeProvider.notifier).state = false;
-        context.push('/set_pin');
+        _pushPinForOffer();
       case PasskeyFoundAction.dismissed:
       case PasskeyFoundAction.findOtherHome: // never closes the sheet
         break;
     }
+  }
+
+  /// The start screen is the route on top (the person has not moved on).
+  bool _onTop() => ModalRoute.of(context)?.isCurrent ?? true;
+
+  /// The PIN screens for the offer's own continuation. Backing out of them
+  /// to this screen drops the hand-off: it belongs to that flow alone.
+  void _pushPinForOffer() {
+    context.push('/set_pin').then((_) {
+      if (mounted && _onTop()) PasskeyFoundHandoff.clear();
+    });
   }
 
   /// The phone's own unlock name for the offer (Face ID, Touch ID,
@@ -424,6 +440,8 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                 label: l10n.startLogIn,
                 width: width,
                 onTap: () {
+                  // Another flow than the offer's: drop its hand-off.
+                  PasskeyFoundHandoff.clear();
                   TrackingService.onboardingCtaTapped('already_have_wallet');
                   ref.read(recoveryModeProvider.notifier).state = true;
                   context.push('/set_pin');
@@ -436,6 +454,7 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
               barContext: KuteBarContext.primary(
                 label: l10n.createAccount,
                 onPrimary: () {
+                  PasskeyFoundHandoff.clear();
                   TrackingService.onboardingCtaTapped('get_started');
                   ref.read(recoveryModeProvider.notifier).state = false;
                   context.push('/set_pin');

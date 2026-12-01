@@ -15037,4 +15037,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Znajdź nowsze portfele';
+
+  @override
+  String get passkeyReadyTitle => 'Utwórz portfel';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method jest gotowy. Utworzyć z nim portfel?';
+  }
 }

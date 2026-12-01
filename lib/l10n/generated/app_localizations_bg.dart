@@ -15011,4 +15011,12 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Потърси по-нови портфейли';
+
+  @override
+  String get passkeyReadyTitle => 'Създай портфейла си';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method е готов. Да създадем ли портфейла ти с него?';
+  }
 }

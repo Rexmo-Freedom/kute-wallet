@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Visszaállítás",
   "passkeyFoundCreateNew": "Új tárca létrehozása",
   "passkeyFoundFindOlder": "Régebbi tárcák keresése",
-  "passkeyFoundFindNewer": "Újabb tárcák keresése"
+  "passkeyFoundFindNewer": "Újabb tárcák keresése",
+  "passkeyReadyTitle": "Hozd létre a tárcádat",
+  "passkeyReadyBody": "Kész: {method}. Létrehozod vele a tárcádat?"
 }

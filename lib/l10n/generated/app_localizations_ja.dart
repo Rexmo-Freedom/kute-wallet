@@ -14509,4 +14509,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => '新しいウォレットを探す';
+
+  @override
+  String get passkeyReadyTitle => 'ウォレットを作成';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$methodの準備ができました。これでウォレットを作成しますか？';
+  }
 }

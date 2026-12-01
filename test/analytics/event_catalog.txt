@@ -388,6 +388,7 @@ passkey_choice_toggled
 passkey_create_mint_blocked
 passkey_create_post_save_failed
 passkey_forget_wallet_step_failed
+passkey_found_discovery_failed
 passkey_found_offer_action
 passkey_found_offer_shown
 passkey_label_backup_failed

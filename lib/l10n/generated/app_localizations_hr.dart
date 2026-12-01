@@ -15016,4 +15016,12 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Pronađi novije novčanike';
+
+  @override
+  String get passkeyReadyTitle => 'Izradi novčanik';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method je spreman. Izraditi novčanik s njim?';
+  }
 }

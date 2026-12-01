@@ -15095,4 +15095,12 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Εύρεση νεότερων πορτοφολιών';
+
+  @override
+  String get passkeyReadyTitle => 'Δημιούργησε το πορτοφόλι σου';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Το $method είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;';
+  }
 }

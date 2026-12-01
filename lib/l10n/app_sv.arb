@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Återställ",
   "passkeyFoundCreateNew": "Skapa en ny plånbok",
   "passkeyFoundFindOlder": "Hitta äldre plånböcker",
-  "passkeyFoundFindNewer": "Hitta nyare plånböcker"
+  "passkeyFoundFindNewer": "Hitta nyare plånböcker",
+  "passkeyReadyTitle": "Skapa din plånbok",
+  "passkeyReadyBody": "{method} är redo. Vill du skapa din plånbok med den?"
 }

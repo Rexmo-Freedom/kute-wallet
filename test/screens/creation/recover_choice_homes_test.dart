@@ -283,7 +283,8 @@ void main() {
       final kute = _Client('kute', log, kuteCred, published: [label]);
       install(breez, kute);
       PasskeyFoundHandoff.holdRestore(
-          FoundPasskeyWallet(label: label, home: home, credentialId: cred));
+          FoundPasskeyWallet(label: label, home: home, credentialId: cred),
+          walletCount: 0);
 
       await pumpScreen(tester);
 

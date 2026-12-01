@@ -15060,4 +15060,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Cerca wallet più recenti';
+
+  @override
+  String get passkeyReadyTitle => 'Crea il tuo wallet';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method è pronto. Vuoi creare il tuo wallet con questo?';
+  }
 }

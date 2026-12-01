@@ -193,7 +193,10 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     // Create account; passkey_found_offer.dart) arrives with its discovery
     // in hand: restore it straight away, without asking the discovery
     // again.
-    final handed = PasskeyFoundHandoff.takeRestore();
+    // Only for the flow the offer started: a hold made with another number
+    // of wallets, or a stale one, is dropped (passkey_found_offer.dart).
+    final handed = PasskeyFoundHandoff.takeRestore(
+        walletCount: ref.read(settingsProvider).wallets.length);
     if (handed != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _restoreFromPasskeys([handed], trigger: 'found_offer');
@@ -752,6 +755,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       TrackingService.onboardingCompletedOnce(authMode: 'recovered');
     }
     RestoreFlowAnalytics.completed();
+    PasskeyFoundHandoff.clear();
     if (mounted) {
       ref.read(recoveryModeProvider.notifier).state = false;
       context.go('/home');
@@ -919,6 +923,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// are the passkey homes the saved wallets came from (the event carries
   /// the home when it is a single one).
   void _finishPasskeyRestore(Set<PasskeyHome> homes) {
+    PasskeyFoundHandoff.clear();
     _postSave('completed', () {
       TrackingService.walletCreated(
           type: 'imported',
@@ -1131,6 +1136,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// fund-losing credential on the shared RP.
   Future<void> _adoptLegacyCandidate(LegacyPasskeyCandidate cand) async {
     if (!mounted) return;
+    PasskeyFoundHandoff.clear();
     setState(() => _restoringPasskey = true);
     try {
       await PasskeyService.cacheLabel(cand.effectiveLabel);

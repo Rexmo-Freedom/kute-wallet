@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Taasta",
   "passkeyFoundCreateNew": "Loo uus rahakott",
   "passkeyFoundFindOlder": "Otsi vanemaid rahakotte",
-  "passkeyFoundFindNewer": "Otsi uuemaid rahakotte"
+  "passkeyFoundFindNewer": "Otsi uuemaid rahakotte",
+  "passkeyReadyTitle": "Loo oma rahakott",
+  "passkeyReadyBody": "{method} on valmis. Kas luua rahakott selle abil?"
 }

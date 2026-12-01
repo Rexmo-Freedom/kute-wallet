@@ -15038,4 +15038,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Nieuwere wallets zoeken';
+
+  @override
+  String get passkeyReadyTitle => 'Maak je wallet';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method is klaar. Je wallet hiermee maken?';
+  }
 }

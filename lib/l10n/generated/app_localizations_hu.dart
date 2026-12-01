@@ -15023,4 +15023,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Újabb tárcák keresése';
+
+  @override
+  String get passkeyReadyTitle => 'Hozd létre a tárcádat';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Kész: $method. Létrehozod vele a tárcádat?';
+  }
 }

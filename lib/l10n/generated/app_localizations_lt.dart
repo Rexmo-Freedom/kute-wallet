@@ -15049,4 +15049,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Ieškoti naujesnių piniginių';
+
+  @override
+  String get passkeyReadyTitle => 'Sukurkite piniginę';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method paruoštas. Sukurti piniginę naudojant jį?';
+  }
 }

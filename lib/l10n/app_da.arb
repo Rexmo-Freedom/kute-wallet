@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Gendan",
   "passkeyFoundCreateNew": "Opret en ny tegnebog",
   "passkeyFoundFindOlder": "Find ældre tegnebøger",
-  "passkeyFoundFindNewer": "Find nyere tegnebøger"
+  "passkeyFoundFindNewer": "Find nyere tegnebøger",
+  "passkeyReadyTitle": "Opret din tegnebog",
+  "passkeyReadyBody": "{method} er klar. Vil du oprette din tegnebog med den?"
 }

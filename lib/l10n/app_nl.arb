@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Herstellen",
   "passkeyFoundCreateNew": "Nieuwe wallet maken",
   "passkeyFoundFindOlder": "Oudere wallets zoeken",
-  "passkeyFoundFindNewer": "Nieuwere wallets zoeken"
+  "passkeyFoundFindNewer": "Nieuwere wallets zoeken",
+  "passkeyReadyTitle": "Maak je wallet",
+  "passkeyReadyBody": "{method} is klaar. Je wallet hiermee maken?"
 }

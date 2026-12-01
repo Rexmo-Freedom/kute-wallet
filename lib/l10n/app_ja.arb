@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "復元",
   "passkeyFoundCreateNew": "新しいウォレットを作成",
   "passkeyFoundFindOlder": "以前のウォレットを探す",
-  "passkeyFoundFindNewer": "新しいウォレットを探す"
+  "passkeyFoundFindNewer": "新しいウォレットを探す",
+  "passkeyReadyTitle": "ウォレットを作成",
+  "passkeyReadyBody": "{method}の準備ができました。これでウォレットを作成しますか？"
 }

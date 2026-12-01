@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Obnoviť",
   "passkeyFoundCreateNew": "Vytvoriť novú peňaženku",
   "passkeyFoundFindOlder": "Nájsť staršie peňaženky",
-  "passkeyFoundFindNewer": "Nájsť novšie peňaženky"
+  "passkeyFoundFindNewer": "Nájsť novšie peňaženky",
+  "passkeyReadyTitle": "Vytvor si peňaženku",
+  "passkeyReadyBody": "{method} je pripravené. Vytvoriť s ním peňaženku?"
 }

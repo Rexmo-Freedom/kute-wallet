@@ -15015,4 +15015,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get passkeyFoundFindNewer => 'Etsi uudempia lompakoita';
+
+  @override
+  String get passkeyReadyTitle => 'Luo lompakkosi';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Menetelmä $method on valmis. Luodaanko lompakkosi sillä?';
+  }
 }

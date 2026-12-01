@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Restaurează",
   "passkeyFoundCreateNew": "Creează un portofel nou",
   "passkeyFoundFindOlder": "Caută portofele mai vechi",
-  "passkeyFoundFindNewer": "Caută portofele mai noi"
+  "passkeyFoundFindNewer": "Caută portofele mai noi",
+  "passkeyReadyTitle": "Creează-ți portofelul",
+  "passkeyReadyBody": "{method} este gata. Creezi portofelul cu el?"
 }

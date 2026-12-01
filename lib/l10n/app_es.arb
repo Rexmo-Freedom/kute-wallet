@@ -4215,5 +4215,7 @@
   "passkeyFoundRestore": "Restaurar",
   "passkeyFoundCreateNew": "Crear una cartera nueva",
   "passkeyFoundFindOlder": "Buscar carteras antiguas",
-  "passkeyFoundFindNewer": "Buscar carteras más recientes"
+  "passkeyFoundFindNewer": "Buscar carteras más recientes",
+  "passkeyReadyTitle": "Crea tu cartera",
+  "passkeyReadyBody": "{method} está listo. ¿Crear tu cartera con él?"
 }
