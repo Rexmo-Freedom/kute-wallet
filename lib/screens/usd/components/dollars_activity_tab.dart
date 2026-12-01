@@ -21,9 +21,10 @@
 //     the Portfolio's squares (PortfolioRowLayout.square: the logo, the P&L
 //     % in colour, the name and the value large), two by two in the home's
 //     "Latest" grid (ActivitySquareGrid); an odd last one, one alone
-//     included, is one full-width compact card under them, never a lone
-//     half square (PortfolioPositionSquares, the no-orphan rule; founder,
-//     6 November 2026), as on the Portfolio. THE SAME CARDS as the
+//     included, is one full-width card under them, never a lone half
+//     square (PortfolioPositionSquares, the no-orphan rule; founder, 6
+//     November 2026), as on the Portfolio; since 1 December 2026 that card
+//     is the lone card with the market's own line (position_rows.dart). THE SAME CARDS as the
 //     Portfolio's Positions (PortfolioPositionSquares.holdings; founder, 11
 //     November 2026, on 2.2.0 (106), of a prediction whose Portfolio card
 //     read "Yes · Fed Decision in December" over its chance bar and whose
@@ -810,8 +811,8 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
             key: const ValueKey('dollars-activity-positions-heading')),
       if (squares.isNotEmpty)
         // Two by two, an odd last one (one alone included) the
-        // full-width compact card: never a lone half square (the
-        // no-orphan rule).
+        // full-width lone card with the market's own line (founder, 1
+        // December 2026): never a lone half square (the no-orphan rule).
         // The Portfolio's own cards (holdings): the side first on
         // the line, the chance bar under it, masked with balances
         // hidden (see the file header).

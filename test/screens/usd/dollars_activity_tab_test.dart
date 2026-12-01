@@ -453,7 +453,8 @@ void main() {
 
     testWidgets(
         'three: the two biggest squares side by side, the third the '
-        'full-width card under them, never a lone half square',
+        'full-width lone card under them (founder, 1 December 2026: "the '
+        '3rd one is bad also"), never a lone half square',
         (tester) async {
       await mount(tester, 3);
       final cells = inSquares('portfolio-square');
@@ -461,7 +462,8 @@ void main() {
       final a = tester.getRect(cells.at(0));
       final b = tester.getRect(cells.at(1));
       expect(a.top, moreOrLessEquals(b.top, epsilon: 0.5));
-      final wide = tester.getRect(inSquares('portfolio-wide'));
+      expect(inSquares('portfolio-wide'), findsNothing);
+      final wide = tester.getRect(inSquares('portfolio-lone'));
       expect(wide.top, moreOrLessEquals(a.bottom + 10.w, epsilon: 0.5));
       expect(wide.left, moreOrLessEquals(a.left, epsilon: 0.5));
       expect(wide.right, moreOrLessEquals(b.right, epsilon: 0.5));
@@ -474,7 +476,7 @@ void main() {
       expect(rows, ['hl-BTC', 'hl-ETH', 'hl-SOL']);
       expect(
           find.descendant(
-              of: inSquares('portfolio-wide'),
+              of: inSquares('portfolio-lone'),
               matching: find.byType(HlPositionRow)),
           findsNothing,
           reason: 'the card is drawn by the row itself');
@@ -487,6 +489,7 @@ void main() {
       await mount(tester, 5);
       expect(inSquares('portfolio-square'), findsNWidgets(4));
       expect(inSquares('portfolio-wide'), findsNothing);
+      expect(inSquares('portfolio-lone'), findsNothing);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });

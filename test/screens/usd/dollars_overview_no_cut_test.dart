@@ -126,7 +126,9 @@ void main() {
           of: squares,
           matching: find.byKey(const ValueKey('portfolio-square')));
       final wide = find.descendant(
-          of: squares, matching: find.byKey(const ValueKey('portfolio-wide')));
+          of: squares,
+          // The full-width card is the lone card (founder, 1 December 2026).
+          matching: find.byKey(const ValueKey('portfolio-lone')));
       expect(squareCards, findsNWidgets(2));
       expect(wide, findsOneWidget);
 
@@ -164,13 +166,17 @@ void main() {
       // The P&L in money in each corner at 15 (was 13), over its % at
       // 12, and inside its card: scaled down rather than cut where the
       // room is short; the value stays the bigger figure.
+      // The lone card writes the money and its % on one line, at 13.
       for (final card in [squareCards.at(0), squareCards.at(1), wide]) {
+        final isLone = card == wide;
         final usd = find.descendant(
             of: card,
-            matching: find.byKey(const ValueKey('portfolio-row-pnl-usd')));
+            matching: find.byKey(ValueKey(
+                isLone ? 'portfolio-row-pnl' : 'portfolio-row-pnl-usd')));
         expect(usd, findsOneWidget);
         final style = tester.widget<RollingFigure>(usd).style;
-        expect(style.fontSize, kPortfolioCornerAmountSize.sp);
+        expect(style.fontSize,
+            isLone ? 13.sp : kPortfolioCornerAmountSize.sp);
         final value = tester.widget<RollingFigure>(find.descendant(
             of: card,
             matching: find.byKey(const ValueKey('portfolio-row-value'))));
