@@ -934,7 +934,8 @@ void main() {
 
     testWidgets(
         'an odd count: the squares two by two, the last the full-width '
-        'compact card, its long name whole', (tester) async {
+        'lone card (founder, 1 December 2026), its long name whole',
+        (tester) async {
       await _pump(
           tester,
           width: 375,
@@ -946,7 +947,8 @@ void main() {
           ]));
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
-      final wide = find.byKey(const ValueKey('portfolio-wide'));
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      final wide = find.byKey(const ValueKey('portfolio-lone'));
       expect(wide, findsOneWidget);
       final title = tester.widget<Text>(find.descendant(
           of: wide, matching: find.byKey(const ValueKey('portfolio-row-title'))));
@@ -1230,7 +1232,7 @@ void main() {
       ]);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
-      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-lone')), findsOneWidget);
       expect(find.byKey(const ValueKey('portfolio-row-value')),
           findsNWidgets(3));
       expect(find.byKey(const ValueKey('portfolio-row-pnl')), findsNothing);
@@ -1309,6 +1311,9 @@ void main() {
     const lone = ValueKey('portfolio-lone');
     const line = ValueKey('portfolio-lone-line');
 
+    /// The titles whose lone line was asked for (a series or a round feed
+    /// is only ever started from there).
+    final asked = <String>[];
     PortfolioPositionRow row(String title, {String value = r'$12.34'}) =>
         PortfolioPositionRow(
           key: ValueKey(title),
@@ -1319,20 +1324,58 @@ void main() {
           pnl: const (text: '+5.4%', tone: PortfolioPnlTone.up),
           pnlAmount: r'$0.61',
           onTap: () {},
+          loneLine: (w) {
+            asked.add(title);
+            return SizedBox(
+                key: const ValueKey('portfolio-lone-line'),
+                width: w,
+                height: 56);
+          },
         );
 
-    testWidgets('one alone is the lone card; an odd last one under squares '
-        'stays the compact wide card', (tester) async {
+    testWidgets('one alone and the odd last one under two squares are both '
+        'the lone card (founder, 1 December 2026: "what about 3 cards, the '
+        '3rd one is bad also"); only that card asks for a line',
+        (tester) async {
+      asked.clear();
       await _pump(tester, width: 375,
           PortfolioPositionSquares(holdings: true, rows: [row('A')]));
       expect(find.byKey(lone), findsOneWidget);
       expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      expect(asked.toSet(), {'A'});
+      asked.clear();
       await _pump(tester, width: 375, height: 900,
           PortfolioPositionSquares(
               holdings: true, rows: [row('A'), row('B'), row('C')]));
-      expect(find.byKey(lone), findsNothing);
-      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
-      expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(lone), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      final squares = find.byKey(const ValueKey('portfolio-square'));
+      expect(squares, findsNWidgets(2));
+      // The squares never ask; the card under them does.
+      expect(asked.toSet(), {'C'});
+      expect(
+          find.descendant(
+              of: find.byKey(lone), matching: find.text('C')),
+          findsOneWidget);
+      // Directly under the squares, the same gap as before, as wide as
+      // the two of them.
+      final a = tester.getRect(squares.at(0));
+      final b = tester.getRect(squares.at(1));
+      final card = tester.getRect(find.byKey(lone));
+      expect(card.top, moreOrLessEquals(a.bottom + kPortfolioSquareGap.w,
+          epsilon: 0.5));
+      expect(card.left, moreOrLessEquals(a.left, epsilon: 0.5));
+      expect(card.right, moreOrLessEquals(b.right, epsilon: 0.5));
+      // Five: four squares and the lone card.
+      asked.clear();
+      await _pump(tester, width: 375, height: 1200,
+          PortfolioPositionSquares(holdings: true, rows: [
+            for (final t in ['A', 'B', 'C', 'D', 'E']) row(t),
+          ]));
+      expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(4));
+      expect(find.byKey(lone), findsOneWidget);
+      expect(asked.toSet(), {'E'});
       // Asked without holdings, one alone stays the wide card.
       await _pump(tester, width: 375,
           PortfolioPositionSquares(rows: [row('A')]));
@@ -1350,31 +1393,43 @@ void main() {
 
     const long = 'Will the Federal Reserve cut interest rates by more than '
         'fifty basis points at the December 2026 meeting';
-    for (final scale in [1.0, 1.5, 2.0]) {
-      testWidgets(
-          'at 375 pt and ${(scale * 100).round()} % text nothing is cut: '
-          'the name whole, the figures inside the card', (tester) async {
-        await _pump(
-            tester,
-            width: 375,
-            height: 900,
-            textScale: scale,
-            overrides: [hyperliquidSparklineProvider.overrideWith(_Spark.new)],
-            PortfolioPositionSquares(holdings: true, rows: [
-              row(long, value: r'$123,456,789.00'),
-            ]));
-        expect(tester.takeException(), isNull);
-        final title = tester.widget<Text>(
-            find.byKey(const ValueKey('portfolio-row-title')));
-        expect(title.data, long);
-        expect(title.maxLines, isNull);
-        expect(title.overflow, isNull);
-        final card = tester.getRect(find.byKey(lone));
-        final figures =
-            tester.getRect(find.byKey(const ValueKey('portfolio-row-figures')));
-        expect(figures.right, lessThanOrEqualTo(card.right));
-        expect(figures.left, greaterThanOrEqualTo(card.left));
-      });
+    for (final count in [1, 3]) {
+      for (final scale in [1.0, 1.5, 2.0]) {
+        testWidgets(
+            '$count card${count == 1 ? '' : 's'} at 375 pt and '
+            '${(scale * 100).round()} % text nothing is cut: the lone card\'s '
+            'name whole, the figures and the line inside the card',
+            (tester) async {
+          await _pump(
+              tester,
+              width: 375,
+              height: 1400,
+              textScale: scale,
+              PortfolioPositionSquares(holdings: true, rows: [
+                if (count == 3) ...[row('A'), row('B')],
+                row(long, value: r'$123,456,789.00'),
+              ]));
+          expect(tester.takeException(), isNull);
+          final card = find.byKey(lone);
+          Finder inCard(String key) =>
+              find.descendant(of: card, matching: find.byKey(ValueKey(key)));
+          final title = tester.widget<Text>(inCard('portfolio-row-title'));
+          expect(title.data, long);
+          expect(title.maxLines, isNull);
+          expect(title.overflow, isNull);
+          final box = tester.getRect(card);
+          for (final key in [
+            'portfolio-row-figures',
+            'portfolio-row-subtitle',
+            'portfolio-lone-line',
+          ]) {
+            final r = tester.getRect(inCard(key));
+            expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: key);
+            expect(r.left, greaterThanOrEqualTo(box.left - 0.5), reason: key);
+            expect(r.bottom, lessThanOrEqualTo(box.bottom + 0.5), reason: key);
+          }
+        });
+      }
     }
 
     testWidgets('Investing: the desk card\'s sparkline across the inner '

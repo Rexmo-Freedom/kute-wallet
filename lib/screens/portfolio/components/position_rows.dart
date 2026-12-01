@@ -51,8 +51,9 @@
 // in the Positions pill: "shouldnt these be also squarish like we show
 // when we have investments"): the same row widgets as the Dollars Activity
 // tab's SQUARES ([PortfolioPositionSquares], [PortfolioRowLayout.square]),
-// two by two under their venue's heading, an odd last one the full-width
-// compact card ([PortfolioRowLayout.wide], the no-orphan rule). The same
+// two by two under their venue's heading, an odd last one full width
+// (the no-orphan rule; since 1 December 2026 the lone card, see THE LONE
+// CARD below). The same
 // figures as every other shape and as the brag card (hlLivePnl on the
 // margin, the shares at the live price). Asked with
 // [PortfolioPositionSquares.holdings], they read what they hold whatever
@@ -94,9 +95,13 @@
 // price against the dashed target with the round card's countdown pill;
 // no series, no row), an open prediction's chance bar across the card
 // under it. Same surface, radius, press spring, tap and event; masked the
-// same way with balances hidden, the market line kept. An odd last card
-// under squares stays the compact wide card; squares, desk cards and list
-// rows are unchanged.
+// same way with balances hidden, the market line kept. Squares, desk cards
+// and list rows are unchanged. Second note, the same day, on three
+// positions: "what about 3 cards, the 3rd one is bad also": the odd last
+// card under two squares is the lone card too (10 under the squares, as
+// before); with holdings the compact wide card ([PortfolioRowLayout.wide])
+// is no longer drawn, kept only for a caller without holdings (none in the
+// app today).
 // The rows drawn the older way: the Investing list's own row
 // ([PortfolioRowLayout.market]), and the P&L tab's closed positions
 // ([PortfolioClosedRow], [PortfolioRowLayout.position]: the name with its
@@ -376,14 +381,15 @@ class PortfolioRowStatusScope extends InheritedWidget {
 /// How a [PortfolioPositionRow] is drawn (see the file header): the
 /// Portfolio's own row ([list]), the Investing list's row ([market]), a
 /// big square ([square]), the full-width compact card an odd last
-/// square becomes ([wide], [PortfolioPositionSquares]), or the Portfolio
+/// square becomes without holdings ([wide], [PortfolioPositionSquares]),
+/// or the Portfolio
 /// screen's Positions row ([position]: the name and its side chip, a
 /// quiet note under it where there is one, the value over the P&L since
 /// it was opened, "+$1.20 (+8.0%)").
 ///
-/// [lone]: a position alone on the Portfolio screen's Positions or the
-/// Dollars Overview (see [PortfolioPositionSquares], founder 1 December
-/// 2026).
+/// [lone]: every full-width card of the Portfolio screen's Positions and
+/// the Dollars Overview, a position alone or the odd last one (see
+/// [PortfolioPositionSquares], founder 1 December 2026).
 enum PortfolioRowLayout { list, market, square, wide, position, desk, lone }
 
 /// The [PortfolioRowLayout] of the position rows under it; none above:
@@ -459,16 +465,17 @@ const double kPortfolioSquareGap = 10;
 /// "should the 3rd one be rectangular and not with this disposition?"):
 /// [rows] (the positions' own rows, biggest first) as squares two by two
 /// (ActivitySquareGrid, [PortfolioRowLayout.square]), and an odd last one
-/// as one full-width compact card under them
+/// as one full-width card under them
 /// ([PortfolioRowLayout.wide]: the logo, the name over the side held, the
 /// value, the P&L in money over its %), never a lone half square. The
 /// Dollars Activity tab's squares (up to four) and the Portfolio screen's
 /// Positions (every position of a venue) both draw through it, both as
-/// [holdings]. A position ALONE there (exactly one row, [holdings]) is the
-/// lone card ([PortfolioRowLayout.lone], founder 1 December 2026: "Single
-/// cards are a bit bland"): the desk card's header with the market's own
-/// line under it at the card's width; an odd last card under squares
-/// stays the compact wide card.
+/// [holdings]. There every full-width card, a position alone or the odd
+/// last one under the squares, is the lone card ([PortfolioRowLayout.lone],
+/// founder 1 December 2026: "Single cards are a bit bland", then "what
+/// about 3 cards, the 3rd one is bad also"): the desk card's header with
+/// the market's own line under it at the card's width. The compact wide
+/// card stays only for callers without [holdings] (none in the app).
 class PortfolioPositionSquares extends StatelessWidget {
   const PortfolioPositionSquares(
       {super.key, required this.rows, this.holdings = false});
@@ -487,9 +494,12 @@ class PortfolioPositionSquares extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Holdings: every full-width card is the lone card (founder, 1
+    // December 2026, second note), one alone or the odd last one.
+    final full = holdings ? PortfolioRowLayout.lone : PortfolioRowLayout.wide;
     if (holdings && rows.length == 1) {
       return PortfolioRowLayoutScope(
-        layout: PortfolioRowLayout.lone,
+        layout: full,
         holdings: true,
         child: rows.single,
       );
@@ -514,7 +524,7 @@ class PortfolioPositionSquares extends StatelessWidget {
         if (rows.length.isOdd) ...[
           if (paired > 0) SizedBox(height: kPortfolioSquareGap.w),
           PortfolioRowLayoutScope(
-            layout: PortfolioRowLayout.wide,
+            layout: full,
             holdings: holdings,
             child: rows.last,
           ),
@@ -1882,7 +1892,8 @@ class _PositionSquare extends StatelessWidget {
 }
 
 /// One position as the full-width compact card an odd last square becomes
-/// ([PortfolioPositionSquares], the no-orphan rule): the square's ground
+/// without holdings ([PortfolioPositionSquares], the no-orphan rule; with
+/// holdings it is the lone card since 1 December 2026): the square's ground
 /// and padding, one row: the logo ([kPortfolioSquareIcon]) on the left,
 /// the name over the side held quiet, then the value, and at the end the
 /// P&L as the square's corner writes it (the money over its %, or the
@@ -2312,8 +2323,9 @@ Widget _hlDeskSpark(String? wire, double? live, double width, double height) {
 
 /// THE LONE CARD (founder, 1 December 2026, of the Dollars Overview and
 /// the Portfolio screen each with ONE open position: "Single cards are a
-/// bit bland and not good"): a position alone ([PortfolioPositionSquares]
-/// given exactly one row as [PortfolioPositionSquares.holdings]) is drawn
+/// bit bland and not good"; then, of three: "the 3rd one is bad also"):
+/// every full-width card of [PortfolioPositionSquares.holdings], a
+/// position alone or the odd last one under the squares, is drawn
 /// on the same card surface, radius, press spring and tap as the other
 /// shapes, top to bottom:
 ///   * the desk card's header: the picture at [kPortfolioSquareIcon], the
@@ -2333,8 +2345,7 @@ Widget _hlDeskSpark(String? wire, double? live, double width, double height) {
 ///   * an open prediction's chance bar ([PortfolioChanceBar]) across the
 ///     inner width under that.
 /// With balances hidden the figures are masked as the holdings' are and
-/// the bar has no entry tick; the market's line stays (market data). An
-/// odd last card under squares stays the compact wide card.
+/// the bar has no entry tick; the market's line stays (market data).
 const double kPortfolioLoneLineHeight = 56;
 
 /// The most of the lone card's header its figures take before they scale
