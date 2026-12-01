@@ -33,9 +33,13 @@ class FakeScannerCamera implements ScannerCamera {
   @override
   ValueListenable<bool> get torchOn => _torch;
 
+  /// Whether each start came straight from the person's tap.
+  final List<bool> userTaps = [];
+
   @override
-  Future<void> start() async {
+  Future<void> start({bool userTap = false}) async {
     starts++;
+    userTaps.add(userTap);
     if (startError != null) throw startError!;
     running = true;
   }

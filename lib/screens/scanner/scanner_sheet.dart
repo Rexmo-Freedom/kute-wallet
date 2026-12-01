@@ -273,14 +273,19 @@ class _ScannerSheetState extends ConsumerState<ScannerSheet>
   /// A denied camera permission is not transient: retrying would loop
   /// forever, so it is detected (via the scanner's own error code and
   /// permission_handler) and surfaced as an "open Settings" notice instead.
-  Future<void> _safeStart() async {
+  ///
+  /// [userTap]: called synchronously from the person's tap (Try Again),
+  /// so the first start carries the tap and a browser may ask again.
+  Future<void> _safeStart({bool userTap = false}) async {
     // The camera itself said the permission is off (the one way a browser
     // tells: there is no permission_handler answer for it there).
     var refused = false;
+    // Web: why the camera did not start, for the diagnostic event.
+    String? failure;
     for (var attempt = 0; attempt < 5; attempt++) {
       if (!mounted || _camera == null || _closing) return;
       try {
-        await _camera!.start();
+        await _camera!.start(userTap: userTap && attempt == 0);
         if (mounted && (_cameraError || _cameraDenied || _noCamera)) {
           setState(() {
             _cameraError = false;
@@ -293,6 +298,7 @@ class _ScannerSheetState extends ConsumerState<ScannerSheet>
         refused = true;
         break;
       } on ScannerCameraUnavailable {
+        if (kIsWeb) _reportCameraUnavailable('no_camera');
         if (!mounted || _closing) return;
         setState(() {
           _noCamera = true;
@@ -300,12 +306,19 @@ class _ScannerSheetState extends ConsumerState<ScannerSheet>
           _cameraDenied = false;
         });
         return;
-      } catch (_) {
+      } catch (e) {
+        if (e is ScannerCameraFailed) {
+          failure ??= e.reason;
+        }
         await Future.delayed(const Duration(milliseconds: 300));
       }
     }
     final denied = refused || await _isCameraDenied();
-    if (denied) _reportCameraRefused();
+    if (denied) {
+      _reportCameraRefused();
+    } else if (kIsWeb) {
+      _reportCameraUnavailable(failure ?? 'other');
+    }
     if (!mounted || _closing) return;
     setState(() {
       _cameraDenied = denied;
@@ -328,8 +341,25 @@ class _ScannerSheetState extends ConsumerState<ScannerSheet>
     }).catchError((Object _) {}));
   }
 
+  /// `scanner_camera_unavailable {reason, browser}` (web only): the
+  /// camera did not start and was not refused. `reason` is coarse:
+  /// `no_camera`, `busy`, `decoder` (the scanner's decoder script did not
+  /// load) or `other`.
+  void _reportCameraUnavailable(String reason) {
+    TrackingService.track('scanner_camera_unavailable', params: {
+      'reason': reason,
+      'browser': InAppBrowser.kind,
+    });
+  }
+
   Future<bool> _isCameraDenied() async {
     if (!PlatformCaps.hasPermissionHandler) return false;
+    // Web: never from permission_handler. Its web half reads the
+    // browser's `prompt` (not asked yet, and what Safari answers for a
+    // site its settings deny) as denied, which turned a camera that
+    // never started into "Camera access is off" with no question asked.
+    // The browser's refusal arrives as [ScannerCameraDenied] instead.
+    if (kIsWeb) return false;
     try {
       final status = await Permission.camera.status;
       return status.isDenied ||
@@ -362,7 +392,8 @@ class _ScannerSheetState extends ConsumerState<ScannerSheet>
     });
     WidgetsBinding.instance
         .addPostFrameCallback((_) => unawaited(old?.dispose()));
-    _safeStart();
+    // Straight from the tap: the browser asks again only from one.
+    _safeStart(userTap: true);
   }
 
   /// The sheet is going (X, swipe, a scan, or a hand-off): stop the camera

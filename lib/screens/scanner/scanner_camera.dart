@@ -13,6 +13,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'package:kute/platform/camera_permission_state.dart';
+import 'package:kute/platform/web_camera_access.dart';
+import 'package:kute/screens/scanner/scanner_camera_outcome.dart';
+
 /// The camera permission is off: retrying can never start the camera.
 class ScannerCameraDenied implements Exception {
   const ScannerCameraDenied();
@@ -22,6 +26,17 @@ class ScannerCameraDenied implements Exception {
 /// never start one.
 class ScannerCameraUnavailable implements Exception {
   const ScannerCameraUnavailable();
+}
+
+/// The camera did not start for a reason worth a retry. [reason] is a
+/// coarse category for analytics (`busy`, `decoder`, `other`), never
+/// anything about the device or a code.
+class ScannerCameraFailed implements Exception {
+  const ScannerCameraFailed(this.reason);
+  final String reason;
+
+  @override
+  String toString() => 'ScannerCameraFailed($reason)';
 }
 
 /// One camera session of the scanner sheet. Created when the sheet opens,
@@ -37,8 +52,11 @@ abstract class ScannerCamera {
 
   /// Start the preview. Throws [ScannerCameraDenied] when the camera
   /// permission is off and [ScannerCameraUnavailable] when the device has
-  /// no camera; anything else it throws is worth a retry.
-  Future<void> start();
+  /// no camera; anything else it throws is worth a retry. [userTap]: the
+  /// call is inside the person's tap (Try Again), so a browser may ask
+  /// again after a refusal; it must then be called synchronously from
+  /// the tap handler.
+  Future<void> start({bool userTap = false});
 
   Future<void> stop();
 
@@ -74,8 +92,12 @@ class MobileScannerCamera implements ScannerCamera {
                 returnImage: false,
                 torchEnabled: false,
                 formats: const [BarcodeFormat.qrCode],
+                autoStart: !kIsWeb,
               )
-            : MobileScannerController() {
+            // On the web the sheet alone starts the camera, after its own
+            // ask (see [_askBrowser]): the widget's own start would race
+            // it with a second camera request. Native unchanged.
+            : MobileScannerController(autoStart: !kIsWeb) {
     _controller.addListener(_syncTorch);
   }
 
@@ -83,6 +105,13 @@ class MobileScannerCamera implements ScannerCamera {
   final ValueNotifier<bool> _torchOn = ValueNotifier(false);
   final ValueNotifier<bool> _hasTorch = ValueNotifier(true);
   bool _disposed = false;
+
+  /// Web: the browser granted the camera to this session's own request.
+  bool _webAccess = false;
+
+  /// Web: the ask in flight, shared by overlapping starts (a resume while
+  /// the browser's prompt is up) so the browser is asked once.
+  Future<void>? _asking;
 
   void _syncTorch() {
     if (_disposed) return;
@@ -98,7 +127,11 @@ class MobileScannerCamera implements ScannerCamera {
   ValueListenable<bool> get hasTorch => _hasTorch;
 
   @override
-  Future<void> start() async {
+  Future<void> start({bool userTap = false}) async {
+    if (kIsWeb && !_webAccess) {
+      await (_asking ??= _askBrowser(userTap: userTap)
+          .whenComplete(() => _asking = null));
+    }
     try {
       await _controller.start();
       // mobile_scanner v7 does not throw a start the platform refused (a
@@ -115,7 +148,47 @@ class MobileScannerCamera implements ScannerCamera {
       if (e.errorCode == MobileScannerErrorCode.unsupported) {
         throw const ScannerCameraUnavailable();
       }
+      // Web: the decoder script (zxing-wasm, for a browser without
+      // BarcodeDetector such as Safari) did not load.
+      if (kIsWeb &&
+          (e.errorDetails?.message ?? '').contains('BarcodeReader script')) {
+        throw const ScannerCameraFailed('decoder');
+      }
       rethrow;
+    }
+  }
+
+  /// Web: ask the browser for the camera ourselves before mobile_scanner
+  /// starts. mobile_scanner first picks and loads its decoder and only
+  /// then calls `getUserMedia`, so a decoder that never loads (or a
+  /// lifecycle stop in between) means the browser is never asked, and
+  /// nothing about the permission is known. Asking first makes the
+  /// browser prompt where it has not decided yet and names the real
+  /// outcome. A stored `granted` skips it (no second camera start).
+  /// From a tap, the request goes out first thing, before any await, so
+  /// it carries the tap's user activation.
+  Future<void> _askBrowser({required bool userTap}) async {
+    final String? errorName;
+    if (userTap) {
+      errorName = await askForWebCamera();
+    } else {
+      if (!webCameraNeedsAsk(await cameraPermissionState())) {
+        _webAccess = true;
+        return;
+      }
+      errorName = await askForWebCamera();
+    }
+    switch (webCameraOutcome(errorName)) {
+      case WebCameraOutcome.granted:
+        _webAccess = true;
+      case WebCameraOutcome.denied:
+        throw const ScannerCameraDenied();
+      case WebCameraOutcome.noCamera:
+        throw const ScannerCameraUnavailable();
+      case WebCameraOutcome.busy:
+        throw const ScannerCameraFailed('busy');
+      case WebCameraOutcome.failed:
+        throw const ScannerCameraFailed('other');
     }
   }
 
