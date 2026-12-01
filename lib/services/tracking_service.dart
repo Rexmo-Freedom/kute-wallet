@@ -101,6 +101,11 @@ class TrackingService {
 
   static const _storage = secureStorage;
   static const _deviceIdKey = 'kute_device_uuid';
+  static const _localRefSecretKey = 'kute_local_ref_secret';
+
+  /// Per-install random secret behind [localRef]. Generated once, kept in
+  /// secure storage beside the device UUID; never sent, never logged.
+  static String? _localRefSecret;
 
   // ─── Initialization ──────────────────────────────────────────────
 
@@ -130,6 +135,7 @@ class TrackingService {
 
     // Generate or restore device UUID
     await _initDeviceId();
+    await _initLocalRefSecret();
 
     // Crash context: keep the previous session's screen/flow snapshot for
     // the post-mortem crash markers, then start persisting this one's.
@@ -163,6 +169,47 @@ class TrackingService {
     // Tag Crashlytics as early as possible so even a crash during boot
     // (before AffiliateService restores) carries the same id as PostHog.
     _setCrashlyticsUser(_deviceId);
+  }
+
+  /// Loads (or creates once) the per-install secret behind [localRef].
+  static Future<void> _initLocalRefSecret() async {
+    try {
+      var secret = await _storage.read(key: _localRefSecretKey);
+      if (secret == null || secret.length < 32) {
+        secret = _randomHex(32);
+        await _storage.write(key: _localRefSecretKey, value: secret);
+      }
+      _localRefSecret = secret;
+    } catch (_) {
+      // Storage failed: a process-only secret (dedupe still holds within
+      // this run). Never a fallback to the public [orderRef].
+      _localRefSecret ??= _randomHex(32);
+    }
+  }
+
+  static String _randomHex(int bytes) {
+    final rng = Random.secure();
+    return List.generate(
+        bytes, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Test seam: the per-install secret (null: a fresh one on next use).
+  @visibleForTesting
+  static void debugSetLocalRefSecret(String? secret) =>
+      _localRefSecret = secret;
+
+  /// A reference that only dedupes on THIS install: HMAC-SHA256 of [id]
+  /// under the per-install secret, as `ref_` + 16 hex like [orderRef]. For
+  /// identifiers anyone can read from public data (an on-chain txid, a
+  /// Spark transfer id a public explorer lists): hashing them with
+  /// [orderRef] would let anyone match the reference back by hashing the
+  /// public ids. Not a join key: two installs give different values.
+  static String localRef(String id) {
+    if (id.isEmpty) return id;
+    final secret = _localRefSecret ??= _randomHex(32);
+    final mac = Hmac(sha256, utf8.encode('kute:analytics-local-ref:v1:$secret'))
+        .convert(utf8.encode(id));
+    return 'ref_${mac.toString().substring(0, 16)}';
   }
 
   /// Crashlytics user id = the PostHog distinct_id (device UUID). Never the
@@ -3540,8 +3587,9 @@ class TrackingService {
   /// bitcoin | polygon | ... . [asset]: btc | usdc | usdt. [walletKind]:
   /// see [walletKind]. [provider]: breez | bdk | psbt | orchestra |
   /// native. [dedupeKey] (e.g. a payment id) is hashed and only used to
-  /// fire once per send across retries/rebuilds; its reference travels
-  /// as `send_ref`. [payRef] is the payment's pair reference
+  /// fire once per send across retries/rebuilds; its install-local
+  /// reference ([localRef], not joinable across devices) travels as
+  /// `send_ref`. [payRef] is the payment's pair reference
   /// (PairRefs.payRefOf): the payee's `transaction_received` carries the
   /// same value. Lightning only; null on every other rail.
   static void sendCompleted({
@@ -3565,7 +3613,9 @@ class TrackingService {
     // dest_type, dest_provider, dest_repeat, dest_send_count.
     Map<String, Object> destination = const {},
   }) {
-    final ref = dedupeKey == null ? null : orderRef(dedupeKey);
+    // A txid / Spark transfer id is public data: the reference is keyed
+    // by this install's secret ([localRef]) so nobody can match it back.
+    final ref = dedupeKey == null ? null : localRef(dedupeKey);
     if (ref != null && !_sendOutcomeSeen.add('ok:$ref')) return;
     track('send_completed', params: {
       'flow': flow,

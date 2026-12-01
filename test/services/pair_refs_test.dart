@@ -112,8 +112,8 @@ void main() {
       final inn = paramsOf('transaction_received')!;
       expect(out['pay_ref'], payerRef);
       expect(inn['pay_ref'], payerRef);
-      // send_ref (the payer's own record id) stays as it was.
-      expect(out['send_ref'], TrackingService.orderRef(sent.id));
+      // send_ref: the install-local reference of the payer's record id.
+      expect(out['send_ref'], TrackingService.localRef(sent.id));
       expect(inn['amount_sats'], 2100);
       for (final p in [out, inn]) {
         final flat = _flat(p).toLowerCase();
@@ -326,6 +326,57 @@ void main() {
       TrackingService.track('polymarket_bet_placed',
           params: {'amount_usd': 5.0});
       expect(paramsOf('polymarket_bet_placed'), {'amount_usd': 5.0});
+    });
+  });
+
+  group('send_ref of a public id is install-local', () {
+    const txid =
+        '4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b';
+    tearDown(() => TrackingService.debugSetLocalRefSecret(null));
+
+    String? sendRefOn(String secret, String dedupe) {
+      TrackingService.debugSetLocalRefSecret(secret);
+      TrackingService.sendCompleted(
+          flow: 'bitcoin_software',
+          network: 'bitcoin',
+          asset: 'btc',
+          amountSats: 1,
+          dedupeKey: dedupe);
+      return seen.isEmpty ? null : seen.last.$2?['send_ref'] as String?;
+    }
+
+    test('two installs differ for the same txid; one install is stable', () {
+      final a1 = TrackingService.localRef(txid);
+      TrackingService.debugSetLocalRefSecret('a' * 64);
+      final a = TrackingService.localRef(txid);
+      expect(TrackingService.localRef(txid), a);
+      TrackingService.debugSetLocalRefSecret('b' * 64);
+      final b = TrackingService.localRef(txid);
+      expect(a, isNot(b));
+      expect(a, matches(RegExp(r'^ref_[0-9a-f]{16}$')));
+      // Never the public one-way reference anyone can compute.
+      for (final r in [a, b, a1]) {
+        expect(r, isNot(TrackingService.orderRef(txid)));
+      }
+    });
+
+    test('send_completed carries the install-local send_ref and dedupes', () {
+      final first = sendRefOn('c' * 64, txid);
+      expect(first, isNotNull);
+      expect(first, isNot(TrackingService.orderRef(txid)));
+      expect(_flat(seen.last.$2), isNot(contains(txid)));
+      final count = seen.length;
+      // The same send again on this install: once only.
+      TrackingService.sendCompleted(
+          flow: 'bitcoin_software',
+          network: 'bitcoin',
+          asset: 'btc',
+          amountSats: 1,
+          dedupeKey: txid);
+      expect(seen.length, count);
+      // Another install, the same txid: a different reference.
+      final other = sendRefOn('d' * 64, txid);
+      expect(other, isNot(first));
     });
   });
 }
