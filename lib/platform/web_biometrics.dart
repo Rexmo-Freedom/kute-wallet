@@ -201,20 +201,25 @@ abstract final class WebBiometrics {
   }
 
   /// Re-reads the wallet passkey and turns a stale wallet-passkey
-  /// enrolment off (the PIN stays the way in). Safe to call any time.
-  static Future<void> reconcile() async {
-    await refreshWalletPasskey();
+  /// enrolment off (the PIN stays the way in). Safe to call any time. A
+  /// read that FAILED changes nothing (a transient storage error must not
+  /// switch biometrics off); false then.
+  static Future<bool> reconcile() async {
+    if (!await refreshWalletPasskey()) return false;
     if (_credentialId != null &&
         mode == WebBiometricMode.walletPasskey &&
         _credentialId != _walletCredential) {
       await forget();
     }
+    return true;
   }
 
   /// Loads [_walletCredential]: the Kute home's pinned credential, only
-  /// while a `kute-1` passkey wallet is on this browser.
-  @visibleForTesting
-  static Future<void> refreshWalletPasskey() async {
+  /// while a `kute-1` passkey wallet is on this browser. False, with
+  /// [_walletCredential] left as it was, when the read threw. Call it
+  /// before choosing a mode ([nextMode], [begin]): a wallet made earlier in
+  /// this page load must be seen, or a second passkey would be created.
+  static Future<bool> refreshWalletPasskey() async {
     String? next;
     try {
       if (_hasKuteWallet()) {
@@ -226,9 +231,10 @@ abstract final class WebBiometrics {
         }
       }
     } catch (_) {
-      next = null;
+      return false;
     }
     _walletCredential = next;
+    return true;
   }
 
   static bool _hasKuteWallet() => _kuteWalletCount() > 0;
@@ -294,6 +300,10 @@ abstract final class WebBiometrics {
   static Future<WebBiometricEnrolment?> begin({bool allowCreate = true}) async {
     final web = WebVault.instance;
     if (!available || web == null || !web.vault.isOpen) return null;
+    // A wallet made earlier in this page load counts (no second passkey).
+    // The read is in-memory (the plain store), so the tap's activation
+    // survives it.
+    await refreshWalletPasskey();
     final walletId = _walletCredential;
     if (walletId != null) {
       final input = Uint8List.fromList(WebUnlockSalt.bytes);
@@ -334,6 +344,7 @@ abstract final class WebBiometrics {
           mode: pending.mode.vaultMode);
       final box = await Hive.openBox(_box);
       await box.put(_key, pending.id);
+      await box.delete(_failuresKey);
     } catch (_) {
       return false;
     } finally {
@@ -349,29 +360,84 @@ abstract final class WebBiometrics {
   /// key, so it proves the same thing). A wallet-passkey enrolment whose
   /// passkey left this browser is dropped first ([reconcile]): failed,
   /// and the PIN is asked.
+  ///
+  /// WALLET PASSKEY: the PRF input is ALWAYS [WebUnlockSalt.bytes], from
+  /// code: a stored input that differs (an edited vault record could
+  /// otherwise make the wallet passkey evaluate a seed salt) refuses, to
+  /// the PIN. After [walletFailureLimit] failed (not cancelled) checks in a
+  /// row (the passkey was deleted from the authenticator, say) the
+  /// enrolment is dropped, so the lock screen stops raising a sheet that
+  /// cannot succeed. A wallet-passkey read that throws fails this check
+  /// only. OWN CREDENTIAL: refused when its id is the wallet passkey's.
   static Future<WebBiometricResult> verify() async {
-    if (mode == WebBiometricMode.walletPasskey) await reconcile();
+    final walletMode = mode == WebBiometricMode.walletPasskey;
+    if (walletMode && !await reconcile()) return WebBiometricResult.failed;
     final id = _credentialId;
     final web = WebVault.instance;
-    final input = id == null ? null : web?.vault.prfInputFor(id);
-    if (!available || id == null || web == null || input == null) {
+    final stored = id == null ? null : web?.vault.prfInputFor(id);
+    if (!available || id == null || web == null || stored == null) {
       return WebBiometricResult.failed;
     }
-    final rpId =
-        mode == WebBiometricMode.walletPasskey ? PasskeyHomes.kuteRpId : null;
+    final Uint8List input;
+    if (walletMode) {
+      if (!_sameBytes(stored, WebUnlockSalt.bytes)) {
+        return WebBiometricResult.failed;
+      }
+      input = Uint8List.fromList(WebUnlockSalt.bytes);
+    } else {
+      if (id == _walletCredential) return WebBiometricResult.failed;
+      input = stored;
+    }
+    final rpId = walletMode ? PasskeyHomes.kuteRpId : null;
     final assertion = await _assert(id, input, rpId);
     if (assertion.verified == null) return WebBiometricResult.cancelled;
     final output = assertion.prf;
+    WebBiometricResult result;
     if (assertion.verified != true || output == null) {
-      return WebBiometricResult.failed;
+      result = WebBiometricResult.failed;
+    } else {
+      try {
+        result = await web.vault.unlockWithPrf(id, output)
+            ? WebBiometricResult.approved
+            : WebBiometricResult.failed;
+      } finally {
+        output.fillRange(0, output.length, 0);
+      }
     }
+    if (walletMode) await _countWalletResult(result);
+    return result;
+  }
+
+  /// Failed wallet-passkey checks in a row before the enrolment is dropped.
+  static const int walletFailureLimit = 3;
+  static const String _failuresKey = 'webBiometricWalletFailures';
+
+  /// Counts failed wallet-passkey checks in a row (kept across page loads:
+  /// a deleted passkey fails once per load), resets on approval, and
+  /// forgets the enrolment at [walletFailureLimit].
+  static Future<void> _countWalletResult(WebBiometricResult result) async {
     try {
-      return await web.vault.unlockWithPrf(id, output)
-          ? WebBiometricResult.approved
-          : WebBiometricResult.failed;
-    } finally {
-      output.fillRange(0, output.length, 0);
+      final box = await Hive.openBox(_box);
+      if (result == WebBiometricResult.approved) {
+        await box.delete(_failuresKey);
+        return;
+      }
+      final raw = box.get(_failuresKey);
+      final failures = (raw is int ? raw : 0) + 1;
+      if (failures >= walletFailureLimit) {
+        await forget();
+      } else {
+        await box.put(_failuresKey, failures);
+      }
+    } catch (_) {/* the PIN is asked either way */}
+  }
+
+  static bool _sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
     }
+    return true;
   }
 
   /// Biometric unlock turned off: drops the stored credential id and the
@@ -385,6 +451,7 @@ abstract final class WebBiometrics {
     try {
       final box = await Hive.openBox(_box);
       await box.delete(_key);
+      await box.delete(_failuresKey);
     } catch (_) {}
   }
 }

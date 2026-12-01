@@ -31,6 +31,12 @@ class _SlowLabels implements PasskeyLabels {
   bool listFails = false;
   bool storeFails = false;
 
+  /// `store` returns without the event reaching the relay.
+  bool storeLies = false;
+
+  /// `store` never settles.
+  bool storeHangs = false;
+
   @override
   Future<void> store({required String label}) async {
     storeCalls++;
@@ -39,8 +45,9 @@ class _SlowLabels implements PasskeyLabels {
     try {
       final missing = !relay.contains(label);
       if (gate != null) await gate!.future;
+      if (storeHangs) await Completer<void>().future;
       if (storeFails) throw Exception('relay down');
-      if (missing) relay.add(label);
+      if (missing && !storeLies) relay.add(label);
     } finally {
       running--;
     }
@@ -103,6 +110,7 @@ void main() {
     PasskeyService.webSdkPublishGrace = const Duration(seconds: 60);
     PasskeyService.webLabelListTimeout = const Duration(seconds: 100);
     PasskeyService.webLabelStoreTimeout = const Duration(seconds: 120);
+    PasskeyService.webStoreHardLimit = const Duration(minutes: 5);
     PasskeyService.debugSetClient(null);
     PasskeyService.debugResetPendingLabels();
     PasskeyPrfService.clearMemory();
@@ -208,5 +216,36 @@ void main() {
         isTrue);
     expect(labels.storeCalls, 0);
     expect(backedUp, ['A · 1']);
+  });
+
+  test('a store that returns is not landed until a list shows the label',
+      () async {
+    labels.storeLies = true;
+    expect(
+        await PasskeyService.publishLabelInBackground('A · 1',
+            trigger: 'create'),
+        isFalse);
+    expect(labels.storeCalls, greaterThanOrEqualTo(1));
+    expect(await PasskeyService.hasPendingLabel('A · 1'), isTrue);
+    expect(backedUp, isEmpty);
+  });
+
+  test('a store that never settles stops blocking after the hard limit',
+      () async {
+    PasskeyService.webStoreHardLimit = const Duration(milliseconds: 300);
+    labels.storeHangs = true;
+    expect(
+        await PasskeyService.publishLabelInBackground('A · 1',
+            trigger: 'create'),
+        isFalse);
+    expect(labels.storeCalls, 1, reason: 'no write while the first lives');
+    await Future<void>.delayed(const Duration(milliseconds: 320));
+    labels.storeHangs = false;
+    expect(
+        await PasskeyService.publishLabelInBackground('A · 1',
+            trigger: 'retry'),
+        isTrue);
+    expect(labels.storeCalls, 2);
+    expect(labels.relay, ['A · 1']);
   });
 }

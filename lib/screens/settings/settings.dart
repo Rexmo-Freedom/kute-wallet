@@ -903,8 +903,15 @@ class _SettingsState extends ConsumerState<Settings> {
     // one line says so first, and its Continue runs the check straight
     // from that tap (web_biometrics.dart).
     WebBiometricEnrolment? enrolment;
-    final webMode = PlatformCaps.isWeb && enable ? WebBiometrics.nextMode : null;
+    WebBiometricMode? webMode;
     try {
+      if (PlatformCaps.isWeb && enable) {
+        // A passkey wallet made earlier in this page load must count, or
+        // a second passkey would be created (an in-memory read: the tap's
+        // activation survives it).
+        await WebBiometrics.refreshWalletPasskey();
+        webMode = WebBiometrics.nextMode;
+      }
       if (webMode != null) {
         enrolment = webMode == WebBiometricMode.ownCredential
             ? await _confirmBrowserPasskey()

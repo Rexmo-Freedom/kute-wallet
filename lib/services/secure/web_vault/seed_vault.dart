@@ -243,6 +243,14 @@ class SeedVault {
   static Uint8List _infoFor(VaultPrfMode mode) =>
       mode == VaultPrfMode.walletPasskey ? _walletPrfInfo : _prfInfo;
 
+  /// The AEAD purposes of a PRF wrap: the mode is bound into the
+  /// associated data, so a record whose `mode` was edited does not open.
+  /// The own-credential purposes are the ones every older record used.
+  static String _prfPurpose(VaultPrfMode mode) =>
+      mode == VaultPrfMode.walletPasskey ? 'prf-wallet' : 'prf';
+  static String _prfDevPurpose(VaultPrfMode mode) =>
+      mode == VaultPrfMode.walletPasskey ? 'prfdev-wallet' : 'prfdev';
+
   final VaultCrypto crypto;
   final VaultDb db;
   final int iterations;
@@ -459,12 +467,14 @@ class SeedVault {
     if (meta == null || p is! Map || p['cred'] != credentialId) return false;
     try {
       final vid = meta['vid'] as String;
+      final mode = VaultPrfMode.parse(p['mode']);
       final device = await _deviceKey(create: false);
       final inner = await crypto.open(
-          device, _b(p['devIv']), _b(p['wrapped']), _aad('prfdev', vid));
-      final prfKey = await crypto.hkdfKey(
-          prfOutput, _b(p['salt']), _infoFor(VaultPrfMode.parse(p['mode'])));
-      final k = await crypto.open(prfKey, _b(p['iv']), inner, _aad('prf', vid));
+          device, _b(p['devIv']), _b(p['wrapped']), _aad(_prfDevPurpose(mode), vid));
+      final prfKey =
+          await crypto.hkdfKey(prfOutput, _b(p['salt']), _infoFor(mode));
+      final k = await crypto.open(
+          prfKey, _b(p['iv']), inner, _aad(_prfPurpose(mode), vid));
       return await _openWith(k);
     } catch (_) {
       return false;
@@ -542,9 +552,10 @@ class SeedVault {
     final hkdfSalt = crypto.randomBytes(32);
     final prfKey = await crypto.hkdfKey(prfOutput, hkdfSalt, _infoFor(mode));
     final iv = crypto.randomBytes(12);
-    final inner = await crypto.seal(prfKey, iv, k, _aad('prf', vid));
+    final inner = await crypto.seal(prfKey, iv, k, _aad(_prfPurpose(mode), vid));
     final devIv = crypto.randomBytes(12);
-    final wrapped = await crypto.seal(device, devIv, inner, _aad('prfdev', vid));
+    final wrapped =
+        await crypto.seal(device, devIv, inner, _aad(_prfDevPurpose(mode), vid));
     final next = Map<String, Object?>.of(meta)
       ..['prf'] = <String, Object?>{
         'cred': credentialId,

@@ -233,6 +233,19 @@ void main() {
     expect(await stripped.unlock('123456'), VaultUnlock.ok);
   });
 
+  test('PRF: the mode is in the associated data; adding it to an old '
+      'record does not open', () async {
+    await vault.create('123456');
+    final output = Uint8List.fromList(List.filled(32, 9));
+    await vault.enrolPrf('cred-1', Uint8List(32), output);
+    final p = Map<String, Object?>.of(db.meta!['prf'] as Map<String, Object?>)
+      ..['mode'] = 'wallet_passkey';
+    db.meta = Map<String, Object?>.of(db.meta!)..['prf'] = p;
+    final edited = await newVault(db);
+    expect(await edited.unlockWithPrf('cred-1', output), isFalse);
+    expect(await edited.unlock('123456'), VaultUnlock.ok);
+  });
+
   test('PRF own-credential records keep their format (no mode key)',
       () async {
     await vault.create('123456');

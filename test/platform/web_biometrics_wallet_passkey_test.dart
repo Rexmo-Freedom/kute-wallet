@@ -200,6 +200,90 @@ void main() {
     expect(asserted.single.$3, isNull);
   });
 
+  Future<void> enrolWallet() async {
+    await putWallets([
+      {'id': 'w', 'isPasskey': true, 'passkeyProvider': 'kute-1'},
+    ]);
+    await WebBiometrics.refreshWalletPasskey();
+    expect(await WebBiometrics.enrol(), isTrue);
+  }
+
+  test('wallet passkey: the PRF input comes from code; an edited stored '
+      'input refuses without asking the passkey', () async {
+    await enrolWallet();
+    final prf = Map<String, Object?>.of(db.meta!['prf'] as Map<String, Object?>)
+      ..['input'] = base64Encode(utf8.encode('NYOASTRTSAOYN'));
+    db.meta = Map<String, Object?>.of(db.meta!)..['prf'] = prf;
+    await vault.load();
+    vault.lock();
+    asserted.clear();
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    expect(asserted, isEmpty);
+    expect(await vault.unlock('123456'), VaultUnlock.ok);
+  });
+
+  test('a record edited to own-credential mode cannot ask the wallet '
+      'passkey', () async {
+    await enrolWallet();
+    final prf = Map<String, Object?>.of(db.meta!['prf'] as Map<String, Object?>)
+      ..remove('mode')
+      ..['input'] = base64Encode(utf8.encode('NYOASTRTSAOYN'));
+    db.meta = Map<String, Object?>.of(db.meta!)..['prf'] = prf;
+    await vault.load();
+    vault.lock();
+    asserted.clear();
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    expect(asserted, isEmpty);
+  });
+
+  test('three failed wallet-passkey checks in a row drop the enrolment; a '
+      'cancel does not count', () async {
+    await enrolWallet();
+    WebBiometrics.debugAssertion = (id, input, rpId) async {
+      asserted.add((id, input, rpId));
+      return (verified: true, prf: Uint8List(32)); // wrong output
+    };
+    vault.lock();
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    WebBiometrics.debugAssertion =
+        (id, input, rpId) async => (verified: null, prf: null);
+    expect(await WebBiometrics.verify(), WebBiometricResult.cancelled);
+    expect(WebBiometrics.enrolled, isTrue);
+    WebBiometrics.debugAssertion =
+        (id, input, rpId) async => (verified: true, prf: Uint8List(32));
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    expect(WebBiometrics.enrolled, isFalse);
+    expect(db.meta!.containsKey('prf'), isFalse);
+    expect(await vault.unlock('123456'), VaultUnlock.ok);
+  });
+
+  test('a read error of the wallet pin fails this check only', () async {
+    await enrolWallet();
+    WebBiometrics.debugKutePinHex = () async => throw StateError('storage');
+    vault.lock();
+    asserted.clear();
+    expect(await WebBiometrics.verify(), WebBiometricResult.failed);
+    expect(asserted, isEmpty);
+    pinHex = _pinHex;
+    WebBiometrics.debugKutePinHex = () async => pinHex;
+    expect(WebBiometrics.enrolled, isTrue);
+    expect(await WebBiometrics.verify(), WebBiometricResult.approved);
+  });
+
+  test('a passkey wallet made earlier in this page load is used at once '
+      '(no second passkey)', () async {
+    await WebBiometrics.refreshWalletPasskey(); // no wallet yet
+    expect(WebBiometrics.walletPasskeyReady, isFalse);
+    await putWallets([
+      {'id': 'w', 'isPasskey': true, 'passkeyProvider': 'kute-1'},
+    ]);
+    final pending = await WebBiometrics.begin();
+    expect(pending?.mode, WebBiometricMode.walletPasskey);
+    expect(created, 0);
+    pending!.discard();
+  });
+
   test('a passkey wallet added in this page load is noticed', () async {
     WebBiometrics.debugKuteWalletsAtBoot = 0;
     expect(WebBiometrics.kuteWalletAddedThisLoad, isFalse);
