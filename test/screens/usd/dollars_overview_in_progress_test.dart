@@ -14,10 +14,11 @@
 // failed or cancelled, it goes.
 // Predictions and Investing alike.
 //
-// A filled order hands over once (founder, 10 November 2026: sold, the
-// Overview still showed "Prediction placed"): the position listing, or its
-// sale, hands it over for good; the card waits for its position at most
-// kDollarsFilledCardHold and leaves on time without another rebuild.
+// A filled order ends once (founder, 10 November 2026: sold, the Overview
+// still showed "Prediction placed"): its sale or its result ends it for
+// good; a read that lags never takes its card away (founder, 1 December
+// 2026); the card waits for its position at most kDollarsFilledCardHold
+// and leaves on time without another rebuild.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,11 @@ import 'package:kute/models/hyperliquid_market.dart'
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition, polymarketActivePositionsProvider;
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
+import 'package:kute/providers/polymarket_trading_provider.dart'
+    show
+        PolymarketTradingNotifier,
+        PolymarketTradingState,
+        polymarketTradingProvider;
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/screens/portfolio/components/position_rows.dart'
     show HlPositionRow, PlacingBetRow, PolyPositionRow;
@@ -39,6 +45,8 @@ import 'package:kute/screens/usd/usd_account_screen.dart'
     show InvestmentsBody, InvestmentsTab, UsdAccountScreen;
 import 'package:kute/services/standing_orders/standing_order_store.dart';
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
+import 'package:polybrainz_polymarket/polybrainz_polymarket.dart'
+    show Position;
 
 import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
 import '../../services/standing_orders/fake_secret_store.dart';
@@ -156,6 +164,44 @@ class _Prices extends LivePriceNotifier {
 ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(
     tester.element(find.byType(InvestmentsBody, skipOffstage: false)));
 
+/// The real Predictions notifier over a state of the test's own, so the
+/// Data API's reads can be played by hand (debugApplyPositionsRead).
+class _Pm extends PolymarketTradingNotifier {
+  @override
+  Future<PolymarketTradingState> build() async => PolymarketTradingState(
+        isAuthenticated: true,
+        usdcBalance: 20,
+        balanceKnown: true,
+        walletAddress: '0x00000000000000000000000000000000000000ee',
+        proxyWalletAddress: '0x00000000000000000000000000000000000000aa',
+      );
+}
+
+/// The Data API's row for [token], [size] shares at 52c.
+Position _apiRow(String token, double size) => Position(
+      proxyWallet: '0x00000000000000000000000000000000000000aa',
+      asset: token,
+      conditionId: '0xc0nd',
+      size: size,
+      avgPrice: .52,
+      initialValue: size * .52,
+      currentValue: size * .52,
+      cashPnl: 0,
+      percentPnl: 0,
+      totalBought: size,
+      realizedPnl: 0,
+      percentRealizedPnl: 0,
+      curPrice: .52,
+      redeemable: false,
+      title: 'Will it rain tomorrow?',
+      slug: 'rain',
+      eventSlug: 'rain-tomorrow',
+      outcome: 'Yes',
+      outcomeIndex: 0,
+      oppositeOutcome: 'No',
+      oppositeAsset: 'rain-no',
+    );
+
 /// The same slot: the same place and width. Its height follows its words,
 /// which wrap rather than cut (founder, 10 November 2026, on 2.2.0 (99):
 /// "on the overview the text is cut"), so "Prediction placed" may take a
@@ -235,9 +281,13 @@ void main() {
       expect(ids(slots), ['so_i', 'a', 'f', 'hl-BTC']);
       expect(
           ids(dollarsOverviewSlots(const [], all,
-              listed: {}, now: now, handedOver: {'f'})),
+              listed: {}, now: now, ended: {'f'})),
           ['so_i', 'a'],
-          reason: 'handed over and not listed: its card never returns');
+          reason: 'sold or settled: its card never returns');
+      expect(ids(dollarsOverviewSlots(const [], all, listed: {}, now: now)),
+          ['so_i', 'a', 'f'],
+          reason: 'a read that lags (listed once, left out now) never '
+              'takes a fresh fill\'s card away');
       expect(
           ids(dollarsOverviewSlots(const [], all,
               listed: {}, now: now, investing: false)),
@@ -270,13 +320,12 @@ void main() {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       final slots = dollarsOverviewSlots(['poly-tok-f'], [filled],
-          listed: {'poly-tok-f'}, now: now, handedOver: {'f'});
+          listed: {'poly-tok-f'}, now: now);
       expect(slots.single.order, filled);
       expect(
           dollarsOverviewSlots(['poly-tok-f'], [filled],
                   listed: {'poly-tok-f'},
                   now: now,
-                  handedOver: {'f'},
                   ended: {'f'})
               .single
               .order,
@@ -285,8 +334,7 @@ void main() {
       expect(
           dollarsOverviewSlots(['poly-tok-f'], [filled],
                   listed: {'poly-tok-f'},
-                  now: filled.updatedAt.add(kDollarsFilledCardHold),
-                  handedOver: {'f'})
+                  now: filled.updatedAt.add(kDollarsFilledCardHold))
               .single
               .order,
           isNull,
@@ -329,14 +377,14 @@ void main() {
     });
 
     test('a filled card waits for its position at most the card hold, and '
-        'once handed over never comes back', () {
+        'once ended never comes back', () {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       expect(ids(dollarsOverviewSlots(const [], [filled], listed: {}, now: now)),
           ['f']);
       expect(
           dollarsOverviewSlots(const [], [filled],
-              listed: {}, now: now, handedOver: {'f'}),
+              listed: {}, now: now, ended: {'f'}),
           isEmpty,
           reason: 'the position listed once, then was sold');
       expect(
@@ -348,33 +396,20 @@ void main() {
           reason: 'past the card hold');
     });
 
-    test('the card hands over when its position lists, is being sold or '
-        'was sold after the accept', () {
+    test('a fill ends when its result is in (a settled prediction), never '
+        'by its position listing', () {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       final open = at(_prediction(id: 'o'), StandingOrderState.posting,
           Duration.zero);
-      expect(dollarsHandingOver([filled, open], listed: {}), isEmpty);
+      expect(dollarsEndedOrders([filled, open]), isEmpty);
       expect(
-          dollarsHandingOver([filled, open],
-              listed: {'poly-tok-f', 'poly-tok-o'}),
+          dollarsEndedOrders([filled, open],
+              settled: {'poly-tok-f', 'poly-tok-o'}),
           ['f'],
-          reason: 'an open order is never handed over');
-      expect(dollarsHandingOver([filled], listed: {}, selling: {'poly-tok-f'}),
-          ['f']);
-      expect(
-          dollarsHandingOver([filled],
-              listed: {},
-              soldAt: {
-                'poly-tok-f': filled.createdAt.add(const Duration(seconds: 10))
-              }),
-          ['f']);
-      expect(
-          dollarsHandingOver([filled], listed: {}, soldAt: {
-            'poly-tok-f': filled.createdAt.subtract(const Duration(days: 1))
-          }),
-          isEmpty,
-          reason: 'a sale of an earlier position of the token');
+          reason: 'an open order is never ended here');
+      expect(dollarsEndedOrders([filled], settled: {'poly-tok-other'}),
+          isEmpty);
     });
 
     test('a builder dex (HIP-3) perp: the slot is the coin the account '
@@ -396,13 +431,11 @@ void main() {
       expect(slots.first.order, nvda,
           reason: 'the listed row says placed: the order draws no card of '
               'its own');
-      expect(dollarsHandingOver([nvda], listed: listed), ['so_i']);
       expect(
           dollarsPinnedRanked(['hl-BTC', 'hl-xyz:NVDA'], [nvda], now: now),
           ['hl-xyz:NVDA', 'hl-BTC']);
       // Another dex's Nvidia is another position: the order keeps its own.
       expect(dollarsStandingSlotId(nvda, {'hl-io:NVDA'}), 'hl-xyz:NVDA');
-      expect(dollarsHandingOver([nvda], listed: {'hl-io:NVDA'}), isEmpty);
     });
 
     test('an Investing order kept before the position coin was (the '
@@ -417,7 +450,7 @@ void main() {
       final listed = {'hl-BTC', 'hl-xyz:NVDA'};
       expect(dollarsStandingSlotId(legacy, listed), 'hl-xyz:NVDA');
       final slots = dollarsOverviewSlots(['hl-xyz:NVDA', 'hl-BTC'], [legacy],
-          listed: listed, now: now, handedOver: {'so_i'});
+          listed: listed, now: now);
       expect([for (final s in slots) s.id], ['hl-xyz:NVDA', 'hl-BTC']);
       expect(slots.first.order, legacy);
       // A spot order matches its holding only.
@@ -618,11 +651,13 @@ void main() {
     var clock = DateTime.now();
     await pumpInvestments(tester, child: _onOverview, size: const Size(390, 1400), overrides: [
       dollarsOverviewClockProvider.overrideWithValue(() => clock),
+      polymarketTradingProvider.overrideWith(_Pm.new),
       polymarketActivePositionsProvider
           .overrideWith((ref) => ref.watch(_positions)),
       livePriceProvider.overrideWith(_Prices.new),
     ]);
     final container = _container(tester);
+    await container.read(polymarketTradingProvider.future);
     final notifier = container.read(standingOrdersProvider.notifier);
     const key = 'poly-tok-so_p';
 
@@ -666,8 +701,11 @@ void main() {
     expect(find.textContaining('placed'), findsNothing);
     expect(inSquares(find.byType(PolyPositionRow)), findsOneWidget);
 
-    // Sold: the position goes, and nothing comes back, here or after the
-    // order is read again.
+    // Sold (the sell sheet marks it selling, then sold): the position
+    // goes, and nothing comes back, here or after the order is read again.
+    container
+        .read(polymarketTradingProvider.notifier)
+        .markPositionSelling('tok-so_p');
     container.read(_positions.notifier).state = const [];
     await tester.pump();
     await tester.pump();
@@ -921,5 +959,120 @@ void main() {
     expect(order(tester), ['hl-BTC'], reason: 'the hold ended on time');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
+  });
+  // Founder, 1 December 2026: "after placing prediction or hyperliquid bet,
+  // when it is still thinking it shows up and disappears constantly". The
+  // venues' reads lag right after an order: one lists the new position,
+  // the next leaves it out, the next lists it again.
+  group('steady while the reads catch up', () {
+    testWidgets(
+        'a prediction just bought: from the first read that lists it, ONE '
+        'card, every read after, whatever the read says; the heading and the '
+        'empty state never toggle', (tester) async {
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            polymarketTradingProvider.overrideWith(_Pm.new),
+            livePriceProvider.overrideWith(_Prices.new),
+          ]);
+      final container = _container(tester);
+      await container.read(polymarketTradingProvider.future);
+      final pm = container.read(polymarketTradingProvider.notifier);
+      const key = 'poly-rain-yes';
+      final heading =
+          find.byKey(const ValueKey('dollars-activity-positions-heading'));
+      final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+
+      pm.notePendingFill(
+          key: 'order-1', tokenId: 'rain-yes', shares: 19.23, costUsd: 10);
+      final seen = <List<String>>[];
+      final headings = <int>[];
+      final empties = <int>[];
+      for (final read in [
+        [_apiRow('rain-yes', 19.23)],
+        <Position>[],
+        [_apiRow('rain-yes', 19.23)],
+        <Position>[],
+        <Position>[],
+        [_apiRow('rain-yes', 19.23)],
+      ]) {
+        pm.debugApplyPositionsRead(read);
+        await tester.pump();
+        await tester.pump();
+        seen.add(order(tester));
+        headings.add(heading.evaluate().length);
+        empties.add(empty.evaluate().length);
+      }
+      expect(seen, List.filled(6, [key]));
+      expect(headings, List.filled(6, 1));
+      expect(empties, List.filled(6, 0));
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'an Investing order just filled: the account lists it, a read leaves '
+        'it out, lists it again: ONE card in its slot the whole time; sold, '
+        'it goes once and stays gone', (tester) async {
+      var clock = DateTime.now();
+      late _Trading trading;
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            hyperliquidTradingProvider.overrideWith(() => trading = _Trading(
+                HyperliquidTradingState(
+                    isInitialized: true, positions: [_perp('BTC', 500)]))),
+          ]);
+      final notifier = _container(tester).read(standingOrdersProvider.notifier);
+      notifier.debugReplace([_investing(state: StandingOrderState.posting)]);
+      await tester.pump();
+      final slot = slotRect(tester, 'hl-ETH');
+      notifier.debugReplace([
+        _investing(state: StandingOrderState.filled)
+            .copyWith(updatedAt: clock, filledSize: 0.0133, filledUsd: 40)
+      ]);
+      await tester.pump();
+
+      final seen = <List<String>>[];
+      for (final listed in [true, false, true, false, true]) {
+        clock = clock.add(const Duration(seconds: 5));
+        trading.land([_perp('BTC', 500), if (listed) _perp('ETH', 20)]);
+        await tester.pump();
+        await tester.pump();
+        seen.add(order(tester));
+        expectSameSlot(slotRect(tester, 'hl-ETH'), slot);
+      }
+      expect(seen, List.filled(5, ['hl-ETH', 'hl-BTC']));
+      expect(find.textContaining('Placing'), findsNothing);
+
+      // Closed by a fill after the accept: it goes, and a lagging read
+      // that still lists it is the position, never the order's card.
+      trading.state = AsyncData(HyperliquidTradingState(
+          isInitialized: true,
+          positions: [_perp('BTC', 500)],
+          recentFills: [
+            HlFill(
+                coin: 'ETH',
+                px: 3000,
+                sz: 0.0133,
+                side: 'A',
+                time: clock.millisecondsSinceEpoch,
+                closedPnl: 0,
+                fee: 0,
+                feeToken: 'USDC',
+                oid: 2,
+                hash: '0x2',
+                dir: 'Close Long',
+                cloid: null),
+          ]));
+      await tester.pump();
+      await tester.pump();
+      expect(order(tester), ['hl-BTC']);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
   });
 }
