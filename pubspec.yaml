@@ -20,7 +20,7 @@ dependencies:
 
   # Core Functionality & State Management
   flutter_riverpod: ^2.6.1
-  go_router: ^18.0.2
+  go_router: ^18.1.5
   rxdart: ^0.28.0
   intl: any
 
@@ -30,11 +30,11 @@ dependencies:
   # moved to PostHog; Remote Config was dropped. google-services
   # plugin + google-services.json + GoogleService-Info.plist stay
   # because FCM and Crashlytics need them.
-  firebase_core: ^4.15.0
-  firebase_messaging: ^16.7.0
+  firebase_core: ^4.15.2
+  firebase_messaging: ^16.7.1
   # Crash reporting ONLY (no Firebase Analytics). Captures Dart + native
   # crashes; advertising-id collection is disabled in AndroidManifest.
-  firebase_crashlytics: ^5.4.0
+  firebase_crashlytics: ^5.4.1
   # PostHog: product analytics + investor dashboards (DAU/WAU/MAU,
   # retention, registration, ARPMAU, GP). distinct_id = affiliate_code
   # (NOT the wallet pubkey — the 2026-05 telemetry audit deliberately
@@ -43,7 +43,7 @@ dependencies:
   # AndroidManifest / Info.plist meta-data. Private keys / recovery
   # phrases / signer screens are wrapped in PostHogMaskWidget so they
   # are never captured even if replay is ever flipped on.
-  posthog_flutter: ^5.50.7
+  posthog_flutter: ^5.61.3
   # AppsFlyer: install attribution + ad-campaign ROAS ONLY. Not a
   # second product-analytics sink — PostHog keeps funnels/retention,
   # the Go backend keeps exact revenue (provider_events). The client
@@ -53,8 +53,8 @@ dependencies:
   # backend's provider_events, so exact amounts never leave the device.
   # customerUserId = the SAME device UUID PostHog uses as distinct_id,
   # so AppsFlyer raw data joins 1:1 to PostHog persons.
-  appsflyer_sdk: 7.0.2+2
-  flutter_dotenv: ^6.0.1
+  appsflyer_sdk: 7.0.4
+  flutter_dotenv: ^6.0.2
   web_socket_channel: ^3.0.3
   coingecko_api: ^2.0.1
   # polybrainz_polymarket: kept ONLY for the EIP-712 L1 auth signer
@@ -73,13 +73,15 @@ dependencies:
   # Android SDK's session-settings response handler
   # (im.crisp.client.internal…onResponse) that crashed on a background
   # thread — uncatchable from Dart. 2.6.0 carries the upstream SDK fix.
-  crisp_chat: ^2.6.0
+  crisp_chat: ^2.8.0
   # Branta (MIT, pure Dart, no native code): names and logos the payee of
   # a scanned or pasted destination on Send (services/branta). Verify
   # only, no account or key. Pinned exactly: it decides what Send calls
-  # verified (founder, 12 November 2026). 4.3.0 (13 November 2026) adds
-  # USDC/USDT on Ethereum, BNB Smart Chain and Solana, USDT on Tron and TON.
-  branta: 4.3.0
+  # verified (founder, 12 November 2026). 4.4.0 (1 December 2026) verifies
+  # USDC/USDT as ERC-681 transfer codes on Ethereum, Polygon, BNB Smart
+  # Chain, Base and Arbitrum (Base and Arbitrum are new), and answers the
+  # old pol:/eth:/bsc:/tron:/ton:/sol: codes `unknown` without a lookup.
+  branta: 4.4.0
 
   # Breez SDK
   breez_sdk_spark_flutter:
@@ -102,11 +104,12 @@ dependencies:
   # ^11 only after a v10-carrying release has shipped and been adopted.
   flutter_secure_storage: 10.3.4
   # Web only: the seed vault (lib/services/secure/web_vault/) replaces the
-  # plugin's web platform. Pinned to the version 10.3.4 resolves.
-  flutter_secure_storage_platform_interface: 2.0.3
-  hive_ce: ^2.15.0
+  # plugin's web platform. Pinned exactly; 2.1.1 (1 December 2026) adds
+  # only checkUpgradeStatus() and resolves with 10.3.4.
+  flutter_secure_storage_platform_interface: 2.1.1
+  hive_ce: ^2.24.0
   local_auth: ^3.0.2
-  permission_handler: ^13.0.1
+  permission_handler: ^13.0.2
 
   # Fonts
   google_fonts: ^8.2.1
@@ -118,16 +121,20 @@ dependencies:
   # lightweight Skia/Web fallback. Consumed ONLY through KuteGlass so the
   # whole app's glass swaps in one place and reverts trivially to the prior
   # BackdropFilter implementation if needed.
-  liquid_glass_widgets: ^1.1.0
-  cached_network_image: ^4.0.0
+  # Held at 1.1.0 (1 December 2026): 1.17.0 switched every surface to the
+  # iOS 27 look by default and later releases recalibrate the shaders and
+  # add a native iOS plugin; move only with a visual check of the nav band
+  # and search bar on device.
+  liquid_glass_widgets: 1.1.0
+  cached_network_image: ^4.0.7
   # Used directly by PolyCrestImage to disk-cache SVG crest/flag bytes
   # (shared cache with cached_network_image). Already present transitively.
-  flutter_cache_manager: ^3.4.1
+  flutter_cache_manager: ^3.5.0
   shimmer: ^4.0.0
   # Skeleton loading engine: Bone primitives + shimmer effect. Our shared
   # wrappers in screens/shared/kute_skeleton.dart ride on it.
   skeletonizer: ^2.1.3
-  bootstrap_icons: ^1.13.1+1
+  bootstrap_icons: ^1.13.2
   flutter_boxicons: ^3.2.0
   icons_plus: ^5.0.0
   loading_animation_widget: ^1.3.0
@@ -136,37 +143,42 @@ dependencies:
   webview_flutter: ^4.13.0
   # Livestream players: inline playback on iPhone, viewport on Android.
   webview_flutter_android: ^4.14.1
-  webview_flutter_wkwebview: ^3.26.1
+  webview_flutter_wkwebview: ^3.27.2
   qr_flutter: ^4.1.0
-  mobile_scanner: ^7.4.2
-  vibration: ^3.1.3
-  share_plus: ^13.3.0
-  flutter_svg: ^2.2.0
+  mobile_scanner: ^7.5.0
+  vibration: ^3.2.1
+  share_plus: ^13.3.1
+  flutter_svg: ^2.5.1
   in_app_review: ^2.0.10
   flutter_keyboard_visibility: ^7.0.1
-  bc_ur_dart: ^0.1.29
-  file_picker: ^12.1.2
+  bc_ur_dart: ^0.1.30
+  file_picker: ^12.3.0
 
   # PDF & Export
-  pdf: ^3.11.1
-  crypto: ^3.0.6
+  pdf: ^3.13.1
+  crypto: ^3.0.8
 
   # Data & Formatting
-  decimal: ^3.2.4
+  decimal: ^3.2.7
   bs58check: ^1.0.2
   hex: ^0.2.0
   # NFKC for the web vault's password (seed_vault.dart); already in the
   # lock through bip39_mnemonic.
-  unorm_dart: 0.3.2
+  unorm_dart: 0.3.4
   # Hardware Wallet - Ledger (unmodified published release, including Gen 5)
-  ledger_flutter_plus: 1.6.0+1
-  universal_ble: 2.2.0
+  ledger_flutter_plus: 1.6.3
+  universal_ble: 2.3.0
   ledger_bitcoin:
     git:
       url: https://github.com/SatoshiPortal/ledger-flutter-plus-plugins
       path: packages/ledger-bitcoin
-      ref: c4240d1f518c5903b67191253212754a31ed5333
-  money2: ^6.1.0
+      # 7a2d023 (merge of #3, 1 December 2026 bump): adds wallet-policy
+      # APIs the app does not call and throws on any non-9000 status
+      # (SW_DENIED_BY_USER on a refusal); same APDUs for xpub, address
+      # check and signPsbt. The next commit (7e1f3bc) needs
+      # ledger_flutter_plus 2.x, so stop here.
+      ref: 7a2d0237ae32ab5fd32ebb8cecf2fb67ff19aad4
+  money2: ^6.3.1
   pointycastle: any
 
   # EVM / Polygon (USDC balance, approvals, on-chain calls)
@@ -174,14 +186,14 @@ dependencies:
   blockchain_utils: 6.0.0
 
   # Hardware Wallet - Jade (BLE)
-  cbor: ^6.3.2
+  cbor: ^6.5.4
   http: ^1.2.0
 
   # App Info
-  package_info_plus: ^10.2.1
+  package_info_plus: ^10.2.2
 
   # Local Notifications
-  flutter_local_notifications: ^22.3.0
+  flutter_local_notifications: ^22.3.3
 
   # Native Splash (preserve/remove for seamless transition)
   flutter_native_splash: ^2.4.6
@@ -214,8 +226,8 @@ dev_dependencies:
   # Code Generation & Build Tools
   flutter_launcher_icons: ^0.14.4
   android_notification_icons: ^0.0.1
-  hive_ce_generator: ^1.10.0
-  build_runner: ^2.9.0
+  hive_ce_generator: ^1.12.1
+  build_runner: ^2.17.1
 
   # Linters & Validators
   flutter_lints: ^6.0.0

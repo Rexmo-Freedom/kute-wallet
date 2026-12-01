@@ -510,7 +510,7 @@ Future<void> _initPostHog() async {
         onTimeout: () {},
       );
   if (kDebugMode) {
-    await Posthog().disable().catchError((_) {});
+    await Posthog().optOut().catchError((_) {});
   }
 }
 

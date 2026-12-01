@@ -180,7 +180,9 @@ class WebPosthogPlatform extends PosthogFlutterPlatformInterface {
   }) async {}
 
   @override
-  Future<bool> isFeatureEnabled(String key) async => false;
+  Future<bool> isFeatureEnabled(String key,
+          {bool? sendFeatureFlagEvent}) async =>
+      false;
 
   @override
   Future<void> reloadFeatureFlags() async {}
@@ -210,7 +212,9 @@ class WebPosthogPlatform extends PosthogFlutterPlatformInterface {
   }) async {}
 
   @override
-  Future<Object?> getFeatureFlag({required String key}) async => null;
+  Future<Object?> getFeatureFlag(
+          {required String key, bool? sendFeatureFlagEvent}) async =>
+      null;
 
   @override
   Future<Object?> getFeatureFlagPayload({required String key}) async => null;

@@ -4214,7 +4214,7 @@ class TrackingService {
     _optedOut = true;
     _dropPendingUserProperties();
     try {
-      unawaited(Posthog().disable().catchError((Object _) {}));
+      unawaited(Posthog().optOut().catchError((Object _) {}));
     } catch (_) {}
   }
 
@@ -4230,14 +4230,14 @@ class TrackingService {
     // Persist first: the choice holds even if an SDK call below hangs.
     await _persistOptIn(false);
     try {
-      // reset() before disable(): reset clears the unsent event queue
+      // reset() before optOut(): reset clears the unsent event queue
       // (Android), identity and flag cache, and also drops the SDK's stored
-      // opt-out, so disable() must come after it to persist.
+      // opt-out, so optOut() must come after it to persist.
       await Posthog()
           .reset()
           .timeout(const Duration(seconds: 2), onTimeout: () {});
       await Posthog()
-          .disable()
+          .optOut()
           .timeout(const Duration(seconds: 2), onTimeout: () {});
     } catch (_) {}
   }
@@ -4253,7 +4253,7 @@ class TrackingService {
     if (!_disabled) {
       try {
         await Posthog()
-            .enable()
+            .optIn()
             .timeout(const Duration(seconds: 2), onTimeout: () {});
       } catch (_) {}
       unawaited(identifyWithAffiliate(_lastAffiliateCode ?? '')
