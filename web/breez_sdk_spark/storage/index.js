@@ -3,6 +3,14 @@
  * This provides an ES6 interface to IndexedDB storage for web browsers
  */
 
+// JSON has no BigInt, so u128 amounts are stored as decimal strings, which the
+// SDK reads back as BigInts.
+function toJson(value) {
+  return JSON.stringify(value, (_key, v) =>
+    typeof v === "bigint" ? v.toString() : v
+  );
+}
+
 class MigrationManager {
   constructor(db, StorageError, logger = null) {
     this.db = db;
@@ -19,7 +27,7 @@ class MigrationManager {
     const transaction = event.target.transaction;
 
     this._log(
-      "info",
+      "INFO",
       `Upgrading IndexedDB from version ${oldVersion} to ${newVersion}`
     );
 
@@ -27,14 +35,14 @@ class MigrationManager {
       for (let i = oldVersion; i < newVersion; i++) {
         const migration = this.migrations[i];
         if (migration) {
-          this._log("debug", `Running migration ${i + 1}: ${migration.name}`);
+          this._log("DEBUG", `Running migration ${i + 1}: ${migration.name}`);
           migration.upgrade(db, transaction);
         }
       }
-      this._log("info", `Database migration completed successfully`);
+      this._log("INFO", `Database migration completed successfully`);
     } catch (error) {
       this._log(
-        "error",
+        "ERROR",
         `Migration failed at version ${oldVersion}: ${error.message}`
       );
       throw new this.StorageError(
@@ -45,14 +53,7 @@ class MigrationManager {
   }
 
   _log(level, message) {
-    if (this.logger && typeof this.logger.log === "function") {
-      this.logger.log({
-        line: message,
-        level: level,
-      });
-    } else if (level === "error") {
-      console.error(`[MigrationManager] ${message}`);
-    }
+    this.logger?.log({ line: message, level });
   }
 
   /**
@@ -141,7 +142,7 @@ class MigrationManager {
               }
             });
 
-            console.log(`Migrated ${updated} payment records to BigInt format`);
+            this._log("INFO", `Migrated ${updated} payment records to BigInt format`);
           };
         },
       },
@@ -151,7 +152,7 @@ class MigrationManager {
           // sync_revision: tracks the last committed revision (from server-acknowledged
           // or server-received records). Does NOT include pending outgoing revisions.
           if (!db.objectStoreNames.contains("sync_revision")) {
-            const syncRevisionStore = db.createObjectStore("sync_revision", {
+            db.createObjectStore("sync_revision", {
               keyPath: "id",
             });
             transaction
@@ -279,7 +280,7 @@ class MigrationManager {
                 // Add default txType to token payments
                 if (details && details.type === "token" && !details.txType) {
                   details.txType = "transfer";
-                  payment.details = JSON.stringify(details);
+                  payment.details = toJson(details);
                   paymentStore.put(payment);
                 }
               });
@@ -300,7 +301,7 @@ class MigrationManager {
                   syncInfo.last_synced_final_token_payment_id = null;
                   settingsStore.put({
                     key: "sync_offset",
-                    value: JSON.stringify(syncInfo),
+                    value: toJson(syncInfo),
                   });
                 } catch (e) {
                   // If parsing fails, just continue
@@ -379,7 +380,7 @@ class MigrationManager {
                     expiryTime: 0,
                     status: htlcStatus,
                   };
-                  payment.details = JSON.stringify(details);
+                  payment.details = toJson(details);
                   paymentStore.put(payment);
                 }
               });
@@ -399,7 +400,7 @@ class MigrationManager {
                   syncInfo.offset = 0;
                   settingsStore.put({
                     key: "sync_offset",
-                    value: JSON.stringify(syncInfo),
+                    value: toJson(syncInfo),
                   });
                 } catch (e) {
                   // If parsing fails, just continue
@@ -535,7 +536,7 @@ class MigrationManager {
                   syncInfo.offset = 0;
                   settingsStore.put({
                     key: "sync_offset",
-                    value: JSON.stringify(syncInfo),
+                    value: toJson(syncInfo),
                   });
                 } catch (e) {
                   // If parsing fails, just continue
@@ -562,7 +563,7 @@ class MigrationManager {
                       : record.conversionInfo;
                     if (!ci.type) {
                       ci.type = "amm";
-                      record.conversionInfo = JSON.stringify(ci);
+                      record.conversionInfo = toJson(ci);
                       cursor.update(record);
                     }
                   } catch (e) {
@@ -624,6 +625,98 @@ class MigrationManager {
           }
         },
       },
+      {
+        // Leaf recoveries. What the chain service reported about leaves with
+        // funds to recover on-chain, and the recoveries the operators co-signed.
+        // Every block height is in chain_transactions, keyed by txid.
+        name: "Create leaf recovery stores",
+        upgrade: (db) => {
+          const keyPaths = {
+            leaf_recoveries: "leafId",
+            chain_transactions: "txid",
+            watchtower_exit_outputs: "leafId",
+            watchtower_exit_recoveries: ["leafId", "txid"],
+            watchtower_exit_spends: "leafId",
+            unilateral_exit_sweeps: "leafId",
+          };
+          for (const [name, keyPath] of Object.entries(keyPaths)) {
+            if (!db.objectStoreNames.contains(name)) {
+              db.createObjectStore(name, { keyPath });
+            }
+          }
+        },
+      },
+      {
+        // A withdrawal stored before the SDK kept its destination address and
+        // output index loses its details, which the SDK cannot rebuild here.
+        // With the sync offset at 0, the SDK re-fetches every transfer on its
+        // next sync and rewrites past withdrawals with both values.
+        name: "Clear legacy withdrawal details and reset sync offset",
+        upgrade: (db, transaction) => {
+          if (db.objectStoreNames.contains("payments")) {
+            const paymentStore = transaction.objectStore("payments");
+            // The cursor opens from a callback, so it reads the payments after
+            // the earlier steps of this upgrade have written theirs.
+            paymentStore.count().onsuccess = () => {
+              const cursorRequest = paymentStore.openCursor();
+              cursorRequest.onsuccess = (event) => {
+                const cursor = event.target.result;
+                if (!cursor) return;
+                const payment = cursor.value;
+                let details = null;
+                if (payment.details && typeof payment.details === "string") {
+                  try {
+                    details = JSON.parse(payment.details);
+                  } catch (e) {
+                    details = null;
+                  }
+                } else {
+                  details = payment.details;
+                }
+                if (
+                  details &&
+                  details.type === "withdraw" &&
+                  (details.vout == null || details.destinationAddress == null)
+                ) {
+                  payment.details = null;
+                  cursor.update(payment);
+                }
+                cursor.continue();
+              };
+            };
+          }
+          if (!db.objectStoreNames.contains("settings")) {
+            return;
+          }
+          const settingsStore = transaction.objectStore("settings");
+          const getRequest = settingsStore.get("sync_offset");
+          getRequest.onsuccess = () => {
+            const syncCache = getRequest.result;
+            if (!syncCache || !syncCache.value) {
+              return;
+            }
+            try {
+              const syncInfo = JSON.parse(syncCache.value);
+              syncInfo.offset = 0;
+              settingsStore.put({
+                key: "sync_offset",
+                value: toJson(syncInfo),
+              });
+            } catch (e) {
+              // If parsing fails, just continue
+            }
+          };
+        },
+      },
+      {
+        name: "Force lnurl_receive_metadata re-sync for the lightning address",
+        upgrade: (db, transaction) => {
+          if (db.objectStoreNames.contains("settings")) {
+            const settings = transaction.objectStore("settings");
+            settings.delete("lnurl_metadata_updated_after");
+          }
+        },
+      },
     ];
   }
 }
@@ -652,7 +745,7 @@ class IndexedDBStorage {
     // so existing databases depend on indices never shifting. Never insert,
     // reorder, or delete a migration — only append. dbVersion MUST equal the
     // number of migrations (enforced by the guard in initialize()).
-    this.dbVersion = 22; // Current schema version (= migration count)
+    this.dbVersion = 25; // Current schema version (= migration count)
   }
 
   /**
@@ -976,7 +1069,7 @@ class IndexedDBStorage {
       cursorRequest.onerror = () => {
         reject(
           new StorageError(
-            `Failed to list payments (request: ${JSON.stringify(request)}: ${cursorRequest.error?.message || "Unknown error"
+            `Failed to list payments (request: ${toJson(request)}: ${cursorRequest.error?.message || "Unknown error"
             }`,
             cursorRequest.error
           )
@@ -1042,13 +1135,15 @@ class IndexedDBStorage {
           shouldPersist = true;
           shouldEmit = true;
         } else if (stored === next) {
-          console.debug(
+          this._log(
+            "DEBUG",
             `Skipping redundant payment event: id=${payment.id} status=${next}`
           );
           shouldPersist = true;
           shouldEmit = false;
         } else if (this._isFinalPaymentStatus(stored)) {
-          console.warn(
+          this._log(
+            "WARN",
             `Skipping payment update (would replace terminal status): id=${payment.id} stored=${stored} new=${next}`
           );
           shouldPersist = false;
@@ -1264,7 +1359,7 @@ class IndexedDBStorage {
   /**
    * Gets payments that have any of the specified parent payment IDs.
    * @param {string[]} parentPaymentIds - Array of parent payment IDs
-   * @returns {Promise<Object>} Map of parentPaymentId -> array of RelatedPayment objects
+   * @returns {Promise<Object>} Map of parentPaymentId -> array of Payment objects
    */
   async getPaymentsByParentIds(parentPaymentIds) {
     if (!this.db) {
@@ -1393,14 +1488,14 @@ class IndexedDBStorage {
           paymentId,
           parentPaymentId: metadata.parentPaymentId ?? existing.parentPaymentId ?? null,
           lnurlPayInfo: metadata.lnurlPayInfo
-            ? JSON.stringify(metadata.lnurlPayInfo)
+            ? toJson(metadata.lnurlPayInfo)
             : existing.lnurlPayInfo ?? null,
           lnurlWithdrawInfo: metadata.lnurlWithdrawInfo
-            ? JSON.stringify(metadata.lnurlWithdrawInfo)
+            ? toJson(metadata.lnurlWithdrawInfo)
             : existing.lnurlWithdrawInfo ?? null,
           lnurlDescription: metadata.lnurlDescription ?? existing.lnurlDescription ?? null,
           conversionInfo: metadata.conversionInfo
-            ? JSON.stringify(metadata.conversionInfo)
+            ? toJson(metadata.conversionInfo)
             : existing.conversionInfo ?? null,
           conversionStatus: metadata.conversionStatus ?? existing.conversionStatus ?? null,
         };
@@ -1575,25 +1670,25 @@ class IndexedDBStorage {
           return;
         }
 
-        let updatedDeposit = { ...existingDeposit };
+        const updatedDeposit = { ...existingDeposit };
 
         if (payload.type === "claimError") {
-          updatedDeposit.claimError = JSON.stringify(payload.error);
+          updatedDeposit.claimError = toJson(payload.error);
         } else if (payload.type === "refund") {
           updatedDeposit.refundTx = payload.refundTx;
           updatedDeposit.refundTxId = payload.refundTxid;
-          updatedDeposit.refundState = JSON.stringify(payload.state);
+          updatedDeposit.refundState = toJson(payload.state);
           updatedDeposit.claimError = null;
         } else if (payload.type === "instantClaim") {
-          updatedDeposit.instantClaimStatus = JSON.stringify(payload.status);
+          updatedDeposit.instantClaimStatus = toJson(payload.status);
         } else if (payload.type === "refundBroadcastState") {
           // Only while this is still the stored refund.
           if (existingDeposit.refundTxId === payload.refundTxid) {
-            updatedDeposit.refundState = JSON.stringify(payload.state);
+            updatedDeposit.refundState = toJson(payload.state);
           }
         } else if (payload.type === "maxClaimFee") {
           updatedDeposit.maxClaimFee = payload.maxFee
-            ? JSON.stringify(payload.maxFee)
+            ? toJson(payload.maxFee)
             : null;
         } else {
           reject(new StorageError(`Unknown payload type: ${payload.type}`));
@@ -1750,6 +1845,208 @@ class IndexedDBStorage {
     });
   }
 
+  async listLeafRecoveries() {
+    if (!this.db) {
+      throw new StorageError("Database not initialized");
+    }
+
+    return new Promise((resolve, reject) => {
+      const storeNames = [
+        "leaf_recoveries",
+        "chain_transactions",
+        "watchtower_exit_outputs",
+        "watchtower_exit_recoveries",
+        "watchtower_exit_spends",
+        "unilateral_exit_sweeps",
+      ];
+      const transaction = this.db.transaction(storeNames, "readonly");
+      const entries = {};
+      // getAll returns the entries of a store in key order: the leaf recoveries by
+      // leaf id, and the recoveries of a leaf by txid.
+      for (const name of storeNames) {
+        const request = transaction.objectStore(name).getAll();
+        request.onsuccess = () => {
+          entries[name] = request.result;
+        };
+      }
+
+      transaction.oncomplete = () => {
+        const blockHeights = new Map(
+          entries.chain_transactions.map((entry) => [
+            entry.txid,
+            entry.blockHeight,
+          ])
+        );
+        const chainTransaction = (entry) =>
+          entry && blockHeights.has(entry.txid)
+            ? { txid: entry.txid, blockHeight: blockHeights.get(entry.txid) }
+            : null;
+        const byLeafId = (name) =>
+          new Map(entries[name].map((entry) => [entry.leafId, entry]));
+        const outputs = byLeafId("watchtower_exit_outputs");
+        const spends = byLeafId("watchtower_exit_spends");
+        const sweeps = byLeafId("unilateral_exit_sweeps");
+        const recoveries = new Map();
+        for (const entry of entries.watchtower_exit_recoveries) {
+          if (!recoveries.has(entry.leafId)) {
+            recoveries.set(entry.leafId, []);
+          }
+          recoveries.get(entry.leafId).push({
+            txid: entry.txid,
+            transactionHex: entry.transactionHex,
+            outputAmountSats: entry.outputAmountSats,
+          });
+        }
+
+        resolve(
+          entries.leaf_recoveries.map(({ leafId, chainCheckedAt }) => {
+            const output = outputs.get(leafId);
+            return {
+              leafId,
+              chainCheckedAt,
+              watchtowerExitOutput:
+                output && blockHeights.has(output.txid)
+                  ? {
+                      txid: output.txid,
+                      vout: output.vout,
+                      amountSats: output.amountSats,
+                      scriptPubkey: output.scriptPubkey,
+                      blockHeight: blockHeights.get(output.txid),
+                    }
+                  : null,
+              watchtowerExitRecoveries: recoveries.get(leafId) ?? [],
+              watchtowerExitSpend: chainTransaction(spends.get(leafId)),
+              unilateralExitSweep: chainTransaction(sweeps.get(leafId)),
+            };
+          })
+        );
+      };
+      transaction.onabort = () =>
+        reject(
+          new StorageError(
+            `Failed to list leaf recoveries: ${transaction.error?.message || "Unknown error"}`,
+            transaction.error
+          )
+        );
+    });
+  }
+
+  async updateLeafRecovery(update) {
+    if (!this.db) {
+      throw new StorageError("Database not initialized");
+    }
+
+    return new Promise((resolve, reject) => {
+      const {
+        leafId,
+        chainCheckedAt,
+        watchtowerExitOutput: output,
+        watchtowerExitRecovery: recovery,
+        watchtowerExitSpend: spend,
+        unilateralExitSweep: sweep,
+      } = update;
+      const storeNames = ["leaf_recoveries"];
+      if (output != null) {
+        storeNames.push("watchtower_exit_outputs");
+      }
+      if (output != null || recovery != null) {
+        storeNames.push("watchtower_exit_recoveries");
+      }
+      if (output != null || spend != null) {
+        storeNames.push("watchtower_exit_spends");
+      }
+      if (sweep != null) {
+        storeNames.push("unilateral_exit_sweeps");
+      }
+      if (output != null || spend != null || sweep != null) {
+        storeNames.push("chain_transactions");
+      }
+      const transaction = this.db.transaction(storeNames, "readwrite");
+      const store = (name) => transaction.objectStore(name);
+
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () =>
+        reject(
+          new StorageError(
+            `Failed to update leaf recovery '${leafId}': ${transaction.error?.message || "Unknown error"}`,
+            transaction.error
+          )
+        );
+
+      const leafRecoveryRequest = store("leaf_recoveries").get(leafId);
+      leafRecoveryRequest.onsuccess = () => {
+        const stored = leafRecoveryRequest.result?.chainCheckedAt ?? null;
+        const later =
+          chainCheckedAt != null && (stored == null || chainCheckedAt > stored)
+            ? chainCheckedAt
+            : stored;
+        store("leaf_recoveries").put({ leafId, chainCheckedAt: later });
+      };
+
+      const setChainTransaction = ({ txid, blockHeight }) =>
+        store("chain_transactions").put({ txid, blockHeight });
+
+      const storeRecoverySpendSweep = () => {
+        if (recovery != null) {
+          const recoveries = store("watchtower_exit_recoveries");
+          const keyRequest = recoveries.getKey([leafId, recovery.txid]);
+          keyRequest.onsuccess = () => {
+            if (keyRequest.result === undefined) {
+              recoveries.put({
+                leafId,
+                txid: recovery.txid,
+                transactionHex: recovery.transactionHex,
+                outputAmountSats: recovery.outputAmountSats,
+              });
+            }
+          };
+        }
+        if (spend != null) {
+          setChainTransaction(spend);
+          store("watchtower_exit_spends").put({ leafId, txid: spend.txid });
+        }
+        if (sweep != null) {
+          setChainTransaction(sweep);
+          store("unilateral_exit_sweeps").put({ leafId, txid: sweep.txid });
+        }
+      };
+
+      if (output == null) {
+        storeRecoverySpendSweep();
+        return;
+      }
+
+      const outputs = store("watchtower_exit_outputs");
+      const outputRequest = outputs.get(leafId);
+      outputRequest.onsuccess = () => {
+        const stored = outputRequest.result;
+        if (
+          stored &&
+          (stored.txid !== output.txid || stored.vout !== output.vout)
+        ) {
+          // IndexedDB orders an array after every string, so the range holds
+          // every recovery of the leaf.
+          store("watchtower_exit_recoveries").delete(
+            IDBKeyRange.bound([leafId], [leafId, []])
+          );
+          store("watchtower_exit_spends").delete(leafId);
+        }
+        setChainTransaction(output);
+        outputs.put({
+          leafId,
+          txid: output.txid,
+          vout: output.vout,
+          amountSats: output.amountSats,
+          scriptPubkey: output.scriptPubkey,
+        });
+        // The browser runs a transaction's requests in the order this method
+        // makes them, so it stores the recovery and the spend of this update
+        // after it has deleted those of the output replaced.
+        storeRecoverySpendSweep();
+      };
+    });
+  }
+
   async setLnurlMetadata(metadata) {
     if (!this.db) {
       throw new StorageError("Database not initialized");
@@ -1776,6 +2073,7 @@ class IndexedDBStorage {
           nostrZapRequest: item.nostrZapRequest || null,
           nostrZapReceipt: item.nostrZapReceipt || null,
           senderComment: item.senderComment || null,
+          lightningAddress: item.lightningAddress || null,
         });
 
         request.onsuccess = () => {
@@ -2489,9 +2787,13 @@ class IndexedDBStorage {
     // Ensure details and method are serialized properly
     return {
       ...payment,
-      details: payment.details ? JSON.stringify(payment.details) : null,
-      method: payment.method ? JSON.stringify(payment.method) : null,
+      details: payment.details ? toJson(payment.details) : null,
+      method: payment.method ? toJson(payment.method) : null,
     };
+  }
+
+  _log(level, line) {
+    this.logger?.log({ line, level });
   }
 
   _normalizePaymentStatus(status) {
@@ -2809,6 +3111,7 @@ class IndexedDBStorage {
             nostrZapRequest: lnurlReceiveMetadata.nostrZapRequest || null,
             nostrZapReceipt: lnurlReceiveMetadata.nostrZapReceipt || null,
             senderComment: lnurlReceiveMetadata.senderComment || null,
+            lightningAddress: lnurlReceiveMetadata.lightningAddress || null,
           };
         }
         resolve(payment);

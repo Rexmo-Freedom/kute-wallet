@@ -145,6 +145,24 @@ export class BreezSdk {
         return ret;
     }
     /**
+     * @deprecated Use `bridgeFromCashApp` on the client from `getBridgingClient`.
+     * @param {BridgeFromCashAppRequest} request
+     * @returns {Promise<BridgeFromCashAppResponse>}
+     */
+    bridgeFromCashApp(request) {
+        const ret = wasm.breezsdk_bridgeFromCashApp(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @deprecated Use `bridgeToCashApp` on the client from `getBridgingClient`.
+     * @param {BridgeToCashAppRequest} request
+     * @returns {Promise<BridgeToCashAppResponse>}
+     */
+    bridgeToCashApp(request) {
+        const ret = wasm.breezsdk_bridgeToCashApp(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
      * @param {BuildUnsignedBatchPackageRequest} request
      * @returns {Promise<UnsignedTransferPackage>}
      */
@@ -158,6 +176,14 @@ export class BreezSdk {
      */
     buildUnsignedLnurlPayPackage(request) {
         const ret = wasm.breezsdk_buildUnsignedLnurlPayPackage(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {BuildUnsignedPullPackageRequest} request
+     * @returns {Promise<UnsignedTransferPackage>}
+     */
+    buildUnsignedPullPackage(request) {
+        const ret = wasm.breezsdk_buildUnsignedPullPackage(this.__wbg_ptr, request);
         return ret;
     }
     /**
@@ -193,11 +219,11 @@ export class BreezSdk {
         return ret;
     }
     /**
-     * @param {CheckUnilateralExitRequest} request
-     * @returns {Promise<CheckUnilateralExitResponse>}
+     * @param {CheckRecoverFundsRequest} request
+     * @returns {Promise<CheckRecoverFundsResponse>}
      */
-    checkUnilateralExit(request) {
-        const ret = wasm.breezsdk_checkUnilateralExit(this.__wbg_ptr, request);
+    checkRecoverFunds(request) {
+        const ret = wasm.breezsdk_checkRecoverFunds(this.__wbg_ptr, request);
         return ret;
     }
     /**
@@ -222,6 +248,14 @@ export class BreezSdk {
      */
     claimLightningAddressTransfer(request) {
         const ret = wasm.breezsdk_claimLightningAddressTransfer(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {CreateTokenAllowanceRequest} request
+     * @returns {Promise<CreateTokenAllowanceResponse>}
+     */
+    createTokenAllowance(request) {
+        const ret = wasm.breezsdk_createTokenAllowance(this.__wbg_ptr, request);
         return ret;
     }
     /**
@@ -270,6 +304,32 @@ export class BreezSdk {
     fetchConversionLimits(request) {
         const ret = wasm.breezsdk_fetchConversionLimits(this.__wbg_ptr, request);
         return ret;
+    }
+    /**
+     * @param {FetchHtlcPaymentsRequest} request
+     * @returns {Promise<FetchHtlcPaymentsResponse>}
+     */
+    fetchHtlcPayments(request) {
+        const ret = wasm.breezsdk_fetchHtlcPayments(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {FetchLightningSendStatusRequest} request
+     * @returns {Promise<FetchLightningSendStatusResponse>}
+     */
+    fetchLightningSendStatus(request) {
+        const ret = wasm.breezsdk_fetchLightningSendStatus(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @returns {BridgingClient}
+     */
+    getBridgingClient() {
+        const ret = wasm.breezsdk_getBridgingClient(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return BridgingClient.__wrap(ret[0]);
     }
     /**
      * @param {CrossChainRouteFilter} filter
@@ -363,6 +423,14 @@ export class BreezSdk {
         return ret;
     }
     /**
+     * @param {ListTokenAllowancesRequest} request
+     * @returns {Promise<ListTokenAllowancesResponse>}
+     */
+    listTokenAllowances(request) {
+        const ret = wasm.breezsdk_listTokenAllowances(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
      * @param {ListUnclaimedDepositsRequest} request
      * @returns {Promise<ListUnclaimedDepositsResponse>}
      */
@@ -428,11 +496,28 @@ export class BreezSdk {
         return ret;
     }
     /**
+     * @deprecated Use `bridgeFromCashApp` on the client from `getBridgingClient`.
      * @param {PreparePaymentLinkRequest} request
      * @returns {Promise<PreparePaymentLinkResponse>}
      */
     preparePaymentLink(request) {
         const ret = wasm.breezsdk_preparePaymentLink(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {PreparePullPaymentRequest} request
+     * @returns {Promise<PreparePullPaymentResponse>}
+     */
+    preparePullPayment(request) {
+        const ret = wasm.breezsdk_preparePullPayment(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {PrepareRecoverFundsRequest} request
+     * @returns {Promise<PrepareRecoverFundsResponse>}
+     */
+    prepareRecoverFunds(request) {
+        const ret = wasm.breezsdk_prepareRecoverFunds(this.__wbg_ptr, request);
         return ret;
     }
     /**
@@ -452,14 +537,6 @@ export class BreezSdk {
         return ret;
     }
     /**
-     * @param {PrepareUnilateralExitRequest} request
-     * @returns {Promise<PrepareUnilateralExitResponse>}
-     */
-    prepareUnilateralExit(request) {
-        const ret = wasm.breezsdk_prepareUnilateralExit(this.__wbg_ptr, request);
-        return ret;
-    }
-    /**
      * @param {PublishSignedLnurlPayPackageRequest} request
      * @returns {Promise<PublishSignedLnurlPayResponse>}
      */
@@ -468,11 +545,27 @@ export class BreezSdk {
         return ret;
     }
     /**
+     * @param {PublishSignedPullPackageRequest} request
+     * @returns {Promise<PullPaymentResponse>}
+     */
+    publishSignedPullPackage(request) {
+        const ret = wasm.breezsdk_publishSignedPullPackage(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
      * @param {PublishSignedTransferPackageRequest} request
      * @returns {Promise<PublishSignedTransferPackageResponse>}
      */
     publishSignedTransferPackage(request) {
         const ret = wasm.breezsdk_publishSignedTransferPackage(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {PullPaymentRequest} request
+     * @returns {Promise<PullPaymentResponse>}
+     */
+    pullPayment(request) {
+        const ret = wasm.breezsdk_pullPayment(this.__wbg_ptr, request);
         return ret;
     }
     /**
@@ -488,6 +581,15 @@ export class BreezSdk {
      */
     recommendedFees() {
         const ret = wasm.breezsdk_recommendedFees(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @param {RecoverFundsRequest} request
+     * @param {CpfpSigner | null} [signer]
+     * @returns {Promise<RecoverFundsResponse>}
+     */
+    recoverFunds(request, signer) {
+        const ret = wasm.breezsdk_recoverFunds(this.__wbg_ptr, request, isLikeNone(signer) ? 0 : addToExternrefTable0(signer));
         return ret;
     }
     /**
@@ -532,6 +634,14 @@ export class BreezSdk {
         return ret;
     }
     /**
+     * @param {RevokeTokenAllowanceRequest} request
+     * @returns {Promise<void>}
+     */
+    revokeTokenAllowance(request) {
+        const ret = wasm.breezsdk_revokeTokenAllowance(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
      * @param {SendBatchRequest} request
      * @returns {Promise<SendBatchResponse>}
      */
@@ -564,15 +674,6 @@ export class BreezSdk {
         return ret;
     }
     /**
-     * @param {UnilateralExitRequest} request
-     * @param {CpfpSigner} signer
-     * @returns {Promise<UnilateralExitResponse>}
-     */
-    unilateralExit(request, signer) {
-        const ret = wasm.breezsdk_unilateralExit(this.__wbg_ptr, request, signer);
-        return ret;
-    }
-    /**
      * @param {UnregisterWebhookRequest} request
      * @returns {Promise<void>}
      */
@@ -598,6 +699,100 @@ export class BreezSdk {
     }
 }
 if (Symbol.dispose) BreezSdk.prototype[Symbol.dispose] = BreezSdk.prototype.free;
+
+/**
+ * Creates bridges: orders that pay a recipient from another chain or over
+ * Lightning, with no funds moving through the SDK. Only available on mainnet.
+ */
+export class BridgingClient {
+    static __wrap(ptr) {
+        const obj = Object.create(BridgingClient.prototype);
+        obj.__wbg_ptr = ptr;
+        BridgingClientFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BridgingClientFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_bridgingclient_free(ptr, 0);
+    }
+    /**
+     * @param {CreateBridgeRequest} request
+     * @returns {Promise<CreateBridgeResponse>}
+     */
+    bridgeFromCashApp(request) {
+        const ret = wasm.bridgingclient_bridgeFromCashApp(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {CreateBridgeRequest} request
+     * @returns {Promise<CreateBridgeResponse>}
+     */
+    bridgeToCashApp(request) {
+        const ret = wasm.bridgingclient_bridgeToCashApp(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {CreateBridgeRequest} request
+     * @returns {Promise<CreateBridgeResponse>}
+     */
+    createBridge(request) {
+        const ret = wasm.bridgingclient_createBridge(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {GetBridgeStatusRequest} request
+     * @returns {Promise<GetBridgeStatusResponse>}
+     */
+    getBridgeStatus(request) {
+        const ret = wasm.bridgingclient_getBridgeStatus(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @param {GetBridgeRoutesRequest} request
+     * @returns {Promise<GetBridgeRoutesResponse>}
+     */
+    getRoutes(request) {
+        const ret = wasm.bridgingclient_getRoutes(this.__wbg_ptr, request);
+        return ret;
+    }
+}
+if (Symbol.dispose) BridgingClient.prototype[Symbol.dispose] = BridgingClient.prototype.free;
+
+/**
+ * A logger that prints each log entry to the JavaScript console, with the console method that
+ * matches the entry's level.
+ */
+export class ConsoleLogger {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        ConsoleLoggerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_consolelogger_free(ptr, 0);
+    }
+    /**
+     * @param {LogEntry} entry
+     */
+    log(entry) {
+        wasm.consolelogger_log(this.__wbg_ptr, entry);
+    }
+    constructor() {
+        const ret = wasm.consolelogger_new();
+        this.__wbg_ptr = ret;
+        ConsoleLoggerFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+}
+if (Symbol.dispose) ConsoleLogger.prototype[Symbol.dispose] = ConsoleLogger.prototype.free;
 
 /**
  * A CPFP signer matching the `CpfpSigner` TypeScript interface.
@@ -954,6 +1149,13 @@ export class ExternalSparkSignerHandle {
         return ret;
     }
     /**
+     * @returns {boolean}
+     */
+    isRemote() {
+        const ret = wasm.externalsparksignerhandle_isRemote(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * @param {ExternalPrepareClaimRequest} request
      * @returns {Promise<ExternalPreparedClaim>}
      */
@@ -1059,12 +1261,35 @@ export class ExternalSparkSignerHandle {
         return ret;
     }
     /**
+     * @param {ExternalSignWatchtowerExitRecoveryRequest} request
+     * @returns {Promise<ExternalFrostSignature>}
+     */
+    signWatchtowerExitRecovery(request) {
+        const ret = wasm.externalsparksignerhandle_signWatchtowerExitRecovery(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
      * @param {ExternalStartStaticDepositRefundRequest} request
      * @returns {Promise<ExternalStartedStaticDepositRefund>}
      */
     startStaticDepositRefund(request) {
         const ret = wasm.externalsparksignerhandle_startStaticDepositRefund(this.__wbg_ptr, request);
         return ret;
+    }
+    /**
+     * @param {ExternalStartWatchtowerExitRecoveryRequest} request
+     * @returns {Promise<ExternalStartedWatchtowerExitRecovery>}
+     */
+    startWatchtowerExitRecovery(request) {
+        const ret = wasm.externalsparksignerhandle_startWatchtowerExitRecovery(this.__wbg_ptr, request);
+        return ret;
+    }
+    /**
+     * @returns {boolean}
+     */
+    supportsAdaptorV2() {
+        const ret = wasm.externalsparksignerhandle_supportsAdaptorV2(this.__wbg_ptr);
+        return ret !== 0;
     }
 }
 if (Symbol.dispose) ExternalSparkSignerHandle.prototype[Symbol.dispose] = ExternalSparkSignerHandle.prototype.free;
@@ -1772,6 +1997,18 @@ export function createTurnkeySigningOnlySigner(config) {
 }
 
 /**
+ * Settings for `newBridgingClient` with every optional field unset.
+ * @param {string} api_key
+ * @returns {BridgingConfig}
+ */
+export function defaultBridgingConfig(api_key) {
+    const ptr0 = passStringToWasm0(api_key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.defaultBridgingConfig(ptr0, len0);
+    return ret;
+}
+
+/**
  * @param {Network} network
  * @returns {Config}
  */
@@ -1909,6 +2146,16 @@ export function mysqlStorage(config) {
 }
 
 /**
+ * Builds a `BridgingClient` from an API key, with no seed or storage.
+ * @param {BridgingConfig} config
+ * @returns {Promise<BridgingClient>}
+ */
+export function newBridgingClient(config) {
+    const ret = wasm.newBridgingClient(config);
+    return ret;
+}
+
+/**
  * Constructs a shareable REST-based Bitcoin chain service.
  *
  * Pass the returned chain service to multiple `SdkBuilder`s via
@@ -1937,6 +2184,23 @@ export function newRestChainService(url, network, api_type, credentials) {
 export function newSharedSdkContext(config) {
     const ret = wasm.newSharedSdkContext(config);
     return ret;
+}
+
+/**
+ * Reads a `SparkConfig` from JSON, for a deployment that publishes its
+ * operators, service provider and certificates as a file. Set it on
+ * `Config.sparkConfig` to connect a wallet to that deployment.
+ * @param {string} json
+ * @returns {SparkConfig}
+ */
+export function parseSparkConfig(json) {
+    const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parseSparkConfig(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
 }
 
 /**
@@ -2146,6 +2410,10 @@ function __wbg_get_imports() {
             const ret = BreezSdk.__wrap(arg0);
             return ret;
         },
+        __wbg_bridgingclient_new: function(arg0) {
+            const ret = BridgingClient.__wrap(arg0);
+            return ret;
+        },
         __wbg_broadcastTransaction_f298d093a11def5e: function() { return handleError(function (arg0, arg1, arg2) {
             let deferred0_0;
             let deferred0_1;
@@ -2214,10 +2482,6 @@ function __wbg_get_imports() {
             const ret = arg0.catch(arg1);
             return ret;
         },
-        __wbg_clearTimeout_113b1cde814ec762: function(arg0) {
-            const ret = clearTimeout(arg0);
-            return ret;
-        },
         __wbg_clearTimeout_6b8d9a38b9263d65: function(arg0) {
             const ret = clearTimeout(arg0);
             return ret;
@@ -2230,6 +2494,9 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_close_de471367367aa5cb: function() { return handleError(function (arg0) {
             arg0.close();
+        }, arguments); },
+        __wbg_close_f1af935d7d7cec78: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            arg0.close(arg1, getStringFromWasm0(arg2, arg3));
         }, arguments); },
         __wbg_code_be6f339819ebb2c4: function(arg0) {
             const ret = arg0.code;
@@ -2298,6 +2565,9 @@ function __wbg_get_imports() {
         __wbg_data_4a14fad4c5f216c4: function(arg0) {
             const ret = arg0.data;
             return ret;
+        },
+        __wbg_debug_37240d2c1d0ce2bb: function(arg0) {
+            console.debug(arg0);
         },
         __wbg_decryptEcies_ebe426814020926b: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
             let deferred1_0;
@@ -2425,6 +2695,9 @@ function __wbg_get_imports() {
         },
         __wbg_error_145dadf4216d70bc: function(arg0, arg1) {
             console.error(getStringFromWasm0(arg0, arg1));
+        },
+        __wbg_error_48655ee7e4756f8b: function(arg0) {
+            console.error(arg0);
         },
         __wbg_error_a6fa202b58aa1cd3: function(arg0, arg1) {
             let deferred0_0;
@@ -2568,6 +2841,10 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_getIdentityPublicKey_c6fcd87d66ed6927: function() { return handleError(function (arg0) {
             const ret = arg0.getIdentityPublicKey();
+            return ret;
+        }, arguments); },
+        __wbg_getLeavesWithStatus_2e3522464af8438c: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.getLeavesWithStatus(arg1);
             return ret;
         }, arguments); },
         __wbg_getLeaves_5259dc2b9de80ff0: function() { return handleError(function (arg0) {
@@ -2744,6 +3021,9 @@ function __wbg_get_imports() {
                 wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
             }
         }, arguments); },
+        __wbg_info_092aeeab8cd06a0b: function(arg0) {
+            console.info(arg0);
+        },
         __wbg_insertContact_cc39397cb8e88ff8: function() { return handleError(function (arg0, arg1) {
             const ret = arg0.insertContact(arg1);
             return ret;
@@ -2888,6 +3168,10 @@ function __wbg_get_imports() {
             const ret = arg0.listDeposits();
             return ret;
         }, arguments); },
+        __wbg_listLeafRecoveries_328c19c18195fa12: function() { return handleError(function (arg0) {
+            const ret = arg0.listLeafRecoveries();
+            return ret;
+        }, arguments); },
         __wbg_listPayments_c1aab8442a6e2fe9: function() { return handleError(function (arg0, arg1) {
             const ret = arg0.listPayments(arg1);
             return ret;
@@ -2972,7 +3256,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return wasm_bindgen__convert__closures_____invoke__h41057d61edf43a32(a, state0.b, arg0, arg1);
+                        return wasm_bindgen__convert__closures_____invoke__h118cfc65b353d9fd(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -2994,7 +3278,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return wasm_bindgen__convert__closures_____invoke__h41057d61edf43a32(a, state0.b, arg0, arg1);
+                        return wasm_bindgen__convert__closures_____invoke__h118cfc65b353d9fd(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -3238,10 +3522,6 @@ function __wbg_get_imports() {
         __wbg_setTimeout_631eb4eafbc308a9: function(arg0, arg1) {
             globalThis.setTimeout(arg0, arg1);
         },
-        __wbg_setTimeout_ef24d2fc3ad97385: function() { return handleError(function (arg0, arg1) {
-            const ret = setTimeout(arg0, arg1);
-            return ret;
-        }, arguments); },
         __wbg_setTimeout_f757f00851f76c42: function(arg0, arg1) {
             const ret = setTimeout(arg0, arg1);
             return ret;
@@ -3427,6 +3707,10 @@ function __wbg_get_imports() {
             const ret = arg0.signStaticDepositRefund(arg1);
             return ret;
         }, arguments); },
+        __wbg_signWatchtowerExitRecovery_85b0c8eabff88d0d: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.signWatchtowerExitRecovery(arg1);
+            return ret;
+        }, arguments); },
         __wbg_signal_4643ce883b92b553: function(arg0) {
             const ret = arg0.signal;
             return ret;
@@ -3444,6 +3728,10 @@ function __wbg_get_imports() {
         },
         __wbg_startStaticDepositRefund_5b591bbea22aa0d2: function() { return handleError(function (arg0, arg1) {
             const ret = arg0.startStaticDepositRefund(arg1);
+            return ret;
+        }, arguments); },
+        __wbg_startWatchtowerExitRecovery_56e4e1c333278394: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.startWatchtowerExitRecovery(arg1);
             return ret;
         }, arguments); },
         __wbg_static_accessor_GLOBAL_THIS_1c7f1bd6c6941fdb: function() {
@@ -3583,6 +3871,10 @@ function __wbg_get_imports() {
                 wasm.__wbindgen_free(deferred0_0, deferred0_1, 1);
             }
         }, arguments); },
+        __wbg_updateLeafRecovery_c081fafbd143684e: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.updateLeafRecovery(arg1);
+            return ret;
+        }, arguments); },
         __wbg_updateReservation_8d9f42570704dca1: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
             let deferred0_0;
             let deferred0_1;
@@ -3611,13 +3903,6 @@ function __wbg_get_imports() {
                 wasm.__wbindgen_free(deferred0_0, deferred0_1, 1);
             }
         }, arguments); },
-        __wbg_url_68fd9a221360e0db: function(arg0, arg1) {
-            const ret = arg1.url;
-            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            const len1 = WASM_VECTOR_LEN;
-            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
-            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
-        },
         __wbg_url_a0e994e7d0317efc: function(arg0, arg1) {
             const ret = arg1.url;
             const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -3637,125 +3922,134 @@ function __wbg_get_imports() {
             const ret = arg0.view;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
-        __wbg_wasClean_92b4133f985dfae0: function(arg0) {
-            const ret = arg0.wasClean;
-            return ret;
+        __wbg_warn_1f9b94806da61fbb: function(arg0) {
+            console.warn(arg0);
         },
         __wbg_wasmsdkcontext_new: function(arg0) {
             const ret = WasmSdkContext.__wrap(arg0);
             return ret;
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 21, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 26, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 392, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 483, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h168b325370d2795a);
             return ret;
         },
         __wbindgen_cast_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 392, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_2);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 483, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_2);
             return ret;
         },
         __wbindgen_cast_0000000000000004: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 392, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_3);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("ErrorEvent")], shim_idx: 483, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_3);
             return ret;
         },
         __wbindgen_cast_0000000000000005: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("SessionStore")], shim_idx: 21, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_4);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 483, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_4);
             return ret;
         },
         __wbindgen_cast_0000000000000006: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Storage")], shim_idx: 21, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_5);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 483, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_5);
             return ret;
         },
         __wbindgen_cast_0000000000000007: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("TokenStore")], shim_idx: 21, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_6);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("SessionStore")], shim_idx: 26, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_6);
             return ret;
         },
         __wbindgen_cast_0000000000000008: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("TreeStore")], shim_idx: 21, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_7);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Storage")], shim_idx: 26, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_7);
             return ret;
         },
         __wbindgen_cast_0000000000000009: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 396, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h484cd36e13f37bd7);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("TokenStore")], shim_idx: 26, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_8);
             return ret;
         },
-        __wbindgen_cast_000000000000000a: function(arg0) {
+        __wbindgen_cast_000000000000000a: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("TreeStore")], shim_idx: 26, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_9);
+            return ret;
+        },
+        __wbindgen_cast_000000000000000b: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 873, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h8a05c61e16e49565);
+            return ret;
+        },
+        __wbindgen_cast_000000000000000c: function(arg0) {
             // Cast intrinsic for `F64 -> Externref`.
             const ret = arg0;
             return ret;
         },
-        __wbindgen_cast_000000000000000b: function(arg0) {
+        __wbindgen_cast_000000000000000d: function(arg0) {
             // Cast intrinsic for `I64 -> Externref`.
             const ret = arg0;
             return ret;
         },
-        __wbindgen_cast_000000000000000c: function(arg0, arg1) {
+        __wbindgen_cast_000000000000000e: function(arg0, arg1) {
             // Cast intrinsic for `Ref(Slice(U8)) -> NamedExternref("Uint8Array")`.
             const ret = getArrayU8FromWasm0(arg0, arg1);
             return ret;
         },
-        __wbindgen_cast_000000000000000d: function(arg0, arg1) {
+        __wbindgen_cast_000000000000000f: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return ret;
         },
-        __wbindgen_cast_000000000000000e: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000010: function(arg0, arg1) {
             // Cast intrinsic for `U128 -> Externref`.
             const ret = (BigInt.asUintN(64, arg0) | (BigInt.asUintN(64, arg1) << BigInt(64)));
             return ret;
         },
-        __wbindgen_cast_000000000000000f: function(arg0) {
+        __wbindgen_cast_0000000000000011: function(arg0) {
             // Cast intrinsic for `U64 -> Externref`.
             const ret = BigInt.asUintN(64, arg0);
             return ret;
         },
-        __wbindgen_cast_0000000000000010: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000012: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(NamedExternref("Contact")) -> Externref`.
             const ret = v0;
             return ret;
         },
-        __wbindgen_cast_0000000000000011: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000013: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(NamedExternref("CrossChainRoutePair")) -> Externref`.
             const ret = v0;
             return ret;
         },
-        __wbindgen_cast_0000000000000012: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000014: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(NamedExternref("ExternalFrostShareResult")) -> Externref`.
             const ret = v0;
             return ret;
         },
-        __wbindgen_cast_0000000000000013: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000015: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(NamedExternref("Webhook")) -> Externref`.
             const ret = v0;
             return ret;
         },
-        __wbindgen_cast_0000000000000014: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000016: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(NamedExternref("string")) -> Externref`.
             const ret = v0;
             return ret;
         },
-        __wbindgen_cast_0000000000000015: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000017: function(arg0, arg1) {
             var v0 = getArrayU8FromWasm0(arg0, arg1).slice();
             wasm.__wbindgen_free(arg0, arg1 * 1, 1);
             // Cast intrinsic for `Vector(U8) -> Externref`.
@@ -3778,59 +4072,67 @@ function __wbg_get_imports() {
     };
 }
 
-function wasm_bindgen__convert__closures_____invoke__h484cd36e13f37bd7(arg0, arg1) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h484cd36e13f37bd7(arg0, arg1);
+function wasm_bindgen__convert__closures_____invoke__h8a05c61e16e49565(arg0, arg1) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h8a05c61e16e49565(arg0, arg1);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h168b325370d2795a(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h168b325370d2795a(arg0, arg1, arg2);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_2(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_2(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_2(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_2(arg0, arg1, arg2);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_3(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h3b28fbbc8b451a25_3(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_3(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_3(arg0, arg1, arg2);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_4(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_4(arg0, arg1, arg2);
+}
+
+function wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_5(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h168b325370d2795a_5(arg0, arg1, arg2);
+}
+
+function wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_4(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_4(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_6(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_6(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_5(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_5(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_7(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_7(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_6(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_6(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_8(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_8(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_7(arg0, arg1, arg2) {
-    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h0a7e586e9273e375_7(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_9(arg0, arg1, arg2) {
+    const ret = wasm.wasm_bindgen__convert__closures_____invoke__h12731e0f3e79d590_9(arg0, arg1, arg2);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
-function wasm_bindgen__convert__closures_____invoke__h41057d61edf43a32(arg0, arg1, arg2, arg3) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h41057d61edf43a32(arg0, arg1, arg2, arg3);
+function wasm_bindgen__convert__closures_____invoke__h118cfc65b353d9fd(arg0, arg1, arg2, arg3) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h118cfc65b353d9fd(arg0, arg1, arg2, arg3);
 }
 
 
@@ -3859,6 +4161,12 @@ const BitcoinChainServiceHandleFinalization = (typeof FinalizationRegistry === '
 const BreezSdkFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_breezsdk_free(ptr, 1));
+const BridgingClientFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_bridgingclient_free(ptr, 1));
+const ConsoleLoggerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_consolelogger_free(ptr, 1));
 const DefaultCpfpSignerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_defaultcpfpsigner_free(ptr, 1));

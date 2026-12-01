@@ -7,18 +7,21 @@
 import 'dart:typed_data';
 
 import '../rust/errors.dart';
-import '../rust/models.dart';
 import 'js_values.dart';
 
 String _rest(String s, String prefix) => s.substring(prefix.length);
 
 RegExpMatch? _match(String pattern, String s) => RegExp(pattern, dotAll: true).firstMatch(s);
 
-Fee? _debugFee(String s) {
-  final fixed = _match(r'^Some\(Fixed \{ amount: (\d+) \}\)$', s);
-  if (fixed != null) return Fee.fixed(amount: BigInt.parse(fixed.group(1)!));
-  final rate = _match(r'^Some\(Rate \{ sat_per_vbyte: (\d+) \}\)$', s);
-  if (rate != null) return Fee.rate(satPerVbyte: BigInt.parse(rate.group(1)!));
+/// The guide section an error links to (`docs_url`), as the SDK builds it
+/// (crates/breez-sdk/core/src/error.rs, `mod docs_url`). The wasm build also
+/// sets it as the thrown Error's `docsUrl`; the ids are stable by contract.
+String _docs(String section) => 'https://docs.breez.technology/guide/errors.html#$section';
+
+TokenAllowanceErrorReason? _allowanceReason(String debug) {
+  for (final r in TokenAllowanceErrorReason.values) {
+    if (r.name.toLowerCase() == debug.toLowerCase()) return r;
+  }
   return null;
 }
 
@@ -35,13 +38,18 @@ SdkError parseSdkError(String msg) {
     return SdkError.crossChainRouteUnavailable(
       reason: _rest(msg, 'Cross-chain route temporarily unavailable: '),
       temporary: true,
+      docsUrl: _docs('cross-chain-route-unavailable'),
     );
   }
   if (msg.startsWith('Cross-chain route not supported: ')) {
     return SdkError.crossChainRouteUnavailable(
       reason: _rest(msg, 'Cross-chain route not supported: '),
       temporary: false,
+      docsUrl: _docs('cross-chain-route-unavailable'),
     );
+  }
+  if (msg == 'Cross-chain payments are disabled: set the cross-chain config to enable them') {
+    return SdkError.crossChainDisabled(docsUrl: _docs('cross-chain-disabled'));
   }
   if (msg.startsWith('Network error: ')) return SdkError.networkError(_rest(msg, 'Network error: '));
   if (msg.startsWith('Storage error: ')) return SdkError.storageError(_rest(msg, 'Storage error: '));
@@ -49,25 +57,38 @@ SdkError parseSdkError(String msg) {
     return SdkError.chainServiceError(_rest(msg, 'Chain service error: '));
   }
   final maxFee = _match(
-    r'^Max deposit claim fee exceeded for utxo: (\w+):(\d+) with max fee: (.*) and required fee: (\d+) sats or (\d+) sats/vbyte$',
+    r'^Max deposit claim fee exceeded for utxo: (\w+):(\d+) with max fee: (?:none|(\d+) sats) and required fee: (\d+) sats$',
     msg,
   );
   if (maxFee != null) {
+    final maxFeeSats = maxFee.group(3);
     return SdkError.maxDepositClaimFeeExceeded(
       tx: maxFee.group(1)!,
       vout: int.parse(maxFee.group(2)!),
-      maxFee: _debugFee(maxFee.group(3)!),
+      maxFeeSats: maxFeeSats == null ? null : BigInt.parse(maxFeeSats),
       requiredFeeSats: BigInt.parse(maxFee.group(4)!),
-      requiredFeeRateSatPerVbyte: BigInt.parse(maxFee.group(5)!),
+      docsUrl: _docs('max-deposit-claim-fee-exceeded'),
     );
   }
   final missing = _match(r'^Missing utxo: (\w+):(\d+)$', msg);
   if (missing != null) {
     return SdkError.missingUtxo(tx: missing.group(1)!, vout: int.parse(missing.group(2)!));
   }
+  final tooSmall = _match(r'^Deposit too small to claim: (\w+):(\d+)$', msg);
+  if (tooSmall != null) {
+    return SdkError.depositTooSmall(
+      tx: tooSmall.group(1)!,
+      vout: int.parse(tooSmall.group(2)!),
+      docsUrl: _docs('deposit-too-small'),
+    );
+  }
   final inProgress = _match(r'^Deposit claim already in progress: (\w+):(\d+)$', msg);
   if (inProgress != null) {
-    return SdkError.depositClaimInProgress(tx: inProgress.group(1)!, vout: int.parse(inProgress.group(2)!));
+    return SdkError.depositClaimInProgress(
+      tx: inProgress.group(1)!,
+      vout: int.parse(inProgress.group(2)!),
+      docsUrl: _docs('deposit-claim-in-progress'),
+    );
   }
   final refund = _match(
     r'^A refund is already pending at (\d+) sats: a replacement must pay at least (\d+) sats$',
@@ -77,6 +98,7 @@ SdkError parseSdkError(String msg) {
     return SdkError.refundReplacementFeeTooLow(
       pendingFeeSats: BigInt.parse(refund.group(1)!),
       requiredFeeSats: BigInt.parse(refund.group(2)!),
+      docsUrl: _docs('refund-replacement-fee-too-low'),
     );
   }
   if (msg.startsWith('Lnurl error: ')) return SdkError.lnurlError(_rest(msg, 'Lnurl error: '));
@@ -86,7 +108,21 @@ SdkError parseSdkError(String msg) {
     return const SdkError.optimizationCancelled();
   }
   final cpfp = _match(r'^Insufficient CPFP funding: need at least (\d+) sats$', msg);
-  if (cpfp != null) return SdkError.insufficientCpfpFunds(requiredSat: BigInt.parse(cpfp.group(1)!));
+  if (cpfp != null) {
+    return SdkError.insufficientCpfpFunds(
+      requiredSats: BigInt.parse(cpfp.group(1)!),
+      docsUrl: _docs('insufficient-cpfp-funds'),
+    );
+  }
+  final allowance = _match(r'^Token allowance error \((\w+)\): (.*)$', msg);
+  final allowanceReason = allowance == null ? null : _allowanceReason(allowance.group(1)!);
+  if (allowanceReason != null) {
+    return SdkError.tokenAllowance(
+      reason: allowanceReason,
+      details: allowance!.group(2)!,
+      docsUrl: _docs('token-allowance'),
+    );
+  }
   if (msg.startsWith('Error: ')) return SdkError.generic(_rest(msg, 'Error: '));
   return SdkError.generic(msg);
 }

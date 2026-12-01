@@ -2,6 +2,7 @@
 
 // ignore_for_file: unnecessary_null_comparison
 
+import '../rust/bridging.dart';
 import '../rust/issuer.dart';
 import '../rust/models.dart';
 import '../rust/sdk.dart';
@@ -21,6 +22,17 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   ], (r) => fromJsTransferAuthorization(r));
 
   @override
+  Future<BridgeFromCashAppResponse> bridgeFromCashApp({required BridgeFromCashAppRequest request}) => call(
+    'bridgeFromCashApp',
+    [toJsBridgeFromCashAppRequest(request)],
+    (r) => fromJsBridgeFromCashAppResponse(r),
+  );
+
+  @override
+  Future<BridgeToCashAppResponse> bridgeToCashApp({required BridgeToCashAppRequest request}) =>
+      call('bridgeToCashApp', [toJsBridgeToCashAppRequest(request)], (r) => fromJsBridgeToCashAppResponse(r));
+
+  @override
   Future<UnsignedTransferPackage> buildUnsignedBatchPackage({
     required BuildUnsignedBatchPackageRequest request,
   }) => call('buildUnsignedBatchPackage', [
@@ -32,6 +44,13 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
     required BuildUnsignedLnurlPayPackageRequest request,
   }) => call('buildUnsignedLnurlPayPackage', [
     toJsBuildUnsignedLnurlPayPackageRequest(request),
+  ], (r) => fromJsUnsignedTransferPackage(r));
+
+  @override
+  Future<UnsignedTransferPackage> buildUnsignedPullPackage({
+    required BuildUnsignedPullPackageRequest request,
+  }) => call('buildUnsignedPullPackage', [
+    toJsBuildUnsignedPullPackageRequest(request),
   ], (r) => fromJsUnsignedTransferPackage(r));
 
   @override
@@ -54,10 +73,11 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
       call('checkMessage', [toJsCheckMessageRequest(request)], (r) => fromJsCheckMessageResponse(r));
 
   @override
-  Future<CheckUnilateralExitResponse> checkUnilateralExit({required CheckUnilateralExitRequest request}) =>
-      call('checkUnilateralExit', [
-        toJsCheckUnilateralExitRequest(request),
-      ], (r) => fromJsCheckUnilateralExitResponse(r));
+  Future<CheckRecoverFundsResponse> checkRecoverFunds({required CheckRecoverFundsRequest request}) => call(
+    'checkRecoverFunds',
+    [toJsCheckRecoverFundsRequest(request)],
+    (r) => fromJsCheckRecoverFundsResponse(r),
+  );
 
   @override
   Future<ClaimDepositResponse> claimDeposit({required ClaimDepositRequest request}) =>
@@ -76,6 +96,12 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
     [toJsClaimTransferRequest(request)],
     (r) => fromJsLightningAddressInfo(r),
   );
+
+  @override
+  Future<CreateTokenAllowanceResponse> createTokenAllowance({required CreateTokenAllowanceRequest request}) =>
+      call('createTokenAllowance', [
+        toJsCreateTokenAllowanceRequest(request),
+      ], (r) => fromJsCreateTokenAllowanceResponse(r));
 
   @override
   Future<void> deleteLightningAddress() => callVoid('deleteLightningAddress', []);
@@ -100,6 +126,20 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   }) => call('fetchConversionLimits', [
     toJsFetchConversionLimitsRequest(request),
   ], (r) => fromJsFetchConversionLimitsResponse(r));
+
+  @override
+  Future<FetchHtlcPaymentsResponse> fetchHtlcPayments({required FetchHtlcPaymentsRequest request}) => call(
+    'fetchHtlcPayments',
+    [toJsFetchHtlcPaymentsRequest(request)],
+    (r) => fromJsFetchHtlcPaymentsResponse(r),
+  );
+
+  @override
+  Future<FetchLightningSendStatusResponse> fetchLightningSendStatus({
+    required FetchLightningSendStatusRequest request,
+  }) => call('fetchLightningSendStatus', [
+    toJsFetchLightningSendStatusRequest(request),
+  ], (r) => fromJsFetchLightningSendStatusResponse(r));
 
   @override
   Future<List<CrossChainRoutePair>> getCrossChainRoutes({required CrossChainRouteFilter filter}) => call(
@@ -154,6 +194,12 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
       call('listPayments', [toJsListPaymentsRequest(request)], (r) => fromJsListPaymentsResponse(r));
 
   @override
+  Future<ListTokenAllowancesResponse> listTokenAllowances({required ListTokenAllowancesRequest request}) =>
+      call('listTokenAllowances', [
+        toJsListTokenAllowancesRequest(request),
+      ], (r) => fromJsListTokenAllowancesResponse(r));
+
+  @override
   Future<ListUnclaimedDepositsResponse> listUnclaimedDeposits({
     required ListUnclaimedDepositsRequest request,
   }) => call('listUnclaimedDeposits', [
@@ -191,6 +237,19 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   );
 
   @override
+  Future<PreparePullPaymentResponse> preparePullPayment({required PreparePullPaymentRequest request}) => call(
+    'preparePullPayment',
+    [toJsPreparePullPaymentRequest(request)],
+    (r) => fromJsPreparePullPaymentResponse(r),
+  );
+
+  @override
+  Future<PrepareRecoverFundsResponse> prepareRecoverFunds({required PrepareRecoverFundsRequest request}) =>
+      call('prepareRecoverFunds', [
+        toJsPrepareRecoverFundsRequest(request),
+      ], (r) => fromJsPrepareRecoverFundsResponse(r));
+
+  @override
   Future<PrepareSendBatchResponse> prepareSendBatch({required PrepareSendBatchRequest request}) => call(
     'prepareSendBatch',
     [toJsPrepareSendBatchRequest(request)],
@@ -205,13 +264,6 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   );
 
   @override
-  Future<PrepareUnilateralExitResponse> prepareUnilateralExit({
-    required PrepareUnilateralExitRequest request,
-  }) => call('prepareUnilateralExit', [
-    toJsPrepareUnilateralExitRequest(request),
-  ], (r) => fromJsPrepareUnilateralExitResponse(r));
-
-  @override
   Future<PublishSignedLnurlPayResponse> publishSignedLnurlPayPackage({
     required PublishSignedLnurlPayPackageRequest request,
   }) => call('publishSignedLnurlPayPackage', [
@@ -219,11 +271,21 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   ], (r) => fromJsPublishSignedLnurlPayResponse(r));
 
   @override
+  Future<PullPaymentResponse> publishSignedPullPackage({required PublishSignedPullPackageRequest request}) =>
+      call('publishSignedPullPackage', [
+        toJsPublishSignedPullPackageRequest(request),
+      ], (r) => fromJsPullPaymentResponse(r));
+
+  @override
   Future<PublishSignedTransferPackageResponse> publishSignedTransferPackage({
     required PublishSignedTransferPackageRequest request,
   }) => call('publishSignedTransferPackage', [
     toJsPublishSignedTransferPackageRequest(request),
   ], (r) => fromJsPublishSignedTransferPackageResponse(r));
+
+  @override
+  Future<PullPaymentResponse> pullPayment({required PullPaymentRequest request}) =>
+      call('pullPayment', [toJsPullPaymentRequest(request)], (r) => fromJsPullPaymentResponse(r));
 
   @override
   Future<ReceivePaymentResponse> receivePayment({required ReceivePaymentRequest request}) =>
@@ -249,6 +311,10 @@ mixin BreezSdkForwarders on JsHandle implements BreezSdk {
   @override
   Future<RegisterWebhookResponse> registerWebhook({required RegisterWebhookRequest request}) =>
       call('registerWebhook', [toJsRegisterWebhookRequest(request)], (r) => fromJsRegisterWebhookResponse(r));
+
+  @override
+  Future<void> revokeTokenAllowance({required RevokeTokenAllowanceRequest request}) =>
+      callVoid('revokeTokenAllowance', [toJsRevokeTokenAllowanceRequest(request)]);
 
   @override
   Future<SendBatchResponse> sendBatch({required SendBatchRequest request}) =>
@@ -312,4 +378,26 @@ mixin TokenIssuerForwarders on JsHandle implements TokenIssuer {
       call('unfreezeIssuerToken', [
         toJsUnfreezeIssuerTokenRequest(request),
       ], (r) => fromJsUnfreezeIssuerTokenResponse(r));
+}
+
+mixin BridgingClientForwarders on JsHandle implements BridgingClient {
+  @override
+  Future<CreateBridgeResponse> bridgeFromCashApp({required CreateBridgeRequest request}) =>
+      call('bridgeFromCashApp', [toJsCreateBridgeRequest(request)], (r) => fromJsCreateBridgeResponse(r));
+
+  @override
+  Future<CreateBridgeResponse> bridgeToCashApp({required CreateBridgeRequest request}) =>
+      call('bridgeToCashApp', [toJsCreateBridgeRequest(request)], (r) => fromJsCreateBridgeResponse(r));
+
+  @override
+  Future<CreateBridgeResponse> createBridge({required CreateBridgeRequest request}) =>
+      call('createBridge', [toJsCreateBridgeRequest(request)], (r) => fromJsCreateBridgeResponse(r));
+
+  @override
+  Future<GetBridgeStatusResponse> getBridgeStatus({required GetBridgeStatusRequest request}) =>
+      call('getBridgeStatus', [toJsGetBridgeStatusRequest(request)], (r) => fromJsGetBridgeStatusResponse(r));
+
+  @override
+  Future<GetBridgeRoutesResponse> getRoutes({required GetBridgeRoutesRequest request}) =>
+      call('getRoutes', [toJsGetBridgeRoutesRequest(request)], (r) => fromJsGetBridgeRoutesResponse(r));
 }

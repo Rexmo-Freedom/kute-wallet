@@ -10,6 +10,7 @@ import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import '../passkey_prf_provider.dart' show PasskeyPrfException;
+import '../rust/bridging.dart';
 import '../rust/chain_service.dart';
 import '../rust/errors.dart';
 import '../rust/events.dart';
@@ -150,28 +151,30 @@ class BreezSdkWeb extends JsHandle with BreezSdkForwarders implements BreezSdk {
   TokenIssuer getTokenIssuer() => TokenIssuerWeb(callRawSync('getTokenIssuer', []) as JSObject);
 
   @override
-  Future<UnilateralExitResponse> unilateralExit({
-    required UnilateralExitRequest request,
-    required List<int> signerSecretKey,
+  BridgingClient getBridgingClient() => BridgingClientWeb(callRawSync('getBridgingClient', []) as JSObject);
+
+  @override
+  Future<RecoverFundsResponse> recoverFunds({
+    required RecoverFundsRequest request,
+    Uint8List? signerSecretKey,
   }) {
     final JSAny? signer;
     try {
-      signer = breezModule.callMethod<JSAny?>(
-        'singleKeyCpfpSigner'.toJS,
-        Uint8List.fromList(signerSecretKey).toJS,
-      );
+      signer = signerSecretKey == null
+          ? null
+          : breezModule.callMethod<JSAny?>('singleKeyCpfpSigner'.toJS, signerSecretKey.toJS);
     } catch (e) {
       return Future.error(mapError(e));
     }
-    return call('unilateralExit', [
-      toJsUnilateralExitRequest(request),
+    return call('recoverFunds', [
+      toJsRecoverFundsRequest(request),
       JsRaw(signer),
-    ], fromJsUnilateralExitResponse);
+    ], fromJsRecoverFundsResponse);
   }
 
   @override
-  Future<UnilateralExitResponse> unilateralExitWithSigner({
-    required UnilateralExitRequest request,
+  Future<RecoverFundsResponse> recoverFundsWithSigner({
+    required RecoverFundsRequest request,
     required FutureOr<Uint8List> Function(Uint8List) signPsbt,
   }) {
     final signer = JSObject();
@@ -179,11 +182,18 @@ class BreezSdkWeb extends JsHandle with BreezSdkForwarders implements BreezSdk {
       'signPsbt'.toJS,
       ((JSUint8Array psbt) => _promise(() async => (await signPsbt(psbt.toDart)).toJS)).toJS,
     );
-    return call('unilateralExit', [
-      toJsUnilateralExitRequest(request),
+    return call('recoverFunds', [
+      toJsRecoverFundsRequest(request),
       JsRaw(signer),
-    ], fromJsUnilateralExitResponse);
+    ], fromJsRecoverFundsResponse);
   }
+}
+
+class BridgingClientWeb extends JsHandle with BridgingClientForwarders implements BridgingClient {
+  BridgingClientWeb(super.js);
+
+  @override
+  Object mapError(Object error) => mapJsSdkError(error);
 }
 
 class TokenIssuerWeb extends JsHandle with TokenIssuerForwarders implements TokenIssuer {
@@ -426,6 +436,15 @@ Future<BreezSdk> webConnect(ConnectRequest request) async =>
 
 Config webDefaultConfig(Network network) =>
     fromJsConfig(jsToDart(_callModuleSync('defaultConfig', [toJsNetwork(network)])));
+
+SparkConfig webParseSparkConfig(String json) =>
+    fromJsSparkConfig(jsToDart(_callModuleSync('parseSparkConfig', [json])));
+
+Future<BridgingClient> webNewBridgingClient(BridgingConfig config) async =>
+    BridgingClientWeb((await _callModule('newBridgingClient', [toJsBridgingConfig(config)])) as JSObject);
+
+BridgingConfig webDefaultBridgingConfig(String apiKey) =>
+    fromJsBridgingConfig(jsToDart(_callModuleSync('defaultBridgingConfig', [apiKey])));
 
 Config webDefaultServerConfig(Network network) =>
     fromJsConfig(jsToDart(_callModuleSync('defaultServerConfig', [toJsNetwork(network)])));
