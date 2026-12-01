@@ -57,6 +57,11 @@ class AffiliateService {
   static String? _sessionToken;
   static String? _affiliateCode;
 
+  /// Completes once [restore] has read the stored affiliate code (before
+  /// the session token, which on the web waits for the unlock).
+  static final Completer<void> _codeRestored = Completer<void>();
+  static Future<void> get codeRestored => _codeRestored.future;
+
   /// The referee fee discount the backend currently applies, in basis
   /// points off every positive Kute fee, as the backend last said in this
   /// app run (`/auth/wallet`, `/me`, `/program-status`, the capability
@@ -333,10 +338,17 @@ class AffiliateService {
 
   /// Restore cached session from secure storage. Call on app boot before
   /// [authWallet] so subsequent calls reuse the existing token.
+  ///
+  /// The code first: on the web the session token is a vault secret
+  /// (vault_keys.dart), so its read waits for the PIN, while the code is
+  /// ordinary and readable at once.
   static Future<void> restore() async {
     try {
-      _sessionToken = await _storage.read(key: _sessionKey);
       _affiliateCode = await _storage.read(key: _codeKey);
+    } catch (_) {/* non-fatal */}
+    if (!_codeRestored.isCompleted) _codeRestored.complete();
+    try {
+      _sessionToken = await _storage.read(key: _sessionKey) ?? _sessionToken;
     } catch (_) {
       // Non-fatal
     }
@@ -777,7 +789,12 @@ class AffiliateService {
           resp['referee_discount_bps'], resp['referee_discount_pct']);
       unawaited(flushProviderEvents());
       if (_sessionToken != null) {
-        await _storage.write(key: _sessionKey, value: _sessionToken!);
+        try {
+          await _storage.write(key: _sessionKey, value: _sessionToken!);
+        } catch (_) {
+          // The web vault is locked (the token is a vault secret there):
+          // this session keeps it in memory and the next mint stores it.
+        }
         try {
           await _storage.write(
             key: _sessionAddressKey,

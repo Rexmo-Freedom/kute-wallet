@@ -386,7 +386,8 @@ Future<void> _initializeApp() async {
     await TrackingService.analyticsReady;
     // WalletIdentityService binds to Breez SDK lazily (in the Earn
     // screen's bootstrap) — no SDK wait here.
-    await sessionRestored;
+    // The code only: on the web the session token waits for the PIN.
+    await AffiliateService.codeRestored;
     try {
       final code = AffiliateService.affiliateCode ?? '';
       await TrackingService.identifyWithAffiliate(code);

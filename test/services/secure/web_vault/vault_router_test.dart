@@ -6,6 +6,7 @@ import 'package:kute/services/secure/flutter_secret_store.dart';
 import 'package:kute/services/secure/web_vault/seed_vault.dart';
 import 'package:kute/services/secure/web_vault/vault_keys.dart';
 import 'package:kute/services/secure/web_vault/vault_router.dart';
+import 'package:kute/services/tracking_service.dart';
 
 import 'vault_fakes.dart';
 
@@ -65,6 +66,7 @@ void main() {
         'prf_seed_v1__ff',
         'passkey017_seed_v1__ff',
         'pm_api_credentials_abc',
+        'kute_affiliate_session',
         'pin_hash',
         'pin',
         'biometric_pin',
@@ -80,6 +82,9 @@ void main() {
         'prf_credential_id_v1__ff',
         'passkey_registered_v1',
         'kute_device_uuid',
+        'kute_local_ref_secret',
+        'kute_affiliate_session_address',
+        'kute_affiliate_code',
         'standing_order:1',
       ]) {
         expect(isVaultSecretKey(k), isFalse, reason: k);
@@ -91,6 +96,12 @@ void main() {
       expect(looksLikeSecretValue('{"seed":"$phrase"}'), isTrue);
       expect(looksLikeSecretValue('2026-11-24T10:00:00Z'), isFalse);
       expect(looksLikeSecretValue('a' * 64), isFalse);
+      // Key material under a seed / key field in JSON is caught; ids and
+      // hashes under other fields are not.
+      expect(looksLikeSecretValue('{"t":"e","h":"${'ab' * 32}"}'), isTrue);
+      expect(looksLikeSecretValue('{"seed":"${'0f' * 32}"}'), isTrue);
+      expect(looksLikeSecretValue('{"credential":"${'ab' * 32}"}'), isFalse);
+      expect(looksLikeSecretValue('{"h":"${'ab' * 20}"}'), isFalse);
       expect(isKnownSecretKeyName('FlutterSecureStorage'), isTrue);
       expect(isKnownSecretKeyName('FlutterSecureStorage.$seedKey'), isTrue);
       expect(isKnownSecretKeyName('FlutterSecureStorage.pin_hash'), isTrue);
@@ -269,8 +280,14 @@ void main() {
     test('a failure keeps the old data; the next unlock finishes', () async {
       router = await seedOld();
       db.failEntryWritesAfter = 1; // the second secret write fails
+      final events = <(String, Map<String, Object>?)>[];
+      TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
+      addTearDown(() => TrackingService.debugTrackObserver = null);
       expect(await router.checkPin('123456'), WebPinCheck.match);
       expect(router.lastMigration, WebMigration.failedKeptOld);
+      // Reported by stage only: no key name, value or error text.
+      expect(events.where((e) => e.$1 == 'web_vault_migration_kept_old').single.$2,
+          {'stage': 'migrate'});
       expect(legacy.localStorage.containsKey('FlutterSecureStorage'), isTrue);
       expect(legacy.localStorage.containsKey('FlutterSecureStorage.$seedKey'),
           isTrue);
