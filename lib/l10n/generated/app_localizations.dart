@@ -25166,6 +25166,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your {method} is ready. Create your wallet with it?'**
   String passkeyReadyBody(String method);
+
+  /// An order resting at the venue, not filled yet: the status under its amount on a waiting-order card and the order screen, and the small heading over those cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get orderWaiting;
+
+  /// Chip under an Investing position card: the stop loss resting on the position at {price}.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {price}'**
+  String positionCardStopChip(String price);
+
+  /// Chip under an Investing position card: the take profit resting on the position at {price}.
+  ///
+  /// In en, this message translates to:
+  /// **'Take profit {price}'**
+  String positionCardTakeProfitChip(String price);
+
+  /// Line on a waiting Predictions limit buy: the side bought and the most it pays per share (cents).
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {outcome} · at {price} or less'**
+  String waitingPolyBuyLine(String outcome, String price);
+
+  /// Line on a waiting Predictions limit sell: the side sold and the least it takes per share (cents).
+  ///
+  /// In en, this message translates to:
+  /// **'Sell {outcome} · at {price} or more'**
+  String waitingPolySellLine(String outcome, String price);
+
+  /// Quiet line on a waiting Predictions order: the market price now and the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · fills at {price}'**
+  String waitingNowFillsAt(String now, String price);
+
+  /// Quiet line on a waiting Predictions order when the market price is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills at {price}'**
+  String waitingFillsAt(String price);
+
+  /// After the side on a waiting Investing limit buy: "Long · buy at $128.00". Lower case: it follows a dot.
+  ///
+  /// In en, this message translates to:
+  /// **'buy at {price}'**
+  String waitingBuyAt(String price);
+
+  /// After the side on a waiting Investing limit sell: "Short · sell at $128.00". Lower case: it follows a dot.
+  ///
+  /// In en, this message translates to:
+  /// **'sell at {price}'**
+  String waitingSellAt(String price);
+
+  /// Quiet line on a waiting Investing order: the market price now is {percent} above the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · {percent} above your price'**
+  String waitingNowAbove(String now, String percent);
+
+  /// Quiet line on a waiting Investing order: the market price now is {percent} below the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · {percent} below your price'**
+  String waitingNowBelow(String now, String percent);
+
+  /// Quiet line on a waiting Investing order: the market price now is the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · at your price'**
+  String waitingNowAtPrice(String now);
+
+  /// A running Investing TWAP: how much of its time has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% elapsed'**
+  String waitingTwapElapsed(String percent);
+
+  /// Order screen tile: the price the waiting order is set at.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get orderScreenYourPrice;
+
+  /// Order screen tile: the market price now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get orderScreenNow;
+
+  /// Under the Now tile: the market is {percent} above the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} above'**
+  String orderScreenAbove(String percent);
+
+  /// Under the Now tile: the market is {percent} below the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} below'**
+  String orderScreenBelow(String percent);
+
+  /// Order screen tile: what part of the order has already filled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled so far'**
+  String get orderScreenFilledSoFar;
+
+  /// Order screen action card: opens the chart where the order line can be dragged to a new price.
+  ///
+  /// In en, this message translates to:
+  /// **'Change price'**
+  String get orderScreenChangePrice;
+
+  /// Under Change price: how the price is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag your price line on the chart'**
+  String get orderScreenChangePriceSub;
+
+  /// Order screen bar button: cancels the waiting order.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get orderScreenCancel;
+
+  /// Order screen: the order left the venue while the screen was open and it is not known whether it filled or was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer waiting'**
+  String get orderScreenEnded;
 }
 
 class _AppLocalizationsDelegate

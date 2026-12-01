@@ -15057,4 +15057,98 @@ class AppLocalizationsLt extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method paruoštas. Sukurti piniginę naudojant jį?';
   }
+
+  @override
+  String get orderWaiting => 'Laukia';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take-profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Pirkti $outcome · už $price ar mažiau';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Parduoti $outcome · už $price ar daugiau';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Dabar $now · įvykdoma už $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Įvykdoma už $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'pirkti už $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'parduoti už $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Dabar $now · $percent virš jūsų kainos';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Dabar $now · $percent žemiau jūsų kainos';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Dabar $now · jūsų kaina';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Praėjo $percent %';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Jūsų kaina';
+
+  @override
+  String get orderScreenNow => 'Dabar';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent aukščiau';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent žemiau';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Įvykdyta iki šiol';
+
+  @override
+  String get orderScreenChangePrice => 'Keisti kainą';
+
+  @override
+  String get orderScreenChangePriceSub => 'Vilkite savo kainos liniją grafike';
+
+  @override
+  String get orderScreenCancel => 'Atšaukti pavedimą';
+
+  @override
+  String get orderScreenEnded => 'Nebelaukia';
 }

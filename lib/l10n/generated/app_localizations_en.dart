@@ -14952,4 +14952,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return 'Your $method is ready. Create your wallet with it?';
   }
+
+  @override
+  String get orderWaiting => 'Waiting';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Buy $outcome · at $price or less';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Sell $outcome · at $price or more';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Now $now · fills at $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Fills at $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'buy at $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'sell at $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Now $now · $percent above your price';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Now $now · $percent below your price';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Now $now · at your price';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% elapsed';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Your price';
+
+  @override
+  String get orderScreenNow => 'Now';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent above';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent below';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Filled so far';
+
+  @override
+  String get orderScreenChangePrice => 'Change price';
+
+  @override
+  String get orderScreenChangePriceSub => 'Drag your price line on the chart';
+
+  @override
+  String get orderScreenCancel => 'Cancel order';
+
+  @override
+  String get orderScreenEnded => 'No longer waiting';
 }

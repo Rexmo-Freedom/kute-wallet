@@ -13179,5 +13179,178 @@
         "type": "String"
       }
     }
+  },
+  "orderWaiting": "Waiting",
+  "@orderWaiting": {
+    "description": "An order resting at the venue, not filled yet: the status under its amount on a waiting-order card and the order screen, and the small heading over those cards."
+  },
+  "positionCardStopChip": "Stop {price}",
+  "@positionCardStopChip": {
+    "description": "Chip under an Investing position card: the stop loss resting on the position at {price}.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "positionCardTakeProfitChip": "Take profit {price}",
+  "@positionCardTakeProfitChip": {
+    "description": "Chip under an Investing position card: the take profit resting on the position at {price}.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingPolyBuyLine": "Buy {outcome} · at {price} or less",
+  "@waitingPolyBuyLine": {
+    "description": "Line on a waiting Predictions limit buy: the side bought and the most it pays per share (cents).",
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingPolySellLine": "Sell {outcome} · at {price} or more",
+  "@waitingPolySellLine": {
+    "description": "Line on a waiting Predictions limit sell: the side sold and the least it takes per share (cents).",
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingNowFillsAt": "Now {now} · fills at {price}",
+  "@waitingNowFillsAt": {
+    "description": "Quiet line on a waiting Predictions order: the market price now and the order price.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingFillsAt": "Fills at {price}",
+  "@waitingFillsAt": {
+    "description": "Quiet line on a waiting Predictions order when the market price is not known yet.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingBuyAt": "buy at {price}",
+  "@waitingBuyAt": {
+    "description": "After the side on a waiting Investing limit buy: \"Long · buy at $128.00\". Lower case: it follows a dot.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingSellAt": "sell at {price}",
+  "@waitingSellAt": {
+    "description": "After the side on a waiting Investing limit sell: \"Short · sell at $128.00\". Lower case: it follows a dot.",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingNowAbove": "Now {now} · {percent} above your price",
+  "@waitingNowAbove": {
+    "description": "Quiet line on a waiting Investing order: the market price now is {percent} above the order price.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingNowBelow": "Now {now} · {percent} below your price",
+  "@waitingNowBelow": {
+    "description": "Quiet line on a waiting Investing order: the market price now is {percent} below the order price.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingNowAtPrice": "Now {now} · at your price",
+  "@waitingNowAtPrice": {
+    "description": "Quiet line on a waiting Investing order: the market price now is the order price.",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingTwapElapsed": "{percent}% elapsed",
+  "@waitingTwapElapsed": {
+    "description": "A running Investing TWAP: how much of its time has passed.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "orderScreenYourPrice": "Your price",
+  "@orderScreenYourPrice": {
+    "description": "Order screen tile: the price the waiting order is set at."
+  },
+  "orderScreenNow": "Now",
+  "@orderScreenNow": {
+    "description": "Order screen tile: the market price now."
+  },
+  "orderScreenAbove": "{percent} above",
+  "@orderScreenAbove": {
+    "description": "Under the Now tile: the market is {percent} above the order price.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "orderScreenBelow": "{percent} below",
+  "@orderScreenBelow": {
+    "description": "Under the Now tile: the market is {percent} below the order price.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "orderScreenFilledSoFar": "Filled so far",
+  "@orderScreenFilledSoFar": {
+    "description": "Order screen tile: what part of the order has already filled."
+  },
+  "orderScreenChangePrice": "Change price",
+  "@orderScreenChangePrice": {
+    "description": "Order screen action card: opens the chart where the order line can be dragged to a new price."
+  },
+  "orderScreenChangePriceSub": "Drag your price line on the chart",
+  "@orderScreenChangePriceSub": {
+    "description": "Under Change price: how the price is changed."
+  },
+  "orderScreenCancel": "Cancel order",
+  "@orderScreenCancel": {
+    "description": "Order screen bar button: cancels the waiting order."
+  },
+  "orderScreenEnded": "No longer waiting",
+  "@orderScreenEnded": {
+    "description": "Order screen: the order left the venue while the screen was open and it is not known whether it filled or was cancelled."
   }
 }

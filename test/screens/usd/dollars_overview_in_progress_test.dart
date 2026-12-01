@@ -776,7 +776,7 @@ void main() {
     ]);
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
-    expect(text('hl-ETH', 'Long · 1 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 1 ETH'), findsOneWidget);
     expect(find.textContaining('Placing'), findsNothing);
 
     // The card hold ends: the position's own line.
@@ -785,7 +785,7 @@ void main() {
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
     expect(find.textContaining('Order placed'), findsNothing);
-    expect(text('hl-ETH', 'Long · 1 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 1 ETH'), findsOneWidget);
 
     // Closed: the position goes and nothing comes back.
     trading.land([_perp('BTC', 500)]);
@@ -816,7 +816,7 @@ void main() {
     ]);
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
-    expect(text('hl-ETH', 'Long · 0.0133 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 0.0133 ETH'), findsOneWidget);
     expect(find.textContaining('placed'), findsNothing);
     // The margin at the fill: $40 notional at 2x.
     expect(figure('hl-ETH', r'$20.00'), findsOneWidget);
@@ -917,7 +917,7 @@ void main() {
       await tester.pump();
       final slotKey = positionCoin == null ? 'hl-NVDA' : 'hl-xyz:NVDA';
       expect(order(tester), [slotKey, 'hl-BTC']);
-      expect(text(slotKey, 'Short · 0.06 NVDA'), findsOneWidget);
+      expect(text(slotKey, 'Short · 2x · 0.06 NVDA'), findsOneWidget);
 
       // The venue lists it under its dex-qualified coin.
       trading.land(
@@ -927,7 +927,7 @@ void main() {
       expect(order(tester), ['hl-xyz:NVDA', 'hl-BTC']);
       expect(inSquares(find.byType(HlPositionRow)), findsNWidgets(2));
       expect(find.textContaining('placed'), findsNothing);
-      expect(text('hl-xyz:NVDA', 'Short · 0.06 NVDA'), findsOneWidget);
+      expect(text('hl-xyz:NVDA', 'Short · 2x · 0.06 NVDA'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });

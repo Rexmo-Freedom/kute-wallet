@@ -358,6 +358,7 @@ onboarding_share_code_viewed
 onboarding_started
 onboarding_step
 open_investments_position_tapped
+open_order_card_tapped
 open_pin_restore_tapped
 orchestra_decimals_mismatch
 orchestra_quote_rejected
@@ -374,6 +375,8 @@ order_funding_route_selected
 order_funding_started
 order_funding_step
 order_funding_submitted
+order_screen_action
+order_screen_opened
 order_slip_available_tapped
 order_submit_ack_latency
 passkey_cached_label_kept

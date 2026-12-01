@@ -15073,4 +15073,98 @@ class AppLocalizationsRo extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method este gata. Creezi portofelul cu el?';
   }
+
+  @override
+  String get orderWaiting => 'În așteptare';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Cumpără $outcome · la $price sau mai puțin';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Vinde $outcome · la $price sau mai mult';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Acum $now · se execută la $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Se execută la $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'cumpără la $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'vinde la $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Acum $now · $percent peste prețul tău';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Acum $now · $percent sub prețul tău';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Acum $now · la prețul tău';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% scurs';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Prețul tău';
+
+  @override
+  String get orderScreenNow => 'Acum';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent peste';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent sub';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Executat până acum';
+
+  @override
+  String get orderScreenChangePrice => 'Schimbă prețul';
+
+  @override
+  String get orderScreenChangePriceSub => 'Trage linia prețului tău pe grafic';
+
+  @override
+  String get orderScreenCancel => 'Anulează ordinul';
+
+  @override
+  String get orderScreenEnded => 'Nu mai este în așteptare';
 }

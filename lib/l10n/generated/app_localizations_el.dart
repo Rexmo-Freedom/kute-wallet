@@ -15103,4 +15103,99 @@ class AppLocalizationsEl extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return 'Το $method είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;';
   }
+
+  @override
+  String get orderWaiting => 'Σε αναμονή';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Αγορά $outcome · στα $price ή λιγότερο';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Πώληση $outcome · στα $price ή περισσότερο';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Τώρα $now · εκτελείται στα $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Εκτελείται στα $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'αγορά στα $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'πώληση στα $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Τώρα $now · $percent πάνω από την τιμή σου';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Τώρα $now · $percent κάτω από την τιμή σου';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Τώρα $now · στην τιμή σου';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Πέρασε το $percent%';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Η τιμή σου';
+
+  @override
+  String get orderScreenNow => 'Τώρα';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent πάνω';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent κάτω';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Εκτελέστηκε μέχρι τώρα';
+
+  @override
+  String get orderScreenChangePrice => 'Αλλαγή τιμής';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Σύρε τη γραμμή της τιμής σου στο γράφημα';
+
+  @override
+  String get orderScreenCancel => 'Ακύρωση εντολής';
+
+  @override
+  String get orderScreenEnded => 'Δεν είναι πια σε αναμονή';
 }

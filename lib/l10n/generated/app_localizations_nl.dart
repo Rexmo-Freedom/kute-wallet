@@ -15046,4 +15046,98 @@ class AppLocalizationsNl extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method is klaar. Je wallet hiermee maken?';
   }
+
+  @override
+  String get orderWaiting => 'Wacht';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take-profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return '$outcome kopen · voor $price of minder';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return '$outcome verkopen · voor $price of meer';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Nu $now · uitgevoerd bij $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Uitgevoerd bij $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'kopen voor $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'verkopen voor $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Nu $now · $percent boven je prijs';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Nu $now · $percent onder je prijs';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Nu $now · op je prijs';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% verstreken';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Jouw prijs';
+
+  @override
+  String get orderScreenNow => 'Nu';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent hoger';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent lager';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Tot nu toe uitgevoerd';
+
+  @override
+  String get orderScreenChangePrice => 'Prijs wijzigen';
+
+  @override
+  String get orderScreenChangePriceSub => 'Sleep je prijslijn in de grafiek';
+
+  @override
+  String get orderScreenCancel => 'Order annuleren';
+
+  @override
+  String get orderScreenEnded => 'Wacht niet meer';
 }

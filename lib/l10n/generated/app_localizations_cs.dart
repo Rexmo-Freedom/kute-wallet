@@ -14988,4 +14988,98 @@ class AppLocalizationsCs extends AppLocalizations {
   String passkeyReadyBody(String method) {
     return '$method je připraveno. Vytvořit s ním peněženku?';
   }
+
+  @override
+  String get orderWaiting => 'Čeká';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Koupit $outcome · za $price nebo méně';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Prodat $outcome · za $price nebo více';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Teď $now · vyplní se za $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Vyplní se za $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'koupit za $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'prodat za $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Teď $now · $percent nad vaší cenou';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Teď $now · $percent pod vaší cenou';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Teď $now · na vaší ceně';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Uplynulo $percent %';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Vaše cena';
+
+  @override
+  String get orderScreenNow => 'Teď';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent nad';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent pod';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Zatím vyplněno';
+
+  @override
+  String get orderScreenChangePrice => 'Změnit cenu';
+
+  @override
+  String get orderScreenChangePriceSub => 'Přetáhněte čáru své ceny v grafu';
+
+  @override
+  String get orderScreenCancel => 'Zrušit pokyn';
+
+  @override
+  String get orderScreenEnded => 'Už nečeká';
 }
