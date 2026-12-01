@@ -146,6 +146,17 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
   /// passkey with no wallet, so a retry never repeats the discovery.
   FoundPasskeyCredential? _foundPasskey;
 
+  /// ONE LABEL PER VISIT (founder, 1 December 2026: "did we just create 3
+  /// labels because of that?"). The creation time and wallet id of this
+  /// visit's first passkey attempt: every retry on this screen (after a
+  /// cancelled or failed sheet, the "no passkey found" offer, a password
+  /// manager without PRF, "Create a new wallet" on a found passkey) reuses
+  /// them, so with the same name it derives the SAME label and wallet id
+  /// and never mints a second label. A later visit is a new State: a fresh
+  /// label, as always. Cleared once a wallet is created.
+  int? _attemptCreatedAtMs;
+  String? _attemptWalletId;
+
   @override
   void initState() {
     super.initState();
@@ -587,8 +598,12 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     // a wallet ALWAYS produces a fresh seed — deleting and recreating
     // never reuses an old wallet. The timestamp also encodes the creation
     // date the recover picker renders (displayNameForLabel strips it).
-    final createdAtMs = DateTime.now().millisecondsSinceEpoch;
-    final walletId = '$createdAtMs-${Random().nextInt(1000)}';
+    // A retry in this visit reuses the first attempt's time and id
+    // ([_attemptCreatedAtMs]): same name, same label, same wallet.
+    final createdAtMs =
+        _attemptCreatedAtMs ??= DateTime.now().millisecondsSinceEpoch;
+    final walletId =
+        _attemptWalletId ??= '$createdAtMs-${Random().nextInt(1000)}';
     final label = standardEvmPasskeyLabel(PasskeyService.newWalletLabel(
       name: _walletLabel,
       createdAtMs: createdAtMs,
@@ -618,6 +633,8 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     // Created: nothing handed over may outlive this flow.
     PasskeyFoundHandoff.clear();
     _foundPasskey = null;
+    _attemptCreatedAtMs = null;
+    _attemptWalletId = null;
     // The wallet is saved: nothing below may fail creation (a "failed"
     // creation would be retried as a SECOND wallet under a new label).
     // Each step is reported by kind only.

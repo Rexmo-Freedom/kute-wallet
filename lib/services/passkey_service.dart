@@ -11,6 +11,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:kute/services/tracking_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:kute/models/auth_model.dart';
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/services/passkey_home.dart';
@@ -616,6 +617,63 @@ class PasskeyService {
       if (ms != null) return _formatWalletDate(ms);
     }
     return '';
+  }
+
+  /// The creation dates the restore pickers show for [labels], in order
+  /// ('' for a label without one). Two wallets with the same name AND the
+  /// same date (founder, 1 December 2026: three rows all "Spending Wallet
+  /// · Created Dec 1, 2026") also get the time, in [locale]'s own format
+  /// ("Dec 1, 2026, 4:42 PM"), and the seconds when even the minute
+  /// matches. Every other row reads as before.
+  static List<String> creationDatesForPicker(List<String> labels,
+      {required String locale}) {
+    int? msOf(String label) {
+      final l = displayPasskeyLabel(label);
+      const sep = ' · ';
+      final idx = l.lastIndexOf(sep);
+      return idx > 0 ? int.tryParse(l.substring(idx + sep.length)) : null;
+    }
+
+    String keyOf(String label, String date) =>
+        '${displayNameForLabel(label)}\u0000$date';
+    final dates = [for (final l in labels) creationDateForLabel(l)];
+    final counts = <String, int>{};
+    for (var i = 0; i < labels.length; i++) {
+      if (dates[i].isEmpty) continue;
+      final k = keyOf(labels[i], dates[i]);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    String time(int ms, {required bool seconds}) {
+      final d = DateTime.fromMillisecondsSinceEpoch(ms);
+      // The locale's own clock; English when its date data is not loaded.
+      DateFormat f(String l) => seconds ? DateFormat.jms(l) : DateFormat.jm(l);
+      try {
+        return f(locale).format(d);
+      } catch (_) {
+        return f('en_US').format(d);
+      }
+    }
+
+    final minuteCounts = <String, int>{};
+    for (var i = 0; i < labels.length; i++) {
+      final ms = msOf(labels[i]);
+      if (dates[i].isEmpty || ms == null) continue;
+      if ((counts[keyOf(labels[i], dates[i])] ?? 0) < 2) continue;
+      final k = '${keyOf(labels[i], dates[i])}\u0000${time(ms, seconds: false)}';
+      minuteCounts[k] = (minuteCounts[k] ?? 0) + 1;
+    }
+    return [
+      for (var i = 0; i < labels.length; i++)
+        () {
+          final ms = msOf(labels[i]);
+          if (dates[i].isEmpty || ms == null) return dates[i];
+          final k = keyOf(labels[i], dates[i]);
+          if ((counts[k] ?? 0) < 2) return dates[i];
+          final minute = time(ms, seconds: false);
+          final sameMinute = (minuteCounts['$k\u0000$minute'] ?? 0) > 1;
+          return '${dates[i]}, ${time(ms, seconds: sameMinute)}';
+        }(),
+    ];
   }
 
   static String _formatWalletDate(int ms) {

@@ -442,6 +442,10 @@ class _PasskeyFoundOfferSheetState extends State<PasskeyFoundOfferSheet> {
     final kuteWallets = wallets.where((w) => w.home == PasskeyHome.kute);
     final createOn = kuteWallets.isEmpty ? null : kuteWallets.first;
     void pick(PasskeyFoundChoice choice) => Navigator.of(context).pop(choice);
+    // Same name and date: the time too (PasskeyService.creationDatesForPicker).
+    final dates = PasskeyService.creationDatesForPicker(
+        [for (final w in wallets) w.label],
+        locale: l10n.localeName);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -480,17 +484,13 @@ class _PasskeyFoundOfferSheetState extends State<PasskeyFoundOfferSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final wallet in wallets)
+                      for (final (i, wallet) in wallets.indexed)
                         RestorePickerRowButton(
                           title: PasskeyService.displayNameForLabel(
                               wallet.label),
-                          subtitle: PasskeyService.creationDateForLabel(
-                                      wallet.label)
-                                  .isEmpty
+                          subtitle: dates[i].isEmpty
                               ? null
-                              : l10n.recoverPasskeyCreated(
-                                  PasskeyService.creationDateForLabel(
-                                      wallet.label)),
+                              : l10n.recoverPasskeyCreated(dates[i]),
                           onPressed: () => pick(PasskeyFoundChoice(
                               PasskeyFoundAction.restore, wallet)),
                         ),
