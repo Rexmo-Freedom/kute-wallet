@@ -15037,4 +15037,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Das Schließen mit einem Ledger storniert die Stop- und Take-Profit-Aufträge der Position nicht: Jede Stornierung braucht deinen Ledger. Storniere sie unter Aufträge, damit sie keine neue Position schließen.';
+
+  @override
+  String get maxChoiceDollars => 'Dollar';
+
+  @override
+  String get maxChoiceWallet => 'Dollar und Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Dein Bitcoin wird für diesen Auftrag in Dollar getauscht.';
 }

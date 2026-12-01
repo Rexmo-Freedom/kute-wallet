@@ -14936,4 +14936,14 @@ class AppLocalizationsDa extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Lukning med en Ledger annullerer ikke positionens stop- og take profit-ordrer: hver annullering kræver din Ledger. Annuller dem under Ordrer, så de ikke lukker en ny position.';
+
+  @override
+  String get maxChoiceDollars => 'Dollars';
+
+  @override
+  String get maxChoiceWallet => 'Dollars og Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Din Bitcoin veksles til dollars til denne ordre.';
 }

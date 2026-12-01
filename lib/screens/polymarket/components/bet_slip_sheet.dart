@@ -157,6 +157,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/screens/shared/slip_shortfall.dart';
+import 'package:kute/screens/shared/max_choice_sheet.dart';
 import 'package:kute/screens/shared/slip_form_body.dart';
 import 'package:kute/screens/shared/slip_stat_tiles.dart';
 import 'package:kute/screens/shared/money_fee_summary.dart'
@@ -2108,6 +2109,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
 
   @override
   void dispose() {
+    _maxChoiceAmounts.dispose();
     if (!widget._advanced) {
       RegionFreshness.answers.removeListener(_onRegionAnswers);
     }
@@ -5492,6 +5494,12 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     // Max reaches past this account's cash: the bet is funded at the tap,
     // so it is not a spend-all of the venue's cash.
     var maxIsFunded = false;
+    // The Max choice's Dollars figure (max_choice_sheet.dart): the largest
+    // stake the venue's cash and the wallet's Dollars fund with no Bitcoin
+    // swapped, the move sized on the route's worst believed fee. Null
+    // until the venue's cash is read.
+    double? dollarsMaxStake;
+    var dollarsMaxIsFunded = false;
     final maxFeePrice = _isLimitMode
         ? orderPrice
         : min(orderPrice, currentPrice.clamp(0.0001, 0.9999).toDouble());
@@ -5551,6 +5559,28 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
           maxIsFunded = true;
         }
       }
+      final venueMax = maxStake;
+      dollarsMaxStake = maxIsFunded
+          ? terms.maxNotionalFor(budget, maxFeePrice, reserve: reserve)
+          : venueMax;
+      if (!_isLedger && cash != null && _depositBlock == null) {
+        final dollars = ref.watch(orderDollarsProvider);
+        final ready = _predictionsReady(cash);
+        final venueOnly = dollarsMaxStake;
+        final fromDollars = dollarsOnlyMaxUsd(
+          venueMaxUsd: venueOnly,
+          upperUsd: terms.maxNotionalFor(budget + dollars, maxFeePrice,
+              reserve: reserve),
+          dollarsUsd: dollars,
+          fundBoundFor: (stake) => predictionsDollarsFundBoundUsd(
+              requiredUsd: _predictionsRequired(terms, stakeUsd: stake),
+              readyUsd: ready),
+        );
+        if (fromDollars > venueOnly) {
+          dollarsMaxStake = fromDollars;
+          dollarsMaxIsFunded = true;
+        }
+      }
     }
 
     if (widget.sendPick != null) {
@@ -5559,6 +5589,20 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       maxStake = giftReach;
       maxIsFunded = true;
     }
+
+    // What the Max choice offers (max_choice_sheet.dart), on the figures
+    // just worked out. A Ledger and send mode have no choice; the whole
+    // wallet waits while the Bitcoin's value is not known yet, never a
+    // figure without it.
+    final choiceBitcoin = _isLedger || widget.sendPick != null
+        ? 0.0
+        : ref.watch(spendingBitcoinLandingKnownUsdProvider);
+    _maxChoiceBitcoinUsd = choiceBitcoin;
+    _maxChoiceDollarsBudget = dollarsMaxIsFunded ? null : spendable;
+    _maxChoiceWalletBudget = maxIsFunded ? null : spendable;
+    _publishMaxChoice(MaxChoiceAmounts(
+        dollarsUsd: dollarsMaxStake,
+        walletUsd: choiceBitcoin == null ? null : maxStake));
 
     final ledgerStatus = _isLedger
         ? ref.watch(ledgerPmPendingBetProvider(widget.ledgerWalletId!))
@@ -5946,8 +5990,8 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
                             available,
                             belowMinimum: minBetWarning != null,
                             onMax: maxStake != null && maxStake >= _kMinBetUsd
-                                ? () => _fillAmount(maxStake!, 100,
-                                    budget: maxIsFunded ? null : spendable)
+                                ? () => _onMaxTapped(maxStake!,
+                                    maxIsFunded ? null : spendable)
                                 : null,
                             maxLocked:
                                 _buyInFlight || ledgerLocked || activelyPlacing,
@@ -6341,6 +6385,60 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         onChanged: (v) => _amountController.text = v,
       ),
     );
+  }
+
+  /// The Max choice's figures as the last build worked them out, and what
+  /// the open sheet follows (updated after the frame, never mid-build).
+  MaxChoiceAmounts _maxChoiceLatest =
+      const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null);
+  final ValueNotifier<MaxChoiceAmounts> _maxChoiceAmounts = ValueNotifier(
+      const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null));
+
+  /// The spending Bitcoin's landing value for the choice (null: not known
+  /// yet; zero: none, or a Ledger / send mode).
+  double? _maxChoiceBitcoinUsd = 0;
+
+  /// The venue's cash a Max of that figure spends all of (null: the
+  /// figure is funded, not a spend-all), per row.
+  double? _maxChoiceDollarsBudget;
+  double? _maxChoiceWalletBudget;
+
+  void _publishMaxChoice(MaxChoiceAmounts amounts) {
+    if (_maxChoiceLatest == amounts) return;
+    _maxChoiceLatest = amounts;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maxChoiceAmounts.value = _maxChoiceLatest;
+    });
+  }
+
+  /// The Max chip: with Bitcoin the stake could use, the choice between
+  /// what Dollars fund and the whole wallet (founder, 1 December 2026);
+  /// otherwise the whole of [walletStake] at once, as always. Either way
+  /// the figure goes in through [_fillAmount], Max's own path.
+  void _onMaxTapped(double walletStake, double? walletBudget) {
+    final latest = _maxChoiceLatest;
+    if (!maxChoiceOffered(
+        bitcoinUsd: _maxChoiceBitcoinUsd,
+        dollarsUsd: latest.dollarsUsd,
+        walletUsd: latest.walletUsd,
+        minimumUsd: _kMinBetUsd)) {
+      _fillAmount(walletStake, 100, budget: walletBudget);
+      return;
+    }
+    _maxChoiceAmounts.value = latest;
+    unawaited(showMaxChoiceSheet(
+      context,
+      venue: 'predictions',
+      amounts: _maxChoiceAmounts,
+      money: formatDollars,
+      onChosen: (choice, usd) {
+        if (!mounted) return;
+        _fillAmount(usd, 100,
+            budget: choice == MaxChoice.dollars
+                ? _maxChoiceDollarsBudget
+                : _maxChoiceWalletBudget);
+      },
+    ));
   }
 
   /// Writes [pct] percent of [cash] into the figure. The quick-percent

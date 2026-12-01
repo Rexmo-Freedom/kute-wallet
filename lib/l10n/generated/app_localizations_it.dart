@@ -15006,4 +15006,14 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Chiudere con un Ledger non annulla gli ordini stop e take profit della posizione: ogni annullamento richiede il tuo Ledger. Annullali in Ordini, così non chiuderanno una nuova posizione.';
+
+  @override
+  String get maxChoiceDollars => 'Dollari';
+
+  @override
+  String get maxChoiceWallet => 'Dollari e Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'I tuoi Bitcoin vengono cambiati in dollari per questo ordine.';
 }

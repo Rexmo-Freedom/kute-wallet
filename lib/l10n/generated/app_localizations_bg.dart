@@ -14959,4 +14959,14 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Затварянето с Ledger не отменя стоп и тейк профит поръчките на позицията: всяка отмяна изисква вашия Ledger. Отменете ги в Поръчки, за да не затворят нова позиция.';
+
+  @override
+  String get maxChoiceDollars => 'Долари';
+
+  @override
+  String get maxChoiceWallet => 'Долари и Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Вашите Bitcoin се обменят в долари за тази поръчка.';
 }

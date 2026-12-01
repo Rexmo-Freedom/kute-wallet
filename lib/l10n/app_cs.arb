@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Tato stránka je otevřená v jiné aplikaci. Chcete-li použít přístupový klíč a uchovat peněženku, otevřete ji v Chromu.",
   "shareOpenInAppBody": "Máte aplikaci Kute? Otevřete to tam.",
   "shareOpenInApp": "Otevřít v aplikaci",
-  "hlLeftLedgerStopsOpen": "Uzavření s Ledgerem nezruší příkazy stop a take profit dané pozice: každé zrušení vyžaduje váš Ledger. Zrušte je v Příkazech, aby neuzavřely novou pozici."
+  "hlLeftLedgerStopsOpen": "Uzavření s Ledgerem nezruší příkazy stop a take profit dané pozice: každé zrušení vyžaduje váš Ledger. Zrušte je v Příkazech, aby neuzavřely novou pozici.",
+  "maxChoiceDollars": "Dolary",
+  "maxChoiceWallet": "Dolary a Bitcoin",
+  "maxChoiceWalletNote": "Váš Bitcoin se pro tento příkaz směnil na dolary."
 }

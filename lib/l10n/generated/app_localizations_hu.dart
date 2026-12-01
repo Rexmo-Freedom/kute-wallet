@@ -14969,4 +14969,14 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'A Ledgerrel történő zárás nem törli a pozíció stop és take profit megbízásait: minden törléshez a Ledgerére van szükség. Törölje őket a Megbízásokban, hogy ne zárjanak le egy új pozíciót.';
+
+  @override
+  String get maxChoiceDollars => 'Dollár';
+
+  @override
+  String get maxChoiceWallet => 'Dollár és Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'A Bitcoinod dollárra váltjuk ehhez a megbízáshoz.';
 }

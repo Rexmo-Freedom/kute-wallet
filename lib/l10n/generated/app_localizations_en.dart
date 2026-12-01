@@ -14891,4 +14891,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Closing on a Ledger does not cancel the position\'s stop and take-profit orders: each cancel needs your Ledger. Cancel them in Orders so they cannot close a new position.';
+
+  @override
+  String get maxChoiceDollars => 'Dollars';
+
+  @override
+  String get maxChoiceWallet => 'Dollars and Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Your Bitcoin is swapped to dollars for this order.';
 }

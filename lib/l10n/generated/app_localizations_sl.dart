@@ -14982,4 +14982,14 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Zapiranje z Ledgerjem ne prekliče naročil stop in take profit pozicije: vsak preklic potrebuje vaš Ledger. Prekličite jih v Naročilih, da ne zaprejo nove pozicije.';
+
+  @override
+  String get maxChoiceDollars => 'Dolarji';
+
+  @override
+  String get maxChoiceWallet => 'Dolarji in Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Vaš Bitcoin se za to naročilo zamenja v dolarje.';
 }

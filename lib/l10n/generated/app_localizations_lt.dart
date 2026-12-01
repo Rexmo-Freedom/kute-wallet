@@ -14995,4 +14995,14 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Uždarymas su Ledger neatšaukia pozicijos stop ir take profit pavedimų: kiekvienam atšaukimui reikia jūsų Ledger. Atšaukite juos skiltyje Pavedimai, kad jie neuždarytų naujos pozicijos.';
+
+  @override
+  String get maxChoiceDollars => 'Doleriai';
+
+  @override
+  String get maxChoiceWallet => 'Doleriai ir Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Jūsų Bitcoin šiam pavedimui iškeičiamas į dolerius.';
 }

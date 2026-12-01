@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Cette page est ouverte dans une autre app. Pour utiliser une clé d'accès et garder votre portefeuille, ouvrez-la dans Chrome.",
   "shareOpenInAppBody": "Vous avez l'app Kute ? Ouvrez-le là-bas.",
   "shareOpenInApp": "Ouvrir dans l'app",
-  "hlLeftLedgerStopsOpen": "Clôturer avec un Ledger n'annule pas les ordres stop et take profit de la position : chaque annulation nécessite votre Ledger. Annulez-les dans Ordres pour qu'ils ne clôturent pas une nouvelle position."
+  "hlLeftLedgerStopsOpen": "Clôturer avec un Ledger n'annule pas les ordres stop et take profit de la position : chaque annulation nécessite votre Ledger. Annulez-les dans Ordres pour qu'ils ne clôturent pas une nouvelle position.",
+  "maxChoiceDollars": "Dollars",
+  "maxChoiceWallet": "Dollars et Bitcoin",
+  "maxChoiceWalletNote": "Votre Bitcoin est échangé en dollars pour cet ordre."
 }

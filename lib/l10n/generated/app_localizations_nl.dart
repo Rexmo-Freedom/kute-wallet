@@ -14985,4 +14985,14 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Sluiten met een Ledger annuleert de stop- en take-profitorders van de positie niet: elke annulering vraagt je Ledger. Annuleer ze bij Orders, zodat ze geen nieuwe positie sluiten.';
+
+  @override
+  String get maxChoiceDollars => 'Dollars';
+
+  @override
+  String get maxChoiceWallet => 'Dollars en Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Je Bitcoin wordt voor deze order omgewisseld naar dollars.';
 }

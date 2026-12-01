@@ -25058,6 +25058,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Closing on a Ledger does not cancel the position\'s stop and take-profit orders: each cancel needs your Ledger. Cancel them in Orders so they cannot close a new position.'**
   String get hlLeftLedgerStopsOpen;
+
+  /// Max choice sheet row: fill the largest amount the order can use from money already in dollars, with no Bitcoin swapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollars'**
+  String get maxChoiceDollars;
+
+  /// Max choice sheet row: fill the largest amount the whole wallet allows, Bitcoin included (swapped to dollars for the order).
+  ///
+  /// In en, this message translates to:
+  /// **'Dollars and Bitcoin'**
+  String get maxChoiceWallet;
+
+  /// Quiet second line under the 'Dollars and Bitcoin' row of the Max choice sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Bitcoin is swapped to dollars for this order.'**
+  String get maxChoiceWalletNote;
 }
 
 class _AppLocalizationsDelegate

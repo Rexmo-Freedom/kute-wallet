@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Această pagină este deschisă în altă aplicație. Pentru a folosi o cheie de acces și a-ți păstra portofelul, deschide-o în Chrome.",
   "shareOpenInAppBody": "Ai aplicația Kute? Deschide-l acolo.",
   "shareOpenInApp": "Deschide în aplicație",
-  "hlLeftLedgerStopsOpen": "Închiderea cu un Ledger nu anulează ordinele stop și take profit ale poziției: fiecare anulare are nevoie de Ledger-ul dvs. Anulați-le în Ordine ca să nu închidă o poziție nouă."
+  "hlLeftLedgerStopsOpen": "Închiderea cu un Ledger nu anulează ordinele stop și take profit ale poziției: fiecare anulare are nevoie de Ledger-ul dvs. Anulați-le în Ordine ca să nu închidă o poziție nouă.",
+  "maxChoiceDollars": "Dolari",
+  "maxChoiceWallet": "Dolari și Bitcoin",
+  "maxChoiceWalletNote": "Bitcoin-ul tău este schimbat în dolari pentru acest ordin."
 }

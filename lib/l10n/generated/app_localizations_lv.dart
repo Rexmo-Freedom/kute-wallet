@@ -14902,4 +14902,14 @@ class AppLocalizationsLv extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Aizverot ar Ledger, pozīcijas stop un take profit rīkojumi netiek atcelti: katrai atcelšanai vajadzīgs jūsu Ledger. Atceliet tos sadaļā Rīkojumi, lai tie neaizvērtu jaunu pozīciju.';
+
+  @override
+  String get maxChoiceDollars => 'Dolāri';
+
+  @override
+  String get maxChoiceWallet => 'Dolāri un Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Jūsu Bitcoin šim rīkojumam tiek apmainīts pret dolāriem.';
 }

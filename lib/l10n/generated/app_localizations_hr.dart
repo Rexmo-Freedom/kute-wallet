@@ -14964,4 +14964,14 @@ class AppLocalizationsHr extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Zatvaranje Ledgerom ne otkazuje stop i take profit naloge pozicije: svako otkazivanje traži vaš Ledger. Otkažite ih u Nalozima da ne zatvore novu poziciju.';
+
+  @override
+  String get maxChoiceDollars => 'Dolari';
+
+  @override
+  String get maxChoiceWallet => 'Dolari i Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Vaš Bitcoin mijenja se u dolare za ovaj nalog.';
 }

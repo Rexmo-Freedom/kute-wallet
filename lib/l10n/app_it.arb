@@ -4199,5 +4199,8 @@
   "shareOpenInBrowserChrome": "Questa pagina è aperta dentro un'altra app. Per usare una passkey e conservare il tuo wallet, aprila in Chrome.",
   "shareOpenInAppBody": "Hai l'app Kute? Aprilo lì.",
   "shareOpenInApp": "Apri nell'app",
-  "hlLeftLedgerStopsOpen": "Chiudere con un Ledger non annulla gli ordini stop e take profit della posizione: ogni annullamento richiede il tuo Ledger. Annullali in Ordini, così non chiuderanno una nuova posizione."
+  "hlLeftLedgerStopsOpen": "Chiudere con un Ledger non annulla gli ordini stop e take profit della posizione: ogni annullamento richiede il tuo Ledger. Annullali in Ordini, così non chiuderanno una nuova posizione.",
+  "maxChoiceDollars": "Dollari",
+  "maxChoiceWallet": "Dollari e Bitcoin",
+  "maxChoiceWalletNote": "I tuoi Bitcoin vengono cambiati in dollari per questo ordine."
 }

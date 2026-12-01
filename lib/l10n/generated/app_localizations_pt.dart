@@ -14997,4 +14997,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get hlLeftLedgerStopsOpen =>
       'Fechar com um Ledger não cancela as ordens stop e take profit da posição: cada cancelamento precisa do seu Ledger. Cancele-as em Ordens para que não fechem uma nova posição.';
+
+  @override
+  String get maxChoiceDollars => 'Dólares';
+
+  @override
+  String get maxChoiceWallet => 'Dólares e Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'A tua Bitcoin é trocada por dólares para esta ordem.';
 }
