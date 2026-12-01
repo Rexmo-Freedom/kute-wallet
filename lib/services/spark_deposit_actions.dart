@@ -248,6 +248,9 @@ class SparkDepositActions {
   /// Errors the SDK raises before the service can accept a claim.
   static bool _failedBeforeClaim(Object error) =>
       error is SdkError_MaxDepositClaimFeeExceeded ||
+      // 0.29: a deposit too small to claim is refused before the claim
+      // reaches the provider, so it failed cleanly (never "status unknown").
+      error is SdkError_DepositTooSmall ||
       error is SdkError_MissingUtxo ||
       error is SdkError_ChainServiceError;
 
