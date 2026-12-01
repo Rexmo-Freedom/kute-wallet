@@ -44,7 +44,6 @@ import 'package:kute/services/tracking_service.dart';
 import 'package:kute/services/wallet_identity_service.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/platform/platform_caps.dart';
-import 'package:kute/platform/webauthn_immediate.dart';
 
 /// Post-PIN screen presented when the user is creating a NEW wallet
 /// (not when restoring from seed). Toggle defaults ON when the
@@ -1114,21 +1113,7 @@ class PasskeyHomeCeremonies {
     this.markPending,
     this.publishLabel,
     this.breezFallback = !kIsWeb,
-    this.web = kIsWeb,
-    this.immediateMediation,
   });
-
-  /// The web's create order (see [PasskeyWalletCreation]): no sign-in
-  /// sheet before the create unless it can be silent or a credential is
-  /// already known on this browser.
-  final bool web;
-
-  /// The browser's silent sign-in support ([webauthnImmediateMediation]).
-  final Future<bool> Function()? immediateMediation;
-
-  Future<bool> immediateMediationOrDefault() => immediateMediation != null
-      ? immediateMediation!()
-      : webauthnImmediateMediation();
 
   /// The platform's pre-ceremony verdict that this app is not associated
   /// with Kute's RP (iOS AASA probe; never true on Android or the web).
@@ -1207,6 +1192,9 @@ class _KuteRpRefused implements Exception {
 ///    reinstalls (the passkey lives in iCloud Keychain / Google, not in
 ///    local state). Asked with "prefer immediately available credentials",
 ///    so a device with no passkey fails fast instead of showing a sheet.
+///    A browser without that silent mode shows its ordinary sign-in sheet
+///    instead; closing it is a cancel, and the caller then offers a new
+///    passkey.
 /// 2. Only the typed `CredentialNotFound` may mint; every other failure
 ///    surfaces (it lands on the recovery-phrase fallback). A device that
 ///    holds a legacy (0.15.1-era) credential never mints either
@@ -1438,23 +1426,20 @@ class PasskeyWalletCreation {
       }
     }
 
-    // Web: the "quiet" sign-in that lets an existing Kute passkey derive
-    // the new label cannot be quiet in a browser without immediate
-    // mediation: it showed the browser's sign-in sheet ("no passkeys
-    // saved for this website") before the create sheet. There, with no
-    // credential known on this browser, the create runs straight away (a
-    // web create mints with a fresh random user id, so it never replaces
-    // a passkey). A known credential keeps the pinned sign-in, so one
-    // passkey keeps serving every wallet. The phones are unchanged.
-    final webCreateFirst = !skipSignIn &&
-        kute.web &&
-        !await kute.hasKnownCredentialOrDefault() &&
-        !await kute.immediateMediationOrDefault();
-    if (webCreateFirst) {
-      wallet = await register(total);
-      createMs = total.elapsedMilliseconds;
-      path = 'create';
-    } else if (skipSignIn) {
+    // THE SIGN-IN ALWAYS COMES FIRST, on the web as on the phones
+    // (founder, 1 December 2026: "we should just check if there is one
+    // and create a new label"). From 26 November to 1 December the web
+    // skipped it in a browser that knew no Kute credential and could not
+    // sign in silently, to spare a new user the browser's empty sign-in
+    // sheet; a web create mints with a fresh random user id, so every
+    // such browser (a new one, a private tab, cleared site data) added
+    // another passkey to the same Apple / Google account, each with its
+    // own wallets and all carrying the same name. Now a browser without
+    // the silent mode shows its ordinary sign-in sheet: an existing
+    // passkey derives the new label and nothing is minted; a person with
+    // none closes the sheet and is offered a new passkey
+    // (`_offerCreateNewPasskey`, then [skipSignIn]).
+    if (skipSignIn) {
       wallet = await register(total);
       createMs = total.elapsedMilliseconds;
       path = 'create_after_cancel';
