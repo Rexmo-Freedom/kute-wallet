@@ -682,6 +682,9 @@ class PushPipeline implements SyncPipeline {
       switch (error) {
         breez.DepositClaimError_MaxDepositClaimFeeExceeded() => 'fee_exceeded',
         breez.DepositClaimError_MissingUtxo() => 'missing_utxo',
+        // breez 0.27 split this out of Generic, whose "too small" text
+        // classified as below_minimum.
+        breez.DepositClaimError_DepositTooSmall() => 'below_minimum',
         breez.DepositClaimError_Generic(:final message) =>
           TrackingService.errorCategory(message),
       };

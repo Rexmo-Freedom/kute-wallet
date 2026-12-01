@@ -2,13 +2,16 @@ require 'digest'
 require 'fileutils'
 require 'pathname'
 
-# Scoped to breez-sdk-spark-flutter v0.26.1, commit f5755c42bb3df15f9d26b557ccfdb957f34e9896
-# (both sources unchanged since v0.23.0, 5943a3e7; re-reviewed on the bump).
+# Scoped to breez-sdk-spark-flutter v0.29.0, commit b9652a54c1b2edbc105405883a39ee514b551222.
+# Re-reviewed on the bump: BreezSdkSparkPasskeyPlugin.swift is unchanged since
+# v0.23.0 (5943a3e7); PasskeyAssertionCore.swift changed in v0.29.0 only where
+# upstream adopted the throwing randomBytes and its `try` call sites, which this
+# patch used to add itself.
 # Sources are read-only: CocoaPods compiles generated copies inside Pods instead
 # of modifying Flutter's shared package cache. An SDK change needs a new review.
 module BreezPasskeyPatch
   HASHES = {
-    'PasskeyAssertionCore.swift' => 'b80a649e524f48e8fda2e125c6686f72c063f08ad3a162d4f11d3baf49a79a52', # gitleaks:allow -- public SDK source SHA-256
+    'PasskeyAssertionCore.swift' => '5cdac9c54ef948f1c4a2b7f7a1dd0bdd383f573a67f62167cd24b517cb120c49', # gitleaks:allow -- public SDK source SHA-256
     'BreezSdkSparkPasskeyPlugin.swift' => '7cb4d8acde28c65a4b3a25bd722b78b12d77bef1d888f8bb65de7727b06a9b21' # gitleaks:allow -- public SDK source SHA-256
   }.freeze
 
@@ -27,25 +30,24 @@ module BreezPasskeyPatch
     end
 
     if name == 'PasskeyAssertionCore.swift'
+      # Upstream (v0.29.0) already throws from makeAssertionRequest and
+      # randomBytes and `try`s every call site; only the user-verification
+      # requirement and the injectable, all-or-nothing randomBytes remain ours.
       source = replace_once(source,
-        ') -> ASAuthorizationPlatformPublicKeyCredentialAssertionRequest {',
-        ') throws -> ASAuthorizationPlatformPublicKeyCredentialAssertionRequest {')
-      source = replace_once(source,
-        'let request = makeAssertionRequest(', 'let request = try makeAssertionRequest(')
-      source = replace_once(source,
-        'let request = provider.createCredentialAssertionRequest(challenge: Self.randomBytes(count: 32))',
+        'let request = provider.createCredentialAssertionRequest(challenge: try Self.randomBytes(count: 32))',
         "let request = provider.createCredentialAssertionRequest(challenge: try Self.randomBytes(count: 32))\n        request.userVerificationPreference = .required")
-      source = replace_once(source,
-        'let challenge = Self.randomBytes(count: 32)', 'let challenge = try Self.randomBytes(count: 32)')
-      source = replace_once(source,
-        'let resolvedUserId = Self.randomBytes(count: 16)', 'let resolvedUserId = try Self.randomBytes(count: 16)')
       source = replace_once(source,
         "            userID: resolvedUserId\n        )",
         "            userID: resolvedUserId\n        )\n        request.userVerificationPreference = .required")
       source = replace_once(source, <<~'BEFORE'.chomp, <<~'AFTER'.chomp)
-        public static func randomBytes(count: Int) -> Data {
+        private static func randomBytes(count: Int) throws -> Data {
                 var bytes = [UInt8](repeating: 0, count: count)
-                _ = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
+                let status = SecRandomCopyBytes(kSecRandomDefault, count, &bytes)
+                guard status == errSecSuccess else {
+                    throw PasskeyAssertionError.generic(
+                        "Secure random generation failed (OSStatus \(status))"
+                    )
+                }
                 return Data(bytes)
             }
       BEFORE

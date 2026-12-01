@@ -66,8 +66,7 @@ DepositClaimError _feeExceeded(String txid, int fee) =>
     DepositClaimError.maxDepositClaimFeeExceeded(
         tx: txid,
         vout: 0,
-        requiredFeeSats: BigInt.from(fee),
-        requiredFeeRateSatPerVbyte: BigInt.from(fee ~/ 99));
+        requiredFeeSats: BigInt.from(fee));
 
 SparkPendingDeposit _mempoolRow(String txid, int confirmations) =>
     SparkPendingDeposit(
@@ -471,13 +470,11 @@ void main() {
                     confirmationsRequired: 1,
                     creditAmountSats: BigInt.from(11870000),
                     feeSats: BigInt.from(30000),
-                    feeRateSatPerVbyte: BigInt.from(303),
                     isEstimate: false),
                 mature: ClaimDepositQuote(
                     confirmationsRequired: 3,
                     creditAmountSats: BigInt.from(11888000),
                     feeSats: BigInt.from(12000),
-                    feeRateSatPerVbyte: BigInt.from(121),
                     isEstimate: true),
               ));
       final quote =
@@ -517,7 +514,7 @@ void main() {
           verify(() => sdk.claimDeposit(request: captureAny(named: 'request')))
               .captured
               .single as ClaimDepositRequest;
-      expect(request.maxFee, MaxFee.fixed(amount: BigInt.from(33000)));
+      expect(request.maxFee, MaxFee(onchain: MaxOnchainFee.fixed(amount: BigInt.from(33000))));
     });
   });
 }

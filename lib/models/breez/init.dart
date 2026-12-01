@@ -80,8 +80,11 @@ Future<ConnectRequest> createConnectRequest(
   final config = baseConfig.copyWith(
       apiKey: apiKey,
       lnurlDomain: 'paykute.com',
-      maxDepositClaimFee:
-          MaxFee.fixed(amount: BigInt.from(kSparkAutoClaimMaxFeeSats)));
+      // Fixed ceiling, no proportional share: the same cap as before
+      // breez 0.27 split MaxFee into an on-chain part and a share.
+      maxDepositClaimFee: MaxFee(
+          onchain: MaxOnchainFee.fixed(
+              amount: BigInt.from(kSparkAutoClaimMaxFeeSats))));
 
   return ConnectRequest(
     config: config,
@@ -103,8 +106,11 @@ Future<ConnectRequest> createConnectRequestWithSeed(
   final config = baseConfig.copyWith(
       apiKey: apiKey,
       lnurlDomain: 'paykute.com',
-      maxDepositClaimFee:
-          MaxFee.fixed(amount: BigInt.from(kSparkAutoClaimMaxFeeSats)));
+      // Fixed ceiling, no proportional share: the same cap as before
+      // breez 0.27 split MaxFee into an on-chain part and a share.
+      maxDepositClaimFee: MaxFee(
+          onchain: MaxOnchainFee.fixed(
+              amount: BigInt.from(kSparkAutoClaimMaxFeeSats))));
 
   return ConnectRequest(
     config: config,

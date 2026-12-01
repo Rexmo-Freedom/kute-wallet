@@ -190,7 +190,7 @@ UsdbTokenTransaction receiptDollarsDeposit({bool pending = false}) {
     timestamp: BigInt.from(_seconds),
     method: breez.PaymentMethod.token,
     details: breez.PaymentDetails.token(
-      metadata: breez.TokenMetadata(
+      metadata: breez.PaymentTokenMetadata(
         identifier: usdbTokenIdentifier,
         issuerPublicKey: 'issuer',
         name: 'USDB',

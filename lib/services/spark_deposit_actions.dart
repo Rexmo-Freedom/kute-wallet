@@ -361,7 +361,8 @@ class SparkDepositActions {
             request: ClaimDepositRequest(
               txid: txid,
               vout: vout,
-              maxFee: MaxFee.fixed(amount: maxFeeSats),
+              maxFee:
+                  MaxFee(onchain: MaxOnchainFee.fixed(amount: maxFeeSats)),
             ),
           );
           return _claimResult(response.outcome);

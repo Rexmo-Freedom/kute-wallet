@@ -1583,6 +1583,9 @@ class BreezSdkSpark {
             paymentMetadataUpdated: (_) => 'payment_metadata_updated',
             lightningAddressChanged: (_) => 'lightning_address_changed',
             unilateralExitStateChanged: (_) => 'unilateral_exit_state_changed',
+            stableBalanceConversionFailed: (_) =>
+                'stable_balance_conversion_failed',
+            recoverableFunds: (_) => 'recoverable_funds',
           );
           _debugFeed('event=$kind');
         }
@@ -1714,6 +1717,10 @@ class BreezSdkSpark {
           // refresh, so this is a deliberate no-op (the comment above
           // restricts active refreshes to payment-class events).
           unilateralExitStateChanged: (_) {},
+          // New in breez 0.27/0.28, deliberate no-ops: the app does not use
+          // the SDK's Stable Balance, and has no fund-recovery UI.
+          stableBalanceConversionFailed: (_) {},
+          recoverableFunds: (_) {},
         );
       },
       onError: (Object _) {

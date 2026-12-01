@@ -17,7 +17,7 @@ void main() {
   final request = _Request();
   Future<void> flush() => Future<void>.delayed(Duration.zero);
   spark.GetInfoResponse info(String identity, {int sats = 1, int usdb = 0}) =>
-      spark.GetInfoResponse(
+      spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
         identityPubkey: identity,
         balanceSats: BigInt.from(sats),
         tokenBalances: {
@@ -72,7 +72,7 @@ void main() {
     final payments = <List<spark.Payment>>[];
     final balanceSub = wrapper.walletInfoStream.listen(balances.add);
     final paymentSub = wrapper.paymentsStream.listen(payments.add);
-    final next = spark.GetInfoResponse(
+    final next = spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
         identityPubkey: 'wallet',
         balanceSats: BigInt.from(2000),
         tokenBalances: {
