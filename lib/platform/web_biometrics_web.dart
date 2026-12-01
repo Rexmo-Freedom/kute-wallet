@@ -8,9 +8,14 @@
 /// it (HKDF) that unwraps the seed vault's key; without PRF support there
 /// is no biometric unlock on web and the Kute PIN is the only way in.
 ///
-/// It is also not the Breez passkey wallet (keys.breez.technology, PRF):
-/// this credential is created for the page's own host, carries a generic
-/// label and is never used for a wallet.
+/// Two kinds of credential answer here (web_biometrics.dart):
+///   * this browser's own unlock credential, created for the page's own
+///     host ([createPlatformCredential]), carrying a generic label and
+///     never used for a wallet (browsers enrolled before 1 December 2026,
+///     and browsers with only 12-word wallets);
+///   * the Kute passkey wallet's own passkey on `kutewallet.com`, asked
+///     with [getPlatformAssertion]'s `rpId` and a dedicated unlock salt
+///     only; nothing is ever created for it here.
 library;
 
 import 'dart:convert' show base64Url;
@@ -173,12 +178,18 @@ Future<({String id, Uint8List? prf, bool prfEnabled})?>
 /// [prfInput]. `verified` is true only when an assertion for that
 /// credential came back with the UV flag set, null when the user dismissed
 /// the sheet, false for any other failure; `prf` is the PRF output.
+///
+/// [rpId] null: this browser's own credential on the page's host (an
+/// `internal` transport hint, as it was made). Set: a passkey on that RP
+/// (the wallet passkey on `kutewallet.com`), with no transport hint, as the
+/// SDK's provider asks for it, so the browser offers it wherever it lives.
 Future<({bool? verified, Uint8List? prf})> getPlatformAssertion(
-    String credentialId, Uint8List prfInput) async {
+    String credentialId, Uint8List prfInput,
+    {String? rpId}) async {
   const failed = (verified: false, prf: null);
   try {
     final credentials = _credentialsContainer();
-    final host = _host();
+    final host = rpId ?? _host();
     if (credentials == null || host == null) return failed;
     final id = _decode(credentialId);
     final publicKey = _object({
@@ -188,7 +199,8 @@ Future<({bool? verified, Uint8List? prf})> getPlatformAssertion(
         _object({
           'type': 'public-key'.toJS,
           'id': id.toJS,
-          'transports': <JSString>['internal'.toJS].toJS,
+          if (rpId == null)
+            'transports': <JSString>['internal'.toJS].toJS,
         }),
       ].toJS,
       'userVerification': 'required'.toJS,

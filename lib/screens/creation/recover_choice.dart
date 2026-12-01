@@ -463,14 +463,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     }
     final total = labels.length + legacy.length;
     final title = total == 1 ? l10n.recoverPickWalletOne : l10n.recoverPickWalletMany;
+    // Same name and date: the time too (PasskeyService.creationDatesForPicker).
+    final dates = PasskeyService.creationDatesForPicker(
+        [for (final found in labels) found.label],
+        locale: l10n.localeName);
     final rows = <_PickerRow>[
-      for (final found in labels)
+      for (final (i, found) in labels.indexed)
         _PickerRow(
           title: PasskeyService.displayNameForLabel(found.label),
-          subtitle: PasskeyService.creationDateForLabel(found.label).isEmpty
+          subtitle: dates[i].isEmpty
               ? null
-              : l10n.recoverPasskeyCreated(
-                  PasskeyService.creationDateForLabel(found.label)),
+              : l10n.recoverPasskeyCreated(dates[i]),
           onTap: () => _restoreFromPasskeys([found]),
         ),
     ];

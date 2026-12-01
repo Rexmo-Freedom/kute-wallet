@@ -22,6 +22,7 @@ import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage
 import 'package:kute/services/auth/pin_hash.dart';
 import 'package:kute/services/secure/web_vault/seed_vault.dart';
 import 'package:kute/services/secure/web_vault/vault_keys.dart';
+import 'package:kute/services/tracking_service.dart';
 
 /// The old flutter_secure_storage_web layout in localStorage.
 class LegacyWebStore {
@@ -308,6 +309,7 @@ class VaultStoragePlatform extends FlutterSecureStoragePlatform {
       // The old layout keeps serving; the next unlock tries again.
       _markLegacyUnlocked();
       lastMigration = WebMigration.failedKeptOld;
+      _reportKeptOld('create_vault');
       return WebPinCheck.match;
     }
     await migrateLegacy();
@@ -358,7 +360,18 @@ class VaultStoragePlatform extends FlutterSecureStoragePlatform {
       _legacyUnlocked = false;
       return lastMigration = WebMigration.done;
     } catch (_) {
+      _reportKeptOld('migrate');
       return lastMigration = WebMigration.failedKeptOld;
     }
+  }
+
+  /// The old localStorage layout was kept because moving it failed; it is
+  /// tried again at the next PIN unlock. Categorical only: never a key
+  /// name, a value or an error text.
+  static void _reportKeptOld(String stage) {
+    try {
+      TrackingService.track('web_vault_migration_kept_old',
+          params: {'stage': stage});
+    } catch (_) {}
   }
 }

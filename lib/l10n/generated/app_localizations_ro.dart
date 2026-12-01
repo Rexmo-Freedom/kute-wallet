@@ -130,6 +130,24 @@ class AppLocalizationsRo extends AppLocalizations {
       'Nu s-a putut activa în acest browser. Codul PIN deschide în continuare Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Deschide Kute cu $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Folosește același $method ca pentru portofel în locul codului PIN. Nu se creează nicio cheie de acces nouă.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Salvezi o cheie de acces pentru acest browser?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Dacă activezi, în managerul de parole se salvează o cheie de acces pentru acest browser. Deschide Kute doar aici, iar codul PIN funcționează în continuare.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Aici nu există nicio poziție pe care acest ordin să o poată reduce.';
 

@@ -130,6 +130,24 @@ class AppLocalizationsLt extends AppLocalizations {
       'Šioje naršyklėje įjungti nepavyko. Jūsų PIN kodas vis dar atidaro „Kute“.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Atidarykite „Kute“ naudodami $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Vietoj PIN kodo naudokite tą patį $method kaip ir piniginei. Naujas slaptažodžio raktas nekuriamas.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Išsaugoti slaptažodžio raktą šiai naršyklei?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Įjungus slaptažodžių tvarkyklėje išsaugomas šios naršyklės slaptažodžio raktas. Jis atidaro „Kute“ tik čia, o jūsų PIN kodas tebeveikia.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Čia nėra pozicijos, kurią šis pavedimas galėtų sumažinti.';
 

@@ -248,8 +248,9 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
     // The web's one-time sheets, once an unlocked session is on the tabs:
     // an Apple browser's storage warning for a 12-word wallet
-    // (web_storage_warning.dart), else "Unlock with Face ID"
-    // (web_biometric_offer.dart). One per page load.
+    // (web_storage_warning.dart), else "Open Kute with Face ID" with the
+    // passkey wallet's own passkey (web_biometric_offer.dart; never a new
+    // passkey, never in the load that created the wallet). One per load.
     if (kIsWeb) {
       _router.routerDelegate.addListener(_offerWebSheets);
       ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {

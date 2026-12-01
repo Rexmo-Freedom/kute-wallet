@@ -314,6 +314,30 @@ abstract class AppLocalizations {
   /// **'Couldn\'t turn it on in this browser. Your PIN still opens Kute.'**
   String get webBiometricOfferFailed;
 
+  /// No description provided for @webBiometricOfferWalletTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Kute with {method}'**
+  String webBiometricOfferWalletTitle(String method);
+
+  /// No description provided for @webBiometricOfferWalletBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the same {method} as your wallet in place of your PIN. No new passkey is created.'**
+  String webBiometricOfferWalletBody(String method);
+
+  /// No description provided for @webBiometricBrowserPasskeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a passkey for this browser?'**
+  String get webBiometricBrowserPasskeyTitle;
+
+  /// No description provided for @webBiometricBrowserPasskeyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on saves a passkey for this browser in your password manager. It only opens Kute here, and your PIN still works.'**
+  String get webBiometricBrowserPasskeyBody;
+
   /// No description provided for @hlExpoNothingToReduce.
   ///
   /// In en, this message translates to:

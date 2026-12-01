@@ -67,6 +67,7 @@ import 'package:kute/screens/shared/kute_action_cards.dart';
 import 'package:kute/platform/platform_caps.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/platform/web_biometrics.dart';
+import 'package:kute/screens/shared/custom_alert_dialog.dart';
 import 'package:kute/platform/open_external.dart';
 import 'package:kute/platform/web_build.dart';
 
@@ -895,13 +896,29 @@ class _SettingsState extends ConsumerState<Settings> {
     // this tap (Safari needs the tap's user activation for WebAuthn, and a
     // PIN step-up outlasts it); nothing is stored until the change is
     // approved below. A cancel leaves it off.
+    //
+    // With a Kute passkey wallet here the check is one sign-in with that
+    // wallet's own passkey and nothing is created. Without one (12-word
+    // wallets only), turning it on CREATES a passkey for this browser, so
+    // one line says so first, and its Continue runs the check straight
+    // from that tap (web_biometrics.dart).
     WebBiometricEnrolment? enrolment;
+    WebBiometricMode? webMode;
     try {
       if (PlatformCaps.isWeb && enable) {
-        enrolment = await WebBiometrics.begin();
+        // A passkey wallet made earlier in this page load must count, or
+        // a second passkey would be created (an in-memory read: the tap's
+        // activation survives it).
+        await WebBiometrics.refreshWalletPasskey();
+        webMode = WebBiometrics.nextMode;
+      }
+      if (webMode != null) {
+        enrolment = webMode == WebBiometricMode.ownCredential
+            ? await _confirmBrowserPasskey()
+            : await WebBiometrics.begin(allowCreate: false);
         if (enrolment == null) {
           TrackingService.track('biometrics_toggle_cancelled',
-              params: {'enable': enable});
+              params: {'enable': enable, 'mode': webMode.analyticsValue});
           return;
         }
       }
@@ -932,8 +949,10 @@ class _SettingsState extends ConsumerState<Settings> {
           final pending = enrolment;
           enrolment = null;
           if (pending == null || !await WebBiometrics.commit(pending)) {
-            TrackingService.track('biometrics_toggle_cancelled',
-                params: {'enable': enable});
+            TrackingService.track('biometrics_toggle_cancelled', params: {
+              'enable': enable,
+              if (pending != null) 'mode': pending.mode.analyticsValue,
+            });
             return;
           }
         } else {
@@ -949,13 +968,44 @@ class _SettingsState extends ConsumerState<Settings> {
           setting: 'biometrics',
           value: enable.toString(),
           previousValue: (!enable).toString());
-      TrackingService.track('biometrics_toggled', params: {'enabled': enable});
+      TrackingService.track('biometrics_toggled', params: {
+        'enabled': enable,
+        if (webMode != null) 'mode': webMode.analyticsValue,
+      });
     } finally {
       // Declined, unmounted or failed before the commit: the PRF output
       // goes.
       enrolment?.discard();
       _biometricsToggleInFlight = false;
     }
+  }
+
+  /// Web, 12-word wallets only: turning biometric unlock on saves a passkey
+  /// for this browser. Says so in the app's alert, and Continue runs the
+  /// platform check straight from its own tap (Safari's user activation).
+  /// Null when cancelled, refused or without PRF.
+  Future<WebBiometricEnrolment?> _confirmBrowserPasskey() async {
+    final l10n = context.l10n;
+    Future<WebBiometricEnrolment?>? started;
+    await showCustomAlertDialog(
+      context: context,
+      title: l10n.webBiometricBrowserPasskeyTitle,
+      content: l10n.webBiometricBrowserPasskeyBody,
+      buttons: [
+        CustomAlertAction(
+          text: l10n.continueLabel,
+          onPressed: () {
+            started = WebBiometrics.begin();
+            Navigator.of(context, rootNavigator: true).pop();
+          },
+        ),
+        CustomAlertAction.secondary(
+          text: l10n.cancel,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+        ),
+      ],
+    );
+    return started == null ? null : await started;
   }
 
   /// Auto-lock grace choices, in seconds: how long the app may sit in

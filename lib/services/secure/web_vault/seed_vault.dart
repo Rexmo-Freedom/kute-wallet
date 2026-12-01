@@ -53,7 +53,11 @@
 //            as Enc_pin(K), where the pin key is
 //            PBKDF2(deviceSecret, salt = SHA-256(vaultSalt || PIN), N);
 //            a check value Enc_K(known text); and optionally
-//            Enc_device(Enc_prf(K)) for biometric unlock. `kind` names
+//            Enc_device(Enc_prf(K)) for biometric unlock, whose `mode`
+//            says which passkey's PRF output wraps it (absent: this
+//            browser's own unlock credential, every record before 1
+//            December 2026; `wallet_passkey`: the Kute passkey wallet's own
+//            passkey, with its own HKDF info string, [VaultPrfMode]). `kind` names
 //            the secret the record was made with, `pin` or `password`
 //            (absent: `pin`, every record before passwords), so a vault
 //            always asks for the kind it was made with. The password
@@ -180,14 +184,35 @@ enum VaultSecretKind {
 /// digits come out unchanged. Never logged.
 String normalizeVaultSecret(String secret) => unorm.nfkc(secret);
 
+/// Which credential's PRF output wraps the vault key for biometric unlock.
+enum VaultPrfMode {
+  /// This browser's own unlock credential on the page's host (the only
+  /// mode before 1 December 2026; a record without `mode`).
+  ownCredential,
+
+  /// The Kute passkey wallet's own passkey on `kutewallet.com`, asked
+  /// with the dedicated unlock salt (web_biometrics.dart).
+  walletPasskey;
+
+  /// The record's `mode` value; null for [ownCredential], so the old
+  /// format is written exactly as before.
+  String? get stored => this == walletPasskey ? 'wallet_passkey' : null;
+
+  static VaultPrfMode parse(Object? value) =>
+      value == 'wallet_passkey' ? walletPasskey : ownCredential;
+}
+
 /// The biometric (WebAuthn PRF) enrolment of this vault.
 @immutable
 class VaultPrf {
-  const VaultPrf(this.credentialId, this.salt);
+  const VaultPrf(this.credentialId, this.salt,
+      [this.mode = VaultPrfMode.ownCredential]);
   final String credentialId;
 
   /// The PRF input sent to the authenticator.
   final Uint8List salt;
+
+  final VaultPrfMode mode;
 }
 
 class SeedVault {
@@ -208,6 +233,23 @@ class SeedVault {
   static const String _checkText = 'kute-vault-check-v1';
   static final Uint8List _prfInfo =
       Uint8List.fromList(utf8.encode('kute web vault prf wrap v1'));
+
+  /// The HKDF info for [VaultPrfMode.walletPasskey]: a key derived from
+  /// the wallet passkey's PRF output can never equal one derived for the
+  /// own-credential mode, even from the same bytes.
+  static final Uint8List _walletPrfInfo = Uint8List.fromList(
+      utf8.encode('kute web vault prf wrap wallet-passkey v1'));
+
+  static Uint8List _infoFor(VaultPrfMode mode) =>
+      mode == VaultPrfMode.walletPasskey ? _walletPrfInfo : _prfInfo;
+
+  /// The AEAD purposes of a PRF wrap: the mode is bound into the
+  /// associated data, so a record whose `mode` was edited does not open.
+  /// The own-credential purposes are the ones every older record used.
+  static String _prfPurpose(VaultPrfMode mode) =>
+      mode == VaultPrfMode.walletPasskey ? 'prf-wallet' : 'prf';
+  static String _prfDevPurpose(VaultPrfMode mode) =>
+      mode == VaultPrfMode.walletPasskey ? 'prfdev-wallet' : 'prfdev';
 
   final VaultCrypto crypto;
   final VaultDb db;
@@ -262,7 +304,8 @@ class SeedVault {
   VaultPrf? get prf {
     final p = _meta?['prf'];
     if (p is! Map) return null;
-    return VaultPrf(p['cred'] as String, _b(p['salt']));
+    return VaultPrf(
+        p['cred'] as String, _b(p['salt']), VaultPrfMode.parse(p['mode']));
   }
 
   // ── Create, unlock, lock ──────────────────────────────────────────────
@@ -424,12 +467,14 @@ class SeedVault {
     if (meta == null || p is! Map || p['cred'] != credentialId) return false;
     try {
       final vid = meta['vid'] as String;
+      final mode = VaultPrfMode.parse(p['mode']);
       final device = await _deviceKey(create: false);
       final inner = await crypto.open(
-          device, _b(p['devIv']), _b(p['wrapped']), _aad('prfdev', vid));
+          device, _b(p['devIv']), _b(p['wrapped']), _aad(_prfDevPurpose(mode), vid));
       final prfKey =
-          await crypto.hkdfKey(prfOutput, _b(p['salt']), _prfInfo);
-      final k = await crypto.open(prfKey, _b(p['iv']), inner, _aad('prf', vid));
+          await crypto.hkdfKey(prfOutput, _b(p['salt']), _infoFor(mode));
+      final k = await crypto.open(
+          prfKey, _b(p['iv']), inner, _aad(_prfPurpose(mode), vid));
       return await _openWith(k);
     } catch (_) {
       return false;
@@ -494,19 +539,23 @@ class SeedVault {
 
   /// Wraps the open vault's key under a key derived from a WebAuthn PRF
   /// output, so a biometric check can open the vault without the PIN.
+  /// [mode] names the credential (and picks the HKDF info); the PIN wrap
+  /// is untouched, so the PIN always opens the vault.
   Future<void> enrolPrf(
-      String credentialId, Uint8List prfSalt, Uint8List prfOutput) async {
+      String credentialId, Uint8List prfSalt, Uint8List prfOutput,
+      {VaultPrfMode mode = VaultPrfMode.ownCredential}) async {
     final k = _kRaw;
     final meta = _meta;
     if (k == null || meta == null) throw const VaultLockedException();
     final vid = meta['vid'] as String;
     final device = await _deviceKey(create: true);
     final hkdfSalt = crypto.randomBytes(32);
-    final prfKey = await crypto.hkdfKey(prfOutput, hkdfSalt, _prfInfo);
+    final prfKey = await crypto.hkdfKey(prfOutput, hkdfSalt, _infoFor(mode));
     final iv = crypto.randomBytes(12);
-    final inner = await crypto.seal(prfKey, iv, k, _aad('prf', vid));
+    final inner = await crypto.seal(prfKey, iv, k, _aad(_prfPurpose(mode), vid));
     final devIv = crypto.randomBytes(12);
-    final wrapped = await crypto.seal(device, devIv, inner, _aad('prfdev', vid));
+    final wrapped =
+        await crypto.seal(device, devIv, inner, _aad(_prfDevPurpose(mode), vid));
     final next = Map<String, Object?>.of(meta)
       ..['prf'] = <String, Object?>{
         'cred': credentialId,
@@ -515,6 +564,7 @@ class SeedVault {
         'iv': _s(iv),
         'devIv': _s(devIv),
         'wrapped': _s(wrapped),
+        if (mode.stored != null) 'mode': mode.stored,
       };
     await db.writeMeta(next);
     _meta = next;
@@ -525,6 +575,12 @@ class SeedVault {
     final p = _meta?['prf'];
     if (p is! Map || p['cred'] != credentialId) return null;
     return _b(p['input']);
+  }
+
+  /// The mode of the current enrolment, or null when none.
+  VaultPrfMode? get prfMode {
+    final p = _meta?['prf'];
+    return p is Map ? VaultPrfMode.parse(p['mode']) : null;
   }
 
   Future<void> removePrf() async {

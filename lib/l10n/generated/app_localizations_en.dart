@@ -130,6 +130,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t turn it on in this browser. Your PIN still opens Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Open Kute with $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Use the same $method as your wallet in place of your PIN. No new passkey is created.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Save a passkey for this browser?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Turning this on saves a passkey for this browser in your password manager. It only opens Kute here, and your PIN still works.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'There is no position here for this order to reduce.';
 

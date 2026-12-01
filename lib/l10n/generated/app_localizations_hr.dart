@@ -130,6 +130,24 @@ class AppLocalizationsHr extends AppLocalizations {
       'U ovom pregledniku nije ga bilo moguće uključiti. Vaš PIN i dalje otvara Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Otvarajte Kute pomoću $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Umjesto PIN-a koristite isti $method kao za novčanik. Ne stvara se novi pristupni ključ.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Spremiti pristupni ključ za ovaj preglednik?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Uključivanjem se u vašem upravitelju lozinki sprema pristupni ključ za ovaj preglednik. Otvara Kute samo ovdje, a vaš PIN i dalje radi.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Ovdje nema pozicije koju bi ovaj nalog mogao smanjiti.';
 

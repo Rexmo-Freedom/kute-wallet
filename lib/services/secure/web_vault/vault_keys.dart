@@ -39,6 +39,15 @@ const List<VaultKeyClass> webVaultKeyClasses = [
       secret: true, why: 'passkey-derived seed cache (Kute home)'),
   VaultKeyClass('pm_api_credentials_*',
       secret: true, why: 'Polymarket CLOB key, secret, passphrase'),
+  // The backend's wallet session (7 days): reads history and orders, binds
+  // a referral code, pauses standing deposit addresses. Secret since 1
+  // December 2026; its one boot reader (AffiliateService.restore, main.dart)
+  // is never awaited by the first frame and simply waits for the unlock,
+  // and a mint while locked keeps the token in memory only. Plain copies
+  // written before are deleted at boot (purgeMisfiledSecrets); the app
+  // mints a new session after the unlock.
+  VaultKeyClass('kute_affiliate_session',
+      secret: true, why: 'backend wallet session token'),
   // PIN material. On web none of these is written any more (the vault tag
   // verifies the PIN and biometrics use WebAuthn PRF); a stray write still
   // lands in the vault, never in plain storage.
@@ -59,6 +68,12 @@ const List<VaultKeyClass> webVaultKeyClasses = [
   VaultKeyClass('pm_proxy_wallet_*', secret: false, why: 'public address'),
   VaultKeyClass('pm_setup_verified_*', secret: false, why: 'flag'),
   VaultKeyClass('prf_credential_id_v1__*', secret: false, why: 'credential id'),
+  // The Breez and Kute homes' pinned credential ids (PasskeyHomeService):
+  // read before any unlock to pin a passkey check and by web biometrics.
+  VaultKeyClass('passkey017_credential_id',
+      secret: false, why: 'credential id (Breez home)'),
+  VaultKeyClass('passkey_kute1_credential_id',
+      secret: false, why: 'credential id (Kute home)'),
   VaultKeyClass('passkey_*', secret: false, why: 'labels, flags, ids'),
   VaultKeyClass('passkey017_recovery_manifest_v1',
       secret: false, why: 'retired manifest, delete only'),
@@ -69,6 +84,10 @@ const List<VaultKeyClass> webVaultKeyClasses = [
   VaultKeyClass('kute_pending_referrer', secret: false, why: 'referral code'),
   VaultKeyClass('kute_install_attribution_*', secret: false, why: 'flags'),
   VaultKeyClass('kute_device_uuid', secret: false, why: 'analytics id'),
+  // Read when analytics starts, before any unlock: must stay readable.
+  VaultKeyClass('kute_local_ref_secret',
+      secret: false,
+      why: 'per-install salt of TrackingService.localRef (no wallet power)'),
   VaultKeyClass('kute_aliased_*', secret: false, why: 'analytics flags'),
   VaultKeyClass('analytics_*', secret: false, why: 'analytics counters'),
   VaultKeyClass('bio_domain_state_v1', secret: false, why: 'biometry hash'),
@@ -105,8 +124,9 @@ bool isKnownSecretKeyName(String storageKey) {
 final RegExp _word = RegExp(r'^[a-z]{3,8}$');
 
 /// A value that looks like a recovery phrase (12 to 24 short lowercase
-/// words), alone or inside JSON. Raw hex keys are not matched: hashes and
-/// ids look the same. Used by the debug guards; a false positive only
+/// words), alone or inside JSON, or 32+ bytes of hex under a seed or key
+/// field inside JSON. A bare hex string is not matched: hashes and ids
+/// look the same. Used by the debug guards; a false positive only
 /// fails a debug assertion.
 bool looksLikeSecretValue(String value) {
   final trimmed = value.trim();
@@ -119,5 +139,13 @@ bool looksLikeSecretValue(String value) {
   }
   // A phrase inside JSON or another wrapper.
   final embedded = RegExp(r'([a-z]{3,8} ){11,23}[a-z]{3,8}');
-  return embedded.hasMatch(trimmed);
+  if (embedded.hasMatch(trimmed)) return true;
+  // Raw key material inside JSON: 32 bytes or more of hex under a field
+  // that names a seed or key (the passkey seed cache's entropy form
+  // `{"t":"e","h":...}`, `seed`, `entropy`, `secret`, `privateKey`). A bare
+  // hex string is still not matched: hashes and credential ids look the
+  // same.
+  final keyed = RegExp(
+      r'"(h|seed|entropy|secret|privateKey|private_key|xprv)"\s*:\s*"(0x)?[0-9a-fA-F]{64,}"');
+  return keyed.hasMatch(trimmed);
 }

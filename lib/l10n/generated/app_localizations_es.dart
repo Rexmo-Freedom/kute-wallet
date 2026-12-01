@@ -132,6 +132,24 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo activar en este navegador. Tu PIN sigue abriendo Kute.';
 
   @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Abre Kute con $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Usa el mismo $method que tu billetera en lugar de tu PIN. No se crea ninguna passkey nueva.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      '¿Guardar una passkey para este navegador?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Al activarlo se guarda una passkey para este navegador en tu gestor de contraseñas. Solo abre Kute aquí y tu PIN sigue funcionando.';
+
+  @override
   String get hlExpoNothingToReduce =>
       'Aquí no hay ninguna posición que esta orden pueda reducir.';
 

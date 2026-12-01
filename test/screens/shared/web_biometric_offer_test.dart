@@ -1,6 +1,8 @@
-// The web's one-time "Unlock with Face ID" sheet (web_biometric_offer.dart):
-// when it is due, what it is called per browser, turning it on from the
-// tap, and Later or a failed check keeping it away for 30 days.
+// The web's one-time "Open Kute with Face ID" sheet
+// (web_biometric_offer.dart): when it is due (only with a passkey wallet's
+// own passkey, never in the load that created it, never for 12 words
+// alone), what it is called per browser, turning it on from the tap, and
+// Later or a failed check keeping it away for 30 days.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,15 +165,27 @@ void main() {
     expect(WebBiometricOffer.due, isTrue);
   });
 
+  test('without the seam: never for a browser with no wallet passkey', () {
+    // Off the web, as for a 12-word-only browser: no wallet passkey is
+    // known here, so the offer (which would have to create one) is off.
+    WebBiometricOffer.debugCanEnrol = null;
+    expect(WebBiometricOffer.due, isFalse);
+  });
+
   testWidgets('asks once per page load, in the browser\'s own words',
       (tester) async {
     WebBiometricOffer.debugEnrol = () async => true;
     await pump(tester);
     await ask(tester);
     expect(title(), findsOneWidget);
-    expect(tester.widget<Text>(title()).data, 'Unlock with Face ID');
+    expect(tester.widget<Text>(title()).data, 'Open Kute with Face ID');
+    expect(
+        tester.widget<Text>(body()).data,
+        'Use the same Face ID as your wallet in place of your PIN. '
+        'No new passkey is created.');
     expect(bar(tester).label, 'Use Face ID');
     expect(names(), ['biometric_offer_shown']);
+    expect(events.single.$2, {'mode': 'wallet_passkey'});
     await tester.tap(later());
     await tester.pumpAndSettle();
     expect(title(), findsNothing);
@@ -198,7 +212,11 @@ void main() {
     expect(title(), findsNothing);
     expect(PlainWebStorage.debugValues, isEmpty);
     expect(names(), ['biometric_offer_shown', 'biometrics_toggled']);
-    expect(events.last.$2, {'enabled': true, 'source': 'unlock_offer'});
+    expect(events.last.$2, {
+      'enabled': true,
+      'source': 'unlock_offer',
+      'mode': 'wallet_passkey',
+    });
   });
 
   testWidgets('a check that does not go through: said once, PIN stays, 30 days',
