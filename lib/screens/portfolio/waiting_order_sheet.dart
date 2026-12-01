@@ -535,12 +535,18 @@ class _WaitingOrderSheetState extends ConsumerState<WaitingOrderSheet> {
       case HlWaitingOrder(:final order):
         final price = o.price;
         final filled = (order.origSz - order.sz).clamp(0.0, order.origSz);
+        // The card's own figure: what is still waiting, over the leverage
+        // it opens under (waiting_order_cards.dart).
+        final leverage = hlWaitingLeverage(ref, order.coin);
+        final line = hlWaitingLine(l10n, order, price,
+            decimalCap: cap, leverage: leverage);
         return _OrderView(
           name: name,
           picture: picture,
-          amount: formatDollars(o.usd),
-          line: hlWaitingLine(l10n, order, price, decimalCap: cap),
-          hiddenLine: hlWaitingLine(l10n, order, price, decimalCap: cap),
+          amount: formatDollars(hlWaitingOrderUsd(o.usd, leverage)),
+          // No size in it: the same line with balances hidden.
+          line: line,
+          hiddenLine: line,
           chart: chart,
           market: m,
           viewMarket: open,
@@ -558,21 +564,33 @@ class _WaitingOrderSheetState extends ConsumerState<WaitingOrderSheet> {
                 : _distance(l10n, mid, price,
                     waitingDistancePercent(mid, price)),
             filledValue: filled > 0
-                ? (visible ? formatDollars(filled * price) : '••••••')
+                ? (visible
+                    ? formatDollars(hlWaitingOrderUsd(filled * price, leverage))
+                    : '••••••')
                 : null,
+            // Balances hidden: the share filled only, no size.
             filledCaption: filled > 0
-                ? '${formatHlSize(filled)} / ${formatHlSize(order.origSz)} $coin'
+                ? visible
+                    ? '${formatHlSize(filled)} / ${formatHlSize(order.origSz)} $coin'
+                    : waitingStatusText(l10n, o.filled)
                 : null,
           ),
         );
       case HlWaitingTwap(:final twap):
-        final elapsed = o.elapsed(DateTime.now());
+        final now = DateTime.now();
+        final elapsed = o.elapsed(now);
+        final leverage = hlWaitingLeverage(ref, twap.coin);
         return _OrderView(
           name: name,
           picture: picture,
-          amount: mid == null ? '—' : formatDollars(twap.size * mid),
-          line: l10n.hlTwapOver(formatHlSize(twap.size), twap.durationMinutes),
-          hiddenLine: l10n.hlTwapOver('••', twap.durationMinutes),
+          amount: mid == null
+              ? '—'
+              : formatDollars(
+                  hlWaitingOrderUsd(o.remainingUsd(mid, now), leverage)),
+          line: hlWaitingTwapLine(l10n, twap, leverage: leverage),
+          // Balances hidden: the side alone, no size.
+          hiddenLine:
+              hlWaitingTwapLine(l10n, twap, leverage: leverage, hidden: true),
           chart: chart,
           market: m,
           viewMarket: open,

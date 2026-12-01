@@ -662,6 +662,165 @@ void main() {
     }
   });
 
+  group('review fixes: what is still waiting, at its leverage, masked', () {
+    Widget section() => WaitingOrdersSection(
+        investing: true,
+        predictions: true,
+        surface: 'portfolio',
+        heading: (l) => Text(l));
+    List<String> values(WidgetTester tester) => tester
+        .widgetList<RollingFigure>(
+            find.byKey(const ValueKey('portfolio-row-value')))
+        .map((f) => f.text)
+        .toList();
+
+    testWidgets('A: a part-filled order counts only what still waits '
+        '(the filled part is the position\'s)', (tester) async {
+      await _pump(tester, section(),
+          height: 1400,
+          overrides: _base(
+              trading: HyperliquidTradingState(
+                  isInitialized: true,
+                  openOrders: [_order(1, sz: 1, origSz: 2)]),
+              pm: [_pm('a', matched: '20')]));
+      // 1 SOL left at $128; 30 shares left at 42¢.
+      expect(values(tester), unorderedEquals([r'$128.00', r'$12.60']));
+    });
+
+    test('A: a TWAP counts the part still to be placed', () {
+      final now = DateTime.now();
+      final twap = HlWaitingTwap(HlRunningTwap(
+          twapId: 1,
+          assetId: 1,
+          coin: 'ETH',
+          address: '0x',
+          isBuy: true,
+          reduceOnly: false,
+          size: 2,
+          durationMinutes: 10,
+          startedAt: now.subtract(const Duration(minutes: 5))));
+      expect(twap.remainingUsd(100, now), closeTo(100, 1));
+    });
+
+    testWidgets('B: an order on a 5x market shows its margin and "5x" in '
+        'its line, as the position line does', (tester) async {
+      const held = HlPerpPosition(
+          coin: 'SOL',
+          szi: 1,
+          entryPx: 120,
+          positionValue: 131.4,
+          unrealizedPnl: 11.4,
+          returnOnEquity: 0.4,
+          liquidationPx: 100,
+          marginUsed: 26.28,
+          leverageType: 'isolated',
+          leverageValue: 5,
+          maxLeverage: 20);
+      await _pump(
+          tester,
+          WaitingOrdersSection(
+              investing: true,
+              predictions: false,
+              surface: 'portfolio',
+              heading: (l) => Text(l)),
+          overrides: _base(
+              trading: HyperliquidTradingState(
+                  isInitialized: true,
+                  positions: const [held],
+                  openOrders: [_order(1)])));
+      expect(_sub(tester), r'Long · 5x · buy at $128.00');
+      // $256 of notional over 5x.
+      expect(values(tester), [r'$51.20']);
+    });
+
+    test('B: the notional where the leverage is not known or 1x', () {
+      expect(hlWaitingOrderUsd(256, null), 256);
+      expect(hlWaitingOrderUsd(256, 1), 256);
+      expect(hlWaitingOrderUsd(256, 4), 64);
+    });
+
+    testWidgets('B: the order screen\'s top amount is the card\'s figure',
+        (tester) async {
+      const held = HlPerpPosition(
+          coin: 'SOL',
+          szi: 1,
+          entryPx: 120,
+          positionValue: 131.4,
+          unrealizedPnl: 11.4,
+          returnOnEquity: 0.4,
+          liquidationPx: 100,
+          marginUsed: 26.28,
+          leverageType: 'isolated',
+          leverageValue: 5,
+          maxLeverage: 20);
+      final o = _order(1);
+      await _pump(tester,
+          SizedBox(height: 1200, child: WaitingOrderSheet(order: HlWaitingOrder(o))),
+          height: 1400,
+          overrides: _base(
+              trading: HyperliquidTradingState(
+                  isInitialized: true, positions: const [held], openOrders: [o])));
+      expect(find.text(r'$51.20'), findsOneWidget);
+      expect(find.text(r'Long · 5x · buy at $128.00'), findsOneWidget);
+    });
+
+    testWidgets('E: balances hidden, the order screen writes no size: the '
+        'amounts masked, Filled so far says the share only', (tester) async {
+      final o = _order(1, sz: 1, origSz: 2);
+      await _pump(tester,
+          SizedBox(height: 1200, child: WaitingOrderSheet(order: HlWaitingOrder(o))),
+          height: 1400,
+          overrides: _base(
+              privacy: 1,
+              trading: HyperliquidTradingState(
+                  isInitialized: true, openOrders: [o])));
+      expect(find.text('Filled so far'), findsOneWidget);
+      expect(find.text('••••••'), findsNWidgets(2));
+      // No size anywhere: neither "1 / 2 SOL" nor any "SOL" figure.
+      expect(find.textContaining(' / '), findsNothing);
+      expect(find.textContaining(RegExp(r'\d SOL')), findsNothing);
+      expect(find.text('50% filled'), findsNWidgets(2));
+    });
+
+    testWidgets('E: balances hidden, a TWAP\'s card and screen say the side '
+        'alone', (tester) async {
+      final twap = HlRunningTwap(
+          twapId: 9,
+          assetId: 5,
+          coin: 'ETH',
+          address: '0x',
+          isBuy: true,
+          reduceOnly: false,
+          size: 1.5,
+          durationMinutes: 30,
+          startedAt: DateTime.now().subtract(const Duration(minutes: 3)));
+      final trading =
+          HyperliquidTradingState(isInitialized: true, runningTwaps: [twap]);
+      await _pump(tester, section(),
+          overrides: _base(privacy: 1, trading: trading));
+      expect(_sub(tester), 'Long');
+      expect(find.textContaining('1.5'), findsNothing);
+      await _pump(tester,
+          SizedBox(
+              height: 1200, child: WaitingOrderSheet(order: HlWaitingTwap(twap))),
+          height: 1400,
+          overrides: _base(privacy: 1, trading: trading));
+      expect(find.byKey(const ValueKey('order-screen-line')), findsOneWidget);
+      expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('order-screen-line')))
+              .data,
+          'Long');
+      expect(find.textContaining('1.5'), findsNothing);
+    });
+
+    test('D: an unchanged order list compares equal (no rebuild)', () {
+      expect(HlOrdersSnapshot([_order(1)]), HlOrdersSnapshot([_order(1)]));
+      expect(HlOrdersSnapshot([_order(1)]) == HlOrdersSnapshot([_order(1, sz: 1)]),
+          isFalse);
+    });
+  });
+
   group('the order screen', () {
     Future<void> pumpSheet(WidgetTester tester, WaitingOrder order,
             List<Override> overrides) =>

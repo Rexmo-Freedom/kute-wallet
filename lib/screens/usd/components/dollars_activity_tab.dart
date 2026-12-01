@@ -642,8 +642,12 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
                   child: DollarsPnlStrip(fill: true),
                 ),
                 SizedBox(height: 10.h),
-                _Heading(context.l10n.accountOpenPositions,
-                    key: const ValueKey('dollars-activity-positions-heading')),
+                // Only over positions (or their loading), never over
+                // waiting orders alone.
+                if (squares.isNotEmpty || loading || waiting == null)
+                  _Heading(context.l10n.accountOpenPositions,
+                      key: const ValueKey(
+                          'dollars-activity-positions-heading')),
                 if (squares.isNotEmpty)
                   PortfolioPositionDeskCards(
                       key: const ValueKey('dollars-activity-squares'),

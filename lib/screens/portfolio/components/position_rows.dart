@@ -161,6 +161,8 @@ import 'package:kute/models/portfolio_performance.dart' show PredictionRecord;
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/models/polymarket_model.dart' show PolymarketEvent;
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
+import 'package:kute/providers/hyperliquid_trading_provider.dart'
+    show hyperliquidTradingProvider;
 import 'package:kute/providers/hyperliquid_sparkline_provider.dart'
     show hyperliquidSparklineProvider;
 import 'package:kute/providers/hyperliquid_markets_provider.dart'
@@ -193,8 +195,6 @@ import 'package:kute/screens/hyperliquid/components/hl_liquidation_distance.dart
         hlPositionMark;
 import 'package:kute/screens/hyperliquid/components/hl_protect_rules.dart'
     show hlProtectiveOrdersFor;
-import 'package:kute/screens/hyperliquid/components/hl_protection_rows.dart'
-    show hlWatchOpenOrders;
 import 'package:kute/screens/portfolio/components/position_levels.dart';
 import 'package:kute/screens/hyperliquid/components/hl_market_card.dart'
     show HlListRow;
@@ -3107,8 +3107,17 @@ class HlPositionRow extends ConsumerWidget {
     final leverage = hlLeverageFigure(p.leverageValue);
     // A standing order placing into it says so in place of the size.
     final standing = PortfolioRowStatusScope.maybeOf(context);
+    // Only this position's stop and take profit prices are watched (a
+    // record compared by value), never the whole trading state: a read
+    // that changes neither rebuilds no card. The trading state is not
+    // started from here (it is alive wherever a position is listed).
+    final protection = ref.exists(hyperliquidTradingProvider)
+        ? ref.watch(hyperliquidTradingProvider.select((s) =>
+            hlProtectionPricesOf(
+                s.valueOrNull?.openOrders ?? const <HlOpenOrder>[], p.coin)))
+        : (stop: null, take: null);
     final facts = hlPositionFactsOf(
-        p, mid, hlWatchOpenOrders(ref), descriptor?.pxDecimalCap);
+        p, mid, protection, descriptor?.pxDecimalCap);
     final wire = descriptor?.wireCoin ?? p.coin;
     return PortfolioPositionRow(
       leading: _hlImage(
@@ -3211,21 +3220,30 @@ class HlPositionFactsData {
       distance == null && !shared && stop == null && take == null;
 }
 
-/// [p]'s facts for the cards (see [HlPositionFactsData]), at the live
-/// [mid], with the account's resting [orders]. Pure for the tests.
-HlPositionFactsData hlPositionFactsOf(HlPerpPosition p, double? mid,
-    List<HlOpenOrder> orders, int? decimalCap) {
+/// The trigger prices of [coin]'s resting stop loss and take profit among
+/// [orders] (the first of each, trailing stops left out). Pure for the
+/// tests.
+({double? stop, double? take}) hlProtectionPricesOf(
+    List<HlOpenOrder> orders, String coin) {
   double? priceOf(HlOpenOrder o) {
     final px = o.triggerPx ?? o.limitPx;
     return px > 0 ? px : null;
   }
 
   double? stop, take;
-  for (final o in hlProtectiveOrdersFor(orders, p.coin)) {
+  for (final o in hlProtectiveOrdersFor(orders, coin)) {
     if (o.isTrailingStop) continue;
     if (o.tpsl == 'sl') stop ??= priceOf(o);
     if (o.tpsl == 'tp') take ??= priceOf(o);
   }
+  return (stop: stop, take: take);
+}
+
+/// [p]'s facts for the cards (see [HlPositionFactsData]), at the live
+/// [mid], with its resting stop and take profit ([protection],
+/// [hlProtectionPricesOf]). Pure for the tests.
+HlPositionFactsData hlPositionFactsOf(HlPerpPosition p, double? mid,
+    ({double? stop, double? take}) protection, int? decimalCap) {
   final leveraged = p.leverageValue > 1;
   final liq = hlLiquidationPrice(p);
   return HlPositionFactsData(
@@ -3234,8 +3252,8 @@ HlPositionFactsData hlPositionFactsOf(HlPerpPosition p, double? mid,
     mark: hlPositionMark(p, liveMid: mid),
     entry: p.entryPx,
     shared: leveraged && liq == null && p.isCross,
-    stop: stop,
-    take: take,
+    stop: protection.stop,
+    take: protection.take,
     decimalCap: decimalCap,
   );
 }
