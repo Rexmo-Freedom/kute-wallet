@@ -11094,6 +11094,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Minulla on jo lompakko';
+
+  @override
   String get startLogIn => 'Kirjaudu sisään';
 
   @override

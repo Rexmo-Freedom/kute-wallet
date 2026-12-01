@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Mul on juba rahakott",
   "startLogIn": "Logi sisse",
   "logInChoiceDescription": "Vali, kuidas oma rahakoti avad.",
   "logInWithWords": "Kasuta oma 12 sõna",

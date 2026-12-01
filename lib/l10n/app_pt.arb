@@ -3738,6 +3738,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Já tenho uma carteira",
   "startLogIn": "Iniciar sessão",
   "logInChoiceDescription": "Escolha como abre a sua carteira.",
   "logInWithWords": "Usar as suas 12 palavras",

@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Mam już portfel",
   "startLogIn": "Zaloguj się",
   "logInChoiceDescription": "Wybierz, jak otworzysz swój portfel.",
   "logInWithWords": "Użyj swoich 12 słów",

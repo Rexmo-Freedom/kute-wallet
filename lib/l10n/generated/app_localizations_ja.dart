@@ -10659,6 +10659,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'すでにウォレットを持っています';
+
+  @override
   String get startLogIn => 'ログイン';
 
   @override

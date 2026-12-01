@@ -11104,6 +11104,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Već imam novčanik';
+
+  @override
   String get startLogIn => 'Prijava';
 
   @override

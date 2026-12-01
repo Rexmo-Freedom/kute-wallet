@@ -11163,6 +11163,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Έχω ήδη πορτοφόλι';
+
+  @override
   String get startLogIn => 'Σύνδεση';
 
   @override

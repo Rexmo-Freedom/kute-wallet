@@ -11135,6 +11135,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Jau turiu piniginę';
+
+  @override
   String get startLogIn => 'Prisijungti';
 
   @override

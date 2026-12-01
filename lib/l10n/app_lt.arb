@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Jau turiu piniginę",
   "startLogIn": "Prisijungti",
   "logInChoiceDescription": "Pasirinkite, kaip atidarysite savo piniginę.",
   "logInWithWords": "Naudoti savo 12 žodžių",

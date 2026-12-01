@@ -11079,6 +11079,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Už mám peněženku';
+
+  @override
   String get startLogIn => 'Přihlásit se';
 
   @override

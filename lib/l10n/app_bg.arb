@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Вече имам портфейл",
   "startLogIn": "Вход",
   "logInChoiceDescription": "Избери как да отвориш портфейла си.",
   "logInWithWords": "Използвай своите 12 думи",

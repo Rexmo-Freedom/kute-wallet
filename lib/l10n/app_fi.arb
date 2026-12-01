@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Minulla on jo lompakko",
   "startLogIn": "Kirjaudu sisään",
   "logInChoiceDescription": "Valitse, miten avaat lompakkosi.",
   "logInWithWords": "Käytä 12 sanaasi",

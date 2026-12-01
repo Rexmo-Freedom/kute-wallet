@@ -7444,6 +7444,7 @@
   "@barNeedPhrase": {
     "description": "Disabled primary button on recovery until the 12-word phrase is entered."
   },
+  "passkeyChoiceHaveWallet": "I already have a wallet",
   "startLogIn": "Log in",
   "@startLogIn": {"description": "Start screen: the second button, for someone who already has a wallet; also the title of the screen it opens."},
   "logInChoiceDescription": "Choose how you open your wallet.",

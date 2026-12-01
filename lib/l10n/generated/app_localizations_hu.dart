@@ -11107,6 +11107,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Már van tárcám';
+
+  @override
   String get startLogIn => 'Bejelentkezés';
 
   @override

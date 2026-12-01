@@ -46,6 +46,8 @@ import 'package:kute/services/tracking_service.dart';
 import 'package:kute/services/wallet_identity_service.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/platform/platform_caps.dart';
+import 'package:kute/platform/webauthn_immediate.dart';
+import 'package:kute/screens/shared/custom_button.dart';
 
 /// Post-PIN screen presented when the user is creating a NEW wallet
 /// (not when restoring from seed). Toggle defaults ON when the
@@ -123,6 +125,20 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
   /// The wallet name field is folded into a quiet row until Rename.
   bool _renaming = false;
 
+  /// Web, no Kute passkey remembered in this browser: "I already have a
+  /// wallet" under the footer (see [_probeBiometrics]).
+  bool _haveWalletLink = false;
+
+  /// "I already have a wallet": the Log in path, from here (the PIN is
+  /// already set on this screen, so it opens the restore screen directly).
+  void _goLogIn() {
+    if (_isProcessing) return;
+    PasskeyFoundHandoff.clear();
+    TrackingService.onboardingCtaTapped('already_have_wallet');
+    ref.read(recoveryModeProvider.notifier).state = true;
+    context.push('/recover_wallet');
+  }
+
   /// The Kute passkey this screen's new wallet goes on, from a "We found
   /// your wallet" offer: handed over by the start screen's offer (taken
   /// once, on entry; any other route into this screen finds nothing and
@@ -191,11 +207,22 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     } catch (e) {
       if (PlatformCaps.isWeb) webReason = 'error_${e.runtimeType}';
     }
+    // Web: a browser that remembers no Kute passkey shows the way in for
+    // someone who already has a wallet ("I already have a wallet"), since
+    // Create account there may create a passkey without asking first.
+    var haveWalletLink = false;
+    if (PlatformCaps.isWeb && available) {
+      try {
+        haveWalletLink =
+            !await _ceremonies.hasKnownCredentialOn(PasskeyHome.kute);
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       _biometricsAvailable = available;
       _hasFace = hasFace;
       _hasFingerprint = hasFingerprint;
+      _haveWalletLink = haveWalletLink;
       if (!available) _useBiometrics = false;
     });
     if (!available) {
@@ -929,6 +956,14 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
                         style: AppTextStyles.bodySmall(context)
                             .copyWith(height: 1.5),
                       ),
+                      if (_haveWalletLink) ...[
+                        SizedBox(height: 8.h),
+                        AppTextButton(
+                          key: const ValueKey('passkey-choice-have-wallet'),
+                          text: l10n.passkeyChoiceHaveWallet,
+                          onPressed: _isProcessing ? null : _goLogIn,
+                        ),
+                      ],
                       SizedBox(height: 24.h),
                       const Spacer(),
                       // THE BAR IS THE BUTTON (kute_bar_context.dart):
@@ -1299,7 +1334,20 @@ class PasskeyHomeCeremonies {
     this.signInOnCredential,
     this.breezFallback = !kIsWeb,
     this.tapBeforeFoundSignIn = kIsWeb,
+    this.web = kIsWeb,
+    this.silentCheck,
   });
+
+  /// The web's create order (see [PasskeyWalletCreation]): a browser that
+  /// knows no Kute passkey and cannot check silently creates straight away.
+  final bool web;
+
+  /// Whether this browser can ask for a passkey without showing a sheet
+  /// when there is none ([webauthnImmediateMediation]).
+  final Future<bool> Function()? silentCheck;
+
+  Future<bool> silentCheckOrDefault() =>
+      silentCheck != null ? silentCheck!() : webauthnImmediateMediation();
 
   /// Whether a discovery that found a passkey with no wallet stops for a
   /// tap before the pinned sign-in ([PasskeyFoundEmpty]): the web (Safari
@@ -1706,12 +1754,32 @@ class PasskeyWalletCreation {
     // wallet listed gets the new label, pinned to the discovered
     // credential; no passkey (the typed not-found) mints as before, and a
     // closed sheet is the same sign-in cancel as before.
-    final discovering = !skipSignIn &&
+    final unknownHere = !skipSignIn &&
         onFound == null &&
-        discoverFirst &&
         !await kute.hasKnownCredentialOrDefault();
 
-    if (skipSignIn) {
+    // A BROWSER THAT CANNOT CHECK SILENTLY CREATES STRAIGHT AWAY (founder,
+    // 1 December 2026, on Safari's "You don't have any passkeys saved for
+    // this website" sheet shown to a new person before the create: "first
+    // sign in is asking if i have passkey, which is wrong"). No platform
+    // answers "is there a passkey" without showing its own sheet; the
+    // phones and a browser with the immediate mode fail fast and silently
+    // when there is none, Safari cannot. So on the web, in a browser that
+    // remembers no Kute passkey and has no silent mode, Create account
+    // creates, with no sign-in or discovery sheet first. The way in for
+    // someone who already has a wallet there is Log in (the start screen,
+    // and "I already have a wallet" on the passkey screen). The cost,
+    // known and accepted: a person with a passkey who taps Create account
+    // in such a browser gets a second passkey.
+    final createFirst =
+        unknownHere && kute.web && !await kute.silentCheckOrDefault();
+    final discovering = unknownHere && discoverFirst && !createFirst;
+
+    if (createFirst) {
+      wallet = await register(total);
+      createMs = total.elapsedMilliseconds;
+      path = 'create';
+    } else if (skipSignIn) {
       wallet = await register(total);
       createMs = total.elapsedMilliseconds;
       path = 'create_after_cancel';

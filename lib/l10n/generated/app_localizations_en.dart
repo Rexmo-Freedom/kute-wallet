@@ -11041,6 +11041,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'I already have a wallet';
+
+  @override
   String get startLogIn => 'Log in';
 
   @override

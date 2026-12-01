@@ -11083,6 +11083,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Jeg har allerede en tegnebog';
+
+  @override
   String get startLogIn => 'Log ind';
 
   @override

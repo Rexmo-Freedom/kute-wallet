@@ -11093,6 +11093,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Už mám peňaženku';
+
+  @override
   String get startLogIn => 'Prihlásiť sa';
 
   @override

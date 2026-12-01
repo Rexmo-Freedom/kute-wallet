@@ -18874,6 +18874,12 @@ abstract class AppLocalizations {
   /// **'Enter your 12 words'**
   String get barNeedPhrase;
 
+  /// No description provided for @passkeyChoiceHaveWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have a wallet'**
+  String get passkeyChoiceHaveWallet;
+
   /// Start screen: the second button, for someone who already has a wallet; also the title of the screen it opens.
   ///
   /// In en, this message translates to:

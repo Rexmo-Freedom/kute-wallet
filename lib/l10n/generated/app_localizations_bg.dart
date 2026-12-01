@@ -11103,6 +11103,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Вече имам портфейл';
+
+  @override
   String get startLogIn => 'Вход';
 
   @override

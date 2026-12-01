@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Už mám peňaženku",
   "startLogIn": "Prihlásiť sa",
   "logInChoiceDescription": "Vyber, ako otvoríš svoju peňaženku.",
   "logInWithWords": "Použi svojich 12 slov",

@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Am deja un portofel",
   "startLogIn": "Conectare",
   "logInChoiceDescription": "Alege cum îți deschizi portofelul.",
   "logInWithWords": "Folosește cele 12 cuvinte",

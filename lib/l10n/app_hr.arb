@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Već imam novčanik",
   "startLogIn": "Prijava",
   "logInChoiceDescription": "Odaberi kako otvaraš svoj novčanik.",
   "logInWithWords": "Koristi svojih 12 riječi",

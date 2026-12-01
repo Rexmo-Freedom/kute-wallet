@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "すでにウォレットを持っています",
   "startLogIn": "ログイン",
   "logInChoiceDescription": "ウォレットを開く方法を選んでください。",
   "logInWithWords": "12個の単語を使う",

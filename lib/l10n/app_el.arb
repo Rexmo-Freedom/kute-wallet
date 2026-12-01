@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Έχω ήδη πορτοφόλι",
   "startLogIn": "Σύνδεση",
   "logInChoiceDescription": "Διάλεξε πώς ανοίγεις το πορτοφόλι σου.",
   "logInWithWords": "Χρησιμοποίησε τις 12 λέξεις σου",

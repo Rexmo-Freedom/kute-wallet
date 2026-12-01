@@ -11080,6 +11080,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get barNeedPhrase => 'Enter your 12 words';
 
   @override
+  String get passkeyChoiceHaveWallet => 'Jag har redan en plånbok';
+
+  @override
   String get startLogIn => 'Logga in';
 
   @override

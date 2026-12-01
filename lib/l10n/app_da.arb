@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Jeg har allerede en tegnebog",
   "startLogIn": "Log ind",
   "logInChoiceDescription": "Vælg, hvordan du åbner din tegnebog.",
   "logInWithWords": "Brug dine 12 ord",

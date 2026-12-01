@@ -3479,6 +3479,7 @@
   "barNeedName": "Enter a name",
   "barNeedCode": "Enter a code",
   "barNeedPhrase": "Enter your 12 words",
+  "passkeyChoiceHaveWallet": "Ik heb al een wallet",
   "startLogIn": "Inloggen",
   "logInChoiceDescription": "Kies hoe je je wallet opent.",
   "logInWithWords": "Gebruik je 12 woorden",

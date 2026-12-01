@@ -36,9 +36,14 @@ void main() {
   late List<String> order;
   late List<WalletConfig> saved;
 
+  // [silent]: whether the browser can ask for a passkey without showing a
+  // sheet when there is none (Chrome's immediate mode; Safari has none).
+  // [known]: whether this browser already remembers a Kute passkey.
   PasskeyWalletCreation creation({
     required bool web,
     Object? signInError,
+    bool silent = true,
+    bool known = false,
   }) =>
       PasskeyWalletCreation(
         ceremonies: PasskeyCeremonies(
@@ -61,10 +66,12 @@ void main() {
               return _wallet(label);
             },
             // A browser (or phone) that remembers no Kute passkey.
-            hasKnownCredential: () async => false,
+            hasKnownCredential: () async => known,
             markPending: (_) async {},
             publishLabel: (_) {},
             breezFallback: !web,
+            web: web,
+            silentCheck: () async => silent,
           ),
         ),
         addWallet: (config) async => saved.add(config),
@@ -119,6 +126,38 @@ void main() {
     final r = await run(creation(web: true, signInError: _notFound));
     expect(order, ['sign_in', 'register']);
     expect(r.path, 'create');
+  });
+
+  // Founder, 1 December 2026, on Safari's "You don't have any passkeys
+  // saved for this website" sheet before the create: "first sign in is
+  // asking if i have passkey, which is wrong".
+  test('web, no silent check, nothing remembered: the create alone, no sheet '
+      'first', () async {
+    final r = await run(creation(web: true, silent: false));
+    expect(order, ['register']);
+    expect(r.path, 'create');
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+  });
+
+  test('web, no silent check, discoverFirst asked: still the create alone',
+      () async {
+    final r = await creation(web: true, silent: false).create(
+        walletId: 'w1', label: 'Daily · 1', name: 'Daily', discoverFirst: true);
+    expect(order, ['register']);
+    expect(r.path, 'create');
+  });
+
+  test('web, no silent check, a passkey remembered here: the sign-in, none '
+      'minted', () async {
+    final r = await run(creation(web: true, silent: false, known: true));
+    expect(order, ['sign_in']);
+    expect(r.path, 'sign_in');
+  });
+
+  test('phones never create first, whatever the silent check says', () async {
+    final r = await run(creation(web: false, silent: false));
+    expect(order, ['sign_in']);
+    expect(r.path, 'sign_in');
   });
 
   test('phones: the same order', () async {
