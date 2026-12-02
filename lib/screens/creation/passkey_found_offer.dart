@@ -13,12 +13,14 @@
 //
 //  * The phones' start screen (start.dart), ONCE per install, when the app
 //    has no wallet at all and nobody arrived through a share link: one
-//    quiet discovery on Kute Money's home (prefer immediately available
-//    credentials, so a phone with no passkey fails fast and shows nothing),
-//    then, only if that found no wallet, the same on Breez's home
-//    ([PasskeyStartCheck]). Nothing found, or the system sheet closed:
-//    nothing changes on screen. The web never runs it (a browser's sheet is
-//    never quiet, Safari's least of all).
+//    quiet discovery on Breez's home (prefer immediately available
+//    credentials, so a phone with no passkey there fails fast and shows
+//    nothing), then, only if that found no wallet, the same on Kute
+//    Money's home ([PasskeyStartCheck]; founder, 2 December 2026: "keep
+//    like checking breez first and then kutemoney. breez has live users").
+//    Nothing found, or the system sheet closed: nothing changes on screen.
+//    The web never runs it (a browser's sheet is never quiet, Safari's
+//    least of all).
 //  * Create account, everywhere (passkey_choice.dart, [PasskeyWalletCreation]
 //    `discoverFirst`): a device or browser that knows no Kute Money credential
 //    yet runs a DISCOVERY as its first ceremony instead of the
@@ -28,11 +30,11 @@
 //
 // TWO HOMES on the phones (founder, 1 December 2026; Kute Money's RP since
 // 2 December 2026): Kute Money's RP and the older Breez RP, and a person
-// can have wallets on both. The start check asks Breez's only when Kute
-// Money's found no wallet (never two system sheets in a row nobody asked
+// can have wallets on both. The start check asks Kute Money's only when
+// Breez's found no wallet (never two system sheets in a row nobody asked
 // for). When the offer lists wallets from ONE home and the other was not
-// asked in this run, it carries one quiet text action, "Find older
-// wallets" (list from Kute Money: asks Breez) or "Find newer wallets" (the
+// asked in this run, it carries one quiet text action, "Find newer
+// wallets" (list from Breez: asks Kute Money) or "Find older wallets" (the
 // opposite); its wallets join the list, each restored on its own home.
 // On the web (no Breez home) "Find older wallets" asks the LEGACY Kute
 // home `kutewallet.com` instead, the only way a `'kute-1'` wallet is
@@ -234,14 +236,16 @@ abstract final class PasskeyFoundHandoff {
   }
 }
 
-/// The phones' quiet check on first open: Kute Money's home first, then
-/// Breez's only when Kute Money's found no wallet. Every seam null runs the
-/// real services.
+/// The phones' quiet check on first open: Breez's home first (it has the
+/// live users), then Kute Money's only when Breez's found no wallet. Every
+/// seam null runs the real services.
 class PasskeyStartCheck {
   const PasskeyStartCheck({this.discover, this.claimOnce, this.enabled});
 
-  /// Discovery on one home. Null: the real one (Kute Money with prefer
-  /// immediately available credentials; Breez as the restore asks it).
+  /// Discovery on one home. Null: the real one, on every home with prefer
+  /// immediately available credentials, so a phone with no passkey on a
+  /// home fails fast with `CredentialNotFound` and shows no sheet (the
+  /// cross-device QR sheet included).
   final Future<PasskeyDiscovery> Function(PasskeyHome home)? discover;
 
   /// Claims the once-per-install flag. Null: [OnceFlagsService].
@@ -253,10 +257,11 @@ class PasskeyStartCheck {
   /// The once-per-install flag, set whatever the outcome.
   static const String onceKey = 'passkey_start_check';
 
-  /// The order the homes are asked in.
+  /// The order the homes are asked in: Breez's, then Kute Money's, as the
+  /// restore asks them ([PasskeyHomes.restoreOrder]).
   static const List<PasskeyHome> order = [
-    PasskeyHome.kuteMoney,
     PasskeyHome.breez,
+    PasskeyHome.kuteMoney,
   ];
 
   bool get applies => enabled ?? !kIsWeb;
@@ -266,10 +271,12 @@ class PasskeyStartCheck {
 
   Future<PasskeyDiscovery> _discover(PasskeyHome home) {
     if (discover != null) return discover!(home);
-    return home.isKute
-        ? PasskeyService.home(home)
-            .discoverWallets(preferImmediatelyAvailable: true)
-        : PasskeyService.discoverWallets();
+    // Breez's home too, explicitly: asked FIRST now, it must never show a
+    // sheet to a phone with no Breez passkey. (The SDK's native providers
+    // already default to it when the field is unset; this does not lean
+    // on that default.)
+    return PasskeyService.home(home)
+        .discoverWallets(preferImmediatelyAvailable: true);
   }
 
   static bool _cancelled(Object e) =>
@@ -320,8 +327,8 @@ class PasskeyStartCheck {
 ///
 /// TWO HOMES (founder, 1 December 2026): on iOS / Android, when the list
 /// comes from ONE home and the other was not asked in this run, the sheet
-/// carries one quiet text action, "Find older wallets" (the list is from
-/// Kute Money's home: asks Breez's) or "Find newer wallets" (the
+/// carries one quiet text action, "Find newer wallets" (the list is from
+/// Breez's home: asks Kute Money's) or "Find older wallets" (the
 /// opposite). Its wallets join the same list, each kept on its own home.
 /// Nothing found or the sheet closed: the list stays and the action goes
 /// away. On the web ([web], null: [kIsWeb]), which has no Breez home, a
