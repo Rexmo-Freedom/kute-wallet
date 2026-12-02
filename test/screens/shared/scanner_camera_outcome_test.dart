@@ -94,4 +94,49 @@ void main() {
     expect(WebCameraOutcome.values.map(webCameraReason).toSet(),
         {'granted', 'denied', 'no_camera', 'busy', 'other'});
   });
+
+  group('web QR reader', () {
+    test('a BarcodeDetector that reads QR: no download', () {
+      expect(webDetectorReadsQr(['aztec', 'qr_code', 'ean_13']), isTrue);
+    });
+
+    test('no BarcodeDetector (Safari, Firefox): the vendored reader', () {
+      expect(webDetectorReadsQr(null), isFalse);
+    });
+
+    test('a detector with no formats (Chrome on Linux) or no QR: vendored', () {
+      expect(webDetectorReadsQr(const []), isFalse);
+      expect(webDetectorReadsQr(['ean_13', 'code_128']), isFalse);
+    });
+
+    test('the wasm comes from this site, under the page base', () {
+      expect(
+          zxingWasmFileUrl('https://app.kutewallet.com/', 'zxing_reader.wasm'),
+          'https://app.kutewallet.com/zxing_wasm/zxing_reader.wasm');
+      expect(zxingWasmFileUrl('http://localhost:5185/', 'zxing_reader.wasm'),
+          'http://localhost:5185/zxing_wasm/zxing_reader.wasm');
+    });
+
+    test('a hash route or a sub-path base keeps the base folder', () {
+      expect(
+          zxingWasmFileUrl(
+              'https://app.kutewallet.com/#/home', 'zxing_reader.wasm'),
+          'https://app.kutewallet.com/zxing_wasm/zxing_reader.wasm');
+      expect(zxingWasmFileUrl('https://example.org/kute/', 'zxing_reader.wasm'),
+          'https://example.org/kute/zxing_wasm/zxing_reader.wasm');
+    });
+
+    test('a path in the asked name never leaves the folder', () {
+      expect(
+          zxingWasmFileUrl('https://app.kutewallet.com/',
+              'https://cdn.example/zxing_reader.wasm'),
+          'https://app.kutewallet.com/zxing_wasm/zxing_reader.wasm');
+      expect(zxingWasmFileUrl('https://app.kutewallet.com/', '../x.wasm'),
+          'https://app.kutewallet.com/zxing_wasm/x.wasm');
+    });
+
+    test('the reader script is the vendored one', () {
+      expect(zxingReaderScript, 'zxing_wasm/zxing_reader.js');
+    });
+  });
 }

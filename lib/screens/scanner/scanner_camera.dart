@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:kute/platform/camera_permission_state.dart';
+import 'package:kute/platform/web_barcode_reader.dart';
 import 'package:kute/platform/web_camera_access.dart';
 import 'package:kute/screens/scanner/scanner_camera_outcome.dart';
 
@@ -126,11 +127,30 @@ class MobileScannerCamera implements ScannerCamera {
   @override
   ValueListenable<bool> get hasTorch => _hasTorch;
 
+  /// The start in flight, shared by overlapping starts (a resume while
+  /// the first is still starting): a second controller start would only
+  /// fail with "already starting" and count as a failed try.
+  Future<void>? _starting;
+
   @override
-  Future<void> start({bool userTap = false}) async {
-    if (kIsWeb && !_webAccess) {
-      await (_asking ??= _askBrowser(userTap: userTap)
-          .whenComplete(() => _asking = null));
+  Future<void> start({bool userTap = false}) => _starting ??=
+      _start(userTap: userTap).whenComplete(() => _starting = null);
+
+  Future<void> _start({required bool userTap}) async {
+    if (_disposed) return;
+    if (kIsWeb) {
+      // The browser is asked first, synchronously inside a tap (no await
+      // before it); the QR reader loads meanwhile (zxing-wasm from this
+      // site where the browser has no QR BarcodeDetector).
+      final asking = _webAccess
+          ? null
+          : (_asking ??=
+              _askBrowser(userTap: userTap).whenComplete(() => _asking = null));
+      final decoder = prepareWebBarcodeReader()
+          .then<Object?>((_) => null, onError: (Object e) => e);
+      if (asking != null) await asking;
+      if (await decoder != null) throw const ScannerCameraFailed('decoder');
+      if (_disposed) return;
     }
     try {
       await _controller.start();
@@ -142,6 +162,15 @@ class MobileScannerCamera implements ScannerCamera {
       final error = _controller.value.error;
       if (error != null && !_controller.value.isRunning) throw error;
     } on MobileScannerException catch (e) {
+      if (e.errorCode == MobileScannerErrorCode.controllerDisposed) {
+        // mobile_scanner 7.5: a stop or dispose that lands while the
+        // camera is starting ends that start this way. The sheet closing
+        // is no failure (nothing to show, nothing to report); a stop
+        // that was not ours (a lifecycle pause, the previous sheet still
+        // releasing the camera) is worth another try.
+        if (_disposed) return;
+        throw const ScannerCameraFailed('other');
+      }
       if (e.errorCode == MobileScannerErrorCode.permissionDenied) {
         throw const ScannerCameraDenied();
       }
