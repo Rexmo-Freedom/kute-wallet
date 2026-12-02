@@ -743,8 +743,11 @@ class PushPipeline implements SyncPipeline {
       // Money arrived on the current address: it rotates when the next
       // receive screen opens, never under one that is showing it (the
       // address used to change on screen the moment a deposit landed).
-      if (update.hasSettledClaims) {
-        SparkDepositAddressRotation.request();
+      // An instant claim still in flight counts too: the money is on the
+      // address either way. The request is stored, so it outlives the app.
+      if (update.kind == SparkDepositUpdateKind.claimed &&
+          update.deposits.isNotEmpty) {
+        unawaited(SparkDepositAddressRotation.request(spendingId));
       }
     } catch (_) {}
   }

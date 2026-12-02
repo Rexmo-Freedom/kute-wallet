@@ -346,4 +346,30 @@ void main() {
         actions.missingDepositOutcome(walletId: 'spending', txid: 'tx', vout: 3),
         throwsReason(SparkDepositActionReason.walletChanged));
   });
+
+  // A claim the app makes emits no SDK claimed-deposit event: the hook is
+  // what asks the deposit address to rotate.
+  test('a claim that received the money reports it, a failed one does not',
+      () async {
+    final claimed = <String>[];
+    actions = SparkDepositActions(
+        loadSdk: (_) async => sdk,
+        currentWalletId: () => wallet,
+        onDepositClaimed: claimed.add);
+    when(() => sdk.claimDeposit(request: any(named: 'request')))
+        .thenAnswer((_) async => const ClaimDepositResponse(
+            outcome: ClaimDepositOutcome.submitted()));
+    await claim();
+    expect(claimed, ['spending']);
+
+    when(() => sdk.claimDeposit(request: any(named: 'request')))
+        .thenThrow(const SdkError.missingUtxo(tx: 'tx', vout: 0));
+    await expectLater(claim(), throwsMessage('UTXO'));
+    expect(claimed, ['spending']);
+
+    stubPending([]);
+    stubPayments([depositPayment('tx', 0)]);
+    expect((await claim()).outcome, SparkDepositClaimOutcome.alreadyReceived);
+    expect(claimed, ['spending', 'spending']);
+  });
 }

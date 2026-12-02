@@ -100,10 +100,15 @@ class SparkDepositActions {
     required this.loadSdk,
     required this.currentWalletId,
     this.sdkLoadTimeout = const Duration(seconds: 15),
+    this.onDepositClaimed,
   });
 
   final Future<BreezSdk> Function(String walletId) loadSdk;
   final String? Function() currentWalletId;
+
+  /// Called after a claim this app made reports the money received or on
+  /// its way (a manual claim emits no SDK claimed-deposit event).
+  final void Function(String walletId)? onDepositClaimed;
   final Duration sdkLoadTimeout;
   final Set<(String, String, int)> _busy = {};
 
@@ -336,6 +341,19 @@ class SparkDepositActions {
       throw const SparkDepositActionException(
           SparkDepositActionReason.invalidFee);
     }
+    final result = await _claim(
+        walletId, txid, vout, maxFeeSats, early);
+    if (result.outcome == SparkDepositClaimOutcome.submitted ||
+        result.outcome == SparkDepositClaimOutcome.alreadyReceived) {
+      try {
+        onDepositClaimed?.call(walletId);
+      } catch (_) {}
+    }
+    return result;
+  }
+
+  Future<SparkDepositClaimResult> _claim(String walletId, String txid,
+      int vout, BigInt maxFeeSats, bool early) {
     return _run(
       walletId: walletId,
       txid: txid,

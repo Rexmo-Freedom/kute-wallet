@@ -530,6 +530,11 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
     // Null when the poll could not be read in full: the tip height, or any
     // address the wallet tracks. The build then keeps the rows it already
     // shows (see RawTransactionData.sparkPendingDepositsFetchFailed).
+    // The deposit address shown now and the txids that paid into it, as
+    // the poll below read them: with the payment list they tell whether
+    // money the wallet was credited for arrived on it (rotation, below).
+    String? shownDepositAddress;
+    Set<String>? shownAddressIncomingTxids;
     Future<List<SparkPendingDeposit>?> getSparkPendingDeposits() async {
       if (!isSpark) return <SparkPendingDeposit>[];
       try {
@@ -546,6 +551,7 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
               .read(getSparkBitcoinAddressProvider.future)
               .timeout(const Duration(seconds: 8));
           _recordSparkAddress(currentAddr);
+          if (currentAddr.isNotEmpty) shownDepositAddress = currentAddr;
         } catch (_) {}
         if (_sparkAddressRing.isEmpty) return <SparkPendingDeposit>[];
 
@@ -574,6 +580,7 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
         final seenTxids = <String>{};
         final pending = <SparkPendingDeposit>[];
         final withPending = <String>{};
+        final shownIncoming = <String>{};
         for (var a = 0; a < perAddrTxs.length; a++) {
           final txs = perAddrTxs[a];
           for (final tx in txs) {
@@ -581,6 +588,7 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
             // (balanceChange <= 0) belongs to the withdraw path which
             // the SDK already covers via `sparkOnChainPayments`.
             if (tx.balanceChange <= 0) continue;
+            if (polled[a] == shownDepositAddress) shownIncoming.add(tx.txid);
             // Dedup across addresses — a tx fetched twice (very rare
             // but possible if the same tx credited two addresses we
             // track) collapses to one pending row.
@@ -621,6 +629,7 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
         _sparkAddressesWithPending
           ..clear()
           ..addAll(withPending);
+        shownAddressIncomingTxids = shownIncoming;
         return pending;
       } catch (_) {
         // Network failure / SDK not ready: unknown, not empty. The feed
@@ -695,6 +704,23 @@ class BackgroundSyncNotifier extends SyncNotifier<WalletBalance> {
     // Spark rows instead of overwriting them with empty lists.
     final sparkPaymentsFetchFailed = sparkMixedPayments == null;
     final sparkPaymentsSafe = sparkMixedPayments ?? const <breez.Payment>[];
+
+    // A missed claimed-deposit event must not leave a paid address on the
+    // receive screen: when the address shown now received a deposit the
+    // wallet was credited for, it rotates at the next receive screen. Only
+    // reads made above; nothing is asked of the network for it.
+    final shownAddress = shownDepositAddress;
+    final shownTxids = shownAddressIncomingTxids;
+    final spendingIdNow = _spendingWalletId(settings.wallets);
+    if (shownAddress != null &&
+        shownTxids != null &&
+        sparkMixedPayments != null &&
+        spendingIdNow != null &&
+        spendingIdNow == walletIdAtStart &&
+        sparkAddressPaidByClaimedDeposit(shownTxids, sparkMixedPayments)) {
+      unawaited(SparkDepositAddressRotation.request(spendingIdNow,
+          address: shownAddress));
+    }
 
     // Same null-signal contract for unclaimed deposits — a timed-out
     // fetch must not masquerade as "no deposits" or the claim row
