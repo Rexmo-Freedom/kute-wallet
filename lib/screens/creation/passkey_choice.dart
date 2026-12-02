@@ -854,7 +854,6 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
             : _useBiometrics
                 ? l10n.walletsNoRecoveryPhraseToManage
                 : l10n.walletsWriteDown12WordsInstead;
-    final account = passkeyAccountName(context);
 
     return PopScope(
       canPop: !_isProcessing && context.canPop(),
@@ -972,7 +971,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
                       SizedBox(height: 16.h),
                       Text(
                         _useBiometrics
-                            ? l10n.passkeyChoiceFooter(account)
+                            ? passkeyChoiceFooterText(context)
                             : l10n.walletsShown12WordsWarning,
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodySmall(context)

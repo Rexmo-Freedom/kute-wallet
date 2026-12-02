@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Moneyは移転しました",
   "webMovedBodyPasskey": "Kute Moneyは{address}に移りました。そちらで{method}を使ってログインしてください。",
   "webMovedBodyPhrase": "Kute Moneyは{address}に移りました。12個の単語を書き留めてから、そちらでその単語を使ってログインしてください。",
-  "webMovedOpen": "{address}を開く"
+  "webMovedOpen": "{address}を開く",
+  "passkeyChoiceFooterWeb": "ログイン情報は、ブラウザまたはパスワードマネージャーにパスキーとして保存されます。そのパスキーがあれば、いつでも再びアクセスできます。",
+  "restoreUsePasskeyWeb": "パスキーを使用",
+  "restorePasskeyFailedWeb": "Kuteはパスキーでこのウォレットを復元できませんでした。もう一度お試しください。"
 }

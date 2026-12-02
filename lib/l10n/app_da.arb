@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money er flyttet",
   "webMovedBodyPasskey": "Kute Money ligger nu på {address}. Log ind der med {method}.",
   "webMovedBodyPhrase": "Kute Money ligger nu på {address}. Skriv dine 12 ord ned, og log så ind der med dem.",
-  "webMovedOpen": "Åbn {address}"
+  "webMovedOpen": "Åbn {address}",
+  "passkeyChoiceFooterWeb": "Dit login gemmes som en adgangsnøgle af din browser eller adgangskodeadministrator. Behold den adgangsnøgle, så kan du altid komme ind igen.",
+  "restoreUsePasskeyWeb": "Brug din adgangsnøgle",
+  "restorePasskeyFailedWeb": "Kute kunne ikke gendanne denne tegnebog med din adgangsnøgle. Prøv igen."
 }

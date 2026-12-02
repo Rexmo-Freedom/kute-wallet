@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money kolis",
   "webMovedBodyPasskey": "Kute Money asub nüüd aadressil {address}. Logi seal sisse, kasutades: {method}.",
   "webMovedBodyPhrase": "Kute Money asub nüüd aadressil {address}. Kirjuta oma 12 sõna üles ja logi siis nendega seal sisse.",
-  "webMovedOpen": "Ava {address}"
+  "webMovedOpen": "Ava {address}",
+  "passkeyChoiceFooterWeb": "Sinu sisselogimine on salvestatud pääsuvõtmena sinu brauserisse või paroolihaldurisse. Hoia see pääsuvõti alles ja pääsed alati tagasi.",
+  "restoreUsePasskeyWeb": "Kasuta oma pääsuvõtit",
+  "restorePasskeyFailedWeb": "Kute ei saanud seda rahakotti sinu pääsuvõtmega taastada. Proovi uuesti."
 }

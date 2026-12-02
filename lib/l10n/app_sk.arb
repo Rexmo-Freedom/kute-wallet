@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money sa presťahovalo",
   "webMovedBodyPasskey": "Kute Money je teraz na {address}. Prihlás sa tam takto: {method}.",
   "webMovedBodyPhrase": "Kute Money je teraz na {address}. Zapíš si svojich 12 slov a potom sa nimi prihlás tam.",
-  "webMovedOpen": "Otvoriť {address}"
+  "webMovedOpen": "Otvoriť {address}",
+  "passkeyChoiceFooterWeb": "Tvoje prihlásenie uloží prehliadač alebo správca hesiel ako prístupový kľúč. Ak si ten prístupový kľúč ponecháš, vždy sa dostaneš späť.",
+  "restoreUsePasskeyWeb": "Použiť prístupový kľúč",
+  "restorePasskeyFailedWeb": "Kute nedokázala obnoviť túto peňaženku cez prístupový kľúč. Skús to znova."
 }

@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money si è spostato",
   "webMovedBodyPasskey": "Kute Money ora è su {address}. Accedi lì con {method}.",
   "webMovedBodyPhrase": "Kute Money ora è su {address}. Scrivi le tue 12 parole, poi accedi lì con quelle.",
-  "webMovedOpen": "Apri {address}"
+  "webMovedOpen": "Apri {address}",
+  "passkeyChoiceFooterWeb": "Il tuo accesso viene salvato come passkey dal browser o dal gestore di password. Conserva quella passkey e potrai sempre rientrare.",
+  "restoreUsePasskeyWeb": "Usa la tua passkey",
+  "restorePasskeyFailedWeb": "Kute non è riuscita a ripristinare questo wallet con la tua passkey. Riprova."
 }

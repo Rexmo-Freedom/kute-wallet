@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money s-a mutat",
   "webMovedBodyPasskey": "Kute Money este acum la {address}. Conectează-te acolo cu {method}.",
   "webMovedBodyPhrase": "Kute Money este acum la {address}. Notează-ți cele 12 cuvinte, apoi conectează-te acolo cu ele.",
-  "webMovedOpen": "Deschide {address}"
+  "webMovedOpen": "Deschide {address}",
+  "passkeyChoiceFooterWeb": "Browserul sau managerul de parole salvează datele de autentificare ca cheie de acces. Păstrează acea cheie de acces și vei putea intra oricând din nou.",
+  "restoreUsePasskeyWeb": "Folosește cheia de acces",
+  "restorePasskeyFailedWeb": "Kute nu a putut restaura acest portofel cu cheia de acces. Încearcă din nou."
 }

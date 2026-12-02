@@ -15238,4 +15238,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String webMovedOpen(String address) {
     return '$address öffnen';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Dein Login wird von deinem Browser oder Passwortmanager als Passkey gespeichert. Behalte diesen Passkey, dann kommst du jederzeit wieder rein.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Deinen Passkey verwenden';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute konnte dieses Wallet mit deinem Passkey nicht wiederherstellen. Versuche es erneut.';
 }

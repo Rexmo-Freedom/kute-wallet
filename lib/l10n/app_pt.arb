@@ -4507,5 +4507,8 @@
   "webMovedTitle": "A Kute Money mudou-se",
   "webMovedBodyPasskey": "A Kute Money está agora em {address}. Inicie sessão lá com {method}.",
   "webMovedBodyPhrase": "A Kute Money está agora em {address}. Anote as suas 12 palavras e depois inicie sessão lá com elas.",
-  "webMovedOpen": "Abrir {address}"
+  "webMovedOpen": "Abrir {address}",
+  "passkeyChoiceFooterWeb": "O seu navegador ou gestor de palavras-passe guarda o seu acesso como chave de acesso. Mantenha essa chave de acesso e poderá sempre voltar a entrar.",
+  "restoreUsePasskeyWeb": "Usar a sua chave de acesso",
+  "restorePasskeyFailedWeb": "A Kute não conseguiu restaurar esta carteira com a sua chave de acesso. Tente novamente."
 }

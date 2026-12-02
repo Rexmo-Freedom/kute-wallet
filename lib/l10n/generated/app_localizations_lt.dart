@@ -15194,4 +15194,15 @@ class AppLocalizationsLt extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Atidaryti $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Jūsų prisijungimą naršyklė arba slaptažodžių tvarkyklė išsaugo kaip prieigos raktą. Išlaikykite šį prieigos raktą ir visada galėsite vėl prisijungti.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Naudoti prieigos raktą';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nepavyko atkurti šios piniginės su jūsų prieigos raktu. Bandykite dar kartą.';
 }

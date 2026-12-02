@@ -13367,5 +13367,11 @@
   "webMovedBodyPhrase": "Kute Money is now at {address}. Write down your 12 words, then log in there with them.",
   "@webMovedBodyPhrase": {"description": "Web, old address, a 12-word wallet: where Kute Money is now; write the 12 words down, then log in there with them. address is the new web address.", "placeholders": {"address": {"type": "String"}}},
   "webMovedOpen": "Open {address}",
-  "@webMovedOpen": {"description": "Web, old address: button that opens the new web address in a new tab.", "placeholders": {"address": {"type": "String"}}}
+  "@webMovedOpen": {"description": "Web, old address: button that opens the new web address in a new tab.", "placeholders": {"address": {"type": "String"}}},
+  "passkeyChoiceFooterWeb": "Your login is saved as a passkey by your browser or password manager. Keep that passkey and you can always sign back in.",
+  "@passkeyChoiceFooterWeb": {"description": "Web, passkey creation screen footer under the passkey toggle. A browser on a computer may save the passkey in Google Password Manager, Apple Passwords, another password manager or only in that browser, so no account is named and no device type is promised."},
+  "restoreUsePasskeyWeb": "Use your passkey",
+  "@restoreUsePasskeyWeb": {"description": "Web, restore screen: button that restores a passkey wallet with its passkey. Names no account: in a browser the passkey may be held by any password manager."},
+  "restorePasskeyFailedWeb": "Kute couldn't restore this wallet with your passkey. Try again.",
+  "@restorePasskeyFailedWeb": {"description": "Web, restore screen: shown when a passkey restore fails. Names no account: in a browser the passkey may be held by any password manager."}
 }

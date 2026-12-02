@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money is verhuisd",
   "webMovedBodyPasskey": "Kute Money staat nu op {address}. Log daar in met {method}.",
   "webMovedBodyPhrase": "Kute Money staat nu op {address}. Schrijf je 12 woorden op en log daar daarna mee in.",
-  "webMovedOpen": "{address} openen"
+  "webMovedOpen": "{address} openen",
+  "passkeyChoiceFooterWeb": "Je login wordt door je browser of wachtwoordbeheerder als passkey bewaard. Houd die passkey en je komt altijd weer binnen.",
+  "restoreUsePasskeyWeb": "Gebruik je passkey",
+  "restorePasskeyFailedWeb": "Kute kon deze wallet niet herstellen met je passkey. Probeer het opnieuw."
 }

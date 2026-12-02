@@ -4248,5 +4248,8 @@
   "webMovedTitle": "A Kute Money elköltözött",
   "webMovedBodyPasskey": "A Kute Money mostantól itt van: {address}. Ott jelentkezz be ezzel: {method}.",
   "webMovedBodyPhrase": "A Kute Money mostantól itt van: {address}. Írd le a 12 szavadat, aztán ott jelentkezz be velük.",
-  "webMovedOpen": "{address} megnyitása"
+  "webMovedOpen": "{address} megnyitása",
+  "passkeyChoiceFooterWeb": "A belépésedet a böngésződ vagy a jelszókezelőd jelkulcsként menti. Ha megtartod ezt a jelkulcsot, mindig vissza tudsz lépni.",
+  "restoreUsePasskeyWeb": "Jelkulcs használata",
+  "restorePasskeyFailedWeb": "A Kute nem tudta visszaállítani ezt a tárcát a jelkulcsoddal. Próbáld újra."
 }

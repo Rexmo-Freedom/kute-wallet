@@ -15171,4 +15171,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String webMovedOpen(String address) {
     return '$address megnyitása';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'A belépésedet a böngésződ vagy a jelszókezelőd jelkulcsként menti. Ha megtartod ezt a jelkulcsot, mindig vissza tudsz lépni.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Jelkulcs használata';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'A Kute nem tudta visszaállítani ezt a tárcát a jelkulcsoddal. Próbáld újra.';
 }

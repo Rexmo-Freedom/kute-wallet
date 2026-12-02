@@ -15149,4 +15149,15 @@ class AppLocalizationsSk extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Otvoriť $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Tvoje prihlásenie uloží prehliadač alebo správca hesiel ako prístupový kľúč. Ak si ten prístupový kľúč ponecháš, vždy sa dostaneš späť.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Použiť prístupový kľúč';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nedokázala obnoviť túto peňaženku cez prístupový kľúč. Skús to znova.';
 }

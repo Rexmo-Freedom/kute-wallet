@@ -15096,4 +15096,15 @@ class AppLocalizationsLv extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Atvērt $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Tavu pieteikšanos pārlūkprogramma vai paroļu pārvaldnieks saglabā kā piekļuves atslēgu. Saglabā šo piekļuves atslēgu, un vienmēr varēsi atkal piekļūt.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Izmantot piekļuves atslēgu';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute neizdevās atjaunot šo maciņu ar tavu piekļuves atslēgu. Mēģini vēlreiz.';
 }

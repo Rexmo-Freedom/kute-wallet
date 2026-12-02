@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Το Kute Money μετακόμισε",
   "webMovedBodyPasskey": "Το Kute Money βρίσκεται τώρα στο {address}. Συνδέσου εκεί με {method}.",
   "webMovedBodyPhrase": "Το Kute Money βρίσκεται τώρα στο {address}. Γράψε τις 12 λέξεις σου και μετά συνδέσου εκεί με αυτές.",
-  "webMovedOpen": "Άνοιγμα {address}"
+  "webMovedOpen": "Άνοιγμα {address}",
+  "passkeyChoiceFooterWeb": "Η σύνδεσή σου αποθηκεύεται ως κλειδί πρόσβασης από το πρόγραμμα περιήγησης ή τη διαχείριση κωδικών σου. Κράτα αυτό το κλειδί πρόσβασης και θα μπορείς πάντα να μπεις ξανά.",
+  "restoreUsePasskeyWeb": "Χρήση του κλειδιού πρόσβασης",
+  "restorePasskeyFailedWeb": "Το Kute δεν μπόρεσε να επαναφέρει αυτό το πορτοφόλι με το κλειδί πρόσβασής σου. Δοκίμασε ξανά."
 }

@@ -4248,5 +4248,8 @@
   "webMovedTitle": "„Kute Money“ persikėlė",
   "webMovedBodyPasskey": "„Kute Money“ dabar yra adresu {address}. Ten prisijunkite naudodami {method}.",
   "webMovedBodyPhrase": "„Kute Money“ dabar yra adresu {address}. Užsirašykite savo 12 žodžių, tada ten prisijunkite su jais.",
-  "webMovedOpen": "Atidaryti {address}"
+  "webMovedOpen": "Atidaryti {address}",
+  "passkeyChoiceFooterWeb": "Jūsų prisijungimą naršyklė arba slaptažodžių tvarkyklė išsaugo kaip prieigos raktą. Išlaikykite šį prieigos raktą ir visada galėsite vėl prisijungti.",
+  "restoreUsePasskeyWeb": "Naudoti prieigos raktą",
+  "restorePasskeyFailedWeb": "Kute nepavyko atkurti šios piniginės su jūsų prieigos raktu. Bandykite dar kartą."
 }

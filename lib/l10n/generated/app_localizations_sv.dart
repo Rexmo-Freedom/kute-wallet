@@ -15131,4 +15131,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Öppna $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Din inloggning sparas som en nyckel av din webbläsare eller lösenordshanterare. Behåll den nyckeln så kan du alltid komma in igen.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Använd din nyckel';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute kunde inte återställa plånboken med din nyckel. Försök igen.';
 }

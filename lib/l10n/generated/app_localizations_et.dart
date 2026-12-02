@@ -15118,4 +15118,15 @@ class AppLocalizationsEt extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Ava $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Sinu sisselogimine on salvestatud pääsuvõtmena sinu brauserisse või paroolihaldurisse. Hoia see pääsuvõti alles ja pääsed alati tagasi.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Kasuta oma pääsuvõtit';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute ei saanud seda rahakotti sinu pääsuvõtmega taastada. Proovi uuesti.';
 }

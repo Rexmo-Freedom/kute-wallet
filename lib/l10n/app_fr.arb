@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money a déménagé",
   "webMovedBodyPasskey": "Kute Money est désormais sur {address}. Connectez-vous là-bas avec {method}.",
   "webMovedBodyPhrase": "Kute Money est désormais sur {address}. Notez vos 12 mots, puis connectez-vous là-bas avec eux.",
-  "webMovedOpen": "Ouvrir {address}"
+  "webMovedOpen": "Ouvrir {address}",
+  "passkeyChoiceFooterWeb": "Votre connexion est enregistrée sous forme de clé d'accès par votre navigateur ou votre gestionnaire de mots de passe. Gardez cette clé d'accès et vous pourrez toujours vous reconnecter.",
+  "restoreUsePasskeyWeb": "Utiliser votre clé d'accès",
+  "restorePasskeyFailedWeb": "Kute n'a pas pu restaurer ce portefeuille avec votre clé d'accès. Réessayez."
 }

@@ -15202,4 +15202,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Abrir $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'O seu navegador ou gestor de palavras-passe guarda o seu acesso como chave de acesso. Mantenha essa chave de acesso e poderá sempre voltar a entrar.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Usar a sua chave de acesso';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'A Kute não conseguiu restaurar esta carteira com a sua chave de acesso. Tente novamente.';
 }
