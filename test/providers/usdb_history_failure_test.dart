@@ -27,7 +27,7 @@ spark.Payment _receive(String id, int dollars) => spark.Payment(
     timestamp: BigInt.from(1792160000),
     method: spark.PaymentMethod.token,
     details: spark.PaymentDetails.token(
-        metadata: spark.TokenMetadata(
+        metadata: spark.PaymentTokenMetadata(
             identifier: usdbTokenIdentifier,
             issuerPublicKey: 'issuer',
             name: 'USDB',

@@ -75,7 +75,14 @@ Never handlePaymentException(Object e) {
       // prepareUnilateralExit/unilateralExit today, so this is a defensive
       // exhaustiveness branch.
       insufficientCpfpFunds: (err) => throw Exception(
-          "Not enough funds to cover the exit fee. Required: ${err.requiredSat} sats."),
+          "Not enough funds to cover the exit fee. Required: ${err.requiredSats} sats."),
+      // New in breez 0.27/0.28. The app sets no cross-chain config and
+      // grants no token allowances, so these are exhaustiveness branches.
+      crossChainDisabled: (err) =>
+          throw Exception("This route is not available."),
+      depositTooSmall: (err) => throw Exception(
+          "This deposit is too small to claim at current network fees."),
+      tokenAllowance: (err) => _throwParsedMessage(err.details),
       generic: (err) => _throwParsedMessage(err.field0),
     );
   }

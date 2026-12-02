@@ -147,7 +147,7 @@ void main() {
             type: breez.PaymentType.receive,
             method: breez.PaymentMethod.token,
             details: breez.PaymentDetails.token(
-              metadata: breez.TokenMetadata(
+              metadata: breez.PaymentTokenMetadata(
                 identifier: 'btkn1usdb',
                 issuerPublicKey: '02bb',
                 name: 'USDB',
@@ -169,7 +169,8 @@ void main() {
             id: 'wd',
             type: breez.PaymentType.send,
             method: breez.PaymentMethod.withdraw,
-            details: breez.PaymentDetails.withdraw(txId: 'dd' * 32)),
+            details: breez.PaymentDetails.withdraw(
+                txId: 'dd' * 32, vout: 0, destinationAddress: 'bc1qdest')),
         // No live payload (a cache shell).
         _payment(
             id: 'shell',

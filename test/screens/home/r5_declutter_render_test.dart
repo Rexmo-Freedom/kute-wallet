@@ -153,7 +153,7 @@ UsdbTokenTransaction _dollars(String id, double usd, DateTime at) =>
         timestamp: BigInt.from(at.millisecondsSinceEpoch ~/ 1000),
         method: breez.PaymentMethod.token,
         details: breez.PaymentDetails.token(
-          metadata: breez.TokenMetadata(
+          metadata: breez.PaymentTokenMetadata(
             identifier: 'btkn1usdb',
             issuerPublicKey: 'issuer',
             name: 'USDB',

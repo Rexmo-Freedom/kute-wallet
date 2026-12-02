@@ -247,7 +247,7 @@ packages:
       path: "third_party/breez_sdk_spark_flutter"
       relative: true
     source: path
-    version: "0.26.1"
+    version: "0.29.0"
   bs58check:
     dependency: "direct main"
     description:

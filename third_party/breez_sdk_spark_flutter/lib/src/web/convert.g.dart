@@ -37,6 +37,38 @@ String toJsBitcoinNetwork(BitcoinNetwork v) => switch (v) {
   BitcoinNetwork.regtest => 'regtest',
 };
 
+BridgeAmountSide fromJsBridgeAmountSide(Object? o) => switch (o) {
+  'source' => BridgeAmountSide.source,
+  'destination' => BridgeAmountSide.destination,
+  _ => throw ArgumentError.value(o, 'BridgeAmountSide'),
+};
+
+String toJsBridgeAmountSide(BridgeAmountSide v) => switch (v) {
+  BridgeAmountSide.source => 'source',
+  BridgeAmountSide.destination => 'destination',
+};
+
+BridgeStatus fromJsBridgeStatus(Object? o) => switch (o) {
+  'created' => BridgeStatus.created,
+  'pending' => BridgeStatus.pending,
+  'refunding' => BridgeStatus.refunding,
+  'completed' => BridgeStatus.completed,
+  'refunded' => BridgeStatus.refunded,
+  'failed' => BridgeStatus.failed,
+  'expired' => BridgeStatus.expired,
+  _ => throw ArgumentError.value(o, 'BridgeStatus'),
+};
+
+String toJsBridgeStatus(BridgeStatus v) => switch (v) {
+  BridgeStatus.created => 'created',
+  BridgeStatus.pending => 'pending',
+  BridgeStatus.refunding => 'refunding',
+  BridgeStatus.completed => 'completed',
+  BridgeStatus.refunded => 'refunded',
+  BridgeStatus.failed => 'failed',
+  BridgeStatus.expired => 'expired',
+};
+
 ChainApiType fromJsChainApiType(Object? o) => switch (o) {
   'esplora' => ChainApiType.esplora,
   'mempoolSpace' => ChainApiType.mempoolSpace,
@@ -78,10 +110,23 @@ String toJsConversionStatus(ConversionStatus v) => switch (v) {
   ConversionStatus.refunded => 'refunded',
 };
 
+CpfpFundingStrategy fromJsCpfpFundingStrategy(Object? o) => switch (o) {
+  'perBranch' => CpfpFundingStrategy.perBranch,
+  'perNode' => CpfpFundingStrategy.perNode,
+  _ => throw ArgumentError.value(o, 'CpfpFundingStrategy'),
+};
+
+String toJsCpfpFundingStrategy(CpfpFundingStrategy v) => switch (v) {
+  CpfpFundingStrategy.perBranch => 'perBranch',
+  CpfpFundingStrategy.perNode => 'perNode',
+};
+
 CrossChainAddressFamily fromJsCrossChainAddressFamily(Object? o) => switch (o) {
   'evm' => CrossChainAddressFamily.evm,
   'solana' => CrossChainAddressFamily.solana,
   'tron' => CrossChainAddressFamily.tron,
+  'xrp' => CrossChainAddressFamily.xrp,
+  'zcash' => CrossChainAddressFamily.zcash,
   _ => throw ArgumentError.value(o, 'CrossChainAddressFamily'),
 };
 
@@ -89,6 +134,8 @@ String toJsCrossChainAddressFamily(CrossChainAddressFamily v) => switch (v) {
   CrossChainAddressFamily.evm => 'evm',
   CrossChainAddressFamily.solana => 'solana',
   CrossChainAddressFamily.tron => 'tron',
+  CrossChainAddressFamily.xrp => 'xrp',
+  CrossChainAddressFamily.zcash => 'zcash',
 };
 
 CrossChainFeeMode fromJsCrossChainFeeMode(Object? o) => switch (o) {
@@ -141,6 +188,9 @@ ExternalTokenTransactionKind fromJsExternalTokenTransactionKind(Object? o) => sw
   'freeze' => ExternalTokenTransactionKind.freeze,
   'partial' => ExternalTokenTransactionKind.partial,
   'final' => ExternalTokenTransactionKind.final_,
+  'allowanceGrant' => ExternalTokenTransactionKind.allowanceGrant,
+  'allowanceRevoke' => ExternalTokenTransactionKind.allowanceRevoke,
+  'allowanceSpend' => ExternalTokenTransactionKind.allowanceSpend,
   _ => throw ArgumentError.value(o, 'ExternalTokenTransactionKind'),
 };
 
@@ -148,6 +198,9 @@ String toJsExternalTokenTransactionKind(ExternalTokenTransactionKind v) => switc
   ExternalTokenTransactionKind.freeze => 'freeze',
   ExternalTokenTransactionKind.partial => 'partial',
   ExternalTokenTransactionKind.final_ => 'final',
+  ExternalTokenTransactionKind.allowanceGrant => 'allowanceGrant',
+  ExternalTokenTransactionKind.allowanceRevoke => 'allowanceRevoke',
+  ExternalTokenTransactionKind.allowanceSpend => 'allowanceSpend',
 };
 
 FeePolicy fromJsFeePolicy(Object? o) => switch (o) {
@@ -241,6 +294,43 @@ String toJsPaymentType(PaymentType v) => switch (v) {
   PaymentType.receive => 'receive',
 };
 
+RecoveryMethod fromJsRecoveryMethod(Object? o) => switch (o) {
+  'cooperative' => RecoveryMethod.cooperative,
+  'unilateral' => RecoveryMethod.unilateral,
+  _ => throw ArgumentError.value(o, 'RecoveryMethod'),
+};
+
+String toJsRecoveryMethod(RecoveryMethod v) => switch (v) {
+  RecoveryMethod.cooperative => 'cooperative',
+  RecoveryMethod.unilateral => 'unilateral',
+};
+
+RecoveryRedoReason fromJsRecoveryRedoReason(Object? o) => switch (o) {
+  'onChainStateDiverged' => RecoveryRedoReason.onChainStateDiverged,
+  _ => throw ArgumentError.value(o, 'RecoveryRedoReason'),
+};
+
+String toJsRecoveryRedoReason(RecoveryRedoReason v) => switch (v) {
+  RecoveryRedoReason.onChainStateDiverged => 'onChainStateDiverged',
+};
+
+RecoveryTxKind fromJsRecoveryTxKind(Object? o) => switch (o) {
+  'cooperative' => RecoveryTxKind.cooperative,
+  'fanOut' => RecoveryTxKind.fanOut,
+  'node' => RecoveryTxKind.node,
+  'refund' => RecoveryTxKind.refund,
+  'sweep' => RecoveryTxKind.sweep,
+  _ => throw ArgumentError.value(o, 'RecoveryTxKind'),
+};
+
+String toJsRecoveryTxKind(RecoveryTxKind v) => switch (v) {
+  RecoveryTxKind.cooperative => 'cooperative',
+  RecoveryTxKind.fanOut => 'fanOut',
+  RecoveryTxKind.node => 'node',
+  RecoveryTxKind.refund => 'refund',
+  RecoveryTxKind.sweep => 'sweep',
+};
+
 ServiceStatus fromJsServiceStatus(Object? o) => switch (o) {
   'operational' => ServiceStatus.operational,
   'degraded' => ServiceStatus.degraded,
@@ -271,6 +361,19 @@ String toJsSparkHtlcStatus(SparkHtlcStatus v) => switch (v) {
   SparkHtlcStatus.returned => 'returned',
 };
 
+StableBalanceConversionKind fromJsStableBalanceConversionKind(Object? o) => switch (o) {
+  'perReceive' => StableBalanceConversionKind.perReceive,
+  'autoConvert' => StableBalanceConversionKind.autoConvert,
+  'deactivation' => StableBalanceConversionKind.deactivation,
+  _ => throw ArgumentError.value(o, 'StableBalanceConversionKind'),
+};
+
+String toJsStableBalanceConversionKind(StableBalanceConversionKind v) => switch (v) {
+  StableBalanceConversionKind.perReceive => 'perReceive',
+  StableBalanceConversionKind.autoConvert => 'autoConvert',
+  StableBalanceConversionKind.deactivation => 'deactivation',
+};
+
 SwapDegradation fromJsSwapDegradation(Object? o) => switch (o) {
   'belowMinimum' => SwapDegradation.belowMinimum,
   'unexpectedAsset' => SwapDegradation.unexpectedAsset,
@@ -284,6 +387,63 @@ String toJsSwapDegradation(SwapDegradation v) => switch (v) {
   SwapDegradation.missingInfo => 'missingInfo',
 };
 
+TokenAllowanceErrorReason fromJsTokenAllowanceErrorReason(Object? o) => switch (o) {
+  'notEnabled' => TokenAllowanceErrorReason.notEnabled,
+  'notFound' => TokenAllowanceErrorReason.notFound,
+  'revoked' => TokenAllowanceErrorReason.revoked,
+  'expired' => TokenAllowanceErrorReason.expired,
+  'notSpendable' => TokenAllowanceErrorReason.notSpendable,
+  'overPerPaymentLimit' => TokenAllowanceErrorReason.overPerPaymentLimit,
+  'overTotalLimit' => TokenAllowanceErrorReason.overTotalLimit,
+  'recipientNotAllowed' => TokenAllowanceErrorReason.recipientNotAllowed,
+  'payerInsufficientFunds' => TokenAllowanceErrorReason.payerInsufficientFunds,
+  'alreadyActive' => TokenAllowanceErrorReason.alreadyActive,
+  'quotaExceeded' => TokenAllowanceErrorReason.quotaExceeded,
+  'preparedPullStale' => TokenAllowanceErrorReason.preparedPullStale,
+  _ => throw ArgumentError.value(o, 'TokenAllowanceErrorReason'),
+};
+
+String toJsTokenAllowanceErrorReason(TokenAllowanceErrorReason v) => switch (v) {
+  TokenAllowanceErrorReason.notEnabled => 'notEnabled',
+  TokenAllowanceErrorReason.notFound => 'notFound',
+  TokenAllowanceErrorReason.revoked => 'revoked',
+  TokenAllowanceErrorReason.expired => 'expired',
+  TokenAllowanceErrorReason.notSpendable => 'notSpendable',
+  TokenAllowanceErrorReason.overPerPaymentLimit => 'overPerPaymentLimit',
+  TokenAllowanceErrorReason.overTotalLimit => 'overTotalLimit',
+  TokenAllowanceErrorReason.recipientNotAllowed => 'recipientNotAllowed',
+  TokenAllowanceErrorReason.payerInsufficientFunds => 'payerInsufficientFunds',
+  TokenAllowanceErrorReason.alreadyActive => 'alreadyActive',
+  TokenAllowanceErrorReason.quotaExceeded => 'quotaExceeded',
+  TokenAllowanceErrorReason.preparedPullStale => 'preparedPullStale',
+};
+
+TokenAllowanceRole fromJsTokenAllowanceRole(Object? o) => switch (o) {
+  'owner' => TokenAllowanceRole.owner,
+  'spender' => TokenAllowanceRole.spender,
+  _ => throw ArgumentError.value(o, 'TokenAllowanceRole'),
+};
+
+String toJsTokenAllowanceRole(TokenAllowanceRole v) => switch (v) {
+  TokenAllowanceRole.owner => 'owner',
+  TokenAllowanceRole.spender => 'spender',
+};
+
+TokenAllowanceStatus fromJsTokenAllowanceStatus(Object? o) => switch (o) {
+  'active' => TokenAllowanceStatus.active,
+  'exhausted' => TokenAllowanceStatus.exhausted,
+  'expired' => TokenAllowanceStatus.expired,
+  'revoked' => TokenAllowanceStatus.revoked,
+  _ => throw ArgumentError.value(o, 'TokenAllowanceStatus'),
+};
+
+String toJsTokenAllowanceStatus(TokenAllowanceStatus v) => switch (v) {
+  TokenAllowanceStatus.active => 'active',
+  TokenAllowanceStatus.exhausted => 'exhausted',
+  TokenAllowanceStatus.expired => 'expired',
+  TokenAllowanceStatus.revoked => 'revoked',
+};
+
 TokenTransactionType fromJsTokenTransactionType(Object? o) => switch (o) {
   'transfer' => TokenTransactionType.transfer,
   'mint' => TokenTransactionType.mint,
@@ -295,30 +455,6 @@ String toJsTokenTransactionType(TokenTransactionType v) => switch (v) {
   TokenTransactionType.transfer => 'transfer',
   TokenTransactionType.mint => 'mint',
   TokenTransactionType.burn => 'burn',
-};
-
-UnilateralExitRedoReason fromJsUnilateralExitRedoReason(Object? o) => switch (o) {
-  'onChainStateDiverged' => UnilateralExitRedoReason.onChainStateDiverged,
-  _ => throw ArgumentError.value(o, 'UnilateralExitRedoReason'),
-};
-
-String toJsUnilateralExitRedoReason(UnilateralExitRedoReason v) => switch (v) {
-  UnilateralExitRedoReason.onChainStateDiverged => 'onChainStateDiverged',
-};
-
-UnilateralExitTxKind fromJsUnilateralExitTxKind(Object? o) => switch (o) {
-  'fanOut' => UnilateralExitTxKind.fanOut,
-  'node' => UnilateralExitTxKind.node,
-  'refund' => UnilateralExitTxKind.refund,
-  'sweep' => UnilateralExitTxKind.sweep,
-  _ => throw ArgumentError.value(o, 'UnilateralExitTxKind'),
-};
-
-String toJsUnilateralExitTxKind(UnilateralExitTxKind v) => switch (v) {
-  UnilateralExitTxKind.fanOut => 'fanOut',
-  UnilateralExitTxKind.node => 'node',
-  UnilateralExitTxKind.refund => 'refund',
-  UnilateralExitTxKind.sweep => 'sweep',
 };
 
 AddContactRequest fromJsAddContactRequest(Object? o) {
@@ -393,7 +529,7 @@ BatchTotal fromJsBatchTotal(Object? o) {
 
 Map<String, Object?> toJsBatchTotal(BatchTotal v) => {
   'tokenIdentifier': (v.tokenIdentifier == null ? null : v.tokenIdentifier!),
-  'amount': v.amount.toString(),
+  'amount': JsBig(v.amount),
 };
 
 Bip21Details fromJsBip21Details(Object? o) {
@@ -590,6 +726,139 @@ Map<String, Object?> toJsBolt12OfferDetails(Bolt12OfferDetails v) => {
   'signingPubkey': (v.signingPubkey == null ? null : v.signingPubkey!),
 };
 
+BridgeFromCashAppRequest fromJsBridgeFromCashAppRequest(Object? o) {
+  final m = jsObj(o);
+  return BridgeFromCashAppRequest(
+    address: jsString(m['address']),
+    route: fromJsCrossChainRoutePair(m['route']),
+    amount: jsBigInt(m['amount']),
+    feePolicy: (m['feePolicy'] == null ? null : fromJsFeePolicy(m['feePolicy'])),
+    maxSlippageBps: (m['maxSlippageBps'] == null ? null : jsInt(m['maxSlippageBps'])),
+  );
+}
+
+Map<String, Object?> toJsBridgeFromCashAppRequest(BridgeFromCashAppRequest v) => {
+  'address': v.address,
+  'route': toJsCrossChainRoutePair(v.route),
+  'amount': JsBig(v.amount),
+  'feePolicy': (v.feePolicy == null ? null : toJsFeePolicy(v.feePolicy!)),
+  'maxSlippageBps': (v.maxSlippageBps == null ? null : v.maxSlippageBps!),
+};
+
+BridgeFromCashAppResponse fromJsBridgeFromCashAppResponse(Object? o) {
+  final m = jsObj(o);
+  return BridgeFromCashAppResponse(
+    url: jsString(m['url']),
+    amountSats: jsBigInt(m['amountSats']),
+    estimatedOut: jsBigInt(m['estimatedOut']),
+    asset: jsString(m['asset']),
+    serviceFeeAmount: jsBigInt(m['serviceFeeAmount']),
+    serviceFeeAsset: (m['serviceFeeAsset'] == null ? null : jsString(m['serviceFeeAsset'])),
+    serviceFeeAssetDecimals: (m['serviceFeeAssetDecimals'] == null
+        ? null
+        : jsInt(m['serviceFeeAssetDecimals'])),
+    expiresAt: jsBigInt(m['expiresAt']),
+  );
+}
+
+Map<String, Object?> toJsBridgeFromCashAppResponse(BridgeFromCashAppResponse v) => {
+  'url': v.url,
+  'amountSats': v.amountSats.toInt(),
+  'estimatedOut': JsBig(v.estimatedOut),
+  'asset': v.asset,
+  'serviceFeeAmount': JsBig(v.serviceFeeAmount),
+  'serviceFeeAsset': (v.serviceFeeAsset == null ? null : v.serviceFeeAsset!),
+  'serviceFeeAssetDecimals': (v.serviceFeeAssetDecimals == null ? null : v.serviceFeeAssetDecimals!),
+  'expiresAt': v.expiresAt.toInt(),
+};
+
+BridgeRoutePair fromJsBridgeRoutePair(Object? o) {
+  final m = jsObj(o);
+  return BridgeRoutePair(
+    provider: fromJsCrossChainProvider(m['provider']),
+    source: fromJsBridgeRoutePairSide(m['source']),
+    destination: fromJsBridgeRoutePairSide(m['destination']),
+    limits: (m['limits'] == null ? null : fromJsCrossChainRouteLimits(m['limits'])),
+    amountSide: fromJsBridgeAmountSide(m['amountSide']),
+  );
+}
+
+Map<String, Object?> toJsBridgeRoutePair(BridgeRoutePair v) => {
+  'provider': toJsCrossChainProvider(v.provider),
+  'source': toJsBridgeRoutePairSide(v.source),
+  'destination': toJsBridgeRoutePairSide(v.destination),
+  'limits': (v.limits == null ? null : toJsCrossChainRouteLimits(v.limits!)),
+  'amountSide': toJsBridgeAmountSide(v.amountSide),
+};
+
+BridgeRoutePairSide fromJsBridgeRoutePairSide(Object? o) {
+  final m = jsObj(o);
+  return BridgeRoutePairSide(
+    chain: jsString(m['chain']),
+    chainId: (m['chainId'] == null ? null : jsString(m['chainId'])),
+    asset: jsString(m['asset']),
+    contractAddress: (m['contractAddress'] == null ? null : jsString(m['contractAddress'])),
+    decimals: jsInt(m['decimals']),
+  );
+}
+
+Map<String, Object?> toJsBridgeRoutePairSide(BridgeRoutePairSide v) => {
+  'chain': v.chain,
+  'chainId': (v.chainId == null ? null : v.chainId!),
+  'asset': v.asset,
+  'contractAddress': (v.contractAddress == null ? null : v.contractAddress!),
+  'decimals': v.decimals,
+};
+
+BridgeToCashAppRequest fromJsBridgeToCashAppRequest(Object? o) {
+  final m = jsObj(o);
+  return BridgeToCashAppRequest(
+    recipient: jsString(m['recipient']),
+    route: fromJsCrossChainRoutePair(m['route']),
+    amount: jsBigInt(m['amount']),
+    feePolicy: (m['feePolicy'] == null ? null : fromJsFeePolicy(m['feePolicy'])),
+    refundAddress: jsString(m['refundAddress']),
+    maxSlippageBps: (m['maxSlippageBps'] == null ? null : jsInt(m['maxSlippageBps'])),
+  );
+}
+
+Map<String, Object?> toJsBridgeToCashAppRequest(BridgeToCashAppRequest v) => {
+  'recipient': v.recipient,
+  'route': toJsCrossChainRoutePair(v.route),
+  'amount': JsBig(v.amount),
+  'feePolicy': (v.feePolicy == null ? null : toJsFeePolicy(v.feePolicy!)),
+  'refundAddress': v.refundAddress,
+  'maxSlippageBps': (v.maxSlippageBps == null ? null : v.maxSlippageBps!),
+};
+
+BridgeToCashAppResponse fromJsBridgeToCashAppResponse(Object? o) {
+  final m = jsObj(o);
+  return BridgeToCashAppResponse(
+    paymentRequest: jsString(m['paymentRequest']),
+    info: fromJsCrossChainReceiveInfo(m['info']),
+  );
+}
+
+Map<String, Object?> toJsBridgeToCashAppResponse(BridgeToCashAppResponse v) => {
+  'paymentRequest': v.paymentRequest,
+  'info': toJsCrossChainReceiveInfo(v.info),
+};
+
+BridgingConfig fromJsBridgingConfig(Object? o) {
+  final m = jsObj(o);
+  return BridgingConfig(
+    apiKey: jsString(m['apiKey']),
+    proxy: (m['proxy'] == null ? null : fromJsProxyConfig(m['proxy'])),
+    crossChainConfig: (m['crossChainConfig'] == null ? null : fromJsCrossChainConfig(m['crossChainConfig'])),
+  );
+}
+
+Map<String, Object?> toJsBridgingConfig(BridgingConfig v) => {
+  'apiKey': v.apiKey,
+  'proxy': (v.proxy == null ? null : toJsProxyConfig(v.proxy!)),
+  'crossChainConfig': (v.crossChainConfig == null ? null : toJsCrossChainConfig(v.crossChainConfig!)),
+};
+
 BuildUnsignedBatchPackageRequest fromJsBuildUnsignedBatchPackageRequest(Object? o) {
   final m = jsObj(o);
   return BuildUnsignedBatchPackageRequest(
@@ -610,6 +879,17 @@ BuildUnsignedLnurlPayPackageRequest fromJsBuildUnsignedLnurlPayPackageRequest(Ob
 
 Map<String, Object?> toJsBuildUnsignedLnurlPayPackageRequest(BuildUnsignedLnurlPayPackageRequest v) => {
   'prepareResponse': toJsPrepareLnurlPayResponse(v.prepareResponse),
+};
+
+BuildUnsignedPullPackageRequest fromJsBuildUnsignedPullPackageRequest(Object? o) {
+  final m = jsObj(o);
+  return BuildUnsignedPullPackageRequest(
+    prepareResponse: fromJsPreparePullPaymentResponse(m['prepareResponse']),
+  );
+}
+
+Map<String, Object?> toJsBuildUnsignedPullPackageRequest(BuildUnsignedPullPackageRequest v) => {
+  'prepareResponse': toJsPreparePullPaymentResponse(v.prepareResponse),
 };
 
 BuildUnsignedTransferPackageRequest fromJsBuildUnsignedTransferPackageRequest(Object? o) {
@@ -634,10 +914,16 @@ Map<String, Object?> toJsBurnIssuerTokenRequest(BurnIssuerTokenRequest v) => {'a
 
 BuyBitcoinResponse fromJsBuyBitcoinResponse(Object? o) {
   final m = jsObj(o);
-  return BuyBitcoinResponse(url: jsString(m['url']));
+  return BuyBitcoinResponse(
+    url: jsString(m['url']),
+    crossChainInfo: (m['crossChainInfo'] == null ? null : fromJsCrossChainReceiveInfo(m['crossChainInfo'])),
+  );
 }
 
-Map<String, Object?> toJsBuyBitcoinResponse(BuyBitcoinResponse v) => {'url': v.url};
+Map<String, Object?> toJsBuyBitcoinResponse(BuyBitcoinResponse v) => {
+  'url': v.url,
+  'crossChainInfo': (v.crossChainInfo == null ? null : toJsCrossChainReceiveInfo(v.crossChainInfo!)),
+};
 
 CheckLightningAddressRequest fromJsCheckLightningAddressRequest(Object? o) {
   final m = jsObj(o);
@@ -670,26 +956,26 @@ CheckMessageResponse fromJsCheckMessageResponse(Object? o) {
 
 Map<String, Object?> toJsCheckMessageResponse(CheckMessageResponse v) => {'isValid': v.isValid};
 
-CheckUnilateralExitRequest fromJsCheckUnilateralExitRequest(Object? o) {
+CheckRecoverFundsRequest fromJsCheckRecoverFundsRequest(Object? o) {
   final m = jsObj(o);
-  return CheckUnilateralExitRequest(exit: fromJsUnilateralExitResponse(m['exit']));
+  return CheckRecoverFundsRequest(recovery: fromJsRecoverFundsResponse(m['recovery']));
 }
 
-Map<String, Object?> toJsCheckUnilateralExitRequest(CheckUnilateralExitRequest v) => {
-  'exit': toJsUnilateralExitResponse(v.exit),
+Map<String, Object?> toJsCheckRecoverFundsRequest(CheckRecoverFundsRequest v) => {
+  'recovery': toJsRecoverFundsResponse(v.recovery),
 };
 
-CheckUnilateralExitResponse fromJsCheckUnilateralExitResponse(Object? o) {
+CheckRecoverFundsResponse fromJsCheckRecoverFundsResponse(Object? o) {
   final m = jsObj(o);
-  return CheckUnilateralExitResponse(
-    exit: fromJsUnilateralExitResponse(m['exit']),
-    verdict: fromJsUnilateralExitVerdict(m['verdict']),
+  return CheckRecoverFundsResponse(
+    recovery: fromJsRecoverFundsResponse(m['recovery']),
+    verdict: fromJsRecoveryVerdict(m['verdict']),
   );
 }
 
-Map<String, Object?> toJsCheckUnilateralExitResponse(CheckUnilateralExitResponse v) => {
-  'exit': toJsUnilateralExitResponse(v.exit),
-  'verdict': toJsUnilateralExitVerdict(v.verdict),
+Map<String, Object?> toJsCheckRecoverFundsResponse(CheckRecoverFundsResponse v) => {
+  'recovery': toJsRecoverFundsResponse(v.recovery),
+  'verdict': toJsRecoveryVerdict(v.verdict),
 };
 
 ClaimDepositQuote fromJsClaimDepositQuote(Object? o) {
@@ -698,7 +984,7 @@ ClaimDepositQuote fromJsClaimDepositQuote(Object? o) {
     confirmationsRequired: jsInt(m['confirmationsRequired']),
     creditAmountSats: jsBigInt(m['creditAmountSats']),
     feeSats: jsBigInt(m['feeSats']),
-    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
+    maxFeeSats: (m['maxFeeSats'] == null ? null : jsBigInt(m['maxFeeSats'])),
     isEstimate: jsBool(m['isEstimate']),
   );
 }
@@ -707,7 +993,7 @@ Map<String, Object?> toJsClaimDepositQuote(ClaimDepositQuote v) => {
   'confirmationsRequired': v.confirmationsRequired,
   'creditAmountSats': v.creditAmountSats.toInt(),
   'feeSats': v.feeSats.toInt(),
-  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
+  'maxFeeSats': (v.maxFeeSats == null ? null : v.maxFeeSats!.toInt()),
   'isEstimate': v.isEstimate,
 };
 
@@ -737,10 +1023,16 @@ Map<String, Object?> toJsClaimDepositResponse(ClaimDepositResponse v) => {
 
 ClaimHtlcPaymentRequest fromJsClaimHtlcPaymentRequest(Object? o) {
   final m = jsObj(o);
-  return ClaimHtlcPaymentRequest(preimage: jsString(m['preimage']));
+  return ClaimHtlcPaymentRequest(
+    preimage: jsString(m['preimage']),
+    transferId: (m['transferId'] == null ? null : jsString(m['transferId'])),
+  );
 }
 
-Map<String, Object?> toJsClaimHtlcPaymentRequest(ClaimHtlcPaymentRequest v) => {'preimage': v.preimage};
+Map<String, Object?> toJsClaimHtlcPaymentRequest(ClaimHtlcPaymentRequest v) => {
+  'preimage': v.preimage,
+  'transferId': (v.transferId == null ? null : v.transferId!),
+};
 
 ClaimHtlcPaymentResponse fromJsClaimHtlcPaymentResponse(Object? o) {
   final m = jsObj(o);
@@ -774,6 +1066,9 @@ Config fromJsConfig(Object? o) {
     lnurlDomain: (m['lnurlDomain'] == null ? null : jsString(m['lnurlDomain'])),
     preferSparkOverLightning: jsBool(m['preferSparkOverLightning']),
     exitChainAutoFetchEnabled: jsBool(m['exitChainAutoFetchEnabled']),
+    watchtowerFeeLadderEnabled: (m['watchtowerFeeLadderEnabled'] == null
+        ? null
+        : jsBool(m['watchtowerFeeLadderEnabled'])),
     externalInputParsers: (m['externalInputParsers'] == null
         ? null
         : jsList(m['externalInputParsers'], (x) => fromJsExternalInputParser(x))),
@@ -801,6 +1096,7 @@ Map<String, Object?> toJsConfig(Config v) => {
   'lnurlDomain': (v.lnurlDomain == null ? null : v.lnurlDomain!),
   'preferSparkOverLightning': v.preferSparkOverLightning,
   'exitChainAutoFetchEnabled': v.exitChainAutoFetchEnabled,
+  'watchtowerFeeLadderEnabled': (v.watchtowerFeeLadderEnabled == null ? null : v.watchtowerFeeLadderEnabled!),
   'externalInputParsers': (v.externalInputParsers == null
       ? null
       : v.externalInputParsers!.map((x) => toJsExternalInputParser(x)).toList()),
@@ -1004,8 +1300,63 @@ ConversionSide fromJsConversionSide(Object? o) {
 Map<String, Object?> toJsConversionSide(ConversionSide v) => {
   'chain': toJsConversionChain(v.chain),
   'asset': toJsConversionAsset(v.asset),
-  'amount': v.amount.toString(),
-  'fee': v.fee.toString(),
+  'amount': JsBig(v.amount),
+  'fee': JsBig(v.fee),
+};
+
+CooperativeRecoveryFailure fromJsCooperativeRecoveryFailure(Object? o) {
+  final m = jsObj(o);
+  return CooperativeRecoveryFailure(
+    leafId: jsString(m['leafId']),
+    outputTxid: jsString(m['outputTxid']),
+    outputVout: jsInt(m['outputVout']),
+    error: fromJsCooperativeRecoveryError(m['error']),
+  );
+}
+
+Map<String, Object?> toJsCooperativeRecoveryFailure(CooperativeRecoveryFailure v) => {
+  'leafId': v.leafId,
+  'outputTxid': v.outputTxid,
+  'outputVout': v.outputVout,
+  'error': toJsCooperativeRecoveryError(v.error),
+};
+
+CreateBridgeRequest fromJsCreateBridgeRequest(Object? o) {
+  final m = jsObj(o);
+  return CreateBridgeRequest(
+    recipient: jsString(m['recipient']),
+    route: fromJsBridgeRoutePair(m['route']),
+    amount: jsBigInt(m['amount']),
+    refundAddress: (m['refundAddress'] == null ? null : jsString(m['refundAddress'])),
+    feePolicy: (m['feePolicy'] == null ? null : fromJsFeePolicy(m['feePolicy'])),
+    maxSlippageBps: (m['maxSlippageBps'] == null ? null : jsInt(m['maxSlippageBps'])),
+  );
+}
+
+Map<String, Object?> toJsCreateBridgeRequest(CreateBridgeRequest v) => {
+  'recipient': v.recipient,
+  'route': toJsBridgeRoutePair(v.route),
+  'amount': JsBig(v.amount),
+  'refundAddress': (v.refundAddress == null ? null : v.refundAddress!),
+  'feePolicy': (v.feePolicy == null ? null : toJsFeePolicy(v.feePolicy!)),
+  'maxSlippageBps': (v.maxSlippageBps == null ? null : v.maxSlippageBps!),
+};
+
+CreateBridgeResponse fromJsCreateBridgeResponse(Object? o) {
+  final m = jsObj(o);
+  return CreateBridgeResponse(
+    bridgeId: jsString(m['bridgeId']),
+    statusToken: (m['statusToken'] == null ? null : jsString(m['statusToken'])),
+    paymentRequest: jsString(m['paymentRequest']),
+    info: fromJsCrossChainReceiveInfo(m['info']),
+  );
+}
+
+Map<String, Object?> toJsCreateBridgeResponse(CreateBridgeResponse v) => {
+  'bridgeId': v.bridgeId,
+  'statusToken': (v.statusToken == null ? null : v.statusToken!),
+  'paymentRequest': v.paymentRequest,
+  'info': toJsCrossChainReceiveInfo(v.info),
 };
 
 CreateIssuerTokenRequest fromJsCreateIssuerTokenRequest(Object? o) {
@@ -1016,6 +1367,7 @@ CreateIssuerTokenRequest fromJsCreateIssuerTokenRequest(Object? o) {
     decimals: jsInt(m['decimals']),
     isFreezable: jsBool(m['isFreezable']),
     maxSupply: jsBigInt(m['maxSupply']),
+    extraMetadata: (m['extraMetadata'] == null ? null : jsBytes(m['extraMetadata'])),
   );
 }
 
@@ -1025,6 +1377,7 @@ Map<String, Object?> toJsCreateIssuerTokenRequest(CreateIssuerTokenRequest v) =>
   'decimals': v.decimals,
   'isFreezable': v.isFreezable,
   'maxSupply': JsBig(v.maxSupply),
+  'extraMetadata': (v.extraMetadata == null ? null : List<int>.of(v.extraMetadata!)),
 };
 
 CreatePasskeyOutput fromJsCreatePasskeyOutput(Object? o) {
@@ -1038,6 +1391,36 @@ CreatePasskeyOutput fromJsCreatePasskeyOutput(Object? o) {
 Map<String, Object?> toJsCreatePasskeyOutput(CreatePasskeyOutput v) => {
   'credential': toJsPasskeyCredential(v.credential),
   'seeds': (v.seeds == null ? null : v.seeds!.map((x) => JsTyped(x)).toList()),
+};
+
+CreateTokenAllowanceRequest fromJsCreateTokenAllowanceRequest(Object? o) {
+  final m = jsObj(o);
+  return CreateTokenAllowanceRequest(
+    spenderAddress: jsString(m['spenderAddress']),
+    tokenIdentifier: jsString(m['tokenIdentifier']),
+    maxPerPayment: fromJsTokenAllowanceLimit(m['maxPerPayment']),
+    maxTotal: fromJsTokenAllowanceLimit(m['maxTotal']),
+    expiryTime: jsBigInt(m['expiryTime']),
+    allowedRecipients: jsList(m['allowedRecipients'], (x) => jsString(x)),
+  );
+}
+
+Map<String, Object?> toJsCreateTokenAllowanceRequest(CreateTokenAllowanceRequest v) => {
+  'spenderAddress': v.spenderAddress,
+  'tokenIdentifier': v.tokenIdentifier,
+  'maxPerPayment': toJsTokenAllowanceLimit(v.maxPerPayment),
+  'maxTotal': toJsTokenAllowanceLimit(v.maxTotal),
+  'expiryTime': v.expiryTime.toInt(),
+  'allowedRecipients': v.allowedRecipients.map((x) => x).toList(),
+};
+
+CreateTokenAllowanceResponse fromJsCreateTokenAllowanceResponse(Object? o) {
+  final m = jsObj(o);
+  return CreateTokenAllowanceResponse(allowance: fromJsTokenAllowance(m['allowance']));
+}
+
+Map<String, Object?> toJsCreateTokenAllowanceResponse(CreateTokenAllowanceResponse v) => {
+  'allowance': toJsTokenAllowance(v.allowance),
 };
 
 Credentials fromJsCredentials(Object? o) {
@@ -1076,7 +1459,7 @@ Map<String, Object?> toJsCrossChainAddressDetails(CrossChainAddressDetails v) =>
   'addressFamily': toJsCrossChainAddressFamily(v.addressFamily),
   'contractAddress': (v.contractAddress == null ? null : v.contractAddress!),
   'chainId': (v.chainId == null ? null : v.chainId!.toInt()),
-  'amount': (v.amount == null ? null : v.amount!.toString()),
+  'amount': (v.amount == null ? null : JsBig(v.amount!)),
 };
 
 CrossChainConfig fromJsCrossChainConfig(Object? o) {
@@ -1097,6 +1480,7 @@ Map<String, Object?> toJsCrossChainConfig(CrossChainConfig v) => {
 CrossChainReceiveInfo fromJsCrossChainReceiveInfo(Object? o) {
   final m = jsObj(o);
   return CrossChainReceiveInfo(
+    quoteId: jsString(m['quoteId']),
     depositAddress: jsString(m['depositAddress']),
     depositAmount: jsBigInt(m['depositAmount']),
     expectedReceivedAmount: jsBigInt(m['expectedReceivedAmount']),
@@ -1112,12 +1496,13 @@ CrossChainReceiveInfo fromJsCrossChainReceiveInfo(Object? o) {
 }
 
 Map<String, Object?> toJsCrossChainReceiveInfo(CrossChainReceiveInfo v) => {
+  'quoteId': v.quoteId,
   'depositAddress': v.depositAddress,
-  'depositAmount': v.depositAmount.toString(),
-  'expectedReceivedAmount': v.expectedReceivedAmount.toString(),
+  'depositAmount': JsBig(v.depositAmount),
+  'expectedReceivedAmount': JsBig(v.expectedReceivedAmount),
   'destinationAsset': v.destinationAsset,
   'tokenIdentifier': (v.tokenIdentifier == null ? null : v.tokenIdentifier!),
-  'serviceFeeAmount': v.serviceFeeAmount.toString(),
+  'serviceFeeAmount': JsBig(v.serviceFeeAmount),
   'serviceFeeAsset': (v.serviceFeeAsset == null ? null : v.serviceFeeAsset!),
   'serviceFeeAssetDecimals': (v.serviceFeeAssetDecimals == null ? null : v.serviceFeeAssetDecimals!),
   'expiresAt': v.expiresAt.toInt(),
@@ -1134,8 +1519,8 @@ CrossChainRouteLimits fromJsCrossChainRouteLimits(Object? o) {
 }
 
 Map<String, Object?> toJsCrossChainRouteLimits(CrossChainRouteLimits v) => {
-  'minAmount': (v.minAmount == null ? null : v.minAmount!.toString()),
-  'maxAmount': (v.maxAmount == null ? null : v.maxAmount!.toString()),
+  'minAmount': (v.minAmount == null ? null : JsBig(v.minAmount!)),
+  'maxAmount': (v.maxAmount == null ? null : JsBig(v.maxAmount!)),
   'minUsdCents': (v.minUsdCents == null ? null : v.minUsdCents!.toInt()),
   'maxUsdCents': (v.maxUsdCents == null ? null : v.maxUsdCents!.toInt()),
 };
@@ -1501,6 +1886,46 @@ Map<String, Object?> toJsFetchConversionLimitsResponse(FetchConversionLimitsResp
   'minToAmount': (v.minToAmount == null ? null : JsBig(v.minToAmount!)),
 };
 
+FetchHtlcPaymentsRequest fromJsFetchHtlcPaymentsRequest(Object? o) {
+  final m = jsObj(o);
+  return FetchHtlcPaymentsRequest(paymentHash: jsString(m['paymentHash']));
+}
+
+Map<String, Object?> toJsFetchHtlcPaymentsRequest(FetchHtlcPaymentsRequest v) => {
+  'paymentHash': v.paymentHash,
+};
+
+FetchHtlcPaymentsResponse fromJsFetchHtlcPaymentsResponse(Object? o) {
+  final m = jsObj(o);
+  return FetchHtlcPaymentsResponse(payments: jsList(m['payments'], (x) => fromJsHtlcPayment(x)));
+}
+
+Map<String, Object?> toJsFetchHtlcPaymentsResponse(FetchHtlcPaymentsResponse v) => {
+  'payments': v.payments.map((x) => toJsHtlcPayment(x)).toList(),
+};
+
+FetchLightningSendStatusRequest fromJsFetchLightningSendStatusRequest(Object? o) {
+  final m = jsObj(o);
+  return FetchLightningSendStatusRequest(invoice: jsString(m['invoice']));
+}
+
+Map<String, Object?> toJsFetchLightningSendStatusRequest(FetchLightningSendStatusRequest v) => {
+  'invoice': v.invoice,
+};
+
+FetchLightningSendStatusResponse fromJsFetchLightningSendStatusResponse(Object? o) {
+  final m = jsObj(o);
+  return FetchLightningSendStatusResponse(
+    status: (m['status'] == null ? null : fromJsPaymentStatus(m['status'])),
+    preimage: (m['preimage'] == null ? null : jsString(m['preimage'])),
+  );
+}
+
+Map<String, Object?> toJsFetchLightningSendStatusResponse(FetchLightningSendStatusResponse v) => {
+  'status': (v.status == null ? null : toJsPaymentStatus(v.status!)),
+  'preimage': (v.preimage == null ? null : v.preimage!),
+};
+
 FiatCurrency fromJsFiatCurrency(Object? o) {
   final m = jsObj(o);
   return FiatCurrency(id: jsString(m['id']), info: fromJsCurrencyInfo(m['info']));
@@ -1528,6 +1953,62 @@ Map<String, Object?> toJsFreezeIssuerTokenResponse(FreezeIssuerTokenResponse v) 
   'impactedTokenAmount': JsBig(v.impactedTokenAmount),
 };
 
+GetBridgeRoutesRequest fromJsGetBridgeRoutesRequest(Object? o) {
+  final m = jsObj(o);
+  return GetBridgeRoutesRequest(recipient: jsString(m['recipient']));
+}
+
+Map<String, Object?> toJsGetBridgeRoutesRequest(GetBridgeRoutesRequest v) => {'recipient': v.recipient};
+
+GetBridgeRoutesResponse fromJsGetBridgeRoutesResponse(Object? o) {
+  final m = jsObj(o);
+  return GetBridgeRoutesResponse(routes: jsList(m['routes'], (x) => fromJsBridgeRoutePair(x)));
+}
+
+Map<String, Object?> toJsGetBridgeRoutesResponse(GetBridgeRoutesResponse v) => {
+  'routes': v.routes.map((x) => toJsBridgeRoutePair(x)).toList(),
+};
+
+GetBridgeStatusRequest fromJsGetBridgeStatusRequest(Object? o) {
+  final m = jsObj(o);
+  return GetBridgeStatusRequest(
+    bridgeId: jsString(m['bridgeId']),
+    statusToken: (m['statusToken'] == null ? null : jsString(m['statusToken'])),
+  );
+}
+
+Map<String, Object?> toJsGetBridgeStatusRequest(GetBridgeStatusRequest v) => {
+  'bridgeId': v.bridgeId,
+  'statusToken': (v.statusToken == null ? null : v.statusToken!),
+};
+
+GetBridgeStatusResponse fromJsGetBridgeStatusResponse(Object? o) {
+  final m = jsObj(o);
+  return GetBridgeStatusResponse(
+    status: fromJsBridgeStatus(m['status']),
+    providerStatus: (m['providerStatus'] == null ? null : jsString(m['providerStatus'])),
+    orderId: (m['orderId'] == null ? null : jsString(m['orderId'])),
+    amountIn: (m['amountIn'] == null ? null : jsBigInt(m['amountIn'])),
+    amountOut: (m['amountOut'] == null ? null : jsBigInt(m['amountOut'])),
+    depositTxHash: (m['depositTxHash'] == null ? null : jsString(m['depositTxHash'])),
+    deliveryTxHash: (m['deliveryTxHash'] == null ? null : jsString(m['deliveryTxHash'])),
+    refundTxHash: (m['refundTxHash'] == null ? null : jsString(m['refundTxHash'])),
+    errorCode: (m['errorCode'] == null ? null : jsString(m['errorCode'])),
+  );
+}
+
+Map<String, Object?> toJsGetBridgeStatusResponse(GetBridgeStatusResponse v) => {
+  'status': toJsBridgeStatus(v.status),
+  'providerStatus': (v.providerStatus == null ? null : v.providerStatus!),
+  'orderId': (v.orderId == null ? null : v.orderId!),
+  'amountIn': (v.amountIn == null ? null : JsBig(v.amountIn!)),
+  'amountOut': (v.amountOut == null ? null : JsBig(v.amountOut!)),
+  'depositTxHash': (v.depositTxHash == null ? null : v.depositTxHash!),
+  'deliveryTxHash': (v.deliveryTxHash == null ? null : v.deliveryTxHash!),
+  'refundTxHash': (v.refundTxHash == null ? null : v.refundTxHash!),
+  'errorCode': (v.errorCode == null ? null : v.errorCode!),
+};
+
 GetInfoRequest fromJsGetInfoRequest(Object? o) {
   final m = jsObj(o);
   return GetInfoRequest(ensureSynced: (m['ensureSynced'] == null ? null : jsBool(m['ensureSynced'])));
@@ -1543,6 +2024,9 @@ GetInfoResponse fromJsGetInfoResponse(Object? o) {
     identityPubkey: jsString(m['identityPubkey']),
     balanceSats: jsBigInt(m['balanceSats']),
     tokenBalances: jsMap(m['tokenBalances'], (x) => fromJsTokenBalance(x)),
+    recoverableFundsSats: jsBigInt(m['recoverableFundsSats']),
+    lastSyncError: (m['lastSyncError'] == null ? null : fromJsSyncError(m['lastSyncError'])),
+    lastSyncedAt: (m['lastSyncedAt'] == null ? null : jsBigInt(m['lastSyncedAt'])),
   );
 }
 
@@ -1550,6 +2034,9 @@ Map<String, Object?> toJsGetInfoResponse(GetInfoResponse v) => {
   'identityPubkey': v.identityPubkey,
   'balanceSats': v.balanceSats.toInt(),
   'tokenBalances': v.tokenBalances.map((k, x) => MapEntry(k, toJsTokenBalance(x))),
+  'recoverableFundsSats': v.recoverableFundsSats.toInt(),
+  'lastSyncError': (v.lastSyncError == null ? null : toJsSyncError(v.lastSyncError!)),
+  'lastSyncedAt': (v.lastSyncedAt == null ? null : v.lastSyncedAt!.toInt()),
 };
 
 GetPaymentRequest fromJsGetPaymentRequest(Object? o) {
@@ -1593,6 +2080,25 @@ GetTokensMetadataResponse fromJsGetTokensMetadataResponse(Object? o) {
 
 Map<String, Object?> toJsGetTokensMetadataResponse(GetTokensMetadataResponse v) => {
   'tokensMetadata': v.tokensMetadata.map((x) => toJsTokenMetadata(x)).toList(),
+};
+
+HtlcPayment fromJsHtlcPayment(Object? o) {
+  final m = jsObj(o);
+  return HtlcPayment(
+    id: jsString(m['id']),
+    paymentType: fromJsPaymentType(m['paymentType']),
+    amountSats: jsBigInt(m['amountSats']),
+    timestamp: jsBigInt(m['timestamp']),
+    htlcDetails: fromJsSparkHtlcDetails(m['htlcDetails']),
+  );
+}
+
+Map<String, Object?> toJsHtlcPayment(HtlcPayment v) => {
+  'id': v.id,
+  'paymentType': toJsPaymentType(v.paymentType),
+  'amountSats': v.amountSats.toInt(),
+  'timestamp': v.timestamp.toInt(),
+  'htlcDetails': toJsSparkHtlcDetails(v.htlcDetails),
 };
 
 ImportUnilateralExitStateRequest fromJsImportUnilateralExitStateRequest(Object? o) {
@@ -1735,6 +2241,36 @@ ListPaymentsResponse fromJsListPaymentsResponse(Object? o) {
 
 Map<String, Object?> toJsListPaymentsResponse(ListPaymentsResponse v) => {
   'payments': v.payments.map((x) => toJsPayment(x)).toList(),
+};
+
+ListTokenAllowancesRequest fromJsListTokenAllowancesRequest(Object? o) {
+  final m = jsObj(o);
+  return ListTokenAllowancesRequest(
+    role: fromJsTokenAllowanceRole(m['role']),
+    counterpartyAddress: (m['counterpartyAddress'] == null ? null : jsString(m['counterpartyAddress'])),
+    tokenIdentifier: (m['tokenIdentifier'] == null ? null : jsString(m['tokenIdentifier'])),
+    includeInactive: (m['includeInactive'] == null ? null : jsBool(m['includeInactive'])),
+    offset: (m['offset'] == null ? null : jsInt(m['offset'])),
+    limit: (m['limit'] == null ? null : jsInt(m['limit'])),
+  );
+}
+
+Map<String, Object?> toJsListTokenAllowancesRequest(ListTokenAllowancesRequest v) => {
+  'role': toJsTokenAllowanceRole(v.role),
+  'counterpartyAddress': (v.counterpartyAddress == null ? null : v.counterpartyAddress!),
+  'tokenIdentifier': (v.tokenIdentifier == null ? null : v.tokenIdentifier!),
+  'includeInactive': (v.includeInactive == null ? null : v.includeInactive!),
+  'offset': (v.offset == null ? null : v.offset!),
+  'limit': (v.limit == null ? null : v.limit!),
+};
+
+ListTokenAllowancesResponse fromJsListTokenAllowancesResponse(Object? o) {
+  final m = jsObj(o);
+  return ListTokenAllowancesResponse(allowances: jsList(m['allowances'], (x) => fromJsTokenAllowance(x)));
+}
+
+Map<String, Object?> toJsListTokenAllowancesResponse(ListTokenAllowancesResponse v) => {
+  'allowances': v.allowances.map((x) => toJsTokenAllowance(x)).toList(),
 };
 
 ListUnclaimedDepositsRequest fromJsListUnclaimedDepositsRequest(Object? o) {
@@ -1885,6 +2421,7 @@ LnurlReceiveMetadata fromJsLnurlReceiveMetadata(Object? o) {
     nostrZapRequest: (m['nostrZapRequest'] == null ? null : jsString(m['nostrZapRequest'])),
     nostrZapReceipt: (m['nostrZapReceipt'] == null ? null : jsString(m['nostrZapReceipt'])),
     senderComment: (m['senderComment'] == null ? null : jsString(m['senderComment'])),
+    lightningAddress: (m['lightningAddress'] == null ? null : jsString(m['lightningAddress'])),
   );
 }
 
@@ -1892,6 +2429,7 @@ Map<String, Object?> toJsLnurlReceiveMetadata(LnurlReceiveMetadata v) => {
   'nostrZapRequest': (v.nostrZapRequest == null ? null : v.nostrZapRequest!),
   'nostrZapReceipt': (v.nostrZapReceipt == null ? null : v.nostrZapReceipt!),
   'senderComment': (v.senderComment == null ? null : v.senderComment!),
+  'lightningAddress': (v.lightningAddress == null ? null : v.lightningAddress!),
 };
 
 LnurlWithdrawInfo fromJsLnurlWithdrawInfo(Object? o) {
@@ -1974,10 +2512,31 @@ Map<String, Object?> toJsLocalizedName(LocalizedName v) => {'locale': v.locale, 
 
 LogEntry fromJsLogEntry(Object? o) {
   final m = jsObj(o);
-  return LogEntry(line: jsString(m['line']), level: jsString(m['level']));
+  return LogEntry(
+    line: jsString(m['line']),
+    level: jsString(m['level']),
+    instanceId: (m['instanceId'] == null ? null : jsString(m['instanceId'])),
+  );
 }
 
-Map<String, Object?> toJsLogEntry(LogEntry v) => {'line': v.line, 'level': v.level};
+Map<String, Object?> toJsLogEntry(LogEntry v) => {
+  'line': v.line,
+  'level': v.level,
+  'instanceId': (v.instanceId == null ? null : v.instanceId!),
+};
+
+MaxFee fromJsMaxFee(Object? o) {
+  final m = jsObj(o);
+  return MaxFee(
+    onchain: fromJsMaxOnchainFee(m['onchain']),
+    proportionalPpm: (m['proportionalPpm'] == null ? null : jsInt(m['proportionalPpm'])),
+  );
+}
+
+Map<String, Object?> toJsMaxFee(MaxFee v) => {
+  'onchain': toJsMaxOnchainFee(v.onchain),
+  'proportionalPpm': (v.proportionalPpm == null ? null : v.proportionalPpm!),
+};
 
 MessageSuccessActionData fromJsMessageSuccessActionData(Object? o) {
   final m = jsObj(o);
@@ -2113,14 +2672,37 @@ Map<String, Object?> toJsPaymentRequestSource(PaymentRequestSource v) => {
   'bip353Address': (v.bip353Address == null ? null : v.bip353Address!),
 };
 
+PaymentTokenMetadata fromJsPaymentTokenMetadata(Object? o) {
+  final m = jsObj(o);
+  return PaymentTokenMetadata(
+    identifier: jsString(m['identifier']),
+    issuerPublicKey: jsString(m['issuerPublicKey']),
+    name: jsString(m['name']),
+    ticker: jsString(m['ticker']),
+    decimals: jsInt(m['decimals']),
+    maxSupply: jsBigInt(m['maxSupply']),
+    isFreezable: jsBool(m['isFreezable']),
+  );
+}
+
+Map<String, Object?> toJsPaymentTokenMetadata(PaymentTokenMetadata v) => {
+  'identifier': v.identifier,
+  'issuerPublicKey': v.issuerPublicKey,
+  'name': v.name,
+  'ticker': v.ticker,
+  'decimals': v.decimals,
+  'maxSupply': JsBig(v.maxSupply),
+  'isFreezable': v.isFreezable,
+};
+
 PerBranchFunding fromJsPerBranchFunding(Object? o) {
   final m = jsObj(o);
-  return PerBranchFunding(leafId: jsString(m['leafId']), fundingSat: jsBigInt(m['fundingSat']));
+  return PerBranchFunding(leafId: jsString(m['leafId']), fundingSats: jsBigInt(m['fundingSats']));
 }
 
 Map<String, Object?> toJsPerBranchFunding(PerBranchFunding v) => {
   'leafId': v.leafId,
-  'fundingSat': v.fundingSat.toInt(),
+  'fundingSats': v.fundingSats.toInt(),
 };
 
 PrepareLnurlPayRequest fromJsPrepareLnurlPayRequest(Object? o) {
@@ -2223,6 +2805,98 @@ Map<String, Object?> toJsPreparePaymentLinkResponse(PreparePaymentLinkResponse v
   'expiresAt': v.expiresAt,
 };
 
+PreparePullPaymentRequest fromJsPreparePullPaymentRequest(Object? o) {
+  final m = jsObj(o);
+  return PreparePullPaymentRequest(
+    payerAddress: jsString(m['payerAddress']),
+    tokenIdentifier: jsString(m['tokenIdentifier']),
+    receivers: jsList(m['receivers'], (x) => fromJsPullReceiver(x)),
+  );
+}
+
+Map<String, Object?> toJsPreparePullPaymentRequest(PreparePullPaymentRequest v) => {
+  'payerAddress': v.payerAddress,
+  'tokenIdentifier': v.tokenIdentifier,
+  'receivers': v.receivers.map((x) => toJsPullReceiver(x)).toList(),
+};
+
+PreparePullPaymentResponse fromJsPreparePullPaymentResponse(Object? o) {
+  final m = jsObj(o);
+  return PreparePullPaymentResponse(
+    payerAddress: jsString(m['payerAddress']),
+    tokenIdentifier: jsString(m['tokenIdentifier']),
+    receivers: jsList(m['receivers'], (x) => fromJsPullReceiver(x)),
+    amount: jsBigInt(m['amount']),
+    allowanceId: jsString(m['allowanceId']),
+    expiryTime: jsBigInt(m['expiryTime']),
+    pullContext: jsBytes(m['pullContext']),
+  );
+}
+
+Map<String, Object?> toJsPreparePullPaymentResponse(PreparePullPaymentResponse v) => {
+  'payerAddress': v.payerAddress,
+  'tokenIdentifier': v.tokenIdentifier,
+  'receivers': v.receivers.map((x) => toJsPullReceiver(x)).toList(),
+  'amount': JsBig(v.amount),
+  'allowanceId': v.allowanceId,
+  'expiryTime': v.expiryTime.toInt(),
+  'pullContext': List<int>.of(v.pullContext),
+};
+
+PrepareRecoverFundsRequest fromJsPrepareRecoverFundsRequest(Object? o) {
+  final m = jsObj(o);
+  return PrepareRecoverFundsRequest(
+    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
+    fundingKind: (m['fundingKind'] == null ? null : fromJsCpfpFundingKind(m['fundingKind'])),
+    fundingStrategy: (m['fundingStrategy'] == null ? null : fromJsCpfpFundingStrategy(m['fundingStrategy'])),
+    destination: jsString(m['destination']),
+    selection: fromJsExitLeafSelection(m['selection']),
+  );
+}
+
+Map<String, Object?> toJsPrepareRecoverFundsRequest(PrepareRecoverFundsRequest v) => {
+  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
+  'fundingKind': (v.fundingKind == null ? null : toJsCpfpFundingKind(v.fundingKind!)),
+  'fundingStrategy': (v.fundingStrategy == null ? null : toJsCpfpFundingStrategy(v.fundingStrategy!)),
+  'destination': v.destination,
+  'selection': toJsExitLeafSelection(v.selection),
+};
+
+PrepareRecoverFundsResponse fromJsPrepareRecoverFundsResponse(Object? o) {
+  final m = jsObj(o);
+  return PrepareRecoverFundsResponse(
+    leaves: jsList(m['leaves'], (x) => fromJsRecoverFundsLeaf(x)),
+    skipped: jsList(m['skipped'], (x) => fromJsSkippedLeaf(x)),
+    recoverableValueSats: jsBigInt(m['recoverableValueSats']),
+    totalFeeSats: jsBigInt(m['totalFeeSats']),
+    cooperativeFeeSats: jsBigInt(m['cooperativeFeeSats']),
+    cpfpFeeSats: jsBigInt(m['cpfpFeeSats']),
+    fanoutFeeSats: jsBigInt(m['fanoutFeeSats']),
+    refundFeeSats: jsBigInt(m['refundFeeSats']),
+    sweepFeeSats: jsBigInt(m['sweepFeeSats']),
+    funding: (m['funding'] == null ? null : fromJsRecoveryFunding(m['funding'])),
+    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
+    destination: jsString(m['destination']),
+    exitChainState: fromJsExitChainState(m['exitChainState']),
+  );
+}
+
+Map<String, Object?> toJsPrepareRecoverFundsResponse(PrepareRecoverFundsResponse v) => {
+  'leaves': v.leaves.map((x) => toJsRecoverFundsLeaf(x)).toList(),
+  'skipped': v.skipped.map((x) => toJsSkippedLeaf(x)).toList(),
+  'recoverableValueSats': v.recoverableValueSats.toInt(),
+  'totalFeeSats': v.totalFeeSats.toInt(),
+  'cooperativeFeeSats': v.cooperativeFeeSats.toInt(),
+  'cpfpFeeSats': v.cpfpFeeSats.toInt(),
+  'fanoutFeeSats': v.fanoutFeeSats.toInt(),
+  'refundFeeSats': v.refundFeeSats.toInt(),
+  'sweepFeeSats': v.sweepFeeSats.toInt(),
+  'funding': (v.funding == null ? null : toJsRecoveryFunding(v.funding!)),
+  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
+  'destination': v.destination,
+  'exitChainState': toJsExitChainState(v.exitChainState),
+};
+
 PrepareSendBatchRequest fromJsPrepareSendBatchRequest(Object? o) {
   final m = jsObj(o);
   return PrepareSendBatchRequest(recipients: jsList(m['recipients'], (x) => fromJsBatchRecipient(x)));
@@ -2287,54 +2961,6 @@ Map<String, Object?> toJsPrepareSendPaymentResponse(PrepareSendPaymentResponse v
   'feePolicy': toJsFeePolicy(v.feePolicy),
 };
 
-PrepareUnilateralExitRequest fromJsPrepareUnilateralExitRequest(Object? o) {
-  final m = jsObj(o);
-  return PrepareUnilateralExitRequest(
-    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
-    fundingKind: fromJsCpfpFundingKind(m['fundingKind']),
-    destination: jsString(m['destination']),
-    selection: fromJsExitLeafSelection(m['selection']),
-  );
-}
-
-Map<String, Object?> toJsPrepareUnilateralExitRequest(PrepareUnilateralExitRequest v) => {
-  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
-  'fundingKind': toJsCpfpFundingKind(v.fundingKind),
-  'destination': v.destination,
-  'selection': toJsExitLeafSelection(v.selection),
-};
-
-PrepareUnilateralExitResponse fromJsPrepareUnilateralExitResponse(Object? o) {
-  final m = jsObj(o);
-  return PrepareUnilateralExitResponse(
-    leaves: jsList(m['leaves'], (x) => fromJsUnilateralExitLeaf(x)),
-    recoverableValueSat: jsBigInt(m['recoverableValueSat']),
-    totalFeeSat: jsBigInt(m['totalFeeSat']),
-    cpfpFeeSat: jsBigInt(m['cpfpFeeSat']),
-    fanoutFeeSat: jsBigInt(m['fanoutFeeSat']),
-    sweepFeeSat: jsBigInt(m['sweepFeeSat']),
-    singleUtxoFundingSat: jsBigInt(m['singleUtxoFundingSat']),
-    perBranchFunding: jsList(m['perBranchFunding'], (x) => fromJsPerBranchFunding(x)),
-    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
-    destination: jsString(m['destination']),
-    exitChainState: fromJsExitChainState(m['exitChainState']),
-  );
-}
-
-Map<String, Object?> toJsPrepareUnilateralExitResponse(PrepareUnilateralExitResponse v) => {
-  'leaves': v.leaves.map((x) => toJsUnilateralExitLeaf(x)).toList(),
-  'recoverableValueSat': v.recoverableValueSat.toInt(),
-  'totalFeeSat': v.totalFeeSat.toInt(),
-  'cpfpFeeSat': v.cpfpFeeSat.toInt(),
-  'fanoutFeeSat': v.fanoutFeeSat.toInt(),
-  'sweepFeeSat': v.sweepFeeSat.toInt(),
-  'singleUtxoFundingSat': v.singleUtxoFundingSat.toInt(),
-  'perBranchFunding': v.perBranchFunding.map((x) => toJsPerBranchFunding(x)).toList(),
-  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
-  'destination': v.destination,
-  'exitChainState': toJsExitChainState(v.exitChainState),
-};
-
 ProxyConfig fromJsProxyConfig(Object? o) {
   final m = jsObj(o);
   return ProxyConfig(
@@ -2361,6 +2987,15 @@ Map<String, Object?> toJsPublishSignedLnurlPayPackageRequest(PublishSignedLnurlP
   'signedPackage': toJsSignedTransferPackage(v.signedPackage),
 };
 
+PublishSignedPullPackageRequest fromJsPublishSignedPullPackageRequest(Object? o) {
+  final m = jsObj(o);
+  return PublishSignedPullPackageRequest(signedPackage: fromJsSignedTransferPackage(m['signedPackage']));
+}
+
+Map<String, Object?> toJsPublishSignedPullPackageRequest(PublishSignedPullPackageRequest v) => {
+  'signedPackage': toJsSignedTransferPackage(v.signedPackage),
+};
+
 PublishSignedTransferPackageRequest fromJsPublishSignedTransferPackageRequest(Object? o) {
   final m = jsObj(o);
   return PublishSignedTransferPackageRequest(signedPackage: fromJsSignedTransferPackage(m['signedPackage']));
@@ -2368,6 +3003,43 @@ PublishSignedTransferPackageRequest fromJsPublishSignedTransferPackageRequest(Ob
 
 Map<String, Object?> toJsPublishSignedTransferPackageRequest(PublishSignedTransferPackageRequest v) => {
   'signedPackage': toJsSignedTransferPackage(v.signedPackage),
+};
+
+PullPaymentRequest fromJsPullPaymentRequest(Object? o) {
+  final m = jsObj(o);
+  return PullPaymentRequest(prepareResponse: fromJsPreparePullPaymentResponse(m['prepareResponse']));
+}
+
+Map<String, Object?> toJsPullPaymentRequest(PullPaymentRequest v) => {
+  'prepareResponse': toJsPreparePullPaymentResponse(v.prepareResponse),
+};
+
+PullPaymentResponse fromJsPullPaymentResponse(Object? o) {
+  final m = jsObj(o);
+  return PullPaymentResponse(
+    txHash: jsString(m['txHash']),
+    status: fromJsPaymentStatus(m['status']),
+    payment: (m['payment'] == null ? null : fromJsPayment(m['payment'])),
+  );
+}
+
+Map<String, Object?> toJsPullPaymentResponse(PullPaymentResponse v) => {
+  'txHash': v.txHash,
+  'status': toJsPaymentStatus(v.status),
+  'payment': (v.payment == null ? null : toJsPayment(v.payment!)),
+};
+
+PullReceiver fromJsPullReceiver(Object? o) {
+  final m = jsObj(o);
+  return PullReceiver(
+    amount: jsBigInt(m['amount']),
+    receiverAddress: (m['receiverAddress'] == null ? null : jsString(m['receiverAddress'])),
+  );
+}
+
+Map<String, Object?> toJsPullReceiver(PullReceiver v) => {
+  'amount': JsBig(v.amount),
+  'receiverAddress': (v.receiverAddress == null ? null : v.receiverAddress!),
 };
 
 Rate fromJsRate(Object? o) {
@@ -2418,6 +3090,109 @@ Map<String, Object?> toJsRecommendedFees(RecommendedFees v) => {
   'hourFee': v.hourFee.toInt(),
   'economyFee': v.economyFee.toInt(),
   'minimumFee': v.minimumFee.toInt(),
+};
+
+RecoverFundsLeaf fromJsRecoverFundsLeaf(Object? o) {
+  final m = jsObj(o);
+  return RecoverFundsLeaf(
+    leafId: jsString(m['leafId']),
+    valueSats: jsBigInt(m['valueSats']),
+    method: fromJsRecoveryMethod(m['method']),
+  );
+}
+
+Map<String, Object?> toJsRecoverFundsLeaf(RecoverFundsLeaf v) => {
+  'leafId': v.leafId,
+  'valueSats': v.valueSats.toInt(),
+  'method': toJsRecoveryMethod(v.method),
+};
+
+RecoverFundsRequest fromJsRecoverFundsRequest(Object? o) {
+  final m = jsObj(o);
+  return RecoverFundsRequest(
+    prepared: fromJsPrepareRecoverFundsResponse(m['prepared']),
+    fundingInputs: jsList(m['fundingInputs'], (x) => fromJsCpfpInput(x)),
+  );
+}
+
+Map<String, Object?> toJsRecoverFundsRequest(RecoverFundsRequest v) => {
+  'prepared': toJsPrepareRecoverFundsResponse(v.prepared),
+  'fundingInputs': v.fundingInputs.map((x) => toJsCpfpInput(x)).toList(),
+};
+
+RecoverFundsResponse fromJsRecoverFundsResponse(Object? o) {
+  final m = jsObj(o);
+  return RecoverFundsResponse(
+    recoverableValueSats: jsBigInt(m['recoverableValueSats']),
+    totalFeeSats: jsBigInt(m['totalFeeSats']),
+    cooperativeFeeSats: jsBigInt(m['cooperativeFeeSats']),
+    cpfpFeeSats: jsBigInt(m['cpfpFeeSats']),
+    fanoutFeeSats: jsBigInt(m['fanoutFeeSats']),
+    refundFeeSats: jsBigInt(m['refundFeeSats']),
+    sweepFeeSats: jsBigInt(m['sweepFeeSats']),
+    leaves: jsList(m['leaves'], (x) => fromJsRecoverFundsLeaf(x)),
+    failed: jsList(m['failed'], (x) => fromJsCooperativeRecoveryFailure(x)),
+    transactions: jsList(m['transactions'], (x) => fromJsRecoveryTransaction(x)),
+    fundingInputs: jsList(m['fundingInputs'], (x) => fromJsCpfpInput(x)),
+    feeRateSatPerVbyte: jsBigInt(m['feeRateSatPerVbyte']),
+    destination: jsString(m['destination']),
+  );
+}
+
+Map<String, Object?> toJsRecoverFundsResponse(RecoverFundsResponse v) => {
+  'recoverableValueSats': v.recoverableValueSats.toInt(),
+  'totalFeeSats': v.totalFeeSats.toInt(),
+  'cooperativeFeeSats': v.cooperativeFeeSats.toInt(),
+  'cpfpFeeSats': v.cpfpFeeSats.toInt(),
+  'fanoutFeeSats': v.fanoutFeeSats.toInt(),
+  'refundFeeSats': v.refundFeeSats.toInt(),
+  'sweepFeeSats': v.sweepFeeSats.toInt(),
+  'leaves': v.leaves.map((x) => toJsRecoverFundsLeaf(x)).toList(),
+  'failed': v.failed.map((x) => toJsCooperativeRecoveryFailure(x)).toList(),
+  'transactions': v.transactions.map((x) => toJsRecoveryTransaction(x)).toList(),
+  'fundingInputs': v.fundingInputs.map((x) => toJsCpfpInput(x)).toList(),
+  'feeRateSatPerVbyte': v.feeRateSatPerVbyte.toInt(),
+  'destination': v.destination,
+};
+
+RecoveryFunding fromJsRecoveryFunding(Object? o) {
+  final m = jsObj(o);
+  return RecoveryFunding(
+    singleUtxoSats: jsBigInt(m['singleUtxoSats']),
+    perBranch: jsList(m['perBranch'], (x) => fromJsPerBranchFunding(x)),
+    strategy: fromJsCpfpFundingStrategy(m['strategy']),
+  );
+}
+
+Map<String, Object?> toJsRecoveryFunding(RecoveryFunding v) => {
+  'singleUtxoSats': v.singleUtxoSats.toInt(),
+  'perBranch': v.perBranch.map((x) => toJsPerBranchFunding(x)).toList(),
+  'strategy': toJsCpfpFundingStrategy(v.strategy),
+};
+
+RecoveryTransaction fromJsRecoveryTransaction(Object? o) {
+  final m = jsObj(o);
+  return RecoveryTransaction(
+    kind: fromJsRecoveryTxKind(m['kind']),
+    nodeId: (m['nodeId'] == null ? null : jsString(m['nodeId'])),
+    txid: jsString(m['txid']),
+    txHex: jsString(m['txHex']),
+    cpfpTxHex: (m['cpfpTxHex'] == null ? null : jsString(m['cpfpTxHex'])),
+    csvTimelockBlocks: (m['csvTimelockBlocks'] == null ? null : jsInt(m['csvTimelockBlocks'])),
+    dependsOn: jsList(m['dependsOn'], (x) => jsString(x)),
+    status: fromJsExitTransactionStatus(m['status']),
+  );
+}
+
+Map<String, Object?> toJsRecoveryTransaction(RecoveryTransaction v) => {
+  'kind': toJsRecoveryTxKind(v.kind),
+  'nodeId': (v.nodeId == null ? null : v.nodeId!),
+  'txid': v.txid,
+  'txHex': v.txHex,
+  'cpfpTxHex': (v.cpfpTxHex == null ? null : v.cpfpTxHex!),
+  'csvTimelockBlocks': (v.csvTimelockBlocks == null ? null : v.csvTimelockBlocks!),
+  'dependsOn': v.dependsOn.map((x) => x).toList(),
+  'status': toJsExitTransactionStatus(v.status),
 };
 
 RefundDepositRequest fromJsRefundDepositRequest(Object? o) {
@@ -2537,6 +3312,15 @@ Map<String, Object?> toJsResolvedBatchRecipient(ResolvedBatchRecipient v) => {
   'destination': toJsBatchDestination(v.destination),
   'amount': JsBig(v.amount),
   'tokenIdentifier': (v.tokenIdentifier == null ? null : v.tokenIdentifier!),
+};
+
+RevokeTokenAllowanceRequest fromJsRevokeTokenAllowanceRequest(Object? o) {
+  final m = jsObj(o);
+  return RevokeTokenAllowanceRequest(allowanceId: jsString(m['allowanceId']));
+}
+
+Map<String, Object?> toJsRevokeTokenAllowanceRequest(RevokeTokenAllowanceRequest v) => {
+  'allowanceId': v.allowanceId,
 };
 
 SchnorrSignatureBytes fromJsSchnorrSignatureBytes(Object? o) {
@@ -2708,19 +3492,19 @@ Map<String, Object?> toJsSignedTransferPackage(SignedTransferPackage v) => {
   'signature': toJsTransferSignature(v.signature),
 };
 
-SilentPaymentAddressDetails fromJsSilentPaymentAddressDetails(Object? o) {
+SkippedLeaf fromJsSkippedLeaf(Object? o) {
   final m = jsObj(o);
-  return SilentPaymentAddressDetails(
-    address: jsString(m['address']),
-    network: fromJsBitcoinNetwork(m['network']),
-    source: fromJsPaymentRequestSource(m['source']),
+  return SkippedLeaf(
+    leafId: jsString(m['leafId']),
+    valueSats: jsBigInt(m['valueSats']),
+    reason: fromJsSkippedLeafReason(m['reason']),
   );
 }
 
-Map<String, Object?> toJsSilentPaymentAddressDetails(SilentPaymentAddressDetails v) => {
-  'address': v.address,
-  'network': toJsBitcoinNetwork(v.network),
-  'source': toJsPaymentRequestSource(v.source),
+Map<String, Object?> toJsSkippedLeaf(SkippedLeaf v) => {
+  'leafId': v.leafId,
+  'valueSats': v.valueSats.toInt(),
+  'reason': toJsSkippedLeafReason(v.reason),
 };
 
 SparkAddressDetails fromJsSparkAddressDetails(Object? o) {
@@ -2813,7 +3597,7 @@ Map<String, Object?> toJsSparkInvoiceDetails(SparkInvoiceDetails v) => {
   'invoice': v.invoice,
   'identityPublicKey': v.identityPublicKey,
   'network': toJsBitcoinNetwork(v.network),
-  'amount': (v.amount == null ? null : v.amount!.toString()),
+  'amount': (v.amount == null ? null : JsBig(v.amount!)),
   'tokenIdentifier': (v.tokenIdentifier == null ? null : v.tokenIdentifier!),
   'expiryTime': (v.expiryTime == null ? null : v.expiryTime!.toInt()),
   'description': (v.description == null ? null : v.description!),
@@ -2929,11 +3713,50 @@ SyncWalletRequest fromJsSyncWalletRequest(Object? o) {
 Map<String, Object?> toJsSyncWalletRequest(SyncWalletRequest v) => {};
 
 SyncWalletResponse fromJsSyncWalletResponse(Object? o) {
-  jsObj(o);
-  return SyncWalletResponse();
+  final m = jsObj(o);
+  return SyncWalletResponse(
+    lastSyncError: (m['lastSyncError'] == null ? null : fromJsSyncError(m['lastSyncError'])),
+    lastSyncedAt: (m['lastSyncedAt'] == null ? null : jsBigInt(m['lastSyncedAt'])),
+  );
 }
 
-Map<String, Object?> toJsSyncWalletResponse(SyncWalletResponse v) => {};
+Map<String, Object?> toJsSyncWalletResponse(SyncWalletResponse v) => {
+  'lastSyncError': (v.lastSyncError == null ? null : toJsSyncError(v.lastSyncError!)),
+  'lastSyncedAt': (v.lastSyncedAt == null ? null : v.lastSyncedAt!.toInt()),
+};
+
+TokenAllowance fromJsTokenAllowance(Object? o) {
+  final m = jsObj(o);
+  return TokenAllowance(
+    id: jsString(m['id']),
+    ownerAddress: jsString(m['ownerAddress']),
+    spenderAddress: jsString(m['spenderAddress']),
+    tokenIdentifier: jsString(m['tokenIdentifier']),
+    maxPerPayment: fromJsTokenAllowanceLimit(m['maxPerPayment']),
+    maxTotal: fromJsTokenAllowanceLimit(m['maxTotal']),
+    spentAmount: jsBigInt(m['spentAmount']),
+    allowedRecipients: jsList(m['allowedRecipients'], (x) => jsString(x)),
+    expiryTime: jsBigInt(m['expiryTime']),
+    createdAt: jsBigInt(m['createdAt']),
+    revokedAt: (m['revokedAt'] == null ? null : jsBigInt(m['revokedAt'])),
+    status: fromJsTokenAllowanceStatus(m['status']),
+  );
+}
+
+Map<String, Object?> toJsTokenAllowance(TokenAllowance v) => {
+  'id': v.id,
+  'ownerAddress': v.ownerAddress,
+  'spenderAddress': v.spenderAddress,
+  'tokenIdentifier': v.tokenIdentifier,
+  'maxPerPayment': toJsTokenAllowanceLimit(v.maxPerPayment),
+  'maxTotal': toJsTokenAllowanceLimit(v.maxTotal),
+  'spentAmount': JsBig(v.spentAmount),
+  'allowedRecipients': v.allowedRecipients.map((x) => x).toList(),
+  'expiryTime': v.expiryTime.toInt(),
+  'createdAt': v.createdAt.toInt(),
+  'revokedAt': (v.revokedAt == null ? null : v.revokedAt!.toInt()),
+  'status': toJsTokenAllowanceStatus(v.status),
+};
 
 TokenBalance fromJsTokenBalance(Object? o) {
   final m = jsObj(o);
@@ -2958,6 +3781,7 @@ TokenMetadata fromJsTokenMetadata(Object? o) {
     decimals: jsInt(m['decimals']),
     maxSupply: jsBigInt(m['maxSupply']),
     isFreezable: jsBool(m['isFreezable']),
+    extraMetadata: (m['extraMetadata'] == null ? null : jsBytes(m['extraMetadata'])),
   );
 }
 
@@ -2967,8 +3791,9 @@ Map<String, Object?> toJsTokenMetadata(TokenMetadata v) => {
   'name': v.name,
   'ticker': v.ticker,
   'decimals': v.decimals,
-  'maxSupply': v.maxSupply.toString(),
+  'maxSupply': JsBig(v.maxSupply),
   'isFreezable': v.isFreezable,
+  'extraMetadata': (v.extraMetadata == null ? null : List<int>.of(v.extraMetadata!)),
 };
 
 TokenOptimizationConfig fromJsTokenOptimizationConfig(Object? o) {
@@ -3023,79 +3848,6 @@ UnfreezeIssuerTokenResponse fromJsUnfreezeIssuerTokenResponse(Object? o) {
 Map<String, Object?> toJsUnfreezeIssuerTokenResponse(UnfreezeIssuerTokenResponse v) => {
   'impactedOutputIds': v.impactedOutputIds.map((x) => x).toList(),
   'impactedTokenAmount': JsBig(v.impactedTokenAmount),
-};
-
-UnilateralExitLeaf fromJsUnilateralExitLeaf(Object? o) {
-  final m = jsObj(o);
-  return UnilateralExitLeaf(leafId: jsString(m['leafId']), value: jsBigInt(m['value']));
-}
-
-Map<String, Object?> toJsUnilateralExitLeaf(UnilateralExitLeaf v) => {
-  'leafId': v.leafId,
-  'value': v.value.toInt(),
-};
-
-UnilateralExitRequest fromJsUnilateralExitRequest(Object? o) {
-  final m = jsObj(o);
-  return UnilateralExitRequest(
-    prepared: fromJsPrepareUnilateralExitResponse(m['prepared']),
-    fundingInputs: jsList(m['fundingInputs'], (x) => fromJsCpfpInput(x)),
-  );
-}
-
-Map<String, Object?> toJsUnilateralExitRequest(UnilateralExitRequest v) => {
-  'prepared': toJsPrepareUnilateralExitResponse(v.prepared),
-  'fundingInputs': v.fundingInputs.map((x) => toJsCpfpInput(x)).toList(),
-};
-
-UnilateralExitResponse fromJsUnilateralExitResponse(Object? o) {
-  final m = jsObj(o);
-  return UnilateralExitResponse(
-    recoverableValueSat: jsBigInt(m['recoverableValueSat']),
-    totalFeeSat: jsBigInt(m['totalFeeSat']),
-    cpfpFeeSat: jsBigInt(m['cpfpFeeSat']),
-    fanoutFeeSat: jsBigInt(m['fanoutFeeSat']),
-    sweepFeeSat: jsBigInt(m['sweepFeeSat']),
-    leaves: jsList(m['leaves'], (x) => fromJsUnilateralExitLeaf(x)),
-    transactions: jsList(m['transactions'], (x) => fromJsUnilateralExitTransaction(x)),
-    fundingInputs: jsList(m['fundingInputs'], (x) => fromJsCpfpInput(x)),
-  );
-}
-
-Map<String, Object?> toJsUnilateralExitResponse(UnilateralExitResponse v) => {
-  'recoverableValueSat': v.recoverableValueSat.toInt(),
-  'totalFeeSat': v.totalFeeSat.toInt(),
-  'cpfpFeeSat': v.cpfpFeeSat.toInt(),
-  'fanoutFeeSat': v.fanoutFeeSat.toInt(),
-  'sweepFeeSat': v.sweepFeeSat.toInt(),
-  'leaves': v.leaves.map((x) => toJsUnilateralExitLeaf(x)).toList(),
-  'transactions': v.transactions.map((x) => toJsUnilateralExitTransaction(x)).toList(),
-  'fundingInputs': v.fundingInputs.map((x) => toJsCpfpInput(x)).toList(),
-};
-
-UnilateralExitTransaction fromJsUnilateralExitTransaction(Object? o) {
-  final m = jsObj(o);
-  return UnilateralExitTransaction(
-    kind: fromJsUnilateralExitTxKind(m['kind']),
-    nodeId: (m['nodeId'] == null ? null : jsString(m['nodeId'])),
-    txid: jsString(m['txid']),
-    txHex: jsString(m['txHex']),
-    cpfpTxHex: (m['cpfpTxHex'] == null ? null : jsString(m['cpfpTxHex'])),
-    csvTimelockBlocks: (m['csvTimelockBlocks'] == null ? null : jsInt(m['csvTimelockBlocks'])),
-    dependsOn: jsList(m['dependsOn'], (x) => jsString(x)),
-    status: fromJsExitTransactionStatus(m['status']),
-  );
-}
-
-Map<String, Object?> toJsUnilateralExitTransaction(UnilateralExitTransaction v) => {
-  'kind': toJsUnilateralExitTxKind(v.kind),
-  'nodeId': (v.nodeId == null ? null : v.nodeId!),
-  'txid': v.txid,
-  'txHex': v.txHex,
-  'cpfpTxHex': (v.cpfpTxHex == null ? null : v.cpfpTxHex!),
-  'csvTimelockBlocks': (v.csvTimelockBlocks == null ? null : v.csvTimelockBlocks!),
-  'dependsOn': v.dependsOn.map((x) => x).toList(),
-  'status': toJsExitTransactionStatus(v.status),
 };
 
 UnregisterWebhookRequest fromJsUnregisterWebhookRequest(Object? o) {
@@ -3362,7 +4114,7 @@ BuyBitcoinRequest fromJsBuyBitcoinRequest(Object? o) {
   switch (m['type']) {
     case 'moonpay':
       return BuyBitcoinRequest.moonpay(
-        lockedAmountSat: (m['lockedAmountSat'] == null ? null : jsBigInt(m['lockedAmountSat'])),
+        delivery: (m['delivery'] == null ? null : fromJsMoonpayDelivery(m['delivery'])),
         redirectUrl: (m['redirectUrl'] == null ? null : jsString(m['redirectUrl'])),
       );
     case 'cashApp':
@@ -3374,7 +4126,7 @@ BuyBitcoinRequest fromJsBuyBitcoinRequest(Object? o) {
 Map<String, Object?> toJsBuyBitcoinRequest(BuyBitcoinRequest v) => switch (v) {
   final BuyBitcoinRequest_Moonpay x => {
     'type': 'moonpay',
-    'lockedAmountSat': (x.lockedAmountSat == null ? null : x.lockedAmountSat!.toInt()),
+    'delivery': (x.delivery == null ? null : toJsMoonpayDelivery(x.delivery!)),
     'redirectUrl': (x.redirectUrl == null ? null : x.redirectUrl!),
   },
   final BuyBitcoinRequest_CashApp x => {'type': 'cashApp', 'amountSats': x.amountSats.toInt()},
@@ -3503,6 +4255,7 @@ ConversionInfo fromJsConversionInfo(Object? o) {
         estimatedOut: jsBigInt(m['estimatedOut']),
         deliveredAmount: (m['deliveredAmount'] == null ? null : jsBigInt(m['deliveredAmount'])),
         externalTxHash: (m['externalTxHash'] == null ? null : jsString(m['externalTxHash'])),
+        refundTxHash: (m['refundTxHash'] == null ? null : jsString(m['refundTxHash'])),
         status: fromJsConversionStatus(m['status']),
         feeAmount: (m['feeAmount'] == null ? null : jsBigInt(m['feeAmount'])),
         serviceFeeAmount: (m['serviceFeeAmount'] == null ? null : jsBigInt(m['serviceFeeAmount'])),
@@ -3525,7 +4278,7 @@ Map<String, Object?> toJsConversionInfo(ConversionInfo v) => switch (v) {
     'poolId': x.poolId,
     'conversionId': x.conversionId,
     'status': toJsConversionStatus(x.status),
-    'fee': (x.fee == null ? null : x.fee!.toString()),
+    'fee': (x.fee == null ? null : JsBig(x.fee!)),
     'purpose': (x.purpose == null ? null : toJsConversionPurpose(x.purpose!)),
     'amountAdjustment': (x.amountAdjustment == null ? null : toJsAmountAdjustmentReason(x.amountAdjustment!)),
     'degradation': (x.degradation == null ? null : toJsSwapDegradation(x.degradation!)),
@@ -3537,12 +4290,12 @@ Map<String, Object?> toJsConversionInfo(ConversionInfo v) => switch (v) {
     'asset': x.asset,
     'assetContract': (x.assetContract == null ? null : x.assetContract!),
     'recipientAddress': x.recipientAddress,
-    'assetAmountIn': (x.assetAmountIn == null ? null : x.assetAmountIn!.toString()),
-    'estimatedOut': x.estimatedOut.toString(),
-    'deliveredAmount': (x.deliveredAmount == null ? null : x.deliveredAmount!.toString()),
+    'assetAmountIn': (x.assetAmountIn == null ? null : JsBig(x.assetAmountIn!)),
+    'estimatedOut': JsBig(x.estimatedOut),
+    'deliveredAmount': (x.deliveredAmount == null ? null : JsBig(x.deliveredAmount!)),
     'status': toJsConversionStatus(x.status),
-    'feeAmount': (x.feeAmount == null ? null : x.feeAmount!.toString()),
-    'serviceFeeAmount': (x.serviceFeeAmount == null ? null : x.serviceFeeAmount!.toString()),
+    'feeAmount': (x.feeAmount == null ? null : JsBig(x.feeAmount!)),
+    'serviceFeeAmount': (x.serviceFeeAmount == null ? null : JsBig(x.serviceFeeAmount!)),
     'serviceFeeAsset': (x.serviceFeeAsset == null ? null : x.serviceFeeAsset!),
     'assetDecimals': x.assetDecimals,
     'swapId': x.swapId,
@@ -3559,13 +4312,14 @@ Map<String, Object?> toJsConversionInfo(ConversionInfo v) => switch (v) {
     'asset': x.asset,
     'assetContract': (x.assetContract == null ? null : x.assetContract!),
     'recipientAddress': x.recipientAddress,
-    'assetAmountIn': (x.assetAmountIn == null ? null : x.assetAmountIn!.toString()),
-    'estimatedOut': x.estimatedOut.toString(),
-    'deliveredAmount': (x.deliveredAmount == null ? null : x.deliveredAmount!.toString()),
+    'assetAmountIn': (x.assetAmountIn == null ? null : JsBig(x.assetAmountIn!)),
+    'estimatedOut': JsBig(x.estimatedOut),
+    'deliveredAmount': (x.deliveredAmount == null ? null : JsBig(x.deliveredAmount!)),
     'externalTxHash': (x.externalTxHash == null ? null : x.externalTxHash!),
+    'refundTxHash': (x.refundTxHash == null ? null : x.refundTxHash!),
     'status': toJsConversionStatus(x.status),
-    'feeAmount': (x.feeAmount == null ? null : x.feeAmount!.toString()),
-    'serviceFeeAmount': (x.serviceFeeAmount == null ? null : x.serviceFeeAmount!.toString()),
+    'feeAmount': (x.feeAmount == null ? null : JsBig(x.feeAmount!)),
+    'serviceFeeAmount': (x.serviceFeeAmount == null ? null : JsBig(x.serviceFeeAmount!)),
     'serviceFeeAsset': (x.serviceFeeAsset == null ? null : x.serviceFeeAsset!),
     'serviceFeeAssetDecimals': (x.serviceFeeAssetDecimals == null ? null : x.serviceFeeAssetDecimals!),
     'assetDecimals': x.assetDecimals,
@@ -3612,6 +4366,36 @@ Map<String, Object?> toJsConversionType(ConversionType v) => switch (v) {
   final ConversionType_ToBitcoin x => {'type': 'toBitcoin', 'fromTokenIdentifier': x.fromTokenIdentifier},
 };
 
+CooperativeRecoveryError fromJsCooperativeRecoveryError(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'replacementFeeTooLow':
+      return CooperativeRecoveryError.replacementFeeTooLow(
+        requiredFeeSats: jsBigInt(m['requiredFeeSats']),
+        requiredFeeRateSatPerVbyte: jsBigInt(m['requiredFeeRateSatPerVbyte']),
+      );
+    case 'operatorsUnavailable':
+      return CooperativeRecoveryError.operatorsUnavailable(message: jsString(m['message']));
+    case 'generic':
+      return CooperativeRecoveryError.generic(message: jsString(m['message']));
+  }
+  throw ArgumentError.value(m['type'], 'CooperativeRecoveryError.type');
+}
+
+Map<String, Object?> toJsCooperativeRecoveryError(CooperativeRecoveryError v) => switch (v) {
+  final CooperativeRecoveryError_ReplacementFeeTooLow x => {
+    'type': 'replacementFeeTooLow',
+    'requiredFeeSats': x.requiredFeeSats.toInt(),
+    'requiredFeeRateSatPerVbyte': x.requiredFeeRateSatPerVbyte.toInt(),
+  },
+  final CooperativeRecoveryError_OperatorsUnavailable x => {
+    'type': 'operatorsUnavailable',
+    'message': x.message,
+  },
+  final CooperativeRecoveryError_Generic x => {'type': 'generic', 'message': x.message},
+};
+
 CpfpFundingKind fromJsCpfpFundingKind(Object? o) {
   if (o is String) o = {'type': o};
   final m = jsObj(o);
@@ -3647,21 +4431,21 @@ CpfpInput fromJsCpfpInput(Object? o) {
       return CpfpInput.p2Wpkh(
         txid: jsString(m['txid']),
         vout: jsInt(m['vout']),
-        value: jsBigInt(m['value']),
+        valueSats: jsBigInt(m['valueSats']),
         pubkey: jsString(m['pubkey']),
       );
     case 'p2tr':
       return CpfpInput.p2Tr(
         txid: jsString(m['txid']),
         vout: jsInt(m['vout']),
-        value: jsBigInt(m['value']),
+        valueSats: jsBigInt(m['valueSats']),
         pubkey: jsString(m['pubkey']),
       );
     case 'custom':
       return CpfpInput.custom(
         txid: jsString(m['txid']),
         vout: jsInt(m['vout']),
-        value: jsBigInt(m['value']),
+        valueSats: jsBigInt(m['valueSats']),
         scriptPubkeyHex: jsString(m['scriptPubkeyHex']),
         signedInputWeight: jsBigInt(m['signedInputWeight']),
       );
@@ -3674,21 +4458,21 @@ Map<String, Object?> toJsCpfpInput(CpfpInput v) => switch (v) {
     'type': 'p2wpkh',
     'txid': x.txid,
     'vout': x.vout,
-    'value': x.value.toInt(),
+    'valueSats': x.valueSats.toInt(),
     'pubkey': x.pubkey,
   },
   final CpfpInput_P2tr x => {
     'type': 'p2tr',
     'txid': x.txid,
     'vout': x.vout,
-    'value': x.value.toInt(),
+    'valueSats': x.valueSats.toInt(),
     'pubkey': x.pubkey,
   },
   final CpfpInput_Custom x => {
     'type': 'custom',
     'txid': x.txid,
     'vout': x.vout,
-    'value': x.value.toInt(),
+    'valueSats': x.valueSats.toInt(),
     'scriptPubkeyHex': x.scriptPubkeyHex,
     'signedInputWeight': x.signedInputWeight.toInt(),
   },
@@ -3720,7 +4504,7 @@ Map<String, Object?> toJsCrossChainProviderContext(CrossChainProviderContext v) 
     'type': 'orchestra',
     'quoteId': x.quoteId,
     'depositAddress': x.depositAddress,
-    'depositAmount': x.depositAmount.toString(),
+    'depositAmount': JsBig(x.depositAmount),
   },
   final CrossChainProviderContext_Boltz x => {
     'type': 'boltz',
@@ -3736,10 +4520,14 @@ CrossChainRouteFilter fromJsCrossChainRouteFilter(Object? o) {
   final m = jsObj(o);
   switch (m['type']) {
     case 'send':
-      return CrossChainRouteFilter.send(addressDetails: fromJsCrossChainAddressDetails(m['addressDetails']));
+      return CrossChainRouteFilter.send(
+        addressDetails: fromJsCrossChainAddressDetails(m['addressDetails']),
+        deliveryMethod: (m['deliveryMethod'] == null ? null : fromJsDeliveryMethod(m['deliveryMethod'])),
+      );
     case 'receive':
       return CrossChainRouteFilter.receive(
         contractAddress: (m['contractAddress'] == null ? null : jsString(m['contractAddress'])),
+        deliveryMethod: (m['deliveryMethod'] == null ? null : fromJsDeliveryMethod(m['deliveryMethod'])),
       );
     case 'paymentLink':
       return CrossChainRouteFilter.paymentLink(
@@ -3753,10 +4541,12 @@ Map<String, Object?> toJsCrossChainRouteFilter(CrossChainRouteFilter v) => switc
   final CrossChainRouteFilter_Send x => {
     'type': 'send',
     'addressDetails': toJsCrossChainAddressDetails(x.addressDetails),
+    'deliveryMethod': (x.deliveryMethod == null ? null : toJsDeliveryMethod(x.deliveryMethod!)),
   },
   final CrossChainRouteFilter_Receive x => {
     'type': 'receive',
     'contractAddress': (x.contractAddress == null ? null : x.contractAddress!),
+    'deliveryMethod': (x.deliveryMethod == null ? null : toJsDeliveryMethod(x.deliveryMethod!)),
   },
   final CrossChainRouteFilter_PaymentLink x => {
     'type': 'paymentLink',
@@ -3772,12 +4562,13 @@ DepositClaimError fromJsDepositClaimError(Object? o) {
       return DepositClaimError.maxDepositClaimFeeExceeded(
         tx: jsString(m['tx']),
         vout: jsInt(m['vout']),
-        maxFee: (m['maxFee'] == null ? null : fromJsFee(m['maxFee'])),
+        maxFeeSats: (m['maxFeeSats'] == null ? null : jsBigInt(m['maxFeeSats'])),
         requiredFeeSats: jsBigInt(m['requiredFeeSats']),
-        requiredFeeRateSatPerVbyte: jsBigInt(m['requiredFeeRateSatPerVbyte']),
       );
     case 'missingUtxo':
       return DepositClaimError.missingUtxo(tx: jsString(m['tx']), vout: jsInt(m['vout']));
+    case 'depositTooSmall':
+      return DepositClaimError.depositTooSmall(tx: jsString(m['tx']), vout: jsInt(m['vout']));
     case 'generic':
       return DepositClaimError.generic(message: jsString(m['message']));
   }
@@ -3789,11 +4580,11 @@ Map<String, Object?> toJsDepositClaimError(DepositClaimError v) => switch (v) {
     'type': 'maxDepositClaimFeeExceeded',
     'tx': x.tx,
     'vout': x.vout,
-    'maxFee': (x.maxFee == null ? null : toJsFee(x.maxFee!)),
+    'maxFeeSats': (x.maxFeeSats == null ? null : x.maxFeeSats!.toInt()),
     'requiredFeeSats': x.requiredFeeSats.toInt(),
-    'requiredFeeRateSatPerVbyte': x.requiredFeeRateSatPerVbyte.toInt(),
   },
   final DepositClaimError_MissingUtxo x => {'type': 'missingUtxo', 'tx': x.tx, 'vout': x.vout},
+  final DepositClaimError_DepositTooSmall x => {'type': 'depositTooSmall', 'tx': x.tx, 'vout': x.vout},
   final DepositClaimError_Generic x => {'type': 'generic', 'message': x.message},
 };
 
@@ -3801,8 +4592,10 @@ ExitLeafSelection fromJsExitLeafSelection(Object? o) {
   if (o is String) o = {'type': o};
   final m = jsObj(o);
   switch (m['type']) {
-    case 'auto':
-      return ExitLeafSelection.auto();
+    case 'all':
+      return ExitLeafSelection.all();
+    case 'recoverableOnly':
+      return ExitLeafSelection.recoverableOnly();
     case 'specific':
       return ExitLeafSelection.specific(leafIds: jsList(m['leafIds'], (x) => jsString(x)));
   }
@@ -3810,7 +4603,8 @@ ExitLeafSelection fromJsExitLeafSelection(Object? o) {
 }
 
 Map<String, Object?> toJsExitLeafSelection(ExitLeafSelection v) => switch (v) {
-  ExitLeafSelection_Auto() => {'type': 'auto'},
+  ExitLeafSelection_All() => {'type': 'all'},
+  ExitLeafSelection_RecoverableOnly() => {'type': 'recoverableOnly'},
   final ExitLeafSelection_Specific x => {'type': 'specific', 'leafIds': x.leafIds.map((x) => x).toList()},
 };
 
@@ -3822,7 +4616,7 @@ ExitRefundState fromJsExitRefundState(Object? o) {
       return ExitRefundState.onChain(
         txHex: jsString(m['txHex']),
         vout: jsInt(m['vout']),
-        valueSat: jsBigInt(m['valueSat']),
+        valueSats: jsBigInt(m['valueSats']),
         blockHeight: (m['blockHeight'] == null ? null : jsInt(m['blockHeight'])),
       );
     case 'swept':
@@ -3836,7 +4630,7 @@ Map<String, Object?> toJsExitRefundState(ExitRefundState v) => switch (v) {
     'type': 'onChain',
     'txHex': x.txHex,
     'vout': x.vout,
-    'valueSat': x.valueSat.toInt(),
+    'valueSats': x.valueSats.toInt(),
     'blockHeight': (x.blockHeight == null ? null : x.blockHeight!),
   },
   ExitRefundState_Swept() => {'type': 'swept'},
@@ -3912,7 +4706,7 @@ InputType fromJsInputType(Object? o) {
     case 'lnurlPay':
       return InputType.lnurlPay(fromJsLnurlPayRequestDetails(m));
     case 'silentPaymentAddress':
-      return InputType.silentPaymentAddress(fromJsSilentPaymentAddressDetails(m));
+      return InputType.silentPaymentAddress(fromJsBitcoinAddressDetails(m));
     case 'lnurlAuth':
       return InputType.lnurlAuth(fromJsLnurlAuthRequestDetails(m));
     case 'url':
@@ -3944,7 +4738,7 @@ Map<String, Object?> toJsInputType(InputType v) => switch (v) {
   },
   final InputType_LnurlPay x => {...toJsLnurlPayRequestDetails(x.field0), 'type': 'lnurlPay'},
   final InputType_SilentPaymentAddress x => {
-    ...toJsSilentPaymentAddressDetails(x.field0),
+    ...toJsBitcoinAddressDetails(x.field0),
     'type': 'silentPaymentAddress',
   },
   final InputType_LnurlAuth x => {...toJsLnurlAuthRequestDetails(x.field0), 'type': 'lnurlAuth'},
@@ -4010,26 +4804,53 @@ Map<String, Object?> toJsLnurlCallbackStatus(LnurlCallbackStatus v) => switch (v
   },
 };
 
-MaxFee fromJsMaxFee(Object? o) {
+MaxOnchainFee fromJsMaxOnchainFee(Object? o) {
   if (o is String) o = {'type': o};
   final m = jsObj(o);
   switch (m['type']) {
     case 'fixed':
-      return MaxFee.fixed(amount: jsBigInt(m['amount']));
+      return MaxOnchainFee.fixed(amount: jsBigInt(m['amount']));
     case 'rate':
-      return MaxFee.rate(satPerVbyte: jsBigInt(m['satPerVbyte']));
+      return MaxOnchainFee.rate(satPerVbyte: jsBigInt(m['satPerVbyte']));
     case 'networkRecommended':
-      return MaxFee.networkRecommended(leewaySatPerVbyte: jsBigInt(m['leewaySatPerVbyte']));
+      return MaxOnchainFee.networkRecommended(leewaySatPerVbyte: jsBigInt(m['leewaySatPerVbyte']));
   }
-  throw ArgumentError.value(m['type'], 'MaxFee.type');
+  throw ArgumentError.value(m['type'], 'MaxOnchainFee.type');
 }
 
-Map<String, Object?> toJsMaxFee(MaxFee v) => switch (v) {
-  final MaxFee_Fixed x => {'type': 'fixed', 'amount': x.amount.toInt()},
-  final MaxFee_Rate x => {'type': 'rate', 'satPerVbyte': x.satPerVbyte.toInt()},
-  final MaxFee_NetworkRecommended x => {
+Map<String, Object?> toJsMaxOnchainFee(MaxOnchainFee v) => switch (v) {
+  final MaxOnchainFee_Fixed x => {'type': 'fixed', 'amount': x.amount.toInt()},
+  final MaxOnchainFee_Rate x => {'type': 'rate', 'satPerVbyte': x.satPerVbyte.toInt()},
+  final MaxOnchainFee_NetworkRecommended x => {
     'type': 'networkRecommended',
     'leewaySatPerVbyte': x.leewaySatPerVbyte.toInt(),
+  },
+};
+
+MoonpayDelivery fromJsMoonpayDelivery(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'bitcoin':
+      return MoonpayDelivery.bitcoin(amountSat: (m['amountSat'] == null ? null : jsBigInt(m['amountSat'])));
+    case 'crossChain':
+      return MoonpayDelivery.crossChain(
+        amount: jsBigInt(m['amount']),
+        feeMode: (m['feeMode'] == null ? null : fromJsCrossChainFeeMode(m['feeMode'])),
+      );
+  }
+  throw ArgumentError.value(m['type'], 'MoonpayDelivery.type');
+}
+
+Map<String, Object?> toJsMoonpayDelivery(MoonpayDelivery v) => switch (v) {
+  final MoonpayDelivery_Bitcoin x => {
+    'type': 'bitcoin',
+    'amountSat': (x.amountSat == null ? null : x.amountSat!.toInt()),
+  },
+  final MoonpayDelivery_CrossChain x => {
+    'type': 'crossChain',
+    'amount': JsBig(x.amount),
+    'feeMode': (x.feeMode == null ? null : toJsCrossChainFeeMode(x.feeMode!)),
   },
 };
 
@@ -4091,7 +4912,7 @@ PaymentDetails fromJsPaymentDetails(Object? o) {
       );
     case 'token':
       return PaymentDetails.token(
-        metadata: fromJsTokenMetadata(m['metadata']),
+        metadata: fromJsPaymentTokenMetadata(m['metadata']),
         txHash: jsString(m['txHash']),
         txType: fromJsTokenTransactionType(m['txType']),
         invoiceDetails: (m['invoiceDetails'] == null
@@ -4115,7 +4936,11 @@ PaymentDetails fromJsPaymentDetails(Object? o) {
         conversionInfo: (m['conversionInfo'] == null ? null : fromJsConversionInfo(m['conversionInfo'])),
       );
     case 'withdraw':
-      return PaymentDetails.withdraw(txId: jsString(m['txId']));
+      return PaymentDetails.withdraw(
+        txId: jsString(m['txId']),
+        vout: jsInt(m['vout']),
+        destinationAddress: jsString(m['destinationAddress']),
+      );
     case 'deposit':
       return PaymentDetails.deposit(txId: jsString(m['txId']), vout: jsInt(m['vout']));
   }
@@ -4131,7 +4956,7 @@ Map<String, Object?> toJsPaymentDetails(PaymentDetails v) => switch (v) {
   },
   final PaymentDetails_Token x => {
     'type': 'token',
-    'metadata': toJsTokenMetadata(x.metadata),
+    'metadata': toJsPaymentTokenMetadata(x.metadata),
     'txHash': x.txHash,
     'txType': toJsTokenTransactionType(x.txType),
     'invoiceDetails': (x.invoiceDetails == null ? null : toJsSparkInvoicePaymentDetails(x.invoiceDetails!)),
@@ -4150,7 +4975,12 @@ Map<String, Object?> toJsPaymentDetails(PaymentDetails v) => switch (v) {
         : toJsLnurlReceiveMetadata(x.lnurlReceiveMetadata!)),
     'conversionInfo': (x.conversionInfo == null ? null : toJsConversionInfo(x.conversionInfo!)),
   },
-  final PaymentDetails_Withdraw x => {'type': 'withdraw', 'txId': x.txId},
+  final PaymentDetails_Withdraw x => {
+    'type': 'withdraw',
+    'txId': x.txId,
+    'vout': x.vout,
+    'destinationAddress': x.destinationAddress,
+  },
   final PaymentDetails_Deposit x => {'type': 'deposit', 'txId': x.txId, 'vout': x.vout},
 };
 
@@ -4307,6 +5137,7 @@ ReceivePaymentMethod fromJsReceivePaymentMethod(Object? o) {
         receiverIdentityPublicKey: (m['receiverIdentityPublicKey'] == null
             ? null
             : jsString(m['receiverIdentityPublicKey'])),
+        preimage: (m['preimage'] == null ? null : jsString(m['preimage'])),
       );
     case 'crossChain':
       return ReceivePaymentMethod.crossChain(
@@ -4316,6 +5147,7 @@ ReceivePaymentMethod fromJsReceivePaymentMethod(Object? o) {
         feeMode: (m['feeMode'] == null ? null : fromJsCrossChainFeeMode(m['feeMode'])),
         maxSlippageBps: (m['maxSlippageBps'] == null ? null : jsInt(m['maxSlippageBps'])),
         targetOverpayBps: (m['targetOverpayBps'] == null ? null : jsInt(m['targetOverpayBps'])),
+        refundAddress: (m['refundAddress'] == null ? null : jsString(m['refundAddress'])),
       );
   }
   throw ArgumentError.value(m['type'], 'ReceivePaymentMethod.type');
@@ -4325,7 +5157,7 @@ Map<String, Object?> toJsReceivePaymentMethod(ReceivePaymentMethod v) => switch 
   ReceivePaymentMethod_SparkAddress() => {'type': 'sparkAddress'},
   final ReceivePaymentMethod_SparkInvoice x => {
     'type': 'sparkInvoice',
-    'amount': (x.amount == null ? null : x.amount!.toString()),
+    'amount': (x.amount == null ? null : JsBig(x.amount!)),
     'tokenIdentifier': (x.tokenIdentifier == null ? null : x.tokenIdentifier!),
     'expiryTime': (x.expiryTime == null ? null : x.expiryTime!.toInt()),
     'description': (x.description == null ? null : x.description!),
@@ -4342,16 +5174,38 @@ Map<String, Object?> toJsReceivePaymentMethod(ReceivePaymentMethod v) => switch 
     'expirySecs': (x.expirySecs == null ? null : x.expirySecs!),
     'paymentHash': (x.paymentHash == null ? null : x.paymentHash!),
     'receiverIdentityPublicKey': (x.receiverIdentityPublicKey == null ? null : x.receiverIdentityPublicKey!),
+    'preimage': (x.preimage == null ? null : x.preimage!),
   },
   final ReceivePaymentMethod_CrossChain x => {
     'type': 'crossChain',
     'route': toJsCrossChainRoutePair(x.route),
-    'amount': x.amount.toString(),
+    'amount': JsBig(x.amount),
     'destination': (x.destination == null ? null : toJsSparkAsset(x.destination!)),
     'feeMode': (x.feeMode == null ? null : toJsCrossChainFeeMode(x.feeMode!)),
     'maxSlippageBps': (x.maxSlippageBps == null ? null : x.maxSlippageBps!),
     'targetOverpayBps': (x.targetOverpayBps == null ? null : x.targetOverpayBps!),
+    'refundAddress': (x.refundAddress == null ? null : x.refundAddress!),
   },
+};
+
+RecoveryVerdict fromJsRecoveryVerdict(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'valid':
+      return RecoveryVerdict.valid();
+    case 'done':
+      return RecoveryVerdict.done();
+    case 'redo':
+      return RecoveryVerdict.redo(reason: fromJsRecoveryRedoReason(m['reason']));
+  }
+  throw ArgumentError.value(m['type'], 'RecoveryVerdict.type');
+}
+
+Map<String, Object?> toJsRecoveryVerdict(RecoveryVerdict v) => switch (v) {
+  RecoveryVerdict_Valid() => {'type': 'valid'},
+  RecoveryVerdict_Done() => {'type': 'done'},
+  final RecoveryVerdict_Redo x => {'type': 'redo', 'reason': toJsRecoveryRedoReason(x.reason)},
 };
 
 RefundState fromJsRefundState(Object? o) {
@@ -4412,6 +5266,14 @@ SdkEvent fromJsSdkEvent(Object? o) {
       return SdkEvent.newDeposits(newDeposits: jsList(m['newDeposits'], (x) => fromJsDepositInfo(x)));
     case 'unilateralExitStateChanged':
       return SdkEvent.unilateralExitStateChanged();
+    case 'stableBalanceConversionFailed':
+      return SdkEvent.stableBalanceConversionFailed(
+        conversion: fromJsStableBalanceConversionKind(m['conversion']),
+        error: jsString(m['error']),
+        retryInSecs: (m['retryInSecs'] == null ? null : jsBigInt(m['retryInSecs'])),
+      );
+    case 'recoverableFunds':
+      return SdkEvent.recoverableFunds(recoverableFundsSats: jsBigInt(m['recoverableFundsSats']));
   }
   throw ArgumentError.value(m['type'], 'SdkEvent.type');
 }
@@ -4446,6 +5308,16 @@ Map<String, Object?> toJsSdkEvent(SdkEvent v) => switch (v) {
     'newDeposits': x.newDeposits.map((x) => toJsDepositInfo(x)).toList(),
   },
   SdkEvent_UnilateralExitStateChanged() => {'type': 'unilateralExitStateChanged'},
+  final SdkEvent_StableBalanceConversionFailed x => {
+    'type': 'stableBalanceConversionFailed',
+    'conversion': toJsStableBalanceConversionKind(x.conversion),
+    'error': x.error,
+    'retryInSecs': (x.retryInSecs == null ? null : x.retryInSecs!.toInt()),
+  },
+  final SdkEvent_RecoverableFunds x => {
+    'type': 'recoverableFunds',
+    'recoverableFundsSats': x.recoverableFundsSats.toInt(),
+  },
 };
 
 Seed fromJsSeed(Object? o) {
@@ -4538,24 +5410,24 @@ Map<String, Object?> toJsSendPaymentMethod(SendPaymentMethod v) => switch (v) {
   final SendPaymentMethod_SparkAddress x => {
     'type': 'sparkAddress',
     'address': x.address,
-    'fee': x.fee.toString(),
+    'fee': JsBig(x.fee),
     'tokenIdentifier': (x.tokenIdentifier == null ? null : x.tokenIdentifier!),
   },
   final SendPaymentMethod_SparkInvoice x => {
     'type': 'sparkInvoice',
     'sparkInvoiceDetails': toJsSparkInvoiceDetails(x.sparkInvoiceDetails),
-    'fee': x.fee.toString(),
+    'fee': JsBig(x.fee),
     'tokenIdentifier': (x.tokenIdentifier == null ? null : x.tokenIdentifier!),
   },
   final SendPaymentMethod_CrossChainAddress x => {
     'type': 'crossChainAddress',
     'route': toJsCrossChainRoutePair(x.route),
     'recipientAddress': x.recipientAddress,
-    'amountIn': x.amountIn.toString(),
-    'assetAmountIn': x.assetAmountIn.toString(),
-    'estimatedOut': x.estimatedOut.toString(),
-    'feeAmount': x.feeAmount.toString(),
-    'serviceFeeAmount': x.serviceFeeAmount.toString(),
+    'amountIn': JsBig(x.amountIn),
+    'assetAmountIn': JsBig(x.assetAmountIn),
+    'estimatedOut': JsBig(x.estimatedOut),
+    'feeAmount': JsBig(x.feeAmount),
+    'serviceFeeAmount': JsBig(x.serviceFeeAmount),
     'serviceFeeAsset': (x.serviceFeeAsset == null ? null : x.serviceFeeAsset!),
     'serviceFeeAssetDecimals': (x.serviceFeeAssetDecimals == null ? null : x.serviceFeeAssetDecimals!),
     'sourceTransferFeeSats': x.sourceTransferFeeSats.toInt(),
@@ -4602,6 +5474,32 @@ Map<String, Object?> toJsSendPaymentOptions(SendPaymentOptions v) => switch (v) 
     'type': 'sparkAddress',
     'htlcOptions': (x.htlcOptions == null ? null : toJsSparkHtlcOptions(x.htlcOptions!)),
   },
+};
+
+SkippedLeafReason fromJsSkippedLeafReason(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'feeExceedsValue':
+      return SkippedLeafReason.feeExceedsValue();
+    case 'fundsNotFound':
+      return SkippedLeafReason.fundsNotFound();
+    case 'unverified':
+      return SkippedLeafReason.unverified();
+    case 'operatorsUnavailable':
+      return SkippedLeafReason.operatorsUnavailable();
+    case 'notRecoverable':
+      return SkippedLeafReason.notRecoverable(message: jsString(m['message']));
+  }
+  throw ArgumentError.value(m['type'], 'SkippedLeafReason.type');
+}
+
+Map<String, Object?> toJsSkippedLeafReason(SkippedLeafReason v) => switch (v) {
+  SkippedLeafReason_FeeExceedsValue() => {'type': 'feeExceedsValue'},
+  SkippedLeafReason_FundsNotFound() => {'type': 'fundsNotFound'},
+  SkippedLeafReason_Unverified() => {'type': 'unverified'},
+  SkippedLeafReason_OperatorsUnavailable() => {'type': 'operatorsUnavailable'},
+  final SkippedLeafReason_NotRecoverable x => {'type': 'notRecoverable', 'message': x.message},
 };
 
 SparkAsset fromJsSparkAsset(Object? o) {
@@ -4695,6 +5593,40 @@ Map<String, Object?> toJsSuccessActionProcessed(SuccessActionProcessed v) => swi
   final SuccessActionProcessed_Url x => {'type': 'url', 'data': toJsUrlSuccessActionData(x.data)},
 };
 
+SyncError fromJsSyncError(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'network':
+      return SyncError.network(message: jsString(m['message']));
+    case 'generic':
+      return SyncError.generic(message: jsString(m['message']));
+  }
+  throw ArgumentError.value(m['type'], 'SyncError.type');
+}
+
+Map<String, Object?> toJsSyncError(SyncError v) => switch (v) {
+  final SyncError_Network x => {'type': 'network', 'message': x.message},
+  final SyncError_Generic x => {'type': 'generic', 'message': x.message},
+};
+
+TokenAllowanceLimit fromJsTokenAllowanceLimit(Object? o) {
+  if (o is String) o = {'type': o};
+  final m = jsObj(o);
+  switch (m['type']) {
+    case 'unlimited':
+      return TokenAllowanceLimit.unlimited();
+    case 'amount':
+      return TokenAllowanceLimit.amount(amount: jsBigInt(m['amount']));
+  }
+  throw ArgumentError.value(m['type'], 'TokenAllowanceLimit.type');
+}
+
+Map<String, Object?> toJsTokenAllowanceLimit(TokenAllowanceLimit v) => switch (v) {
+  TokenAllowanceLimit_Unlimited() => {'type': 'unlimited'},
+  final TokenAllowanceLimit_Amount x => {'type': 'amount', 'amount': JsBig(x.amount)},
+};
+
 TransferSignature fromJsTransferSignature(Object? o) {
   if (o is String) o = {'type': o};
   final m = jsObj(o);
@@ -4767,26 +5699,6 @@ Map<String, Object?> toJsTransferTarget(TransferTarget v) => switch (v) {
   },
 };
 
-UnilateralExitVerdict fromJsUnilateralExitVerdict(Object? o) {
-  if (o is String) o = {'type': o};
-  final m = jsObj(o);
-  switch (m['type']) {
-    case 'valid':
-      return UnilateralExitVerdict.valid();
-    case 'done':
-      return UnilateralExitVerdict.done();
-    case 'redo':
-      return UnilateralExitVerdict.redo(reason: fromJsUnilateralExitRedoReason(m['reason']));
-  }
-  throw ArgumentError.value(m['type'], 'UnilateralExitVerdict.type');
-}
-
-Map<String, Object?> toJsUnilateralExitVerdict(UnilateralExitVerdict v) => switch (v) {
-  UnilateralExitVerdict_Valid() => {'type': 'valid'},
-  UnilateralExitVerdict_Done() => {'type': 'done'},
-  final UnilateralExitVerdict_Redo x => {'type': 'redo', 'reason': toJsUnilateralExitRedoReason(x.reason)},
-};
-
 UnsignedTransferPackage fromJsUnsignedTransferPackage(Object? o) {
   if (o is String) o = {'type': o};
   final m = jsObj(o);
@@ -4821,6 +5733,16 @@ UnsignedTransferPackage fromJsUnsignedTransferPackage(Object? o) {
         totals: jsList(m['totals'], (x) => fromJsBatchTotal(x)),
         isSwap: jsBool(m['isSwap']),
       );
+    case 'tokenPull':
+      return UnsignedTransferPackage.tokenPull(
+        prepareTokenTransaction: fromJsExternalPrepareTokenTransactionRequest(m['prepareTokenTransaction']),
+        pullContext: jsBytes(m['pullContext']),
+        payerAddress: jsString(m['payerAddress']),
+        tokenIdentifier: jsString(m['tokenIdentifier']),
+        receivers: jsList(m['receivers'], (x) => fromJsPullReceiver(x)),
+        amount: jsBigInt(m['amount']),
+        expiryTime: jsBigInt(m['expiryTime']),
+      );
   }
   throw ArgumentError.value(m['type'], 'UnsignedTransferPackage.type');
 }
@@ -4845,8 +5767,8 @@ Map<String, Object?> toJsUnsignedTransferPackage(UnsignedTransferPackage v) => s
     'prepareTokenTransaction': toJsExternalPrepareTokenTransactionRequest(x.prepareTokenTransaction),
     'tokenContext': List<int>.of(x.tokenContext),
     'tokenIdentifier': x.tokenIdentifier,
-    'amount': x.amount.toString(),
-    'fee': x.fee.toString(),
+    'amount': JsBig(x.amount),
+    'fee': JsBig(x.fee),
     'isSwap': x.isSwap,
   },
   final UnsignedTransferPackage_TokenBatch x => {
@@ -4855,6 +5777,16 @@ Map<String, Object?> toJsUnsignedTransferPackage(UnsignedTransferPackage v) => s
     'tokenContext': List<int>.of(x.tokenContext),
     'totals': x.totals.map((x) => toJsBatchTotal(x)).toList(),
     'isSwap': x.isSwap,
+  },
+  final UnsignedTransferPackage_TokenPull x => {
+    'type': 'tokenPull',
+    'prepareTokenTransaction': toJsExternalPrepareTokenTransactionRequest(x.prepareTokenTransaction),
+    'pullContext': List<int>.of(x.pullContext),
+    'payerAddress': x.payerAddress,
+    'tokenIdentifier': x.tokenIdentifier,
+    'receivers': x.receivers.map((x) => toJsPullReceiver(x)).toList(),
+    'amount': JsBig(x.amount),
+    'expiryTime': x.expiryTime.toInt(),
   },
 };
 

@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../rust/bridging.dart';
 import '../rust/chain_service.dart';
 import '../rust/logger.dart';
 import '../rust/models.dart';
@@ -47,7 +48,7 @@ class BreezSdkSparkLib {
 
 /// The subset of the generated `BreezSdkSparkLibApi` reached from the public
 /// Dart API (sdk.dart, sdk_builder.dart, sdk_context.dart, chain_service.dart,
-/// passkey.dart). Every BreezSdk instance method is implemented on
+/// passkey.dart, bridging.dart). Every BreezSdk instance method is implemented on
 /// [BreezSdkWeb].
 class BreezSdkSparkLibApi {
   const BreezSdkSparkLibApi();
@@ -58,6 +59,14 @@ class BreezSdkSparkLibApi {
   Future<BreezSdk> crateSdkConnect({required ConnectRequest request}) => webConnect(request);
 
   Config crateSdkDefaultConfig({required Network network}) => webDefaultConfig(network);
+
+  SparkConfig crateSdkParseSparkConfig({required String json}) => webParseSparkConfig(json);
+
+  Future<BridgingClient> crateBridgingNewBridgingClient({required BridgingConfig config}) =>
+      webNewBridgingClient(config);
+
+  BridgingConfig crateBridgingDefaultBridgingConfig({required String apiKey}) =>
+      webDefaultBridgingConfig(apiKey);
 
   Config crateSdkDefaultServerConfig({required Network network}) => webDefaultServerConfig(network);
 

@@ -47,7 +47,7 @@ void main() {
   Future<void> flush() =>
       Future<void>.delayed(const Duration(milliseconds: 10));
   spark.GetInfoResponse info(int sats, {String? identity}) =>
-      spark.GetInfoResponse(
+      spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
           identityPubkey: identity ?? sparkIdentityPubkeyHex(_address)!,
           balanceSats: BigInt.from(sats),
           tokenBalances: {});
@@ -183,7 +183,7 @@ void main() {
         isFreezable: false);
     when(() => second.getInfo(
             request: const spark.GetInfoRequest(ensureSynced: false)))
-        .thenAnswer((_) async => spark.GetInfoResponse(
+        .thenAnswer((_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
                 identityPubkey: sparkIdentityPubkeyHex(_address)!,
                 balanceSats: BigInt.zero,
                 tokenBalances: {
@@ -249,7 +249,7 @@ void main() {
           isFreezable: false);
       when(() => first.getInfo(
               request: const spark.GetInfoRequest(ensureSynced: false)))
-          .thenAnswer((_) async => spark.GetInfoResponse(
+          .thenAnswer((_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
                   identityPubkey: sparkIdentityPubkeyHex(_address)!,
                   balanceSats: BigInt.zero,
                   tokenBalances: {

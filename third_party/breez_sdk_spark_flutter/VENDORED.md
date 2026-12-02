@@ -1,7 +1,7 @@
 # Vendored: breez_sdk_spark_flutter with web support
 
 This folder is a copy of https://github.com/breez/breez-sdk-spark-flutter at
-the v0.26.1 release (commit f5755c4), plus one change of ours on top: web
+the v0.29.0 release (commit b9652a5), plus one change of ours on top: web
 support, which runs the Breez SDK on Flutter web through Breez's official wasm
 build (npm `@breeztech/breez-sdk-spark`, vendored in `web/breez_sdk_spark`).
 

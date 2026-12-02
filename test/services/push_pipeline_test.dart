@@ -65,7 +65,7 @@ void main() {
     when(() => sdk.addEventListener()).thenAnswer((_) => events);
     when(() => sdk.disconnect()).thenAnswer((_) async {});
     when(() => sdk.getInfo(request: any(named: 'request'))).thenAnswer(
-        (_) async => spark.GetInfoResponse(
+        (_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
             identityPubkey: 'id', balanceSats: BigInt.one, tokenBalances: {}));
     when(() => sdk.listPayments(request: any(named: 'request'))).thenAnswer(
         (_) async => const spark.ListPaymentsResponse(payments: []));
@@ -272,7 +272,7 @@ void main() {
     expect(cache.hasSparkSendHold('spending'), isFalse);
   });
 
-  spark.GetInfoResponse infoWith(int sats) => spark.GetInfoResponse(
+  spark.GetInfoResponse infoWith(int sats) => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
       identityPubkey: 'id', balanceSats: BigInt.from(sats), tokenBalances: {});
 
   test('attach publishes recorded payments while its balance read is blocked',
@@ -551,7 +551,6 @@ void main() {
               tx: 'bb' * 32,
               vout: 0,
               requiredFeeSats: BigInt.from(500),
-              requiredFeeRateSatPerVbyte: BigInt.from(5),
             )),
         dep('cc' * 32),
       ]);
