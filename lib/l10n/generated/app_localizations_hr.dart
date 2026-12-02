@@ -15140,4 +15140,22 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Više nije na čekanju';
+
+  @override
+  String get webMovedTitle => 'Kute Money se preselio';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money je sada na $address. Ondje se prijavi pomoću: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money je sada na $address. Zapiši svojih 12 riječi, a zatim se njima prijavi ondje.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Otvori $address';
+  }
 }

@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Promijeni cijenu",
   "orderScreenChangePriceSub": "Povucite liniju svoje cijene na grafikonu",
   "orderScreenCancel": "Otkaži nalog",
-  "orderScreenEnded": "Više nije na čekanju"
+  "orderScreenEnded": "Više nije na čekanju",
+  "webMovedTitle": "Kute Money se preselio",
+  "webMovedBodyPasskey": "Kute Money je sada na {address}. Ondje se prijavi pomoću: {method}.",
+  "webMovedBodyPhrase": "Kute Money je sada na {address}. Zapiši svojih 12 riječi, a zatim se njima prijavi ondje.",
+  "webMovedOpen": "Otvori {address}"
 }

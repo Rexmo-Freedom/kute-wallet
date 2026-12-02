@@ -15099,4 +15099,22 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Pole enam ootel';
+
+  @override
+  String get webMovedTitle => 'Kute Money kolis';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money asub nüüd aadressil $address. Logi seal sisse, kasutades: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money asub nüüd aadressil $address. Kirjuta oma 12 sõna üles ja logi siis nendega seal sisse.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Ava $address';
+  }
 }

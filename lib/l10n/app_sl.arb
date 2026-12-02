@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Spremeni ceno",
   "orderScreenChangePriceSub": "Povlecite črto svoje cene na grafu",
   "orderScreenCancel": "Prekliči naročilo",
-  "orderScreenEnded": "Ne čaka več"
+  "orderScreenEnded": "Ne čaka več",
+  "webMovedTitle": "Kute Money se je preselil",
+  "webMovedBodyPasskey": "Kute Money je zdaj na {address}. Tam se prijavite z: {method}.",
+  "webMovedBodyPhrase": "Kute Money je zdaj na {address}. Zapišite svojih 12 besed, nato se z njimi prijavite tam.",
+  "webMovedOpen": "Odpri {address}"
 }

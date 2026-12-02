@@ -15147,4 +15147,22 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Már nem várakozik';
+
+  @override
+  String get webMovedTitle => 'A Kute Money elköltözött';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'A Kute Money mostantól itt van: $address. Ott jelentkezz be ezzel: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'A Kute Money mostantól itt van: $address. Írd le a 12 szavadat, aztán ott jelentkezz be velük.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return '$address megnyitása';
+  }
 }

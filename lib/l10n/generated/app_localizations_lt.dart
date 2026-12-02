@@ -15172,4 +15172,22 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Nebelaukia';
+
+  @override
+  String get webMovedTitle => '„Kute Money“ persikėlė';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return '„Kute Money“ dabar yra adresu $address. Ten prisijunkite naudodami $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return '„Kute Money“ dabar yra adresu $address. Užsirašykite savo 12 žodžių, tada ten prisijunkite su jais.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Atidaryti $address';
+  }
 }

@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Muuta hintaa",
   "orderScreenChangePriceSub": "Vedä hintaviivaasi kaaviossa",
   "orderScreenCancel": "Peru tilaus",
-  "orderScreenEnded": "Ei enää odota"
+  "orderScreenEnded": "Ei enää odota",
+  "webMovedTitle": "Kute Money on muuttanut",
+  "webMovedBodyPasskey": "Kute Money on nyt osoitteessa {address}. Kirjaudu sinne: {method}.",
+  "webMovedBodyPhrase": "Kute Money on nyt osoitteessa {address}. Kirjoita 12 sanaasi muistiin ja kirjaudu sitten niillä sinne.",
+  "webMovedOpen": "Avaa {address}"
 }

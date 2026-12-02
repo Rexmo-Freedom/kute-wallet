@@ -1,8 +1,8 @@
 {
     "id": "/",
-    "name": "Kute",
+    "name": "Kute Money",
     "short_name": "Kute",
-    "description": "Kute: Bitcoin, Lightning, predictions and investing wallet.",
+    "description": "Kute Money: Bitcoin, Lightning, predictions and investing wallet.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",

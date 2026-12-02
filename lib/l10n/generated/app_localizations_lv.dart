@@ -15077,4 +15077,22 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Vairs negaida';
+
+  @override
+  String get webMovedTitle => 'Kute Money ir pārcēlies';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money tagad ir adresē $address. Piesakies tur, izmantojot: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money tagad ir adresē $address. Pieraksti savus 12 vārdus un tad piesakies ar tiem tur.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Atvērt $address';
+  }
 }

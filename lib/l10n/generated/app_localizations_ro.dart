@@ -15188,4 +15188,22 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Nu mai este în așteptare';
+
+  @override
+  String get webMovedTitle => 'Kute Money s-a mutat';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money este acum la $address. Conectează-te acolo cu $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money este acum la $address. Notează-ți cele 12 cuvinte, apoi conectează-te acolo cu ele.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Deschide $address';
+  }
 }

@@ -807,6 +807,8 @@ wallets_wallet_row_tapped
 watchlist_saved
 watchlist_sheet_opened
 watchlist_toggled
+web_moved_notice_action
+web_moved_notice_shown
 web_vault_migration_kept_old
 xpub_address_type_selected
 xpub_advanced_toggled

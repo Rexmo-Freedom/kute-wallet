@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Zmeniť cenu",
   "orderScreenChangePriceSub": "Potiahnite čiaru svojej ceny v grafe",
   "orderScreenCancel": "Zrušiť príkaz",
-  "orderScreenEnded": "Už nečaká"
+  "orderScreenEnded": "Už nečaká",
+  "webMovedTitle": "Kute Money sa presťahovalo",
+  "webMovedBodyPasskey": "Kute Money je teraz na {address}. Prihlás sa tam takto: {method}.",
+  "webMovedBodyPhrase": "Kute Money je teraz na {address}. Zapíš si svojich 12 slov a potom sa nimi prihlás tam.",
+  "webMovedOpen": "Otvoriť {address}"
 }

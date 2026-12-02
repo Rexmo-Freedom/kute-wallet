@@ -15219,4 +15219,22 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Δεν είναι πια σε αναμονή';
+
+  @override
+  String get webMovedTitle => 'Το Kute Money μετακόμισε';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Το Kute Money βρίσκεται τώρα στο $address. Συνδέσου εκεί με $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Το Kute Money βρίσκεται τώρα στο $address. Γράψε τις 12 λέξεις σου και μετά συνδέσου εκεί με αυτές.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Άνοιγμα $address';
+  }
 }

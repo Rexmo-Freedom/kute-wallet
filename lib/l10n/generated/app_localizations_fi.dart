@@ -15138,4 +15138,22 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Ei enää odota';
+
+  @override
+  String get webMovedTitle => 'Kute Money on muuttanut';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money on nyt osoitteessa $address. Kirjaudu sinne: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money on nyt osoitteessa $address. Kirjoita 12 sanaasi muistiin ja kirjaudu sitten niillä sinne.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Avaa $address';
+  }
 }

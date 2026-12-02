@@ -15113,4 +15113,22 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Venter ikke længere';
+
+  @override
+  String get webMovedTitle => 'Kute Money er flyttet';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money ligger nu på $address. Log ind der med $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money ligger nu på $address. Skriv dine 12 ord ned, og log så ind der med dem.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Åbn $address';
+  }
 }

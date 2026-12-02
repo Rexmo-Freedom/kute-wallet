@@ -15226,4 +15226,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'N’est plus en attente';
+
+  @override
+  String get webMovedTitle => 'Kute Money a déménagé';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money est désormais sur $address. Connectez-vous là-bas avec $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money est désormais sur $address. Notez vos 12 mots, puis connectez-vous là-bas avec eux.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Ouvrir $address';
+  }
 }

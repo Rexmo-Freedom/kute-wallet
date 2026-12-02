@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Keisti kainą",
   "orderScreenChangePriceSub": "Vilkite savo kainos liniją grafike",
   "orderScreenCancel": "Atšaukti pavedimą",
-  "orderScreenEnded": "Nebelaukia"
+  "orderScreenEnded": "Nebelaukia",
+  "webMovedTitle": "„Kute Money“ persikėlė",
+  "webMovedBodyPasskey": "„Kute Money“ dabar yra adresu {address}. Ten prisijunkite naudodami {method}.",
+  "webMovedBodyPhrase": "„Kute Money“ dabar yra adresu {address}. Užsirašykite savo 12 žodžių, tada ten prisijunkite su jais.",
+  "webMovedOpen": "Atidaryti {address}"
 }

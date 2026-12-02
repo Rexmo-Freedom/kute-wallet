@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Ändra pris",
   "orderScreenChangePriceSub": "Dra din prislinje i diagrammet",
   "orderScreenCancel": "Avbryt order",
-  "orderScreenEnded": "Väntar inte längre"
+  "orderScreenEnded": "Väntar inte längre",
+  "webMovedTitle": "Kute Money har flyttat",
+  "webMovedBodyPasskey": "Kute Money finns nu på {address}. Logga in där med {method}.",
+  "webMovedBodyPhrase": "Kute Money finns nu på {address}. Skriv ner dina 12 ord och logga sedan in där med dem.",
+  "webMovedOpen": "Öppna {address}"
 }

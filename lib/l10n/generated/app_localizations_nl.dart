@@ -15161,4 +15161,22 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Wacht niet meer';
+
+  @override
+  String get webMovedTitle => 'Kute Money is verhuisd';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money staat nu op $address. Log daar in met $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money staat nu op $address. Schrijf je 12 woorden op en log daar daarna mee in.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return '$address openen';
+  }
 }

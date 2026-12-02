@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Промяна на цената",
   "orderScreenChangePriceSub": "Плъзнете линията на цената по графиката",
   "orderScreenCancel": "Отмяна на поръчката",
-  "orderScreenEnded": "Вече не изчаква"
+  "orderScreenEnded": "Вече не изчаква",
+  "webMovedTitle": "Kute Money се премести",
+  "webMovedBodyPasskey": "Kute Money вече е на {address}. Влез там с {method}.",
+  "webMovedBodyPhrase": "Kute Money вече е на {address}. Запиши своите 12 думи, после влез там с тях.",
+  "webMovedOpen": "Отвори {address}"
 }
