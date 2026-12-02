@@ -7,6 +7,7 @@ import 'package:kute/providers/spark_contacts_provider.dart';
 import 'package:kute/services/network_change_signal.dart'
     show NetworkChangeSignal;
 import 'package:kute/services/passkey_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Spark SDK is bound to the user's spending wallet for the
@@ -138,11 +139,19 @@ final breezSDKProvider = FutureProvider<BreezSdkSpark>((ref) async {
       if (kuteLabel == null || kuteLabel.isEmpty) {
         throw StateError('A Kute passkey wallet must carry its label.');
       }
-      final wallet = await PasskeyService.kute.getWallet(label: kuteLabel);
+      // Web: only from what this browser already holds. A passkey check
+      // here would run with no tap behind it, which Safari refuses; a seed
+      // cache that is gone (purged from the plain store on 1 December 2026,
+      // or never written) throws PasskeyCeremonyNeededException and the
+      // home asks for the tap (seed_unavailable_banner.dart). Phones keep
+      // their prompt here.
+      final wallet = await PasskeyService.kute
+          .getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
       await initializeSDKWithSeed(wallet.seed, spendingId,
           reconnectRequest: () async {
         if (!unlocked()) return null;
-        final again = await PasskeyService.kute.getWallet(label: kuteLabel);
+        final again = await PasskeyService.kute
+            .getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
         return createConnectRequestWithSeed(again.seed, spendingId);
       });
       return wrapper;

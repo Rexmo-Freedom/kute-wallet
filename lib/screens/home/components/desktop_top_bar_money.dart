@@ -255,13 +255,9 @@ class _BitcoinTopBalance extends ConsumerWidget {
       // The hero's own reading (home.dart, _BitcoinAccountFront).
       final balanceState = ref.watch(balanceNotifierProvider);
       sats = balanceState.sparkBitcoinbalance + balanceState.onChainBtcBalance;
-      final activeId =
-          ref.watch(settingsProvider.select((s) => s.activeWalletId));
       skeleton = heroBalanceShowsSkeleton(
-        breezWaking: ref.watch(breezSDKProvider).isLoading,
+        sdkConnected: ref.watch(breezSDKProvider) is AsyncData,
         btcSats: sats,
-        hasCachedBalance: ref.watch(walletBalanceCacheProvider.select(
-            (cache) => activeId != null && cache.containsKey(activeId))),
         createdEmpty: ref.watch(settingsProvider
             .select((s) => s.activeWallet?.createdEmpty ?? false)),
       );

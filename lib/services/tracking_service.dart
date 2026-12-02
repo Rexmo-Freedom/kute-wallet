@@ -2121,6 +2121,20 @@ class TrackingService {
   static void seedUnavailableBannerTapped() =>
       track('seed_unavailable_banner_tapped');
 
+  /// The web home asks for a tap to open a passkey wallet whose seed this
+  /// browser no longer holds (seed_unavailable_banner.dart). Once per
+  /// session; no ids, no labels.
+  static void walletOpenTapShown() => track('wallet_open_tap_shown');
+
+  /// The passkey check that tap ran: [result] `connected` | `failed`,
+  /// with the error's kind only ([errorReason]) when it failed.
+  static void walletOpenTapResult(
+          {required String result, String? errorCategory}) =>
+      track('wallet_open_tap_result', params: {
+        'result': result,
+        if (errorCategory != null) 'error_category': errorCategory,
+      });
+
   /// The web home's "get the app" notice (get_app_notice.dart) was on
   /// screen; once per session per [surface] (`bitcoin` | `dollars`).
   /// [platform] is the browser's kind (`ios` | `android` | `laptop`).

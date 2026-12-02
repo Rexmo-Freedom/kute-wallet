@@ -961,19 +961,22 @@ String? homeActivityRequest(BuildContext context) {
   }
 }
 
-/// Whether the hero balance shows the loading shimmer instead of a figure:
-/// only while the Breez SDK is still connecting, nothing is cached for
-/// the wallet and the wallet was not created fresh on this device. A
-/// cached balance (a cached 0 included) and a brand-new wallet (known
-/// to be 0) render the figure at once; a wallet that may hold a balance
-/// but has no cache yet waits for the SDK.
+/// Whether the hero balance shows the loading shimmer instead of a figure.
+///
+/// A 0 is shown only when it is known: the Breez SDK is connected
+/// ([sdkConnected]) or the wallet was created fresh on this device
+/// ([createdEmpty]). While the SDK is connecting, failed to connect, or
+/// waits for the person's tap (a web passkey wallet whose seed cache is
+/// gone, seed_unavailable_banner.dart), a 0 is the shimmer: on 2 December
+/// 2026 a web wallet whose connect had failed read "₿0" over its own
+/// receives. A balance above 0 is the last one known and shows at once,
+/// as it always did.
 bool heroBalanceShowsSkeleton({
-  required bool breezWaking,
+  required bool sdkConnected,
   required int btcSats,
-  required bool hasCachedBalance,
   required bool createdEmpty,
 }) =>
-    breezWaking && btcSats == 0 && !hasCachedBalance && !createdEmpty;
+    btcSats == 0 && !sdkConnected && !createdEmpty;
 
 /// Shimmer placeholder for the hero balance while the Breez SDK is
 /// still connecting and no cached balance exists. Mirrors the Receive
@@ -1165,17 +1168,15 @@ class _BitcoinAccountFrontState extends ConsumerState<_BitcoinAccountFront>
     final balanceState = ref.watch(balanceNotifierProvider);
     final btcSats =
         balanceState.sparkBitcoinbalance + balanceState.onChainBtcBalance;
-    // Wallet still waking up: while the Breez SDK is connecting AND we
-    // have nothing to show, render a shimmer skeleton instead of a
-    // blank/0 hero. Same treatment as the QR placeholder on Receive,
-    // adapted to the balance (user decision). A cached 0 and a wallet
-    // created fresh on this device (its balance is known to be 0) are
-    // something to show: they render as a real 0 at once; only a wallet
-    // that may hold a balance but has no cache yet (a restore, a cold
-    // boot before the cache hydrates) waits. Watching is subscribe-only
-    // here: `completeUnlock` (and creation) primes the connect, so this
-    // never initiates it.
-    final breezWaking = ref.watch(breezSDKProvider).isLoading;
+    // Wallet not connected: a 0 is not known to be the balance, so the
+    // hero shows the shimmer (the QR placeholder's treatment on Receive)
+    // instead of "₿0" until the Breez SDK has connected, whether it is
+    // still connecting, failed, or waits for a tap (see
+    // [heroBalanceShowsSkeleton]). A wallet created fresh on this device
+    // is known to be 0 and renders at once; a last known balance above 0
+    // renders at once. Watching is subscribe-only here: `completeUnlock`
+    // (and creation) primes the connect, so this never initiates it.
+    final breez = ref.watch(breezSDKProvider);
     final activeId =
         ref.watch(settingsProvider.select((s) => s.activeWalletId));
     final createdEmpty = ref.watch(
@@ -1183,9 +1184,8 @@ class _BitcoinAccountFrontState extends ConsumerState<_BitcoinAccountFront>
     final hasCachedBalance = ref.watch(walletBalanceCacheProvider
         .select((cache) => activeId != null && cache.containsKey(activeId)));
     if (heroBalanceShowsSkeleton(
-      breezWaking: breezWaking,
+      sdkConnected: breez is AsyncData,
       btcSats: btcSats,
-      hasCachedBalance: hasCachedBalance,
       createdEmpty: createdEmpty,
     )) {
       return const _HeroBalanceSkeleton();
@@ -1196,7 +1196,9 @@ class _BitcoinAccountFrontState extends ConsumerState<_BitcoinAccountFront>
     // paint; no amount is sent.
     if (LatencyTracker.isRunning(LatencyKeys.balanceLoaded)) {
       final source =
-          !breezWaking ? 'sdk' : (hasCachedBalance ? 'cache' : 'new_wallet');
+          breez is AsyncData
+              ? 'sdk'
+              : (hasCachedBalance ? 'cache' : 'new_wallet');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         LatencyTracker.stop(LatencyKeys.balanceLoaded,
             params: {'source': source});

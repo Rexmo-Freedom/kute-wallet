@@ -792,6 +792,8 @@ wallet_fingerprint_invalid
 wallet_fingerprint_saved
 wallet_import_confirmation_shown
 wallet_menu_option_tapped
+wallet_open_tap_result
+wallet_open_tap_shown
 wallet_public_key_full_shown
 wallet_remove_unbacked_confirm
 wallet_rename_cancelled
