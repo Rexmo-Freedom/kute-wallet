@@ -12,6 +12,12 @@
 // referral code) are optional. NOTHING ELSE is ever put in the link: no
 // key, address or wallet id, with one exception:
 //
+// THE ADDRESS (founder, 2 December 2026): the web app is also served at
+// app.kutemoney.com. The host every link is BUILT with is
+// WebAddress.publicHost (services/web_address.dart, one switch, still
+// app.kutewallet.com); links on EITHER host are READ the same way, and
+// every app.kutewallet.com link ever sent keeps opening.
+//
 // THE SHARE TOKEN (founder, 1 December 2026, "pair references"): a link
 // shared from the app also carries `s=<10 base32 chars>`, a random token
 // minted at the share tap ([newShareToken]). It is not a secret and not
@@ -43,6 +49,8 @@ import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 
+import 'package:kute/services/web_address.dart';
+
 /// The two venues a share link names, by their one-letter path segment.
 enum ShareTargetVenue {
   predictions('p'),
@@ -64,8 +72,10 @@ enum ShareTargetVenue {
       };
 }
 
-/// The base of every share link (the web app, hash routes).
-const String kShareWebBase = 'https://app.kutewallet.com/#';
+/// The base of every share link the app writes (the web app, hash
+/// routes): `https://<WebAddress.publicHost>/#`. Reading a link accepts
+/// either host ([WebAddress.hashRouteOf]).
+String get kShareWebBase => WebAddress.hashBase;
 
 /// The path prefix of a share location.
 const String kShareLocationPrefix = '/s/';
@@ -267,10 +277,10 @@ String webInviteLink(String? referralCode) {
 /// (a market link only; see the file header) is ever carried.
 String webShareLinkWithReferral(String link,
     {String? referralCode, String? token}) {
-  if (link.startsWith(kShareWebBase)) {
+  final route = WebAddress.hashRouteOf(link);
+  if (route != null) {
     try {
-      final parsed = ShareTarget.parseLocation(
-          Uri.parse(link.substring(kShareWebBase.length)));
+      final parsed = ShareTarget.parseLocation(Uri.parse(route));
       if (parsed != null) {
         return parsed.target
             .withToken(token ?? parsed.target.token)
@@ -332,10 +342,10 @@ abstract final class ShareTargetIngest {
 /// The share token a link this app built carries (a market link with
 /// `s=`), or null: the invite link, an older link, anything else.
 String? shareTokenOfLink(String link) {
-  if (!link.startsWith(kShareWebBase)) return null;
+  final route = WebAddress.hashRouteOf(link);
+  if (route == null) return null;
   try {
-    return ShareTarget.parseLocation(
-            Uri.parse(link.substring(kShareWebBase.length)))
+    return ShareTarget.parseLocation(Uri.parse(route))
         ?.target
         .token;
   } catch (_) {

@@ -53,6 +53,22 @@
 /// enrolment is dropped ([forget], at boot or at the next check) and the
 /// PIN is the way in, as it always is.
 ///
+/// TWO ADDRESSES (founder, 2 December 2026: the web app is also served at
+/// app.kutemoney.com). An enrolment belongs to the page's ORIGIN: the
+/// credential id (Hive) and the PRF-wrapped key (the vault) live in that
+/// origin's storage, which a browser never shows another origin. So
+/// app.kutemoney.com starts with no enrolment at all, whatever was set up
+/// on app.kutewallet.com: there is nothing to carry over and nothing that
+/// could fail there. The person sets a PIN there (a new wallet or a
+/// restore) and may turn biometric unlock on again; an own credential is
+/// then created for app.kutemoney.com (the page's own host, which needs no
+/// related origins), and a passkey wallet's own passkey is asked on rpId
+/// `kutewallet.com` as here, which on that host works only in a browser
+/// with related origins, the only browsers where such a wallet can exist
+/// there (PasskeyHomes.webPasskeyHosts). Should a check fail anyway (the
+/// browser refuses the RP id with a SecurityError), [verify] reports
+/// `failed` and the PIN is asked, as for any failed check.
+///
 /// The credential id is stored in the Hive `settings` box beside
 /// `biometricsEnabled`; the PRF input, the mode and the wrapped key live in
 /// the vault record. On native every member answers "not here" and the app

@@ -97,10 +97,16 @@ void main() {
       expect(() => PasskeyService.forMarker(null), throwsArgumentError);
     });
 
-    test('the web offers Kute passkeys only on kutewallet.com and below', () {
+    test('the web offers Kute passkeys only on the allowlisted hosts', () {
       expect(PasskeyHomes.hostIsKute('kutewallet.com'), isTrue);
       expect(PasskeyHomes.hostIsKute('app.kutewallet.com'), isTrue);
       expect(PasskeyHomes.hostIsKute('APP.KuteWallet.com'), isTrue);
+      expect(PasskeyHomes.hostIsKute('app.kutemoney.com'), isTrue);
+      // One explicit list: no other subdomain, no kutemoney.com apex.
+      expect(PasskeyHomes.hostIsKute('staging.kutewallet.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('kutemoney.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('www.kutemoney.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('evilkutemoney.com'), isFalse);
       expect(PasskeyHomes.hostIsKute('localhost'), isFalse);
       expect(PasskeyHomes.hostIsKute('127.0.0.1'), isFalse);
       expect(PasskeyHomes.hostIsKute('evilkutewallet.com'), isFalse);
@@ -108,6 +114,61 @@ void main() {
       expect(PasskeyHomes.hostIsKute('keys.breez.technology'), isFalse);
       // Never on native.
       expect(PasskeyHomes.webPageOnKuteHome, isFalse);
+    });
+
+    test('how each host reaches the RP: same site, or a related origin', () {
+      expect(PasskeyHomes.webAccessFor('kutewallet.com'),
+          WebPasskeyAccess.sameSite);
+      expect(PasskeyHomes.webAccessFor('app.kutewallet.com'),
+          WebPasskeyAccess.sameSite);
+      expect(PasskeyHomes.webAccessFor('app.kutemoney.com'),
+          WebPasskeyAccess.relatedOrigin);
+      expect(PasskeyHomes.webAccessFor('localhost'), WebPasskeyAccess.none);
+      // Every ceremony keeps the RP id, whatever the host.
+      expect(PasskeyHomes.rpIdFor(PasskeyHome.kute), 'kutewallet.com');
+    });
+
+    test('app.kutemoney.com offers passkeys only with related origins',
+        () async {
+      var asked = 0;
+      Future<bool> yes() async {
+        asked++;
+        return true;
+      }
+
+      Future<bool> no() async {
+        asked++;
+        return false;
+      }
+
+      Future<bool> boom() async {
+        asked++;
+        throw StateError('x');
+      }
+
+      // app.kutewallet.com: exactly as before, the browser is not asked.
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutewallet.com',
+          relatedOrigins: no), isNull);
+      expect(await PasskeyHomes.webBlockReasonFor('kutewallet.com',
+          relatedOrigins: no), isNull);
+      expect(asked, 0);
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
+          relatedOrigins: yes), isNull);
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
+          relatedOrigins: no), 'no_related_origins');
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
+          relatedOrigins: boom), 'no_related_origins');
+      expect(asked, 3);
+      expect(await PasskeyHomes.webBlockReasonFor('localhost',
+          relatedOrigins: yes), 'not_kute_host');
+      expect(asked, 3);
+      // The test seam answers when no probe is passed.
+      PasskeyHomes.debugRelatedOrigins = yes;
+      addTearDown(() => PasskeyHomes.debugRelatedOrigins = null);
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com'),
+          isNull);
+      // Off the web nothing is blocked (the phones decide by themselves).
+      expect(await PasskeyHomes.webPasskeyBlockReason(), isNull);
     });
 
     test('restore asks Breez then Kute on phones, Kute alone on the web', () {

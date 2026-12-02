@@ -1083,7 +1083,9 @@ class PasskeyHomeService {
   /// verify domain association") on every browser whose platform
   /// authenticator is there: its web provider has no association probe,
   /// and the browser enforces the RP id itself at ceremony time (the page
-  /// is on Kute's own host, PasskeyHomes.webPageOnKuteHome). So on the web
+  /// is on an allowlisted host, PasskeyHomes.webPasskeyHosts; on
+  /// app.kutemoney.com only in a browser with related origins, which the
+  /// screens ask first, PasskeyHomes.webPasskeyBlockReason). So on the web
   /// `skipped` counts as available; only an unsupported authenticator
   /// (`prfUnsupported`) or an error does not. The wasm module is loaded
   /// first: the client cannot be built before it is (the SDK throws),

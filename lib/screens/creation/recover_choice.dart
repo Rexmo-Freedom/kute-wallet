@@ -189,6 +189,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         entrySource: firstWallet ? 'onboarding' : 'add_wallet');
     _legacyLookup = _lookUpLegacyCopies();
     unawaited(_probeUnlockMethod());
+    unawaited(_probeWebPasskey());
     // A wallet chosen on the "We found your wallet" offer (start screen or
     // Create account; passkey_found_offer.dart) arrives with its discovery
     // in hand: restore it straight away, without asking the discovery
@@ -217,10 +218,24 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   }
 
   /// Passkey restore exists on iOS / Android, and on the web only on a page
-  /// served from Kute's RP (kutewallet.com or a subdomain): no other web
-  /// host can reach a Kute wallet's passkey, and Breez-home and legacy
-  /// passkeys never work on the web.
-  bool get _passkeyOffered => !kIsWeb || PasskeyHomes.webPageOnKuteHome;
+  /// host on PasskeyHomes.webPasskeyHosts: no other web host can reach a
+  /// Kute wallet's passkey, and Breez-home and legacy passkeys never work
+  /// on the web. Under the RP id (app.kutewallet.com) it is offered at
+  /// once, as always; on a related origin (app.kutemoney.com) only once
+  /// the browser has said it supports related origins
+  /// ([_webPasskeyUsable], asked in initState).
+  bool get _passkeyOffered =>
+      !kIsWeb || (_webPasskeyUsable ?? PasskeyHomes.webPageSameSite);
+
+  /// Web: whether this page and browser can reach the Kute passkey home
+  /// ([PasskeyHomes.webPasskeyBlockReason]); null until asked.
+  bool? _webPasskeyUsable;
+
+  Future<void> _probeWebPasskey() async {
+    if (!kIsWeb || !PasskeyHomes.webPageOnKuteHome) return;
+    final blocked = await PasskeyHomes.webPasskeyBlockReason();
+    if (mounted) setState(() => _webPasskeyUsable = blocked == null);
+  }
 
   List<PasskeyHome> get _passkeyHomes =>
       widget.passkeyHomes ?? PasskeyHomes.restoreOrder(web: kIsWeb);

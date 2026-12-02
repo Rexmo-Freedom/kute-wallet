@@ -196,11 +196,15 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     try {
       if (PlatformCaps.isWeb) {
         // Web: a passkey wallet lives on Kute's own RP only, so it is
-        // offered only on a page served from kutewallet.com or one of its
-        // subdomains (never on localhost or any other host), and only when
-        // the browser can produce the PRF output. No local_auth on web.
-        if (!PasskeyHomes.webPageOnKuteHome) {
-          webReason = 'not_kute_host';
+        // offered only on a page host on PasskeyHomes.webPasskeyHosts
+        // (never on localhost or any other host); on app.kutemoney.com
+        // only in a browser that supports related origins
+        // (`no_related_origins` otherwise, the 12-word wallet as for a
+        // browser without passkeys); and only when the browser can produce
+        // the PRF output. No local_auth on web.
+        final blocked = await PasskeyHomes.webPasskeyBlockReason();
+        if (blocked != null) {
+          webReason = blocked;
         } else {
           final check = await PasskeyService.kute.availability();
           available = check.available;
