@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' as spark;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:kute/models/breez/deposit_update.dart';
 import 'package:kute/models/breez/sdk_instance.dart';
 import 'package:kute/models/settings_model.dart';
@@ -515,6 +517,44 @@ void main() {
       expect(reads, 0);
       expect(published, isEmpty);
     });
+  });
+
+  // Money arriving asks the deposit address to rotate at the next receive
+  // screen, in the store, so a restart in between does not lose it. An
+  // instant claim still settling counts: the money is on the address.
+  test('a claimed-deposit event stores a rotation request for the wallet',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('push_rotation');
+    Hive.init(dir.path);
+    addTearDown(() async {
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
+    final box = await Hive.openBox('addresses');
+    await box.put('sparkDepositAddress_spending', 'bc1qpaid');
+    final events = StreamController<spark.SdkEvent>.broadcast();
+    addTearDown(events.close);
+    final sdk = sdkWith(events.stream, const []);
+    final wrapper = BreezSdkSpark.forTesting(connectSdk: (_) async => sdk);
+    await wrapper.connect(req: _Request());
+    await attach(wrapper);
+
+    events.add(const spark.SdkEvent.newDeposits(newDeposits: []));
+    await flush();
+    expect(box.get('sparkDepositRotate_spending'), isNull);
+
+    events.add(spark.SdkEvent.claimedDeposits(claimedDeposits: [
+      spark.DepositInfo(
+        txid: 'd' * 64,
+        vout: 0,
+        amountSats: BigInt.from(10000),
+        isMature: false,
+        instantClaimStatus:
+            const spark.InstantClaimStatus.submitted(claimId: 'c'),
+      ),
+    ]));
+    await flush();
+    expect(box.get('sparkDepositRotate_spending'), 'bc1qpaid');
   });
 
   group('auto-claim analytics', () {

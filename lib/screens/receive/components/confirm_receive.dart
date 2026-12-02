@@ -315,10 +315,13 @@ class _ConfirmReceiveState extends ConsumerState<ConfirmReceive> {
       // Money arrived on the address shown last time: this open is when
       // it rotates (SparkDepositAddressRotation), never while a screen
       // is up.
-      if (SparkDepositAddressRotation.apply()) {
+      unawaited(SparkDepositAddressRotation.apply(
+              pickSpendingWallet(ref.read(settingsProvider))?.id)
+          .then((due) {
+        if (!due || !mounted) return;
         ref.invalidate(getSparkBitcoinAddressProvider);
         ref.invalidate(initialAddressesProvider);
-      }
+      }));
       _dropFailedAddress();
       _primeReceiveRefresh();
       _balanceWatchTimer?.cancel();
