@@ -15,7 +15,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Sinu $amount on kontol Investments. Vorm on taas tavalise 1x orderi jaoks.';
+    return 'Sinu $amount on Dollarites. Vorm on taas tavalise 1x orderi jaoks.';
   }
 
   @override
@@ -3936,7 +3936,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get activityProcessingEllipsis => 'Töötlemine…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dollarid';
 
   @override
   String activityFromAmount(String amount) {
@@ -6436,7 +6436,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get moveBuyBitcoin => 'Osta bitcoini';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Sissemakse Dollaritesse';
 
   @override
   String get dollarWithdrawal => 'Dollari väljamakse';
@@ -6981,10 +6981,10 @@ class AppLocalizationsEt extends AppLocalizations {
   String get searchPredictionsHint => 'Otsi ennustusi';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dollarid';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Maksa oma Dollarite saldoga';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7304,7 +7304,7 @@ class AppLocalizationsEt extends AppLocalizations {
       'Vali, mis jõuab sinu kulutuskontole.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Sinu Dollarite saldole';
 
   @override
   String get moveConversionOngoing => 'Konverteerimine käib';
@@ -11041,52 +11041,52 @@ class AppLocalizationsEt extends AppLocalizations {
   String get bragAboutIt => 'Uhkelda sellega';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub => 'Saada turg või näita oma tulemust';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Taasta oma konto';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Sisesta summa';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Vähenda summat';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Suurenda summat';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Lisa saaja';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Vali võrk';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Vali münt';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Kleebi aadress';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Kontrolli aadressi';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Jätkamiseks märgi kast';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Sisesta oma 6-kohaline PIN';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Sisesta PIN uuesti';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedName => 'Sisesta nimi';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedCode => 'Sisesta kood';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedPhrase => 'Sisesta oma 12 sõna';
 
   @override
   String get passkeyChoiceHaveWallet => 'Mul on juba rahakott';
@@ -11101,28 +11101,28 @@ class AppLocalizationsEt extends AppLocalizations {
   String get logInWithWords => 'Kasuta oma 12 sõna';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPublicKey => 'Kleebi avalik võti';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get barNeedNote => 'Kirjuta märkus';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get barNeedFee => 'Vali tasu';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get barNeedPrice => 'Hinna hankimine…';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get barNeedOption => 'Tee valik';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedWallet => 'Vali rahakott';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedCheckAmount => 'Kontrolli summat';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedWait => 'Üks hetk…';
 
   @override
   String get searchPredictionsOrManageAi => 'Otsi ennustusi või halda AI-ga';
@@ -11307,7 +11307,7 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Investeeringud kokku';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11316,22 +11316,22 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount tuleb tagasi platvormilt $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount pole saadaval, kuni tasakaalustamine lõpeb';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Saabumas $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Lisa $amount Dollaritesse';
   }
 
   @override
@@ -11387,7 +11387,7 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Ülekandetasu';
 
   @override
   String get slipMoveFromDollars => 'Ülekanne Dollaritest';
@@ -11402,7 +11402,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get slipMoveFromPredictions => 'Ülekanne Ennustustest';
 
   @override
-  String get addMoneyToInvestments => 'Lisa raha Investmentsisse';
+  String get addMoneyToInvestments => 'Lisa raha Dollaritesse';
 
   @override
   String get depositFromSpendingWallet => 'Sinu kulutamise rahakott';
@@ -11485,7 +11485,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Lisame $amount kontole Investments';
+    return 'Lisame $amount Dollaritesse';
   }
 
   @override
@@ -11510,12 +11510,12 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'Sinu $amount on kontol Investments. Puuduta, et esitada.';
+    return 'Sinu $amount on Dollarites. Puuduta, et esitada.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Lisamine kontole Investments ei õnnestunud. Sinu bitcoin tuleb tagasi.';
+      'Dollaritesse lisamine ei õnnestunud. Sinu bitcoin tuleb tagasi.';
 
   @override
   String get slipFundingPriceMoved => 'Hind muutus liiga kiiresti.';
@@ -11551,7 +11551,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'Sinu $amount on kontol Investments. Puuduta, et lisada marginaali.';
+    return 'Sinu $amount on Dollarites. Puuduta, et lisada marginaali.';
   }
 
   @override
@@ -12071,7 +12071,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Kasumit veel pole';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Platvormide kaupa';
 
   @override
   String get portfolioPnlAllVenues => 'Kõik';
@@ -12145,18 +12145,18 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realiseeritud kokku';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Realiseerimata kokku';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Investeeritud: $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Võiduprotsent';
 
   @override
   String get portfolioAllTime => 'Kogu aeg';
@@ -12491,7 +12491,7 @@ class AppLocalizationsEt extends AppLocalizations {
       'Saaja võtab selle Kute\'iga kätte, rahakotti pole vaja';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Saada dollareid sõbrale';
 
   @override
   String get sendSomeoneElse => 'Keegi teine';
@@ -12510,21 +12510,21 @@ class AppLocalizationsEt extends AppLocalizations {
   String get sendContactsSearchHint => 'Otsi kontakte';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Vaata oma kontakte';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub => 'Saada sõpradele oma telefoniraamatust';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Saada link numbrile $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Kute\'is';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning-aadress';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Sinu Bitcoinist';
@@ -12587,7 +12587,7 @@ class AppLocalizationsEt extends AppLocalizations {
   String get predictionsChance => 'tõenäosus';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Varsti';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12597,62 +12597,63 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'See paroolihaldur ei saa sinu Kute rahakotti hoida';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'See ei toeta võtit, mida Kute vajab, seega midagi ei loodud.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Kasuta rakendust Apple Passwords';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Kasuta rakendust Google Password Manager';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => 'Vali küsimisel Passwords';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Vali küsimisel Google Password Manager';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead => 'Kasuta hoopis taastefraasi';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Proovi uuesti';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'See paroolihaldur ei tagastanud sinu Kute võtit';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Midagi ei muudetud. Proovi uuesti ja vali paroolihaldur, kus on sinu Kute pääsuvõti.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'See ei toeta võtit, mida Kute vajab sinu rahakoti avamiseks. Taasta hoopis oma taastefraasiga.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'Taasta oma taastefraasiga';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple =>
+      'Töötab rakendusega Apple Passwords';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Töötab rakendusega Google Password Manager';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Saaja';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Muuda';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Teised kontaktid';
 
   @override
   String get chartSheetTitle => 'Graafik';
@@ -12794,7 +12795,7 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Kaubeldakse platvormil $venue · $kind';
   }
 
   @override
@@ -12804,53 +12805,53 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind, millega kaubeldakse platvormil $venue Hyperliquidi kaudu.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind, millega kaubeldakse Hyperliquidis.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => 'perpetual-leping krüptotokenile';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'aktsiaga seotud perpetual-leping';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp => 'toormega seotud perpetual-leping';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'indeksiga seotud perpetual-leping';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'valuutapaari perpetual-leping';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'perpetual-leping eraettevõttele enne selle IPO-d';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'intressimääraga seotud perpetual-leping';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'perpetual-leping';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'spot-token';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'aktsiat jälgiv spot-token';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'toorainet jälgiv spot-token';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'indeksit jälgiv spot-token';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Mis siin juhtus?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12927,19 +12928,19 @@ class AppLocalizationsEt extends AppLocalizations {
   String get receiptEdgeOpened => 'Sees. Nüüd on turu kord.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Tulemus';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Filtreeri';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Makstud kontolt $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Makstud kontodelt $first ja $second';
   }
 
   @override
@@ -12954,14 +12955,14 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset üles või alla · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Sagedased';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Kõik kontaktid';
 
   @override
   String get shareCardReadyTitle => 'Sinu kaart on valmis';
@@ -14271,21 +14272,21 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Viimased';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Varasemad';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader juhib · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'sihist kõrgemal';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'sihist madalamal';
 
   @override
   String get sendAPrediction => 'Saada ennustus';

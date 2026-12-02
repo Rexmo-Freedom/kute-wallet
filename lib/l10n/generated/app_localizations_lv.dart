@@ -15,7 +15,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'Tavi $amount ir kontā Investments. Veidlapa atkal ir parastam 1x rīkojumam.';
+    return 'Tavi $amount ir Dolāros. Veidlapa atkal ir parastam 1x rīkojumam.';
   }
 
   @override
@@ -3931,7 +3931,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get activityProcessingEllipsis => 'Apstrādā…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dolāri';
 
   @override
   String activityFromAmount(String amount) {
@@ -6434,7 +6434,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get moveBuyBitcoin => 'Pirkt bitcoin';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Iemaksa Dolāros';
 
   @override
   String get dollarWithdrawal => 'Dolāru izņemšana';
@@ -6982,10 +6982,10 @@ class AppLocalizationsLv extends AppLocalizations {
   String get searchPredictionsHint => 'Meklēt prognozes';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dolāri';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Maksā ar savu Dolāru atlikumu';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7305,7 +7305,7 @@ class AppLocalizationsLv extends AppLocalizations {
       'Izvēlies, kas nonāk tavā tēriņu kontā.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Uz tavu Dolāru atlikumu';
 
   @override
   String get moveConversionOngoing => 'Notiek konvertēšana';
@@ -11025,52 +11025,52 @@ class AppLocalizationsLv extends AppLocalizations {
   String get bragAboutIt => 'Palielies';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub => 'Nosūti tirgu vai palielies ar rezultātu';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Atjauno savu kontu';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Ievadi summu';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Samazini summu';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Palielini summu';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Pievieno saņēmēju';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Izvēlies tīklu';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Izvēlies monētu';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Ielīmē adresi';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Pārbaudi adresi';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Atzīmē rūtiņu, lai turpinātu';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Ievadi 6 ciparu PIN';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Ievadi PIN vēlreiz';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedName => 'Ievadi nosaukumu';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedCode => 'Ievadi kodu';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedPhrase => 'Ievadi savus 12 vārdus';
 
   @override
   String get passkeyChoiceHaveWallet => 'Man jau ir maciņš';
@@ -11085,28 +11085,28 @@ class AppLocalizationsLv extends AppLocalizations {
   String get logInWithWords => 'Izmanto savus 12 vārdus';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPublicKey => 'Ielīmē publisko atslēgu';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get barNeedNote => 'Uzraksti piezīmi';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get barNeedFee => 'Izvēlies maksu';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get barNeedPrice => 'Iegūst cenu…';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get barNeedOption => 'Izvēlies variantu';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedWallet => 'Izvēlies maciņu';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedCheckAmount => 'Pārbaudi summu';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedWait => 'Mirkli…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -11292,7 +11292,7 @@ class AppLocalizationsLv extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Ieguldījumi kopā';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11301,22 +11301,22 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount atgriežas no $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount nav pieejami, kamēr līdzsvarošana nav pabeigta';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Ienāk $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Pievienot $amount Dolāriem';
   }
 
   @override
@@ -11372,7 +11372,7 @@ class AppLocalizationsLv extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Pārvietošanas maksa';
 
   @override
   String get slipMoveFromDollars => 'Pārvietošana no Dolāriem';
@@ -11387,7 +11387,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get slipMoveFromPredictions => 'Pārvietošana no Prognozēm';
 
   @override
-  String get addMoneyToInvestments => 'Pievienot naudu Investments';
+  String get addMoneyToInvestments => 'Pievienot naudu Dolāriem';
 
   @override
   String get depositFromSpendingWallet => 'Jūsu tēriņu maks';
@@ -11470,7 +11470,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Pievieno $amount kontam Investments';
+    return 'Pievieno $amount Dolāriem';
   }
 
   @override
@@ -11495,12 +11495,12 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'Tavi $amount ir kontā Investments. Pieskaries, lai iesniegtu.';
+    return 'Tavi $amount ir Dolāros. Pieskaries, lai iesniegtu.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Pievienošana kontam Investments neizdevās. Tavs bitcoin atgriežas.';
+      'Pievienošana Dolāriem neizdevās. Tavs bitcoin atgriežas.';
 
   @override
   String get slipFundingPriceMoved => 'Cena mainījās pārāk ātri.';
@@ -11536,7 +11536,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'Tavi $amount ir kontā Investments. Pieskaries, lai pievienotu maržu.';
+    return 'Tavi $amount ir Dolāros. Pieskaries, lai pievienotu maržu.';
   }
 
   @override
@@ -12056,7 +12056,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Vēl nav peļņas';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Pa platformām';
 
   @override
   String get portfolioPnlAllVenues => 'Viss';
@@ -12130,18 +12130,18 @@ class AppLocalizationsLv extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realizētā visā laikā';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Nerealizētā visā laikā';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Investēts $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Veiksmes rādītājs';
 
   @override
   String get portfolioAllTime => 'Viss laiks';
@@ -12472,7 +12472,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get sendToAFriendSub => 'Saņem ar Kute, maciņš nav vajadzīgs';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Sūtīt dolārus draugam';
 
   @override
   String get sendSomeoneElse => 'Kāds cits';
@@ -12491,21 +12491,21 @@ class AppLocalizationsLv extends AppLocalizations {
   String get sendContactsSearchHint => 'Meklēt kontaktus';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Skatīt savus kontaktus';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub => 'Sūti draugiem no tālruņa kontaktiem';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Sūtīt saiti uz $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Izmanto Kute';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning adrese';
 
   @override
   String get usdReceiveFromYourBitcoin => 'No tava Bitcoin';
@@ -12568,7 +12568,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get predictionsChance => 'iespēja';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Drīzumā';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12578,62 +12578,62 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Šis paroļu pārvaldnieks nevar glabāt tavu Kute maciņu';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Tas neatbalsta atslēgu, kas vajadzīga Kute, tāpēc nekas netika izveidots.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Izmantot Apple Passwords';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Izmantot Google paroļu pārvaldnieku';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => 'Kad jautā, izvēlies Passwords';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Kad jautā, izvēlies Google paroļu pārvaldnieku';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead => 'Izmantot atkopšanas frāzi';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Mēģināt vēlreiz';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Šis paroļu pārvaldnieks neatgrieza tavu Kute atslēgu';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Nekas netika mainīts. Mēģini vēlreiz un izvēlies paroļu pārvaldnieku, kurā ir tava Kute piekļuves atslēga.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Tas neatbalsta atslēgu, kas Kute vajadzīga tava maciņa atvēršanai. Atjauno ar savu atkopšanas frāzi.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'Atjaunot ar atkopšanas frāzi';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => 'Darbojas ar Apple Passwords';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Darbojas ar Google paroļu pārvaldnieku';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Sūta uz';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Mainīt';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Citi kontakti';
 
   @override
   String get chartSheetTitle => 'Grafiks';
@@ -12774,7 +12774,7 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Tirgo platformā $venue · $kind';
   }
 
   @override
@@ -12784,53 +12784,54 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind, ko tirgo platformā $venue, izmantojot Hyperliquid.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind, ko tirgo Hyperliquid.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp =>
+      'beztermiņa līgums uz kriptovalūtas žetonu';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'ar akcijām saistīts beztermiņa līgums';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp => 'ar precēm saistīts beztermiņa līgums';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'ar indeksu saistīts beztermiņa līgums';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'valūtu pāra beztermiņa līgums';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'beztermiņa līgums uz privātu uzņēmumu pirms IPO';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'procentu likmes beztermiņa līgums';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'beztermiņa līgums';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'spot žetons';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'akcijai piesaistīts spot žetons';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'precei piesaistīts spot žetons';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'indeksam piesaistīts spot žetons';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Kas te notika?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12906,19 +12907,19 @@ class AppLocalizationsLv extends AppLocalizations {
   String get receiptEdgeOpened => 'Iekšā. Tagad tirgus kārta.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Rezultāts';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Filtrs';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Samaksāts no: $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Samaksāts no: $first un $second';
   }
 
   @override
@@ -12933,14 +12934,14 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset augšup vai lejup · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Biežākie';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Visi kontakti';
 
   @override
   String get shareCardReadyTitle => 'Tava kartīte ir gatava';
@@ -14251,21 +14252,21 @@ class AppLocalizationsLv extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Jaunākie';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Agrāk';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return 'Vadībā $leader · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'virs mērķa';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'zem mērķa';
 
   @override
   String get sendAPrediction => 'Sūtīt prognozi';
