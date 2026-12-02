@@ -41,6 +41,10 @@ const SHELL = new RegExp(
     '|splash\\.js|breez_boot\\.js|bdk_boot\\.js' +
     '|canvaskit/[\\w/.-]+\\.(js|wasm)' +
     '|breez_sdk_spark/[\\w/.-]+\\.(js|wasm)|bdk_wallet_web/[\\w.-]+\\.(js|wasm)' +
+    // The scanner's QR reader for browsers without a QR BarcodeDetector
+    // (zxing_wasm/README.md): not precached (0.9 MB most visits never
+    // use), kept by cacheFirst the first time a scanner loads it.
+    '|zxing_wasm/[\\w.-]+\\.(js|wasm)' +
     '|icons/[\\w.-]+\\.png|splash/img/[\\w.-]+\\.png' +
     '|assets/(?!NOTICES$)[^?#]+)$'
 );

@@ -95,3 +95,27 @@ String webCameraReason(WebCameraOutcome outcome) => switch (outcome) {
       WebCameraOutcome.busy => 'busy',
       WebCameraOutcome.failed => 'other',
     };
+
+/// Web: whether the browser's own `BarcodeDetector` reads QR codes, from
+/// its `getSupportedFormats()` answer (`null`: no BarcodeDetector, or the
+/// call failed). Only then is the vendored zxing-wasm reader skipped (no
+/// download at all); a detector that reads only other formats, or none,
+/// gets the vendored reader.
+bool webDetectorReadsQr(List<String>? supportedFormats) =>
+    supportedFormats != null && supportedFormats.contains('qr_code');
+
+/// The folder under `web/` holding the vendored zxing-wasm reader
+/// (web/zxing_wasm/README.md).
+const zxingWasmFolder = 'zxing_wasm/';
+
+/// The vendored reader script, relative to the page's base.
+const zxingReaderScript = '${zxingWasmFolder}zxing_reader.js';
+
+/// Where the reader fetches [file] (its `locateFile` hook, which asks
+/// for `zxing_reader.wasm`): the same name in [zxingWasmFolder] under the
+/// page's base URI, never the CDN the script names by default. Any path
+/// in [file] is dropped, so it can only name a file of that folder.
+String zxingWasmFileUrl(String baseUri, String file) {
+  final name = file.split('/').last;
+  return Uri.parse(baseUri).resolve('$zxingWasmFolder$name').toString();
+}

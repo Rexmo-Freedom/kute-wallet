@@ -12,7 +12,9 @@
 //     bootstrap, main.dart.js, the CanvasKit builds the loader picks
 //     (full and Chromium), the vendored Breez and BDK wasm, fonts, the asset
 //     and font manifests, splash and icons. Other assets (images, sounds)
-//     are cached as the app loads them.
+//     are cached as the app loads them, and so is the vendored zxing-wasm
+//     QR reader (zxing_wasm/, 0.9 MB, only for browsers without a QR
+//     BarcodeDetector): never precached.
 // A build that is not stamped ships a kill-switch worker (see web/sw.js).
 //
 // Before stamping, the font manifest loses the package icon fonts the
