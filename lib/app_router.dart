@@ -334,6 +334,8 @@ class AppRouter {
     bool Function() guestShareView = _guestShareViewOff,
     Future<void>? Function() walletsLoading = _walletsLoaded,
     StorageBootState? Function() bootState = _bootClassifiedOk,
+    Future<bool> Function() hasPinMaterial = _noPinKnown,
+    bool Function() restoringSecrets = _notRestoringSecrets,
   }) {
     // Last in-app location we sat on, so an incoming deep link can register its
     // referral code without yanking the user off their current screen.
@@ -371,6 +373,38 @@ class AppRouter {
       final guard = lockRedirect(
           locked: sessionLocked(), location: state.matchedLocation);
       if (guard != null) return guard;
+      if (onboardingMayBeGuarded(
+        locked: sessionLocked(),
+        path: uri.path,
+        boot: bootState(),
+        restoringSecrets: restoringSecrets(),
+      )) {
+        // Whether this device already has a wallet and a PIN: then the
+        // first-run screens can never succeed and the unlock is the way
+        // in. Waits for the saved wallet list like a shared link does.
+        Future<String?> decide() async {
+          var pin = false;
+          if (hasWallet()) {
+            try {
+              pin = await hasPinMaterial();
+            } catch (_) {
+              // Unknown is not absent: splash owns a storage it cannot
+              // read.
+              pin = true;
+            }
+          }
+          if (pin) return '/splash';
+          lastGood = state.matchedLocation;
+          return null;
+        }
+
+        final loading = walletsLoading();
+        if (loading != null) {
+          return loading.then<String?>((_) => decide(),
+              onError: (Object _) => '/splash');
+        }
+        if (hasWallet()) return decide();
+      }
       final pin = openPinRedirect(
           locked: sessionLocked(), path: uri.path, boot: bootState());
       if (pin != null) return pin;
@@ -410,6 +444,40 @@ class AppRouter {
   static bool _guestShareViewOff() => false;
   static Future<void>? _walletsLoaded() => null;
   static StorageBootState? _bootClassifiedOk() => StorageBootState.ok;
+  static Future<bool> _noPinKnown() async => false;
+  static bool _notRestoringSecrets() => false;
+
+  /// The first-run screens: the start screen and the onboarding PIN
+  /// screens reached from it.
+  @visibleForTesting
+  static const Set<String> onboardingPaths = {
+    '/start',
+    '/set_pin',
+    '/confirm_pin',
+  };
+
+  /// Whether a locked navigation to [path] must first check for an
+  /// existing wallet and PIN (the redirect then sends a device that has
+  /// both to splash, which opens the PIN screen). An address bar or a
+  /// bookmark can open `/#/start` on a browser that already has a wallet:
+  /// "Log in" then asked for a new PIN that could never be saved (seen 2
+  /// December 2026, "Não foi possível guardar o seu PIN"). Never checked
+  /// while unlocked (adding a wallet from inside the app), on the
+  /// restore-secrets return path ([restoringSecrets]), or when the splash
+  /// found the PIN missing or unreadable ([boot] secretsMissing,
+  /// storageUnavailable): there a new PIN is the point.
+  @visibleForTesting
+  static bool onboardingMayBeGuarded({
+    required bool locked,
+    required String path,
+    required StorageBootState? boot,
+    required bool restoringSecrets,
+  }) {
+    if (!locked || !onboardingPaths.contains(path)) return false;
+    if (restoringSecrets) return false;
+    return boot != StorageBootState.secretsMissing &&
+        boot != StorageBootState.storageUnavailable;
+  }
 
   /// Where the PIN screen goes instead, while locked, when there is no PIN
   /// it could ever match: [boot] is what the splash classified at this
@@ -481,6 +549,8 @@ class AppRouter {
     bool Function() guestShareView = _guestShareViewOff,
     Future<void>? Function() walletsLoading = _walletsLoaded,
     StorageBootState? Function() bootState = _bootClassifiedOk,
+    Future<bool> Function() hasPinMaterial = _noPinKnown,
+    bool Function() restoringSecrets = _notRestoringSecrets,
     List<NavigatorObserver> extraObservers = const [],
   }) {
     _firstRouterAt ??= DateTime.now();
@@ -499,7 +569,9 @@ class AppRouter {
           hasWallet: hasWallet,
           guestShareView: guestShareView,
           walletsLoading: walletsLoading,
-          bootState: bootState),
+          bootState: bootState,
+          hasPinMaterial: hasPinMaterial,
+          restoringSecrets: restoringSecrets),
       routes: [
         GoRoute(
           path: '/splash',

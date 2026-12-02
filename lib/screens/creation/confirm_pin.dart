@@ -1,6 +1,7 @@
 import 'package:kute/services/share_targets.dart';
 import 'package:kute/services/secure/storage_bootstrap.dart';
 import 'package:kute/helpers/session_auth.dart';
+import 'package:kute/models/auth_model.dart' show PinAlreadySetException;
 import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/services/secure/biometric_pin_policy.dart';
@@ -167,6 +168,17 @@ class _ConfirmPinState extends ConsumerState<ConfirmPin>
       });
       TrackingService.recordHandled(category, e, st,
           flow: 'onboarding', stage: 'pin_set');
+      if (e is PinAlreadySetException) {
+        // This device already has a PIN (and the wallets it guards): a
+        // new one can never be saved here, so "try again" would be a dead
+        // end. The normal start takes over: splash, then the PIN screen
+        // (or the retry screen when the PIN could not be read).
+        ref.read(pinProvider.notifier).state = '';
+        ref.read(recoveryModeProvider.notifier).state = false;
+        ref.read(confirmPinLoadingProvider.notifier).state = false;
+        if (mounted) context.go('/splash');
+        return;
+      }
       if (mounted) {
         showMessageSnackBar(
           message:
