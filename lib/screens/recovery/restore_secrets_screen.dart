@@ -441,7 +441,7 @@ class _RestoreSecretsScreenState extends ConsumerState<RestoreSecretsScreen> {
       showMessageSnackBar(
           context: context,
           message:
-              context.l10n.restorePasskeyFailed(passkeyAccountName(context)),
+              restorePasskeyFailedText(context),
           error: true);
       return;
     }
@@ -763,7 +763,7 @@ class _RestoreWalletRow extends StatelessWidget {
             SizedBox(height: 12.h),
             AppButton(
               key: ValueKey('restore-passkey-${wallet.id}'),
-              text: l10n.restoreUsePasskey(passkeyAccountName(context)),
+              text: restoreUsePasskeyText(context),
               compact: true,
               onPressed: onUsePasskey,
             ),

@@ -14642,4 +14642,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String webMovedOpen(String address) {
     return '$addressを開く';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'ログイン情報は、ブラウザまたはパスワードマネージャーにパスキーとして保存されます。そのパスキーがあれば、いつでも再びアクセスできます。';
+
+  @override
+  String get restoreUsePasskeyWeb => 'パスキーを使用';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kuteはパスキーでこのウォレットを復元できませんでした。もう一度お試しください。';
 }

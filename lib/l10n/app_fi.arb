@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money on muuttanut",
   "webMovedBodyPasskey": "Kute Money on nyt osoitteessa {address}. Kirjaudu sinne: {method}.",
   "webMovedBodyPhrase": "Kute Money on nyt osoitteessa {address}. Kirjoita 12 sanaasi muistiin ja kirjaudu sitten niillä sinne.",
-  "webMovedOpen": "Avaa {address}"
+  "webMovedOpen": "Avaa {address}",
+  "passkeyChoiceFooterWeb": "Selaimesi tai salasanojen hallintasi tallentaa kirjautumisesi pääsyavaimena. Kun pidät pääsyavaimen, pääset aina takaisin sisään.",
+  "restoreUsePasskeyWeb": "Käytä pääsyavaintasi",
+  "restorePasskeyFailedWeb": "Kute ei voinut palauttaa tätä lompakkoa pääsyavaimellasi. Yritä uudelleen."
 }

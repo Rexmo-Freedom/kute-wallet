@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money har flyttat",
   "webMovedBodyPasskey": "Kute Money finns nu på {address}. Logga in där med {method}.",
   "webMovedBodyPhrase": "Kute Money finns nu på {address}. Skriv ner dina 12 ord och logga sedan in där med dem.",
-  "webMovedOpen": "Öppna {address}"
+  "webMovedOpen": "Öppna {address}",
+  "passkeyChoiceFooterWeb": "Din inloggning sparas som en nyckel av din webbläsare eller lösenordshanterare. Behåll den nyckeln så kan du alltid komma in igen.",
+  "restoreUsePasskeyWeb": "Använd din nyckel",
+  "restorePasskeyFailedWeb": "Kute kunde inte återställa plånboken med din nyckel. Försök igen."
 }

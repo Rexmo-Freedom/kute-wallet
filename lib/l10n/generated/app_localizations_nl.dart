@@ -15183,4 +15183,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String webMovedOpen(String address) {
     return '$address openen';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Je login wordt door je browser of wachtwoordbeheerder als passkey bewaard. Houd die passkey en je komt altijd weer binnen.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Gebruik je passkey';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute kon deze wallet niet herstellen met je passkey. Probeer het opnieuw.';
 }

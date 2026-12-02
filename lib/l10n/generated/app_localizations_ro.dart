@@ -15209,4 +15209,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Deschide $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Browserul sau managerul de parole salvează datele de autentificare ca cheie de acces. Păstrează acea cheie de acces și vei putea intra oricând din nou.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Folosește cheia de acces';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nu a putut restaura acest portofel cu cheia de acces. Încearcă din nou.';
 }

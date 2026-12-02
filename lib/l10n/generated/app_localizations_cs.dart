@@ -15122,4 +15122,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Otevřít $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Tvé přihlášení je uložené jako přístupový klíč v prohlížeči nebo ve správci hesel. Dokud ten klíč máš, vždy se dostaneš zpět.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Použít přístupový klíč';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nemohl obnovit tuto peněženku pomocí přístupového klíče. Zkus to znovu.';
 }

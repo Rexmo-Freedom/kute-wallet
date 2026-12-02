@@ -324,7 +324,8 @@ abstract final class PasskeyHomes {
   /// 2 December 2026: "keep like checking breez first and then kutemoney.
   /// breez has live users"): Breez first, then Kute Money on iOS /
   /// Android; Kute Money only on the web (Breez's RP lists no Kute site).
-  /// The legacy `kutewallet.com` home is never asked here.
+  /// The phones' first-open check (`PasskeyStartCheck.order`) asks in the
+  /// same order. The legacy `kutewallet.com` home is never asked here.
   static List<PasskeyHome> restoreOrder({required bool web}) => web
       ? const [PasskeyHome.kuteMoney]
       : const [PasskeyHome.breez, PasskeyHome.kuteMoney];

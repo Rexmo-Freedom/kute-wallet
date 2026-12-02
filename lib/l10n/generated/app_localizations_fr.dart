@@ -15256,4 +15256,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Ouvrir $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Votre connexion est enregistrée sous forme de clé d\'accès par votre navigateur ou votre gestionnaire de mots de passe. Gardez cette clé d\'accès et vous pourrez toujours vous reconnecter.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Utiliser votre clé d\'accès';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute n\'a pas pu restaurer ce portefeuille avec votre clé d\'accès. Réessayez.';
 }

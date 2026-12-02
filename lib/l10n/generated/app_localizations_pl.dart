@@ -15182,4 +15182,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Otwórz $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Przeglądarka lub menedżer haseł zapisuje Twój login jako klucz dostępu. Zachowaj ten klucz dostępu, a zawsze zalogujesz się ponownie.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Użyj klucza dostępu';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nie udało się przywrócić tego portfela za pomocą klucza dostępu. Spróbuj ponownie.';
 }

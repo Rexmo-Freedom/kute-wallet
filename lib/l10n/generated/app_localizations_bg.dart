@@ -15157,4 +15157,15 @@ class AppLocalizationsBg extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Отвори $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Входът ти е запазен като ключ за достъп от браузъра или мениджъра ти на пароли. Пази този ключ за достъп и винаги ще можеш да влезеш отново.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Използвай ключа си за достъп';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute не успя да възстанови портфейла с ключа ти за достъп. Опитай отново.';
 }

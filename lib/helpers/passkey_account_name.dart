@@ -51,14 +51,14 @@ PasskeyKeeper passkeyKeeper(
       (ua.contains('chrome/') || ua.contains('chromium/') || ua.contains('crios/'));
   if (chrome) return PasskeyKeeper.google;
   final mac = ua.contains('macintosh') || ua.contains('mac os x');
-  if (mac && ua.contains('safari/')) return PasskeyKeeper.apple;
+  // Edge on a Mac also says "Safari/" in its user agent; it is not Safari.
+  if (mac && !edge && ua.contains('safari/')) return PasskeyKeeper.apple;
   return PasskeyKeeper.other;
 }
 
-/// "Apple account" or "Google account", already localized. A browser that
-/// is neither ([PasskeyKeeper.other]) gets the Google wording, the app's
-/// only other one (no neutral account name exists in its strings); the
-/// "Works with" line is left out there instead ([passkeyWorksWith]).
+/// "Apple account" or "Google account", already localized. The phones
+/// only: the web's copy names no account ([passkeyChoiceFooterText],
+/// [restoreUsePasskeyText]).
 String passkeyAccountName(BuildContext context) =>
     passkeyKeeper() == PasskeyKeeper.apple
         ? context.l10n.passkeyChoiceAppleAccount
@@ -67,15 +67,62 @@ String passkeyAccountName(BuildContext context) =>
 /// "Works with Apple Passwords" / "Works with Google Password Manager",
 /// or null where the keeper cannot be named.
 /// The phones keep the line as it was (the framework's target platform).
-String? passkeyWorksWith(BuildContext context) => switch (kIsWeb
-        ? passkeyKeeper()
-        : defaultTargetPlatform == TargetPlatform.iOS
-            ? PasskeyKeeper.apple
-            : PasskeyKeeper.google) {
-      PasskeyKeeper.apple => context.l10n.passkeyChoiceWorksWithApple,
-      PasskeyKeeper.google => context.l10n.passkeyChoiceWorksWithGoogle,
-      PasskeyKeeper.other => null,
-    };
+///
+/// The web (founder, 2 December 2026, on Chrome on a Mac being told "Works
+/// with Google Password Manager": "isn't it stored in my mac?"): only where
+/// the browser saves passkeys exactly as the phone it runs on does, so the
+/// line is as true as it is in the app: any browser on an iPhone or iPad
+/// and Safari on a Mac (Apple Passwords), any browser on Android (Google
+/// Password Manager). Chrome, Edge and Firefox on a computer may save the
+/// passkey in Google Password Manager, Apple Passwords, another manager or
+/// only in that browser, and the page cannot tell which: no line there.
+String? passkeyWorksWith(BuildContext context,
+    {bool? web, String? userAgent}) {
+  final PasskeyKeeper keeper;
+  if (web ?? kIsWeb) {
+    final ua = (userAgent ?? browserUserAgent() ?? '').toLowerCase();
+    final known = passkeyKeeper(web: true, userAgent: ua);
+    // Google is named only on Android; Apple only on an Apple system's
+    // own store (iPhone / iPad browsers, Safari on a Mac).
+    keeper = known == PasskeyKeeper.apple ||
+            (known == PasskeyKeeper.google && ua.contains('android'))
+        ? known
+        : PasskeyKeeper.other;
+  } else {
+    keeper = defaultTargetPlatform == TargetPlatform.iOS
+        ? PasskeyKeeper.apple
+        : PasskeyKeeper.google;
+  }
+  return switch (keeper) {
+    PasskeyKeeper.apple => context.l10n.passkeyChoiceWorksWithApple,
+    PasskeyKeeper.google => context.l10n.passkeyChoiceWorksWithGoogle,
+    PasskeyKeeper.other => null,
+  };
+}
+
+/// The passkey screen's footer (passkey_choice.dart). The phones name the
+/// account that keeps the passkey ([passkeyAccountName]) and a new phone,
+/// both true there. The web names neither: a browser on a computer may
+/// save the passkey in any password manager or only in itself, and the
+/// person may be on a computer, not a phone.
+String passkeyChoiceFooterText(BuildContext context, {bool? web}) =>
+    (web ?? kIsWeb)
+        ? context.l10n.passkeyChoiceFooterWeb
+        : context.l10n.passkeyChoiceFooter(passkeyAccountName(context));
+
+/// The restore screen's passkey button (restore_secrets_screen.dart): the
+/// account on the phones, the passkey itself on the web (same reason as
+/// [passkeyChoiceFooterText]).
+String restoreUsePasskeyText(BuildContext context, {bool? web}) =>
+    (web ?? kIsWeb)
+        ? context.l10n.restoreUsePasskeyWeb
+        : context.l10n.restoreUsePasskey(passkeyAccountName(context));
+
+/// The restore screen's passkey failure, worded as [restoreUsePasskeyText].
+String restorePasskeyFailedText(BuildContext context, {bool? web}) =>
+    (web ?? kIsWeb)
+        ? context.l10n.restorePasskeyFailedWeb
+        : context.l10n.restorePasskeyFailed(passkeyAccountName(context));
 
 /// Web: the system's own name for the unlock method where the app has one
 /// (Face ID on an iPhone or iPad, Touch ID on a Mac), else null.

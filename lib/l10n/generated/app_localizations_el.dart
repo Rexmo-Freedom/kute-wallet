@@ -15243,4 +15243,15 @@ class AppLocalizationsEl extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Άνοιγμα $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Η σύνδεσή σου αποθηκεύεται ως κλειδί πρόσβασης από το πρόγραμμα περιήγησης ή τη διαχείριση κωδικών σου. Κράτα αυτό το κλειδί πρόσβασης και θα μπορείς πάντα να μπεις ξανά.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Χρήση του κλειδιού πρόσβασης';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Το Kute δεν μπόρεσε να επαναφέρει αυτό το πορτοφόλι με το κλειδί πρόσβασής σου. Δοκίμασε ξανά.';
 }

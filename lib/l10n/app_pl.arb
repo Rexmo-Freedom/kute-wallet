@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money się przeniosło",
   "webMovedBodyPasskey": "Kute Money jest teraz pod adresem {address}. Zaloguj się tam, używając: {method}.",
   "webMovedBodyPhrase": "Kute Money jest teraz pod adresem {address}. Zapisz swoje 12 słów, a potem zaloguj się nimi tam.",
-  "webMovedOpen": "Otwórz {address}"
+  "webMovedOpen": "Otwórz {address}",
+  "passkeyChoiceFooterWeb": "Przeglądarka lub menedżer haseł zapisuje Twój login jako klucz dostępu. Zachowaj ten klucz dostępu, a zawsze zalogujesz się ponownie.",
+  "restoreUsePasskeyWeb": "Użyj klucza dostępu",
+  "restorePasskeyFailedWeb": "Kute nie udało się przywrócić tego portfela za pomocą klucza dostępu. Spróbuj ponownie."
 }

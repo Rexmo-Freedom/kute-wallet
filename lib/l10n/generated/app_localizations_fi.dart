@@ -15161,4 +15161,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Avaa $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Selaimesi tai salasanojen hallintasi tallentaa kirjautumisesi pääsyavaimena. Kun pidät pääsyavaimen, pääset aina takaisin sisään.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Käytä pääsyavaintasi';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute ei voinut palauttaa tätä lompakkoa pääsyavaimellasi. Yritä uudelleen.';
 }

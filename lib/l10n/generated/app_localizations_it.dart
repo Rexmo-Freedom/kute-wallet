@@ -15211,4 +15211,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Apri $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Il tuo accesso viene salvato come passkey dal browser o dal gestore di password. Conserva quella passkey e potrai sempre rientrare.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Usa la tua passkey';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute non è riuscita a ripristinare questo wallet con la tua passkey. Riprova.';
 }

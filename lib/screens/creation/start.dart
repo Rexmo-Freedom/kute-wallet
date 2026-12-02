@@ -7,11 +7,11 @@
 // wallet with you. would you like to recover it?"): on iOS and Android,
 // when the app has NO wallet at all, one quiet passkey discovery runs after
 // the first frame, at most ONCE per install (PasskeyStartCheck in
-// passkey_found_offer.dart: Kute's home, then Breez's only when Kute's
-// reported no wallet, so nobody gets two system sheets they did not ask
-// for; the offer's "Find older wallets" asks the other home on a tap). A
-// phone with no
-// passkey fails fast and nothing shows; closing the system sheet changes
+// passkey_found_offer.dart: Breez's home, then Kute Money's only when
+// Breez's reported no wallet, so nobody gets two system sheets they did not
+// ask for; the offer's "Find newer wallets" asks the other home on a tap).
+// A phone with no passkey on either home fails fast on both and nothing
+// shows; closing the system sheet changes
 // nothing either. Found wallets open the offer: Restore goes through the
 // PIN screens in recovery mode to the existing restore with the chosen
 // wallet in memory; Create a new wallet goes through the normal create

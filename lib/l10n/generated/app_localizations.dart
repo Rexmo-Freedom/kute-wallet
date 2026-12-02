@@ -25352,6 +25352,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {address}'**
   String webMovedOpen(String address);
+
+  /// Web, passkey creation screen footer under the passkey toggle. A browser on a computer may save the passkey in Google Password Manager, Apple Passwords, another password manager or only in that browser, so no account is named and no device type is promised.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login is saved as a passkey by your browser or password manager. Keep that passkey and you can always sign back in.'**
+  String get passkeyChoiceFooterWeb;
+
+  /// Web, restore screen: button that restores a passkey wallet with its passkey. Names no account: in a browser the passkey may be held by any password manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your passkey'**
+  String get restoreUsePasskeyWeb;
+
+  /// Web, restore screen: shown when a passkey restore fails. Names no account: in a browser the passkey may be held by any password manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute couldn\'t restore this wallet with your passkey. Try again.'**
+  String get restorePasskeyFailedWeb;
 }
 
 class _AppLocalizationsDelegate

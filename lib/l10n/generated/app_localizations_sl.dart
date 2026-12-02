@@ -15178,4 +15178,15 @@ class AppLocalizationsSl extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Odpri $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Vašo prijavo brskalnik ali upravitelj gesel shrani kot ključ za dostop. Ohranite ta ključ za dostop in vedno se boste lahko znova prijavili.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Uporabi ključ za dostop';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute te denarnice ni mogel obnoviti s ključem za dostop. Poskusite znova.';
 }

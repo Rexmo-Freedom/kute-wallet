@@ -4248,5 +4248,8 @@
   "webMovedTitle": "Kute Money se preselio",
   "webMovedBodyPasskey": "Kute Money je sada na {address}. Ondje se prijavi pomoću: {method}.",
   "webMovedBodyPhrase": "Kute Money je sada na {address}. Zapiši svojih 12 riječi, a zatim se njima prijavi ondje.",
-  "webMovedOpen": "Otvori {address}"
+  "webMovedOpen": "Otvori {address}",
+  "passkeyChoiceFooterWeb": "Tvoju prijavu preglednik ili upravitelj lozinki sprema kao pristupni ključ. Zadrži taj pristupni ključ i uvijek ćeš se moći vratiti.",
+  "restoreUsePasskeyWeb": "Koristi svoj pristupni ključ",
+  "restorePasskeyFailedWeb": "Kute nije mogao vratiti ovaj novčanik pomoću tvog pristupnog ključa. Pokušaj ponovno."
 }

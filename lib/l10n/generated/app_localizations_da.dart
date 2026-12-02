@@ -15133,4 +15133,15 @@ class AppLocalizationsDa extends AppLocalizations {
   String webMovedOpen(String address) {
     return 'Åbn $address';
   }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Dit login gemmes som en adgangsnøgle af din browser eller adgangskodeadministrator. Behold den adgangsnøgle, så kan du altid komme ind igen.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Brug din adgangsnøgle';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute kunne ikke gendanne denne tegnebog med din adgangsnøgle. Prøv igen.';
 }
