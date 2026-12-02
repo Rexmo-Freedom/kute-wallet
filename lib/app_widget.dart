@@ -5,6 +5,8 @@ import 'package:kute/screens/shared/kute_bar_context.dart' show kuteBarScroll;
 import 'package:kute/providers/active_shell_tab_provider.dart'
     show ActiveNavTab, activeShellTabProvider;
 import 'package:kute/providers/auth_provider.dart';
+import 'package:kute/screens/recovery/restore_secrets_screen.dart'
+    show restoreSecretsReturnProvider;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kute/services/secure/web_vault/web_vault.dart';
 import 'package:kute/providers/current_route_provider.dart';
@@ -234,6 +236,11 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       // What the splash classified at this start (null until it has): a
       // PIN screen opened from the address bar goes there first.
       bootState: () => ref.read(storageBootStateProvider),
+      // A device with a wallet and a PIN never lands on the first-run
+      // screens while locked (an address bar's `/#/start`): splash, then
+      // the PIN. The restore-secrets return path sets a new PIN on purpose.
+      hasPinMaterial: () => ref.read(authModelProvider).hasPinSet(),
+      restoringSecrets: () => ref.read(restoreSecretsReturnProvider) != null,
       extraObservers: [
         syncRouteObserver,
         PosthogObserver(),
