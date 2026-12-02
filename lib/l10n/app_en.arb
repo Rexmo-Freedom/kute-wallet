@@ -13359,5 +13359,13 @@
   "orderScreenEnded": "No longer waiting",
   "@orderScreenEnded": {
     "description": "Order screen: the order left the venue while the screen was open and it is not known whether it filled or was cancelled."
-  }
+  },
+  "webMovedTitle": "Kute Money has moved",
+  "@webMovedTitle": {"description": "Web, the old address once Kute Money has moved to its new web address: sheet title."},
+  "webMovedBodyPasskey": "Kute Money is now at {address}. Log in there with {method}.",
+  "@webMovedBodyPasskey": {"description": "Web, old address, a passkey wallet: where Kute Money is now and how to log in there. address is the new web address (app.kutemoney.com); method is Face ID, Touch ID, Windows Hello or fingerprint.", "placeholders": {"address": {"type": "String"}, "method": {"type": "String"}}},
+  "webMovedBodyPhrase": "Kute Money is now at {address}. Write down your 12 words, then log in there with them.",
+  "@webMovedBodyPhrase": {"description": "Web, old address, a 12-word wallet: where Kute Money is now; write the 12 words down, then log in there with them. address is the new web address.", "placeholders": {"address": {"type": "String"}}},
+  "webMovedOpen": "Open {address}",
+  "@webMovedOpen": {"description": "Web, old address: button that opens the new web address in a new tab.", "placeholders": {"address": {"type": "String"}}}
 }

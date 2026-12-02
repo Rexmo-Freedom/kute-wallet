@@ -9,6 +9,7 @@ import 'package:kute/services/share_links_store.dart';
 import 'package:kute/services/share_target.dart';
 import 'package:kute/services/share_targets.dart';
 import 'package:kute/services/tracking_service.dart';
+import 'package:kute/services/web_address.dart';
 
 void main() {
   final events = <(String, Map<String, Object>?)>[];
@@ -23,6 +24,7 @@ void main() {
   });
 
   tearDown(() {
+    WebAddress.debugReset();
     ShareLinksStore.debugMemory = null;
     TrackingService.debugTrackObserver = null;
   });
@@ -110,6 +112,55 @@ void main() {
           venue: ShareTargetVenue.predictions, slug: 'a-b', outcome: 'x|y');
       expect(ShareTarget.decode(t.encode()), t);
       expect(ShareTarget.decode('garbage'), isNull);
+    });
+  });
+
+  group('two addresses (app.kutewallet.com, app.kutemoney.com)', () {
+    const t = ShareTarget(
+        venue: ShareTargetVenue.predictions,
+        slug: 'who-wins',
+        outcome: 'Ana B',
+        token: 'abcde23456');
+
+    test('the switch decides the host every built link names', () {
+      expect(kShareWebBase, 'https://app.kutewallet.com/#');
+      expect(webInviteLink('AB1'), 'https://app.kutewallet.com/#/?r=AB1');
+      WebAddress.debugKuteMoneyIsHome = true;
+      expect(t.link(referralCode: 'k7p2'),
+          'https://app.kutemoney.com/#/s/p/who-wins?o=Ana+B&r=K7P2&s=abcde23456');
+      expect(webInviteLink('AB1'), 'https://app.kutemoney.com/#/?r=AB1');
+      expect(webInviteLink(null), 'https://app.kutemoney.com/#/');
+    });
+
+    for (final on in [false, true]) {
+      final built = on ? 'app.kutemoney.com' : 'app.kutewallet.com';
+      for (final host in ['app.kutewallet.com', 'app.kutemoney.com']) {
+        test('a $host link is read the same with the switch '
+            '${on ? 'on' : 'off'}', () {
+          WebAddress.debugKuteMoneyIsHome = on;
+          final link = 'https://$host/#/s/p/who-wins?o=Ana+B&r=OLD1&s=abcde23456';
+          expect(shareTokenOfLink(link), 'abcde23456');
+          // Re-shared with a new code: same market and token, the code
+          // replaced, written on the switch's host.
+          expect(webShareLinkWithReferral(link, referralCode: 'NEW2'),
+              'https://$built/#/s/p/who-wins?o=Ana+B&r=NEW2&s=abcde23456');
+          // The router sees only the part after `#`, host-free.
+          final parsed = ShareTarget.parseLocation(
+              Uri.parse(WebAddress.hashRouteOf(link)!))!;
+          expect(parsed.target, t);
+          expect(parsed.referral, 'OLD1');
+        });
+      }
+    }
+
+    test('a link on any other host is not ours: the invite instead', () {
+      WebAddress.debugKuteMoneyIsHome = true;
+      expect(shareTokenOfLink('https://evil.com/#/s/p/who-wins?s=abcde23456'),
+          isNull);
+      expect(
+          webShareLinkWithReferral('https://evil.com/#/s/p/who-wins',
+              referralCode: 'AB1'),
+          'https://app.kutemoney.com/#/?r=AB1');
     });
   });
 

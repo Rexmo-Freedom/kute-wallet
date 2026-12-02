@@ -15205,4 +15205,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Ya no está en espera';
+
+  @override
+  String get webMovedTitle => 'Kute Money se ha mudado';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money está ahora en $address. Inicia sesión allí con $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money está ahora en $address. Apunta tus 12 palabras y luego inicia sesión allí con ellas.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Abrir $address';
+  }
 }

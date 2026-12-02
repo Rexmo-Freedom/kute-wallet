@@ -1,7 +1,9 @@
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-Future<bool> immediateMediation() async {
+/// `getClientCapabilities()[key] === true`; false for anything else (no
+/// method, no key, false, an error or a slow answer).
+Future<bool> _capability(String key) async {
   try {
     final pkc = globalContext['PublicKeyCredential'] as JSObject?;
     if (pkc == null || !pkc.has('getClientCapabilities')) return false;
@@ -9,8 +11,12 @@ Future<bool> immediateMediation() async {
         .callMethod<JSPromise<JSObject?>>('getClientCapabilities'.toJS)
         .toDart
         .timeout(const Duration(seconds: 2));
-    return (caps?['immediateGet'] as JSBoolean?)?.toDart ?? false;
+    return (caps?[key] as JSBoolean?)?.toDart ?? false;
   } catch (_) {
     return false;
   }
 }
+
+Future<bool> immediateMediation() => _capability('immediateGet');
+
+Future<bool> relatedOrigins() => _capability('relatedOrigins');

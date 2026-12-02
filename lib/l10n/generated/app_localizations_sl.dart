@@ -15160,4 +15160,22 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Ne čaka več';
+
+  @override
+  String get webMovedTitle => 'Kute Money se je preselil';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money je zdaj na $address. Tam se prijavite z: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money je zdaj na $address. Zapišite svojih 12 besed, nato se z njimi prijavite tam.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Odpri $address';
+  }
 }

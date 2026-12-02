@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Αλλαγή τιμής",
   "orderScreenChangePriceSub": "Σύρε τη γραμμή της τιμής σου στο γράφημα",
   "orderScreenCancel": "Ακύρωση εντολής",
-  "orderScreenEnded": "Δεν είναι πια σε αναμονή"
+  "orderScreenEnded": "Δεν είναι πια σε αναμονή",
+  "webMovedTitle": "Το Kute Money μετακόμισε",
+  "webMovedBodyPasskey": "Το Kute Money βρίσκεται τώρα στο {address}. Συνδέσου εκεί με {method}.",
+  "webMovedBodyPhrase": "Το Kute Money βρίσκεται τώρα στο {address}. Γράψε τις 12 λέξεις σου και μετά συνδέσου εκεί με αυτές.",
+  "webMovedOpen": "Άνοιγμα {address}"
 }

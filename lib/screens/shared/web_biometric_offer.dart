@@ -57,6 +57,7 @@ import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_mascot.dart';
+import 'package:kute/screens/shared/web_moved_notice.dart';
 import 'package:kute/screens/shared/web_storage_warning.dart';
 import 'package:kute/services/secure/web_vault/web_vault.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -113,6 +114,7 @@ abstract final class WebBiometricOffer {
   static bool get due =>
       !_asked &&
       !WebStorageWarning.askedThisLoad &&
+      !WebMovedNotice.askedThisLoad &&
       _canEnrol &&
       !_snoozed();
 

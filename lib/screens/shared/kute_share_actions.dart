@@ -34,7 +34,9 @@
 //     https://app.kutewallet.com/#/s/p/{event slug}
 //     https://app.kutewallet.com/#/s/i/{coin}
 //
-// the referral code added as `r=CODE` by the share sheet.
+// the referral code added as `r=CODE` by the share sheet. The host is
+// WebAddress.publicHost (services/web_address.dart): app.kutewallet.com
+// until the one switch moves every link to app.kutemoney.com.
 //
 // ONE MARKET OF AN EVENT (founder, 7 November 2026: "sharing here should
 // be just the yes or no. only here is the full market"). A candidate

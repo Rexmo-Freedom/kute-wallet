@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "価格を変更",
   "orderScreenChangePriceSub": "チャート上の価格ラインをドラッグ",
   "orderScreenCancel": "注文をキャンセル",
-  "orderScreenEnded": "待機中ではありません"
+  "orderScreenEnded": "待機中ではありません",
+  "webMovedTitle": "Kute Moneyは移転しました",
+  "webMovedBodyPasskey": "Kute Moneyは{address}に移りました。そちらで{method}を使ってログインしてください。",
+  "webMovedBodyPhrase": "Kute Moneyは{address}に移りました。12個の単語を書き留めてから、そちらでその単語を使ってログインしてください。",
+  "webMovedOpen": "{address}を開く"
 }

@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Schimbă prețul",
   "orderScreenChangePriceSub": "Trage linia prețului tău pe grafic",
   "orderScreenCancel": "Anulează ordinul",
-  "orderScreenEnded": "Nu mai este în așteptare"
+  "orderScreenEnded": "Nu mai este în așteptare",
+  "webMovedTitle": "Kute Money s-a mutat",
+  "webMovedBodyPasskey": "Kute Money este acum la {address}. Conectează-te acolo cu {method}.",
+  "webMovedBodyPhrase": "Kute Money este acum la {address}. Notează-ți cele 12 cuvinte, apoi conectează-te acolo cu ele.",
+  "webMovedOpen": "Deschide {address}"
 }

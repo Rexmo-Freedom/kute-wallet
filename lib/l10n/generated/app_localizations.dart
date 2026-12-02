@@ -25328,6 +25328,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No longer waiting'**
   String get orderScreenEnded;
+
+  /// Web, the old address once Kute Money has moved to its new web address: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money has moved'**
+  String get webMovedTitle;
+
+  /// Web, old address, a passkey wallet: where Kute Money is now and how to log in there. address is the new web address (app.kutemoney.com); method is Face ID, Touch ID, Windows Hello or fingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money is now at {address}. Log in there with {method}.'**
+  String webMovedBodyPasskey(String address, String method);
+
+  /// Web, old address, a 12-word wallet: where Kute Money is now; write the 12 words down, then log in there with them. address is the new web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money is now at {address}. Write down your 12 words, then log in there with them.'**
+  String webMovedBodyPhrase(String address);
+
+  /// Web, old address: button that opens the new web address in a new tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {address}'**
+  String webMovedOpen(String address);
 }
 
 class _AppLocalizationsDelegate
