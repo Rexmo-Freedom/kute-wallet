@@ -12,7 +12,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:kute/platform/plain_web_storage.dart';
 import 'package:kute/platform/web_biometrics.dart';
+import 'package:kute/screens/shared/web_biometric_offer.dart';
 import 'package:kute/services/passkey_service.dart';
 import 'package:kute/services/secure/web_vault/seed_vault.dart';
 import 'package:kute/services/secure/web_vault/web_vault.dart';
@@ -369,5 +371,113 @@ void main() {
       {'id': 'm', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
     ]);
     expect(WebBiometrics.kuteWalletAddedThisLoad, isTrue);
+  });
+
+  // The automatic "Open Kute with Touch ID" sheet (web_biometric_offer.dart)
+  // on the real gate, no seams: never for a browser whose wallets are 12
+  // words (seed, hardware) only, since enabling there would need a NEW
+  // credential (founder, 2 December 2026: "touch id does not work when
+  // recovering from seed words, so just use pin, dont ask"); as before
+  // with a passkey wallet; never off the web.
+  group('the unlock offer', () {
+    setUp(() {
+      WebBiometricOffer.debugReset();
+      PlainWebStorage.debugValues = {};
+    });
+    tearDown(() {
+      WebBiometricOffer.debugReset();
+      PlainWebStorage.debugValues = null;
+    });
+
+    /// A page load (prime() is web only): the Kute passkey wallets seen at
+    /// boot and their pins read.
+    Future<void> boot() async {
+      final raw = Hive.box('settings').get('wallets') as List;
+      WebBiometrics.debugKuteWalletsAtBoot = raw
+          .where((w) => (w as Map)['isPasskey'] == true &&
+              (w['passkeyProvider'] == 'kute-1' ||
+                  w['passkeyProvider'] == 'kute-2'))
+          .length;
+      await WebBiometrics.refreshWalletPasskey();
+    }
+
+    test('12 words only, PIN just set (vault open): not asked, nothing '
+        'remembered', () async {
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+      ]);
+      await boot();
+      expect(vault.isOpen, isTrue);
+      expect(WebBiometricOffer.due, isFalse);
+      expect(PlainWebStorage.debugValues, isEmpty);
+    });
+
+    test('12 words only, after a PIN unlock: not asked', () async {
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+      ]);
+      await boot();
+      vault.lock();
+      expect(await vault.unlock('123456'), VaultUnlock.ok);
+      expect(WebBiometricOffer.due, isFalse);
+    });
+
+    test('a passkey wallet removed in this page load, 12 words left: not '
+        'asked', () async {
+      await putWallets([
+        {'id': 'p', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+      ]);
+      await boot();
+      expect(WebBiometricOffer.due, isTrue);
+      // The 12-word restore replaced it; the pin was read at boot.
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+      ]);
+      expect(WebBiometrics.walletPasskeyReady, isFalse);
+      expect(WebBiometricOffer.due, isFalse);
+      expect(WebBiometrics.nextMode, WebBiometricMode.ownCredential);
+    });
+
+    test('a passkey wallet beside 12 words: asked as before, after a PIN '
+        'unlock', () async {
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+        {'id': 'p', 'isPasskey': true, 'passkeyProvider': 'kute-1'},
+      ]);
+      await boot();
+      vault.lock();
+      expect(WebBiometricOffer.due, isFalse); // nothing to wrap yet
+      expect(await vault.unlock('123456'), VaultUnlock.ok);
+      expect(WebBiometricOffer.due, isTrue);
+    });
+
+    test('a seed-only browser that later holds a passkey wallet is asked '
+        'in a later load', () async {
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+      ]);
+      await boot();
+      expect(WebBiometricOffer.due, isFalse);
+      await putWallets([
+        {'id': 'w', 'isPasskey': false},
+        {'id': 'm', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+      ]);
+      await WebBiometrics.refreshWalletPasskey();
+      // Not in the load that added it.
+      expect(WebBiometrics.kuteWalletAddedThisLoad, isTrue);
+      expect(WebBiometricOffer.due, isFalse);
+      // The next load: nothing was burnt by the seed-only loads.
+      await boot();
+      expect(WebBiometricOffer.due, isTrue);
+    });
+
+    test('off the web (no platform authenticator): never asked', () async {
+      await putWallets([
+        {'id': 'p', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+      ]);
+      await WebBiometrics.refreshWalletPasskey();
+      WebBiometrics.debugAvailable = false;
+      expect(WebBiometricOffer.due, isFalse);
+    });
   });
 }
