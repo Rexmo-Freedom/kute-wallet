@@ -15104,4 +15104,22 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Už nečeká';
+
+  @override
+  String get webMovedTitle => 'Kute Money se přestěhovalo';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money je teď na $address. Přihlas se tam takto: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money je teď na $address. Zapiš si svých 12 slov a pak se jimi přihlas tam.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Otevřít $address';
+  }
 }

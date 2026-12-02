@@ -435,7 +435,7 @@ void main() {
 
   test('the market link names one market only when asked', () {
     expect(marketShareLink(venue: kMarketLinkPredictions, slug: _slug),
-        'https://app.kutewallet.com/#/s/p/$_slug');
+        'https://app.kutemoney.com/#/s/p/$_slug');
     final one = Uri.parse(marketShareLink(
             venue: kMarketLinkPredictions, slug: _slug, outcome: ' ↑ 76,000 ')
         .split('#')
@@ -445,11 +445,11 @@ void main() {
     expect(
         marketShareLink(
             venue: kMarketLinkPredictions, slug: _slug, outcome: ''),
-        'https://app.kutewallet.com/#/s/p/$_slug');
+        'https://app.kutemoney.com/#/s/p/$_slug');
     // What a share's words carry: that market on the web app, the code on
     // it, never a backend address.
     final shared = shareLinkWithReferral(
-        'https://app.kutewallet.com/#$one', code: 'ANA1');
+        'https://app.kutemoney.com/#$one', code: 'ANA1');
     expect(shared, isNot(contains('backend.kutewallet.com')));
     expect(Uri.parse(shared.split('#').last).queryParameters,
         {'o': '↑ 76,000', 'r': 'ANA1'});

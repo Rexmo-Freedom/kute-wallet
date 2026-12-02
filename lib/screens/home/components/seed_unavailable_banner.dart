@@ -99,10 +99,17 @@ class _SeedUnavailableBannerState extends ConsumerState<SeedUnavailableBanner> {
 }
 
 /// Runs the passkey check a web passkey wallet needs to connect, from the
-/// person's tap, for the wallet passkey [label]. Overridden in tests.
+/// person's tap, for the wallet passkey [label], on the Kute home its
+/// record names (`'kute-1'`: kutewallet.com, `'kute-2'`: kutemoney.com;
+/// any other marker throws, as the connect itself does). Overridden in
+/// tests.
 final walletOpenPasskeyCheckProvider =
     Provider<Future<void> Function(String label)>((ref) => (label) async {
-          await PasskeyService.kute.getWallet(label: label);
+          final wallet = pickSpendingWallet(ref.read(settingsProvider));
+          final provider = wallet?.passkeyLabel == label
+              ? wallet?.passkeyProvider
+              : null;
+          await PasskeyService.forMarker(provider).getWallet(label: label);
         });
 
 /// "Confirm to open {wallet}." with one Confirm: the login flow's words in

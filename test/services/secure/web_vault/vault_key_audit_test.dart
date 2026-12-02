@@ -25,6 +25,7 @@ const Map<String, bool> _written = {
   'prf_seed_v1__ab': true,
   'passkey017_seed_v1__ab': true,
   'passkey_kute1_seed_v1__ab': true,
+  'passkey_kute2_seed_v1__ab': true,
   'pm_api_credentials_w1': true,
   'kute_affiliate_session': true,
   'failed_pin_attempts': false,
@@ -36,6 +37,7 @@ const Map<String, bool> _written = {
   'prf_credential_id_v1__ab': false,
   'passkey017_credential_id': false,
   'passkey_kute1_credential_id': false,
+  'passkey_kute2_credential_id': false,
   'passkey_registered_v1': false,
   'passkey017_recovery_manifest_v1': false,
   'standing_order:o1': false,
@@ -63,6 +65,9 @@ const Map<String, bool?> _reviewedBroad = {
   'passkey_kute1_seed_v1__': true,
   'passkey_kute1_credential_id': false,
   'passkey_kute1_pending_labels': null, // Hive settings key
+  'passkey_kute2_seed_v1__': true,
+  'passkey_kute2_credential_id': false,
+  'passkey_kute2_pending_labels': null, // Hive settings key
   'passkey_pending_labels': null, // Hive settings key
   'passkey_cached_label': null, // Hive settings key
   'passkey_cached_label_kept': null, // analytics step

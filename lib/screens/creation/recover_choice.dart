@@ -136,8 +136,10 @@ class RecoverChoiceScreen extends ConsumerStatefulWidget {
   /// never on the web (see initState). Null: by platform.
   final bool? autoLookup;
 
-  /// The passkey homes the lookup asks, in order. Null: Breez then Kute on
-  /// iOS / Android, Kute only on the web ([PasskeyHomes.restoreOrder]).
+  /// The passkey homes the lookup asks, in order. Null: Breez then Kute
+  /// Money on iOS / Android, Kute Money only on the web
+  /// ([PasskeyHomes.restoreOrder]). The legacy kutewallet.com home is never
+  /// asked here.
   final List<PasskeyHome>? passkeyHomes;
 
   /// Finds wallet copies an older build left on this phone under the
@@ -189,6 +191,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         entrySource: firstWallet ? 'onboarding' : 'add_wallet');
     _legacyLookup = _lookUpLegacyCopies();
     unawaited(_probeUnlockMethod());
+    unawaited(_probeWebPasskey());
     // A wallet chosen on the "We found your wallet" offer (start screen or
     // Create account; passkey_found_offer.dart) arrives with its discovery
     // in hand: restore it straight away, without asking the discovery
@@ -217,10 +220,24 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   }
 
   /// Passkey restore exists on iOS / Android, and on the web only on a page
-  /// served from Kute's RP (kutewallet.com or a subdomain): no other web
-  /// host can reach a Kute wallet's passkey, and Breez-home and legacy
-  /// passkeys never work on the web.
-  bool get _passkeyOffered => !kIsWeb || PasskeyHomes.webPageOnKuteHome;
+  /// host on PasskeyHomes.webPasskeyHosts (hosts under kutemoney.com): no
+  /// other web host can reach a Kute Money passkey, and Breez-home and
+  /// legacy passkeys never work on the web. Under the RP id
+  /// (app.kutemoney.com) it is offered at once; on a related-origin host
+  /// (none listed today) only once the browser has said it supports
+  /// related origins ([_webPasskeyUsable], asked in initState).
+  bool get _passkeyOffered =>
+      !kIsWeb || (_webPasskeyUsable ?? PasskeyHomes.webPageSameSite);
+
+  /// Web: whether this page and browser can reach the Kute Money home
+  /// ([PasskeyHomes.webPasskeyBlockReason]); null until asked.
+  bool? _webPasskeyUsable;
+
+  Future<void> _probeWebPasskey() async {
+    if (!kIsWeb || !PasskeyHomes.webPageOnKuteHome) return;
+    final blocked = await PasskeyHomes.webPasskeyBlockReason();
+    if (mounted) setState(() => _webPasskeyUsable = blocked == null);
+  }
 
   List<PasskeyHome> get _passkeyHomes =>
       widget.passkeyHomes ?? PasskeyHomes.restoreOrder(web: kIsWeb);
@@ -317,14 +334,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       //    CREATE flow never consults it, so gating recovery on it was the
       //    bug that made "no passkey available" appear for wallets that
       //    plainly exist.
-      //    TWO HOMES (iOS / Android): Breez's RP first, exactly the call
-      //    it always was (the SDK's native default already prefers
-      //    immediately available credentials), then Kute's RP asked
-      //    quietly (`preferImmediatelyAvailable: true`), so a device with
-      //    no Kute passkey fails fast instead of showing an error sheet.
+      //    TWO HOMES ASKED (iOS / Android; founder, 2 December 2026:
+      //    "keep like checking breez first and then kutemoney"): Breez's
+      //    RP first, exactly the call it always was (the SDK's native
+      //    default already prefers immediately available credentials),
+      //    then Kute Money's RP asked quietly
+      //    (`preferImmediatelyAvailable: true`), so a device with no Kute
+      //    Money passkey fails fast instead of showing an error sheet.
       //    Every wallet either home lists is offered, each tagged with its
-      //    home and credential. The web asks Kute's RP only, with the
-      //    browser's own sheet.
+      //    home and credential. The web asks Kute Money's RP only, with
+      //    the browser's own sheet. The legacy kutewallet.com home is not
+      //    asked.
       final found = <FoundPasskeyWallet>[];
       var promptShown = false;
       for (final home in _passkeyHomes) {
@@ -817,7 +837,9 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
           // path. Stamped ONLY on this new-SDK restore — a legacy
           // (pre-2.x) wallet restored any other way must keep null and
           // route through PasskeyService.getLegacySeed. The marker names
-          // the home that derived it: 'breez-0.17' or 'kute-1'.
+          // the home that derived it: 'breez-0.17', 'kute-1' (a wallet
+          // the offer's "Find older wallets" found on kutewallet.com) or
+          // 'kute-2'.
           passkeyProvider: PasskeyHomes.markerFor(home),
           evmDerivationVersion: passkeyEvmDerivationVersion(label),
         );

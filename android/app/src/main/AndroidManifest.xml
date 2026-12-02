@@ -123,10 +123,12 @@
                 android:name="firebase_crashlytics_collection_enabled"
                 android:value="false" />
         <!-- Asset statements for passkeys: Breez RP (keys.breez.technology,
-             existing wallets) and Kute RP (kutewallet.com, new wallets) -->
+             existing wallets), the legacy Kute RP (kutewallet.com, wallets
+             made 26 November to 2 December 2026) and Kute Money's RP
+             (kutemoney.com, new wallets) -->
         <meta-data
                 android:name="asset_statements"
-                android:value='[{"include":"https://keys.breez.technology/.well-known/assetlinks.json"},{"include":"https://kutewallet.com/.well-known/assetlinks.json"}]' />
+                android:value='[{"include":"https://keys.breez.technology/.well-known/assetlinks.json"},{"include":"https://kutewallet.com/.well-known/assetlinks.json"},{"include":"https://kutemoney.com/.well-known/assetlinks.json"}]' />
         <!--
             PostHog (product analytics). distinct_id is set in code to
             the user's affiliate_code (NOT the wallet pubkey, per the

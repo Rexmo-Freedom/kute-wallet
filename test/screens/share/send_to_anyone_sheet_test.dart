@@ -730,19 +730,19 @@ void main() {
     // A market: its page on the web app, the code on it.
     expect(
         shareLinkWithReferral(
-            'https://app.kutewallet.com/#/s/p/who-wins', code: 'KUTE42'),
-        'https://app.kutewallet.com/#/s/p/who-wins?r=KUTE42');
+            'https://app.kutemoney.com/#/s/p/who-wins', code: 'KUTE42'),
+        'https://app.kutemoney.com/#/s/p/who-wins?r=KUTE42');
     // The older market address becomes the same web link.
     expect(
         shareLinkWithReferral(
             'https://backend.kutewallet.com/m/investing/BTC', code: 'KUTE42'),
-        'https://app.kutewallet.com/#/s/i/BTC?r=KUTE42');
+        'https://app.kutemoney.com/#/s/i/BTC?r=KUTE42');
     // Nothing to open: the web app's start, with the code or without.
     expect(shareLinkWithReferral('https://backend.kutewallet.com/m/x',
             code: 'KUTE42'),
-        'https://app.kutewallet.com/#/?r=KUTE42');
+        'https://app.kutemoney.com/#/?r=KUTE42');
     expect(shareLinkWithReferral('https://backend.kutewallet.com/m/x'),
-        'https://app.kutewallet.com/#/');
+        'https://app.kutemoney.com/#/');
     for (final link in [
       shareLinkWithReferral('https://app.kutewallet.com/#/s/p/a', code: 'K1X'),
       shareLinkWithReferral('x', code: 'K1X'),

@@ -29,6 +29,7 @@ import 'package:kute/services/secure/storage_bootstrap.dart'
     show storageBootStateProvider;
 import 'package:kute/screens/shared/lock_overlay.dart';
 import 'package:kute/screens/shared/web_biometric_offer.dart';
+import 'package:kute/screens/shared/web_moved_notice.dart';
 import 'package:kute/screens/shared/web_storage_warning.dart';
 import 'package:kute/screens/shared/standing_orders_shell.dart';
 import 'package:kute/screens/home/components/wallet_cards.dart'
@@ -579,7 +580,9 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
-  /// Once per page load on the web, one sheet: an Apple browser's warning
+  /// Once per page load on the web, one sheet: on the old address once
+  /// Kute Money has moved (web_address.dart's switch), the moved notice
+  /// (web_moved_notice.dart) first; else an Apple browser's warning
   /// that it can erase a 12-word wallet (web_storage_warning.dart) first,
   /// else the offer to unlock with the browser's biometrics next time
   /// (web_biometric_offer.dart; it waits for the next load when the
@@ -588,7 +591,9 @@ class _AppWidgetState extends ConsumerState<AppWidget>
   void _offerWebSheets() {
     if (!mounted) return;
     WalletConfig? active() => ref.read(settingsProvider).activeWallet;
-    if (WebStorageWarning.kindFor(active()) == null &&
+    List<WalletConfig> wallets() => ref.read(settingsProvider).wallets;
+    if (!WebMovedNotice.mayBeDue(wallets()) &&
+        WebStorageWarning.kindFor(active()) == null &&
         !WebBiometricOffer.due) {
       return;
     }
@@ -609,11 +614,20 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       // asks again.
       if (navigator == null || navigator.canPop()) return;
       final wallet = active();
-      if (WebStorageWarning.kindFor(wallet) != null) {
-        unawaited(WebStorageWarning.showIfDue(navigator.context, wallet));
-        return;
-      }
-      unawaited(WebBiometricOffer.showIfDue(navigator.context));
+      final sheetContext = navigator.context;
+      unawaited(() async {
+        if (WebMovedNotice.mayBeDue(wallets()) &&
+            await WebMovedNotice.showIfDue(sheetContext, wallets(),
+                active: wallet)) {
+          return;
+        }
+        if (!sheetContext.mounted) return;
+        if (WebStorageWarning.kindFor(wallet) != null) {
+          await WebStorageWarning.showIfDue(sheetContext, wallet);
+          return;
+        }
+        await WebBiometricOffer.showIfDue(sheetContext);
+      }());
     });
   }
 

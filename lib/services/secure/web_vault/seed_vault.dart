@@ -190,8 +190,9 @@ enum VaultPrfMode {
   /// mode before 1 December 2026; a record without `mode`).
   ownCredential,
 
-  /// The Kute passkey wallet's own passkey on `kutewallet.com`, asked
-  /// with the dedicated unlock salt (web_biometrics.dart).
+  /// A Kute passkey wallet's own passkey on its home's RP (`kutemoney.com`
+  /// or `kutewallet.com`), asked with the dedicated unlock salt
+  /// (web_biometrics.dart).
   walletPasskey;
 
   /// The record's `mode` value; null for [ownCredential], so the old

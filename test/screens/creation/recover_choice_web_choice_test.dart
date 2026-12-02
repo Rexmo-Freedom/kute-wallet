@@ -54,11 +54,11 @@ void main() {
     hiveDir = await Directory.systemTemp.createTemp('recover_web');
     Hive.init(hiveDir.path);
     kute = _Client();
-    PasskeyService.debugSetHomeClient(PasskeyHome.kute, kute);
+    PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, kute);
   });
 
   tearDown(() async {
-    PasskeyService.debugSetHomeClient(PasskeyHome.kute, null);
+    PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, null);
     SecretStores.debugReset();
     await Hive.close();
     await hiveDir.delete(recursive: true);
@@ -83,7 +83,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           builder: withKuteShellBar,
           home: const RecoverChoiceScreen(
-              passkeyHomes: [PasskeyHome.kute], autoLookup: false),
+              passkeyHomes: [PasskeyHome.kuteMoney], autoLookup: false),
         ),
       ),
     ));

@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Ár módosítása",
   "orderScreenChangePriceSub": "Húzd el az árad vonalát a grafikonon",
   "orderScreenCancel": "Megbízás törlése",
-  "orderScreenEnded": "Már nem várakozik"
+  "orderScreenEnded": "Már nem várakozik",
+  "webMovedTitle": "A Kute Money elköltözött",
+  "webMovedBodyPasskey": "A Kute Money mostantól itt van: {address}. Ott jelentkezz be ezzel: {method}.",
+  "webMovedBodyPhrase": "A Kute Money mostantól itt van: {address}. Írd le a 12 szavadat, aztán ott jelentkezz be velük.",
+  "webMovedOpen": "{address} megnyitása"
 }

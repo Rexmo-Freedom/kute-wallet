@@ -15139,4 +15139,22 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Вече не изчаква';
+
+  @override
+  String get webMovedTitle => 'Kute Money се премести';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money вече е на $address. Влез там с $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money вече е на $address. Запиши своите 12 думи, после влез там с тях.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Отвори $address';
+  }
 }

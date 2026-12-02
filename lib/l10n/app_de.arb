@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Preis ändern",
   "orderScreenChangePriceSub": "Zieh deine Preislinie im Chart",
   "orderScreenCancel": "Auftrag stornieren",
-  "orderScreenEnded": "Nicht mehr offen"
+  "orderScreenEnded": "Nicht mehr offen",
+  "webMovedTitle": "Kute Money ist umgezogen",
+  "webMovedBodyPasskey": "Kute Money ist jetzt unter {address}. Melde dich dort mit {method} an.",
+  "webMovedBodyPhrase": "Kute Money ist jetzt unter {address}. Schreib deine 12 Wörter auf und melde dich dann dort mit ihnen an.",
+  "webMovedOpen": "{address} öffnen"
 }

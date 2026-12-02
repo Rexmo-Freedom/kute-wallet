@@ -41,7 +41,7 @@ import '../../helpers/kute_bar_test_support.dart';
 import '../../helpers/runtime_policy_fixture.dart';
 
 // The invite: the web app's start with the code (no AppsFlyer link).
-const _link = 'https://app.kutewallet.com/#/?r=EKVGUY';
+const _link = 'https://app.kutemoney.com/#/?r=EKVGUY';
 
 /// The program's rules as the backend publishes them (affiliate_me.go).
 const Map<String, Object> _rules = {

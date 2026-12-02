@@ -15067,4 +15067,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'No longer waiting';
+
+  @override
+  String get webMovedTitle => 'Kute Money has moved';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money is now at $address. Log in there with $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money is now at $address. Write down your 12 words, then log in there with them.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Open $address';
+  }
 }

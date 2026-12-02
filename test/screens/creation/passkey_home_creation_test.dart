@@ -1,5 +1,6 @@
-// New passkey wallets go to Kute's own RP. Creation falls back to Breez's
-// RP (the flow exactly as it was) ONLY when the platform refuses Kute's RP
+// New passkey wallets go to Kute Money's RP (kutemoney.com, stamped
+// 'kute-2'). Creation falls back to Breez's RP (the flow exactly as it
+// was) ONLY when the platform refuses Kute Money's RP
 // before any credential exists; never after one was created, never for any
 // other failure, and never on the web.
 
@@ -105,7 +106,8 @@ void main() {
           name: 'Daily',
           skipSignIn: skipSignIn);
 
-  test('a new wallet is created on Kute\'s RP and stamped kute-1', () async {
+  test('a new wallet is created on Kute Money\'s RP and stamped kute-2',
+      () async {
     final result = await run(creation());
     expect(order, [
       'kute:domain_check',
@@ -116,12 +118,12 @@ void main() {
       'prime_spark',
       'kute:publish_label',
     ]);
-    expect(saved.single.passkeyProvider, 'kute-1');
+    expect(saved.single.passkeyProvider, 'kute-2');
     expect(saved.single.passkeyLabel, 'Daily · 1');
     expect(saved.single.backedUp, isFalse);
-    expect(result.home, PasskeyHome.kute);
+    expect(result.home, PasskeyHome.kuteMoney);
     expect(result.path, 'create');
-    expect(result.analyticsParams, containsPair('passkey_home', 'kute'));
+    expect(result.analyticsParams, containsPair('passkey_home', 'kutemoney'));
   });
 
   test('an existing Kute passkey derives the new label, minting nothing',
@@ -132,7 +134,7 @@ void main() {
     }));
     expect(order.where((s) => s.contains('register')), isEmpty);
     expect(result.path, 'sign_in');
-    expect(saved.single.passkeyProvider, 'kute-1');
+    expect(saved.single.passkeyProvider, 'kute-2');
   });
 
   test('the iOS domain verdict falls back to Breez before any ceremony',
@@ -244,7 +246,7 @@ void main() {
       await run(creation(kuteSignIn: (label) async => throw _cancelled));
       fail('expected a cancel');
     } on PasskeySheetCancelled catch (e) {
-      expect(e.home, PasskeyHome.kute);
+      expect(e.home, PasskeyHome.kuteMoney);
       expect(e.sheet, PasskeySheet.signIn);
     }
   });
@@ -253,7 +255,7 @@ void main() {
     final result = await run(creation(), skipSignIn: true);
     expect(order.take(2), ['kute:domain_check', 'kute:register']);
     expect(result.path, 'create_after_cancel');
-    expect(saved.single.passkeyProvider, 'kute-1');
+    expect(saved.single.passkeyProvider, 'kute-2');
   });
 
   test('the web never falls back to Breez', () async {
@@ -287,5 +289,8 @@ void main() {
   test('the production default tries Kute\'s RP and falls back on phones', () {
     const defaults = PasskeyHomeCeremonies();
     expect(defaults.breezFallback, !kIsWeb);
+    // On Kute Money's home, never the legacy kutewallet.com one.
+    expect(defaults.home, PasskeyHome.kuteMoney);
+    expect(PasskeyHomes.markerFor(defaults.home), 'kute-2');
   });
 }

@@ -44,14 +44,14 @@ final _notFound =
 PasskeyDiscovery _found(PasskeyHome home, List<String> labels) =>
     PasskeyDiscovery(
         labels: labels,
-        credentialId: home == PasskeyHome.kute ? kuteCred : breezCred,
+        credentialId: home == PasskeyHome.kuteMoney ? kuteCred : breezCred,
         home: home);
 
 FoundPasskeyWallet _wallet(PasskeyHome home, String label) =>
     FoundPasskeyWallet(
         label: label,
         home: home,
-        credentialId: home == PasskeyHome.kute ? kuteCred : breezCred);
+        credentialId: home == PasskeyHome.kuteMoney ? kuteCred : breezCred);
 
 class _FakeLocalAuth extends LocalAuthentication {
   @override
@@ -158,23 +158,23 @@ void main() {
 
     test('wallets on Kute\'s home: Breez is not asked', () async {
       final found = await check({
-        PasskeyHome.kute: _found(PasskeyHome.kute, ['Savings · 1']),
+        PasskeyHome.kuteMoney: _found(PasskeyHome.kuteMoney, ['Savings · 1']),
         PasskeyHome.breez: _found(PasskeyHome.breez, ['Daily · 1']),
       }).run();
-      expect(asked, [PasskeyHome.kute]);
-      expect(found.single.home, PasskeyHome.kute);
+      expect(asked, [PasskeyHome.kuteMoney]);
+      expect(found.single.home, PasskeyHome.kuteMoney);
       expect(found.single.credentialId, kuteCred);
       expect(last('passkey_start_check'),
-          {'result': 'found', 'passkey_home': 'kute'});
-      expect(PasskeyFoundHandoff.homesChecked, {PasskeyHome.kute});
+          {'result': 'found', 'passkey_home': 'kutemoney'});
+      expect(PasskeyFoundHandoff.homesChecked, {PasskeyHome.kuteMoney});
     });
 
     test('Kute first, then Breez only when Kute has no credential', () async {
       final found = await check({
-        PasskeyHome.kute: _notFound,
+        PasskeyHome.kuteMoney: _notFound,
         PasskeyHome.breez: _found(PasskeyHome.breez, ['Daily · 1']),
       }).run();
-      expect(asked, [PasskeyHome.kute, PasskeyHome.breez]);
+      expect(asked, [PasskeyHome.kuteMoney, PasskeyHome.breez]);
       expect(found.single.home, PasskeyHome.breez);
       expect(last('passkey_start_check'),
           {'result': 'found', 'passkey_home': 'breez'});
@@ -182,7 +182,7 @@ void main() {
 
     test('none on either home: nothing, reported as none', () async {
       final found = await check(
-          {PasskeyHome.kute: _notFound, PasskeyHome.breez: _notFound}).run();
+          {PasskeyHome.kuteMoney: _notFound, PasskeyHome.breez: _notFound}).run();
       expect(found, isEmpty);
       expect(last('passkey_start_check'),
           {'result': 'none', 'passkey_home': 'breez'});
@@ -191,24 +191,24 @@ void main() {
     test('the system sheet closed: stops there, reported as cancelled',
         () async {
       final found = await check({
-        PasskeyHome.kute: _cancelled,
+        PasskeyHome.kuteMoney: _cancelled,
         PasskeyHome.breez: _found(PasskeyHome.breez, ['Daily · 1']),
       }).run();
       expect(found, isEmpty);
-      expect(asked, [PasskeyHome.kute]);
+      expect(asked, [PasskeyHome.kuteMoney]);
       expect(last('passkey_start_check'),
-          {'result': 'cancelled', 'passkey_home': 'kute'});
+          {'result': 'cancelled', 'passkey_home': 'kutemoney'});
     });
 
     test('any other failure: quiet, reported as error', () async {
       final found = await check({
-        PasskeyHome.kute: StateError('boom'),
+        PasskeyHome.kuteMoney: StateError('boom'),
         PasskeyHome.breez: _found(PasskeyHome.breez, ['Daily · 1']),
       }).run();
       expect(found, isEmpty);
-      expect(asked, [PasskeyHome.kute]);
+      expect(asked, [PasskeyHome.kuteMoney]);
       expect(last('passkey_start_check'),
-          {'result': 'error', 'passkey_home': 'kute'});
+          {'result': 'error', 'passkey_home': 'kutemoney'});
     });
 
     test('off where it does not apply (the web)', () {
@@ -220,12 +220,12 @@ void main() {
     test('a held wallet is taken once, and never after the time limit', () {
       var now = DateTime(2026, 12, 1, 12);
       PasskeyFoundHandoff.clock = () => now;
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kuteMoney, 'Savings · 1'),
           walletCount: 0);
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 0)?.label,
           'Savings · 1');
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kuteMoney, 'Savings · 1'),
           walletCount: 0);
       now = now.add(const Duration(minutes: 11));
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
@@ -234,12 +234,12 @@ void main() {
     test('a held pin is taken once, and never after the time limit', () {
       var now = DateTime(2026, 12, 1, 12);
       PasskeyFoundHandoff.clock = () => now;
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kuteMoney, kuteCred,
           walletCount: 0);
       expect(PasskeyFoundHandoff.takeCreate(walletCount: 0)?.credentialId,
           kuteCred);
       expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kuteMoney, kuteCred,
           walletCount: 0);
       now = now.add(const Duration(minutes: 11));
       expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
@@ -249,7 +249,7 @@ void main() {
         'restores itself into Add wallet', () {
       // Start offer → Restore (held with no wallet) → … a wallet is created
       // in between → Add wallet → Restore within 10 minutes.
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kuteMoney, 'Savings · 1'),
           walletCount: 0);
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 1), isNull);
       // And it is gone, not just refused.
@@ -257,11 +257,11 @@ void main() {
     });
 
     test('clear drops both hand-offs', () {
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kuteMoney, kuteCred,
           walletCount: 0);
       PasskeyFoundHandoff.clear();
       expect(PasskeyFoundHandoff.takeCreate(walletCount: 0), isNull);
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kuteMoney, 'Savings · 1'),
           walletCount: 0);
       PasskeyFoundHandoff.clear();
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
@@ -276,6 +276,7 @@ void main() {
       WidgetTester tester, {
       required List<FoundPasskeyWallet> wallets,
       bool web = false,
+      bool? legacyKuteReachable,
       Object? other,
     }) async {
       tester.view.physicalSize = const Size(430, 932);
@@ -297,6 +298,7 @@ void main() {
                     surface: PasskeyFoundSurface.start,
                     methodName: 'Face ID',
                     web: web,
+                    legacyKuteReachable: legacyKuteReachable,
                     discoverOther: (home) async {
                       asked.add(home);
                       if (other is PasskeyDiscovery) return other;
@@ -319,7 +321,7 @@ void main() {
     testWidgets('one Kute wallet: the copy, the wallet, both actions, and '
         '"Find older wallets"', (tester) async {
       await open(tester,
-          wallets: [_wallet(PasskeyHome.kute, 'Savings · 1710000000000')]);
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1710000000000')]);
       expect(find.text('We found your wallet'), findsOneWidget);
       expect(
           find.text('It is saved with your Face ID. Restore it, or create a '
@@ -330,12 +332,12 @@ void main() {
       expect(find.text('Create a new wallet'), findsOneWidget);
       expect(find.text('Find older wallets'), findsOneWidget);
       expect(last('passkey_found_offer_shown'),
-          {'surface': 'start', 'wallets': 1, 'passkey_home': 'kute'});
+          {'surface': 'start', 'wallets': 1, 'passkey_home': 'kutemoney'});
 
       await tester.tap(find.text('Restore'));
       await _frames(tester);
       expect(result!.action, PasskeyFoundAction.restore);
-      expect(result!.wallet!.home, PasskeyHome.kute);
+      expect(result!.wallet!.home, PasskeyHome.kuteMoney);
       expect(last('passkey_found_offer_action'),
           {'surface': 'start', 'action': 'restore'});
     });
@@ -343,7 +345,7 @@ void main() {
     testWidgets('"Find older wallets" adds the Breez wallets, each kept on its '
         'own home', (tester) async {
       await open(tester,
-          wallets: [_wallet(PasskeyHome.kute, 'Savings · 1710000000000')],
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1710000000000')],
           other: _found(PasskeyHome.breez, ['Daily · 1700000000000']));
       await tester.tap(find.text('Find older wallets'));
       await _frames(tester);
@@ -367,21 +369,21 @@ void main() {
     testWidgets('"Create a new wallet" with both homes: pinned to Kute\'s',
         (tester) async {
       await open(tester,
-          wallets: [_wallet(PasskeyHome.kute, 'Savings · 1')],
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')],
           other: _found(PasskeyHome.breez, ['Daily · 1']));
       await tester.tap(find.text('Find older wallets'));
       await _frames(tester);
       await tester.tap(find.text('Create a new wallet'));
       await _frames(tester);
       expect(result!.action, PasskeyFoundAction.createNew);
-      expect(result!.wallet!.home, PasskeyHome.kute);
+      expect(result!.wallet!.home, PasskeyHome.kuteMoney);
       expect(result!.wallet!.credentialId, kuteCred);
     });
 
     testWidgets('the other home has nothing (or is closed): the list stays, '
         'the action goes', (tester) async {
       await open(tester,
-          wallets: [_wallet(PasskeyHome.kute, 'Savings · 1')],
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')],
           other: _cancelled);
       await tester.tap(find.text('Find older wallets'));
       await _frames(tester);
@@ -400,7 +402,7 @@ void main() {
       expect(find.text('Find older wallets'), findsNothing);
       await tester.tap(find.text('Find newer wallets'));
       await _frames(tester);
-      expect(asked, [PasskeyHome.kute]);
+      expect(asked, [PasskeyHome.kuteMoney]);
       expect(find.text('Find newer wallets'), findsNothing);
       await tester.tap(find.text('Create a new wallet'));
       await _frames(tester);
@@ -411,20 +413,73 @@ void main() {
     testWidgets('the other home already asked in this run: no action',
         (tester) async {
       PasskeyFoundHandoff.markChecked(PasskeyHome.breez);
-      await open(tester, wallets: [_wallet(PasskeyHome.kute, 'Savings · 1')]);
+      await open(tester, wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')]);
       expect(find.text('Find older wallets'), findsNothing);
     });
 
-    testWidgets('the web never offers the other home', (tester) async {
+    testWidgets('the web never offers Breez, nor kutewallet.com where the '
+        'page cannot reach it', (tester) async {
       await open(tester,
-          wallets: [_wallet(PasskeyHome.kute, 'Savings · 1')], web: true);
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')], web: true);
+      expect(find.text('Find older wallets'), findsNothing);
+      expect(find.text('Find newer wallets'), findsNothing);
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('web: "Find older wallets" asks the legacy kutewallet.com '
+        'home, and its wallet restores there', (tester) async {
+      await open(tester,
+          wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')],
+          web: true,
+          legacyKuteReachable: true,
+          other: PasskeyDiscovery(
+              labels: const ['Old · 1'],
+              credentialId: breezCred,
+              home: PasskeyHome.kute));
+      expect(find.text('Find older wallets'), findsOneWidget);
+      await tester.tap(find.text('Find older wallets'));
+      await _frames(tester);
+      expect(asked, [PasskeyHome.kute]);
+      expect(find.text('Old'), findsOneWidget);
+      // A new wallet still goes on Kute Money's passkey only.
+      await tester.tap(find.text('Old'));
+      await _frames(tester);
+      expect(result!.action, PasskeyFoundAction.restore);
+      expect(result!.wallet!.home, PasskeyHome.kute);
+      expect(PasskeyHomes.markerFor(result!.wallet!.home), 'kute-1');
+    });
+
+    testWidgets('web, legacy wallets only in the list: never a new wallet on '
+        'kutewallet.com', (tester) async {
+      await open(tester,
+          wallets: [
+            FoundPasskeyWallet(
+                label: 'Old · 1', home: PasskeyHome.kute, credentialId: null),
+          ],
+          web: true,
+          legacyKuteReachable: true);
+      expect(find.text('Find older wallets'), findsNothing);
+      await tester.tap(find.text('Create a new wallet'));
+      await _frames(tester);
+      expect(result!.action, PasskeyFoundAction.createNew);
+      expect(result!.wallet, isNull);
+    });
+
+    testWidgets('the phones never ask the legacy kutewallet.com home',
+        (tester) async {
+      await open(tester,
+          wallets: [
+            FoundPasskeyWallet(
+                label: 'Old · 1', home: PasskeyHome.kute, credentialId: null),
+          ],
+          legacyKuteReachable: true);
       expect(find.text('Find older wallets'), findsNothing);
       expect(find.text('Find newer wallets'), findsNothing);
       expect(asked, isEmpty);
     });
 
     testWidgets('dismissed: nothing chosen', (tester) async {
-      await open(tester, wallets: [_wallet(PasskeyHome.kute, 'Savings · 1')]);
+      await open(tester, wallets: [_wallet(PasskeyHome.kuteMoney, 'Savings · 1')]);
       await tester.tapAt(const Offset(20, 20));
       await _frames(tester);
       expect(result!.action, PasskeyFoundAction.dismissed);
@@ -453,8 +508,8 @@ void main() {
         },
         discover: (home) async {
           asked.add(home);
-          if (home == PasskeyHome.kute && kuteLabels.isNotEmpty) {
-            return _found(PasskeyHome.kute, kuteLabels);
+          if (home == PasskeyHome.kuteMoney && kuteLabels.isNotEmpty) {
+            return _found(PasskeyHome.kuteMoney, kuteLabels);
           }
           throw _notFound;
         },
@@ -489,7 +544,7 @@ void main() {
     testWidgets('found: the offer opens; Restore goes to the PIN in recovery '
         'mode with the wallet held in memory', (tester) async {
       await pumpStart(tester);
-      expect(asked, [PasskeyHome.kute]);
+      expect(asked, [PasskeyHome.kuteMoney]);
       expect(find.text('We found your wallet'), findsOneWidget);
       final container = ProviderScope.containerOf(
           tester.element(find.byType(Start)));
@@ -515,7 +570,7 @@ void main() {
       // Backing out alone drops it.
       expect(PasskeyFoundHandoff.takeRestore(walletCount: 0), isNull);
       // Held again, then Log in (another flow) drops it too.
-      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kute, 'Savings · 1'),
+      PasskeyFoundHandoff.holdRestore(_wallet(PasskeyHome.kuteMoney, 'Savings · 1'),
           walletCount: 0);
       await tester.tap(find.text('Log in'));
       await _frames(tester, 20);
@@ -527,7 +582,7 @@ void main() {
     testWidgets('Create account tapped on Start drops a held pin',
         (tester) async {
       await pumpStart(tester, kuteLabels: const []);
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kuteMoney, kuteCred,
           walletCount: 0);
       await tester.tap(kuteBarPrimary);
       await _frames(tester, 20);
@@ -540,7 +595,7 @@ void main() {
         'the PIN screen', (tester) async {
       final probe = Completer<List<BiometricType>>();
       await pumpStart(tester, localAuth: _SlowLocalAuth(probe.future));
-      expect(asked, [PasskeyHome.kute]);
+      expect(asked, [PasskeyHome.kuteMoney]);
       expect(find.text('We found your wallet'), findsNothing);
       await tester.tap(find.text('Log in'));
       await _frames(tester, 20);
@@ -562,14 +617,14 @@ void main() {
       expect(container.read(recoveryModeProvider), isFalse);
       expect(PasskeyFoundHandoff.offeredThisSession, isTrue);
       final held = PasskeyFoundHandoff.takeCreate(walletCount: 0)!;
-      expect(held.home, PasskeyHome.kute);
+      expect(held.home, PasskeyHome.kuteMoney);
       expect(held.credentialId, kuteCred);
       await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('none: nothing on screen changes', (tester) async {
       await pumpStart(tester, kuteLabels: const []);
-      expect(asked, [PasskeyHome.kute, PasskeyHome.breez]);
+      expect(asked, [PasskeyHome.kuteMoney, PasskeyHome.breez]);
       expect(find.text('We found your wallet'), findsNothing);
       expect(find.text('Log in'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
@@ -634,7 +689,7 @@ void main() {
           discover: () async {
             order.add('discover');
             if (discoverError != null) throw discoverError;
-            return _found(PasskeyHome.kute, labels);
+            return _found(PasskeyHome.kuteMoney, labels);
           },
           signInOnCredential: (l, id) async {
             order.add('sign_in_on');
@@ -682,7 +737,7 @@ void main() {
       expect(find.text('We found your wallet'), findsOneWidget);
       expect(settings.state.wallets, isEmpty);
       expect(last('passkey_found_offer_shown'),
-          {'surface': 'create', 'wallets': 1, 'passkey_home': 'kute'});
+          {'surface': 'create', 'wallets': 1, 'passkey_home': 'kutemoney'});
       // Kute's home was asked: "Find older wallets" asks Breez's.
       expect(find.text('Find older wallets'), findsOneWidget);
     });
@@ -697,7 +752,7 @@ void main() {
       expect(order, ['discover', 'sign_in_on']);
       expect(pinnedTo.single, kuteCred);
       final saved = settings.state.wallets.single;
-      expect(saved.passkeyProvider, PasskeyHomes.markerKute);
+      expect(saved.passkeyProvider, PasskeyHomes.markerKuteMoney);
       expect(saved.passkeyLabel, isNot('Savings · 1710000000000'));
       expect(find.text('HOME'), findsOneWidget);
       expect(last('passkey_found_offer_action'),
@@ -715,7 +770,7 @@ void main() {
       expect(settings.state.wallets, isEmpty);
       final held = PasskeyFoundHandoff.takeRestore(walletCount: 0)!;
       expect(held.label, 'Savings · 1710000000000');
-      expect(held.home, PasskeyHome.kute);
+      expect(held.home, PasskeyHome.kuteMoney);
       expect(held.credentialId, kuteCred);
     });
 
@@ -765,7 +820,7 @@ void main() {
       expect(order, ['discover', 'sign_in_on']);
       expect(pinnedTo.single, kuteCred);
       expect(settings.state.wallets.single.passkeyProvider,
-          PasskeyHomes.markerKute);
+          PasskeyHomes.markerKuteMoney);
     });
 
     testWidgets('web, the confirmation cancelled: nothing created, and the '
@@ -798,7 +853,7 @@ void main() {
     testWidgets('entered by another route: a stale start-screen pin is '
         'dropped, not used', (tester) async {
       // Held for a flow with no wallet, then this screen opens with one.
-      PasskeyFoundHandoff.holdCreate(PasskeyHome.kute, kuteCred,
+      PasskeyFoundHandoff.holdCreate(PasskeyHome.kuteMoney, kuteCred,
           walletCount: 5);
       await pumpChoice(tester);
       expect(PasskeyFoundHandoff.takeCreate(walletCount: 5), isNull);

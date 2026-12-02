@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Mainīt cenu",
   "orderScreenChangePriceSub": "Velciet savas cenas līniju grafikā",
   "orderScreenCancel": "Atcelt rīkojumu",
-  "orderScreenEnded": "Vairs negaida"
+  "orderScreenEnded": "Vairs negaida",
+  "webMovedTitle": "Kute Money ir pārcēlies",
+  "webMovedBodyPasskey": "Kute Money tagad ir adresē {address}. Piesakies tur, izmantojot: {method}.",
+  "webMovedBodyPhrase": "Kute Money tagad ir adresē {address}. Pieraksti savus 12 vārdus un tad piesakies ar tiem tur.",
+  "webMovedOpen": "Atvērt {address}"
 }

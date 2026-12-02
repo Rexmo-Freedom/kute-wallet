@@ -1819,7 +1819,7 @@ class TrackingService {
     String? hardwareDevice, // 'ledger', 'jade', 'keystone', etc.
     String?
         authMode, // 'passkey', 'mnemonic', 'imported', 'signer', 'watch_only'
-    String? passkeyHome, // passkey wallets: 'breez' | 'kute' (the RP used)
+    String? passkeyHome, // passkey wallets: 'breez' | 'kute' | 'kutemoney'
   }) {
     track('wallet_created', params: {
       'type': type,
@@ -6215,7 +6215,7 @@ class TrackingService {
     String? scriptType, // native_segwit | taproot | nested_segwit | legacy
     String? network, // bitcoin | testnet | signet | spark
     String? source, // onboarding | add_wallet
-    String? passkeyHome, // passkey wallets: breez | kute (the RP used)
+    String? passkeyHome, // passkey wallets: breez | kute | kutemoney (RP)
   }) =>
       track('wallet_added', params: {
         'wallet_kind': walletKind,

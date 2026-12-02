@@ -96,9 +96,9 @@ void main() {
     final r = await run(creation(web: true));
     expect(order, ['sign_in']);
     expect(r.path, 'sign_in');
-    expect(r.home, PasskeyHome.kute);
+    expect(r.home, PasskeyHome.kuteMoney);
     expect(saved.single.passkeyLabel, 'Daily · 1');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('web, the sign-in sheet is closed: a cancel, nothing minted or saved',
@@ -107,7 +107,7 @@ void main() {
       run(creation(web: true, signInError: _cancelled)),
       throwsA(isA<PasskeySheetCancelled>()
           .having((e) => e.sheet, 'sheet', PasskeySheet.signIn)
-          .having((e) => e.home, 'home', PasskeyHome.kute)),
+          .having((e) => e.home, 'home', PasskeyHome.kuteMoney)),
     );
     expect(order, ['sign_in']);
     expect(saved, isEmpty);
@@ -118,7 +118,7 @@ void main() {
     final r = await run(creation(web: true), skipSignIn: true);
     expect(order, ['register']);
     expect(r.path, 'create_after_cancel');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('web, the browser reports no passkey silently: then the create',
@@ -136,7 +136,7 @@ void main() {
     final r = await run(creation(web: true, silent: false));
     expect(order, ['register']);
     expect(r.path, 'create');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('web, no silent check, discoverFirst asked: still the create alone',

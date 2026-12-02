@@ -31,17 +31,19 @@ export 'package:kute/services/passkey_home.dart';
 /// cached in device-local secure storage.
 /// App session authentication gates later seed access; recovery uses the passkey.
 ///
-/// TWO HOMES. A passkey lives on exactly one Relying Party ([PasskeyHome]):
-/// every wallet created before Kute had its own RP is on Breez's shared RP
-/// `keys.breez.technology` and stays there forever; new wallets go to
-/// Kute's RP `kutewallet.com`. Each home is a [PasskeyHomeService] with its
-/// OWN client, label identity, pinned credential, seed cache, discovery and
-/// pending labels, so a wallet of one home can never read or write an
-/// entry of the other. The static API of this class IS the Breez home
-/// ([breez]), byte-for-byte what it was before Kute's home existed: the
-/// same RP, SDK calls, storage keys and cache keys. Kute-home wallets go
-/// through [kute]. Route a wallet by its marker with [forMarker] /
-/// [PasskeyHomes.routeFor] (an unknown marker throws).
+/// THREE HOMES. A passkey lives on exactly one Relying Party
+/// ([PasskeyHome]): every wallet created before Kute had its own RP is on
+/// Breez's shared RP `keys.breez.technology` and stays there forever;
+/// wallets made from 26 November to 2 December 2026 are on Kute's first RP
+/// `kutewallet.com` (legacy: opened, never created); new wallets go to
+/// Kute Money's RP `kutemoney.com`. Each home is a [PasskeyHomeService]
+/// with its OWN client, label identity, pinned credential, seed cache,
+/// discovery and pending labels, so a wallet of one home can never read or
+/// write an entry of another. The static API of this class IS the Breez
+/// home ([breez]), byte-for-byte what it was before Kute's homes existed:
+/// the same RP, SDK calls, storage keys and cache keys. Kute-home wallets
+/// go through [kute] and [kuteMoney]. Route a wallet by its marker with
+/// [forMarker] / [PasskeyHomes.routeFor] (an unknown marker throws).
 ///
 /// Cross-device restore works because the passkey credential syncs via the
 /// platform (iOS passkeys / Android Credential Manager) and the seed is a
@@ -63,13 +65,20 @@ class PasskeyService {
   static final PasskeyHomeService breez =
       PasskeyHomeService._(PasskeyHome.breez);
 
-  /// Kute's own home (`passkeyProvider == 'kute-1'`).
+  /// Kute's first own home, `kutewallet.com` (`passkeyProvider ==
+  /// 'kute-1'`). Legacy: opens its wallets, never creates.
   static final PasskeyHomeService kute = PasskeyHomeService._(PasskeyHome.kute);
+
+  /// Kute Money's home, `kutemoney.com` (`passkeyProvider == 'kute-2'`):
+  /// every new passkey wallet.
+  static final PasskeyHomeService kuteMoney =
+      PasskeyHomeService._(PasskeyHome.kuteMoney);
 
   /// The service of [home].
   static PasskeyHomeService home(PasskeyHome home) => switch (home) {
         PasskeyHome.breez => breez,
         PasskeyHome.kute => kute,
+        PasskeyHome.kuteMoney => kuteMoney,
       };
 
   /// The service a wallet's provider [marker] names. Throws for a legacy
@@ -104,11 +113,12 @@ class PasskeyService {
       debugDomainAssociation;
 
   /// Forget every derived wallet and pending ceremony held in memory, in
-  /// both homes. Storage is untouched. Called by the wipe path.
+  /// every home. Storage is untouched. Called by the wipe path.
   static void clearSession() {
     _session.clear();
     breez._clearMemory();
     kute._clearMemory();
+    kuteMoney._clearMemory();
   }
 
   // ─────────────────── retired iCloud recovery manifest ───────────────────
@@ -131,8 +141,11 @@ class PasskeyService {
   /// `passkey017_*` storage keys).
   static const String vintageBreez017 = PasskeyHomes.markerBreez;
 
-  /// Vintage tag for wallets on Kute's own RP (`kutewallet.com`).
+  /// Vintage tag for wallets on Kute's first own RP (`kutewallet.com`).
   static const String vintageKute1 = PasskeyHomes.markerKute;
+
+  /// Vintage tag for wallets on Kute Money's RP (`kutemoney.com`).
+  static const String vintageKute2 = PasskeyHomes.markerKuteMoney;
 
   /// Vintage tag for LEGACY (pre-2.x, breez-0.15.1) passkey wallets whose
   /// seed reconstructs via [getLegacySeed]. Mirrors the `null`
@@ -242,8 +255,9 @@ class PasskeyService {
   ///  * `null` (legacy): [getLegacySeed], with the label resolved as the
   ///    0.15.1 build did (stored label, then the cached label);
   ///  * `'breez-0.17'`: [getWallet] on the Breez home, same label rule;
-  ///  * `'kute-1'`: [PasskeyHomeService.getWallet] on Kute's home. Such a
-  ///    wallet always carries its label; none is guessed.
+  ///  * `'kute-1'` / `'kute-2'`: [PasskeyHomeService.getWallet] on that
+  ///    Kute home (`kutewallet.com` / `kutemoney.com`). Such a wallet
+  ///    always carries its label; none is guessed.
   /// An unknown marker throws [UnknownPasskeyProvider] before any storage
   /// read or ceremony.
   static Future<Seed> seedFor({
@@ -251,8 +265,10 @@ class PasskeyService {
     required String? provider,
   }) async {
     final route = PasskeyHomes.routeFor(provider);
-    if (route == PasskeyRoute.kute) {
-      return (await kute.getWallet(label: _kuteLabel(passkeyLabel))).seed;
+    if (route.isKute) {
+      return (await forMarker(provider)
+              .getWallet(label: _kuteLabel(passkeyLabel)))
+          .seed;
     }
     final label = passkeyLabel ?? await getCachedLabel();
     if (route == PasskeyRoute.legacy) return getLegacySeed(label: label);
@@ -297,8 +313,8 @@ class PasskeyService {
   /// The platform refused a ceremony because this app is not associated
   /// with the RP (its `webcredentials` / Digital Asset Links are missing
   /// or not verified yet), BEFORE any credential was created. The only
-  /// signal that lets new-wallet creation fall back from Kute's home to
-  /// Breez's.
+  /// signal that lets new-wallet creation fall back from Kute Money's home
+  /// to Breez's.
   ///
   /// Only `PasskeyError.prf(…)` qualifies: that is the SDK's shape for a
   /// ceremony that failed outright (the create step of `register()`, or
@@ -411,7 +427,8 @@ class PasskeyService {
   /// legacy (pre-2.x) wallet run through the new SDK's `signIn` can
   /// resolve a different credential on the shared RP and derive a
   /// different, fund-losing seed — this surface must never serve it.
-  /// Kute-home wallets go through [kute] ([seedFor] routes them).
+  /// Kute-home wallets go through [kute] / [kuteMoney] ([seedFor] routes
+  /// them).
   ///
   /// See [PasskeyHomeService.getWallet] for the resolution, pinning and
   /// [preferImmediatelyAvailable] semantics.
@@ -552,17 +569,21 @@ class PasskeyService {
   /// [pendingLabels] as it stands, without hydrating it from storage.
   static Set<String> get pendingLabelsNow => breez.pendingLabelsNow;
 
-  /// Both homes' pending labels, for the reminder and the "syncing your
-  /// backup" note. Notifies when either home's set changes. On a device
-  /// with no Kute-home wallet this is exactly the Breez set.
-  static Listenable get allPendingLabels =>
-      Listenable.merge([breez.pendingLabels, kute.pendingLabels]);
+  /// Every home's pending labels, for the reminder and the "syncing your
+  /// backup" note. Notifies when any home's set changes. On a device with
+  /// no Kute-home wallet this is exactly the Breez set.
+  static Listenable get allPendingLabels => Listenable.merge([
+        breez.pendingLabels,
+        kute.pendingLabels,
+        kuteMoney.pendingLabels,
+      ]);
 
-  /// The union of both homes' pending sets as they stand.
+  /// The union of every home's pending sets as they stand.
   static Set<String> get allPendingLabelsNow {
     final k = kute.pendingLabelsNow;
-    if (k.isEmpty) return breez.pendingLabelsNow;
-    return {...breez.pendingLabelsNow, ...k};
+    final m = kuteMoney.pendingLabelsNow;
+    if (k.isEmpty && m.isEmpty) return breez.pendingLabelsNow;
+    return {...breez.pendingLabelsNow, ...k, ...m};
   }
 
   /// Load the Breez home's pending set from storage.
@@ -578,8 +599,8 @@ class PasskeyService {
 
   /// Told once a Breez-home label's publish landed AND its pending flag
   /// was cleared. The settings model registers itself here to mark that
-  /// wallet backed up. Kute's home has its own
-  /// ([PasskeyHomeService.labelPublishedHandler] on [kute]).
+  /// wallet backed up. Each Kute home has its own
+  /// ([PasskeyHomeService.labelPublishedHandler] on [kute], [kuteMoney]).
   static Future<void> Function(String label)? get labelPublishedHandler =>
       breez.labelPublishedHandler;
   static set labelPublishedHandler(
@@ -597,6 +618,7 @@ class PasskeyService {
   static void debugResetPendingLabels() {
     breez._debugResetPending();
     kute._debugResetPending();
+    kuteMoney._debugResetPending();
   }
 
   /// [PasskeyHomeService.storeLabel] on the Breez home.
@@ -618,6 +640,7 @@ class PasskeyService {
     await Future.wait([
       breez.retryPendingLabels(),
       kute.retryPendingLabels(),
+      kuteMoney.retryPendingLabels(),
     ]);
   }
 
@@ -773,13 +796,13 @@ class PasskeyService {
   static Future<void> forgetWallet(String label) => breez.forgetWallet(label);
 
   /// [forgetWallet] routed on the removed record's [provider]: a Kute-home
-  /// wallet forgets only Kute-home entries, every other wallet (legacy and
+  /// wallet forgets only its own home's entries, every other wallet (legacy and
   /// Breez) exactly what [forgetWallet] always did. An unknown marker
   /// forgets nothing (nothing can be tied to it) and throws.
   static Future<void> forgetWalletFor(String label, {required String? provider}) {
     final route = PasskeyHomes.routeFor(provider);
-    return route == PasskeyRoute.kute
-        ? kute.forgetWallet(label)
+    return route.isKute
+        ? forMarker(provider).forgetWallet(label)
         : breez.forgetWallet(label);
   }
 
@@ -871,7 +894,7 @@ class PasskeyService {
 
   /// [getMnemonic] routed on the wallet's [provider] marker: legacy and
   /// Breez-home wallets run [getMnemonic] exactly as before; a Kute-home
-  /// wallet derives on Kute's home from its own [label] only. Null when
+  /// wallet derives on its own Kute home from its own [label] only. Null when
   /// no phrase can be produced, an unknown marker included.
   static Future<String?> getMnemonicFor(
       {required String? label, required String? provider}) async {
@@ -881,12 +904,13 @@ class PasskeyService {
     } catch (_) {
       return null;
     }
-    if (route != PasskeyRoute.kute) {
+    if (!route.isKute) {
       return getMnemonic(label: label, legacy: route == PasskeyRoute.legacy);
     }
     final generation = _session.generation;
     try {
-      final wallet = await kute.getWallet(label: _kuteLabel(label));
+      final wallet =
+          await forMarker(provider).getWallet(label: _kuteLabel(label));
       _session.check(generation);
       final mnemonic = await mnemonicOfSeed(wallet.seed);
       _session.check(generation);
@@ -899,29 +923,40 @@ class PasskeyService {
 
 /// One passkey home's SDK client and every piece of state bound to its RP:
 /// the label-store identity, the pinned credential id, the device-local
-/// seed cache, the discovery sign-in and the pending labels. Two instances
-/// exist ([PasskeyService.breez], [PasskeyService.kute]); nothing here is
-/// shared between them except the wipe generation ([PasskeySession]).
+/// seed cache, the discovery sign-in and the pending labels. Three
+/// instances exist ([PasskeyService.breez], [PasskeyService.kute],
+/// [PasskeyService.kuteMoney]); nothing here is shared between them except
+/// the wipe generation ([PasskeySession]).
 ///
 /// The Breez instance keeps every storage key it has always used
 /// (`passkey017_credential_id`, `passkey017_seed_v1__…`, the Hive
 /// `passkey_pending_labels`) and builds the exact clients it always built;
-/// the Kute instance uses its own `passkey_kute1_*` keys and an RP of
-/// `kutewallet.com` (rpName "Kute").
+/// the legacy Kute instance uses its own `passkey_kute1_*` keys and an RP
+/// of `kutewallet.com` (rpName "Kute"); the Kute Money instance its own
+/// `passkey_kute2_*` keys and an RP of `kutemoney.com` (rpName "Kute
+/// Money").
 class PasskeyHomeService {
   PasskeyHomeService._(this.home)
       : _credentialIdKey = switch (home) {
           PasskeyHome.breez => 'passkey017_credential_id',
           PasskeyHome.kute => 'passkey_kute1_credential_id',
+          PasskeyHome.kuteMoney => 'passkey_kute2_credential_id',
         },
+        // Every prefix here MUST be classified secret in vault_keys.dart
+        // (webVaultKeyClasses): on the web an unclassified key is written
+        // to the plain store, unencrypted.
         _seedCacheKeyPrefix = switch (home) {
           PasskeyHome.breez => 'passkey017_seed_v1__',
           PasskeyHome.kute => 'passkey_kute1_seed_v1__',
+          PasskeyHome.kuteMoney => 'passkey_kute2_seed_v1__',
         },
         _pendingLabelsKey = switch (home) {
           PasskeyHome.breez => 'passkey_pending_labels',
           // A storage key's name, not a secret.
           PasskeyHome.kute => 'passkey_kute1_pending_labels', // gitleaks:allow
+          // A storage key's name, not a secret.
+          PasskeyHome.kuteMoney =>
+            'passkey_kute2_pending_labels', // gitleaks:allow
         };
 
   /// The RP this service derives on.
@@ -955,8 +990,8 @@ class PasskeyHomeService {
 
   /// The SDK config this home's clients are built with: none at all for
   /// the Breez home's cached client (the SDK's zero-config Breez RP),
-  /// display names only for its register client; Kute's RP id and name
-  /// on every Kute-home client.
+  /// display names only for its register client; the home's RP id and
+  /// name on every Kute-home client.
   @visibleForTesting
   PasskeyConfig? clientConfig({String? userDisplayName}) {
     final name = (userDisplayName == null || userDisplayName.trim().isEmpty)
@@ -972,10 +1007,11 @@ class PasskeyHomeService {
           ),
         );
       case PasskeyHome.kute:
+      case PasskeyHome.kuteMoney:
         return PasskeyConfig(
           providerOptions: PasskeyProviderOptions(
-            rpId: PasskeyHomes.kuteRpId,
-            rpName: PasskeyHomes.kuteRpName,
+            rpId: PasskeyHomes.rpIdFor(home),
+            rpName: PasskeyHomes.rpNameFor(home),
             userName: name,
             userDisplayName: name,
           ),
@@ -995,7 +1031,7 @@ class PasskeyHomeService {
   /// default constructor wires the built-in native [PasskeyProvider]
   /// (channel `breez_sdk_spark_passkey`, shipped by the SDK) on the
   /// shared Breez RP, so all we supply is the relay key for authenticated
-  /// label storage. The Kute home passes its own RP.
+  /// label storage. Each Kute home passes its own RP.
   PasskeyClient _getClient() {
     _client ??= _newClient(clientConfig());
     return _client!;
@@ -1083,7 +1119,9 @@ class PasskeyHomeService {
   /// verify domain association") on every browser whose platform
   /// authenticator is there: its web provider has no association probe,
   /// and the browser enforces the RP id itself at ceremony time (the page
-  /// is on Kute's own host, PasskeyHomes.webPageOnKuteHome). So on the web
+  /// is on an allowlisted host, PasskeyHomes.webPasskeyHosts; on
+  /// a related origin only in a browser that supports them, which the
+  /// screens ask first, PasskeyHomes.webPasskeyBlockReason). So on the web
   /// `skipped` counts as available; only an unsupported authenticator
   /// (`prfUnsupported`) or an error does not. The wasm module is loaded
   /// first: the client cannot be built before it is (the SDK throws),
@@ -2025,11 +2063,14 @@ class PasskeyHomeService {
   }
 
   /// Whether a stored record's `passkeyProvider` is a wallet of this home:
-  /// on the Breez home every SDK record that is not Kute's (exactly the
-  /// records it always covered), on Kute's home only `'kute-1'` records.
+  /// on the Breez home every SDK record that is not on a Kute home
+  /// (exactly the records it always covered), on a Kute home only the
+  /// records carrying that home's marker (`'kute-1'`, `'kute-2'`).
   bool _recordOnThisHome(Object? provider) => _isBreez
-      ? provider != null && provider != PasskeyHomes.markerKute
-      : provider == PasskeyHomes.markerKute;
+      ? provider != null &&
+          provider != PasskeyHomes.markerKute &&
+          provider != PasskeyHomes.markerKuteMoney
+      : provider == PasskeyHomes.markerFor(home);
 
   /// `{label: backedUp}` of every SDK passkey wallet record of this home
   /// on this device, when they belong to [primed]: every such wallet is
@@ -2260,8 +2301,8 @@ Future<String?> resolveBip39MnemonicFor(
     // VINTAGE: `passkeyProvider == null` marks a pre-2.x wallet whose
     // seed only reconstructs via the app's own PRF pipeline
     // (getLegacySeed); 'breez-0.17' wallets go through the new SDK on
-    // the Breez RP, 'kute-1' wallets on Kute's RP; any other marker
-    // resolves nothing.
+    // the Breez RP, 'kute-1' wallets on kutewallet.com, 'kute-2' wallets
+    // on kutemoney.com; any other marker resolves nothing.
     return PasskeyService.getMnemonicFor(
       label: wallet.passkeyLabel,
       provider: wallet.passkeyProvider,

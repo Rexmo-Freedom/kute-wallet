@@ -93,7 +93,7 @@ void main() {
   tearDown(() async {
     TrackingService.debugTrackObserver = null;
     PasskeyService.debugSetClient(null);
-    PasskeyService.debugSetHomeClient(PasskeyHome.kute, null);
+    PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, null);
     PasskeyFoundHandoff.debugReset();
     PasskeyPrfService.clearMemory();
     SecretStores.debugReset();
@@ -133,7 +133,7 @@ void main() {
 
   void install(_Client breez, _Client kute) {
     PasskeyService.debugSetClient(breez);
-    PasskeyService.debugSetHomeClient(PasskeyHome.kute, kute);
+    PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, kute);
   }
 
   testWidgets('both homes are asked, Breez first, and both lists are offered',
@@ -274,7 +274,7 @@ void main() {
   // the offer arrives in memory and is restored at once, on its own home,
   // pinned to its credential, with no second discovery.
   for (final (home, cred, label) in [
-    (PasskeyHome.kute, kuteCred, 'Savings · 1710000000000'),
+    (PasskeyHome.kuteMoney, kuteCred, 'Savings · 1710000000000'),
     (PasskeyHome.breez, breezCred, 'Daily · 1700000000000'),
   ]) {
     testWidgets('a wallet handed over by the offer restores on ${home.name} '
@@ -288,8 +288,8 @@ void main() {
 
       await pumpScreen(tester);
 
-      expect(log, ['${home.name}:$label']);
-      final client = home == PasskeyHome.kute ? kute : breez;
+      final client = home == PasskeyHome.kuteMoney ? kute : breez;
+      expect(log, ['${client.name}:$label']);
       expect(client.requests.single.allowCredentials, [cred]);
       expect(events.where((e) => e.$1 == 'restore_step').map((e) => e.$2),
           contains(containsPair('trigger', 'found_offer')));

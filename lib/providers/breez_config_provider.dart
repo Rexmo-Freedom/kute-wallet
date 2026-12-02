@@ -131,8 +131,9 @@ final breezSDKProvider = FutureProvider<BreezSdkSpark>((ref) async {
     // Routed on the marker first: an unknown one throws before anything
     // is read or derived.
     final route = PasskeyHomes.routeFor(spendingPasskeyVintage);
-    if (route == PasskeyRoute.kute) {
-      // 'kute-1' vintage: the PasskeyClient on Kute's own RP. Such a
+    if (route.isKute) {
+      // 'kute-1' / 'kute-2' vintage: the PasskeyClient on that Kute RP
+      // (kutewallet.com / kutemoney.com). Such a
       // wallet always carries its label; the device-wide cached label is
       // a Breez / legacy value and is never used for it.
       final kuteLabel = spendingPasskeyLabel;
@@ -145,13 +146,14 @@ final breezSDKProvider = FutureProvider<BreezSdkSpark>((ref) async {
       // or never written) throws PasskeyCeremonyNeededException and the
       // home asks for the tap (seed_unavailable_banner.dart). Phones keep
       // their prompt here.
-      final wallet = await PasskeyService.kute
-          .getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
+      final kuteHome = PasskeyService.forMarker(spendingPasskeyVintage);
+      final wallet =
+          await kuteHome.getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
       await initializeSDKWithSeed(wallet.seed, spendingId,
           reconnectRequest: () async {
         if (!unlocked()) return null;
-        final again = await PasskeyService.kute
-            .getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
+        final again =
+            await kuteHome.getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
         return createConnectRequestWithSeed(again.seed, spendingId);
       });
       return wrapper;

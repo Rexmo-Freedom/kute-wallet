@@ -607,7 +607,7 @@ void main() {
     }
     expect(sent, hasLength(1));
     // The invite: the web app's start, no getkute.com line any more.
-    expect(texts.single, contains('https://app.kutewallet.com/#/'));
+    expect(texts.single, contains('https://app.kutemoney.com/#/'));
     expect(texts.single, isNot(contains('getkute.com')));
     expect(
         events.where((e) => e.$1 == 'receipt_card_shared').map((e) => e.$2), [
@@ -627,7 +627,7 @@ void main() {
                 title: 'Will it rain?',
                 link: 'https://backend.kutewallet.com/m/predictions/rain',
                 referralCode: 'JOAO42')),
-        'Will it rain? on Kute https://app.kutewallet.com/#/s/p/rain?r=JOAO42');
+        'Will it rain? on Kute https://app.kutemoney.com/#/s/p/rain?r=JOAO42');
     expect(
         receiptShareText(
             l10n,
@@ -641,6 +641,6 @@ void main() {
             l10n,
             const ReceiptCardData(
                 type: ReceiptCardKind.sent, asset: ReceiptCardAsset.bitcoin)),
-        "I'm using Kute. Join with my link: https://app.kutewallet.com/#/");
+        "I'm using Kute. Join with my link: https://app.kutemoney.com/#/");
   });
 }

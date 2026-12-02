@@ -37,6 +37,12 @@ const List<VaultKeyClass> webVaultKeyClasses = [
   // .purgeMisfiledSecrets). A test pins every home's prefix as secret.
   VaultKeyClass('passkey_kute1_seed_v1__*',
       secret: true, why: 'passkey-derived seed cache (Kute home)'),
+  // The Kute Money home's seed cache (PasskeyHomeService, since 2 December
+  // 2026). Secret from its first write: every home's seed cache prefix
+  // must be listed here, or the ordinary `passkey_*` rule below would
+  // store it unencrypted.
+  VaultKeyClass('passkey_kute2_seed_v1__*',
+      secret: true, why: 'passkey-derived seed cache (Kute Money home)'),
   VaultKeyClass('pm_api_credentials_*',
       secret: true, why: 'Polymarket CLOB key, secret, passphrase'),
   // The backend's wallet session (7 days): reads history and orders, binds
@@ -74,6 +80,8 @@ const List<VaultKeyClass> webVaultKeyClasses = [
       secret: false, why: 'credential id (Breez home)'),
   VaultKeyClass('passkey_kute1_credential_id',
       secret: false, why: 'credential id (Kute home)'),
+  VaultKeyClass('passkey_kute2_credential_id',
+      secret: false, why: 'credential id (Kute Money home)'),
   VaultKeyClass('passkey_*', secret: false, why: 'labels, flags, ids'),
   VaultKeyClass('passkey017_recovery_manifest_v1',
       secret: false, why: 'retired manifest, delete only'),

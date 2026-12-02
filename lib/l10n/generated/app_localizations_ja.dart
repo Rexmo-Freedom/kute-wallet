@@ -14624,4 +14624,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get orderScreenEnded => '待機中ではありません';
+
+  @override
+  String get webMovedTitle => 'Kute Moneyは移転しました';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Moneyは$addressに移りました。そちらで$methodを使ってログインしてください。';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Moneyは$addressに移りました。12個の単語を書き留めてから、そちらでその単語を使ってログインしてください。';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return '$addressを開く';
+  }
 }

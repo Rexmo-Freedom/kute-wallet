@@ -13,9 +13,10 @@
 ///     host ([createPlatformCredential]), carrying a generic label and
 ///     never used for a wallet (browsers enrolled before 1 December 2026,
 ///     and browsers with only 12-word wallets);
-///   * the Kute passkey wallet's own passkey on `kutewallet.com`, asked
-///     with [getPlatformAssertion]'s `rpId` and a dedicated unlock salt
-///     only; nothing is ever created for it here.
+///   * a Kute passkey wallet's own passkey on its home's RP
+///     (`kutemoney.com` for a `kute-2` wallet, `kutewallet.com` for a
+///     `kute-1` wallet), asked with [getPlatformAssertion]'s `rpId` and a
+///     dedicated unlock salt only; nothing is ever created for it here.
 library;
 
 import 'dart:convert' show base64Url;
@@ -181,7 +182,7 @@ Future<({String id, Uint8List? prf, bool prfEnabled})?>
 ///
 /// [rpId] null: this browser's own credential on the page's host (an
 /// `internal` transport hint, as it was made). Set: a passkey on that RP
-/// (the wallet passkey on `kutewallet.com`), with no transport hint, as the
+/// (a wallet passkey on its home's RP), with no transport hint, as the
 /// SDK's provider asks for it, so the browser offers it wherever it lives.
 Future<({bool? verified, Uint8List? prf})> getPlatformAssertion(
     String credentialId, Uint8List prfInput,

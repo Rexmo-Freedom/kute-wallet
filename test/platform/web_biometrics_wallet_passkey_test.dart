@@ -1,6 +1,7 @@
 // One passkey (web_biometrics.dart): a browser holding a Kute-home passkey
-// wallet unlocks with THAT passkey (one `get` on kutewallet.com, the
-// dedicated unlock salt, nothing created); a 12-word-only browser can still
+// wallet unlocks with THAT passkey (one `get` on its own home's RP:
+// kutemoney.com for a `kute-2` wallet, kutewallet.com for a `kute-1` one;
+// the dedicated unlock salt, nothing created); a 12-word-only browser can still
 // enrol its own credential from Settings; an old own-credential enrolment
 // keeps working; a wallet passkey that leaves the browser turns biometric
 // unlock off and the PIN stays the way in.
@@ -21,6 +22,9 @@ import '../services/secure/web_vault/vault_fakes.dart';
 const _pinHex = '0a0b0c0d';
 final _walletId =
     WebBiometrics.encodeCredentialId(Uint8List.fromList([10, 11, 12, 13]));
+const _moneyPinHex = '01020304';
+final _moneyWalletId =
+    WebBiometrics.encodeCredentialId(Uint8List.fromList([1, 2, 3, 4]));
 
 void main() {
   late Directory hiveDir;
@@ -29,6 +33,8 @@ void main() {
   late List<(String id, Uint8List input, String? rpId)> asserted;
   late int created;
   String? pinHex;
+  String? moneyPinHex;
+  late List<PasskeyHome> pinReads;
 
   Future<void> putWallets(List<Map<String, Object?>> wallets) =>
       Hive.box('settings').put('wallets', wallets);
@@ -44,7 +50,12 @@ void main() {
     WebBiometrics.debugReset();
     WebBiometrics.debugAvailable = true;
     pinHex = _pinHex;
-    WebBiometrics.debugKutePinHex = () async => pinHex;
+    moneyPinHex = _moneyPinHex;
+    pinReads = [];
+    WebBiometrics.debugKutePinHex = (home) async {
+      pinReads.add(home);
+      return home == PasskeyHome.kuteMoney ? moneyPinHex : pinHex;
+    };
     asserted = [];
     created = 0;
     WebBiometrics.debugAssertion = (id, input, rpId) async {
@@ -97,8 +108,14 @@ void main() {
       expect(WebUnlockSalt.bytes, WebUnlockSalt.bytes);
     });
 
-    test('reads the Kute home pin under its real storage key', () {
+    test('reads each Kute home pin under its real storage key', () {
       expect(WebBiometrics.kutePinKey, PasskeyService.kute.credentialIdKey);
+      expect(WebBiometrics.kuteMoneyPinKey,
+          PasskeyService.kuteMoney.credentialIdKey);
+      expect(WebBiometrics.pinKeyFor(PasskeyHome.kute),
+          'passkey_kute1_credential_id');
+      expect(WebBiometrics.pinKeyFor(PasskeyHome.kuteMoney),
+          'passkey_kute2_credential_id');
     });
   });
 
@@ -260,13 +277,14 @@ void main() {
 
   test('a read error of the wallet pin fails this check only', () async {
     await enrolWallet();
-    WebBiometrics.debugKutePinHex = () async => throw StateError('storage');
+    WebBiometrics.debugKutePinHex = (_) async => throw StateError('storage');
     vault.lock();
     asserted.clear();
     expect(await WebBiometrics.verify(), WebBiometricResult.failed);
     expect(asserted, isEmpty);
     pinHex = _pinHex;
-    WebBiometrics.debugKutePinHex = () async => pinHex;
+    WebBiometrics.debugKutePinHex = (home) async =>
+        home == PasskeyHome.kuteMoney ? moneyPinHex : pinHex;
     expect(WebBiometrics.enrolled, isTrue);
     expect(await WebBiometrics.verify(), WebBiometricResult.approved);
   });
@@ -284,6 +302,59 @@ void main() {
     pending!.discard();
   });
 
+  test('a Kute Money wallet: one get on kutemoney.com, its own pin only',
+      () async {
+    await putWallets([
+      {'id': 'w', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+    ]);
+    await WebBiometrics.refreshWalletPasskey();
+    expect(pinReads, [PasskeyHome.kuteMoney]);
+    expect(WebBiometrics.walletPasskeyReady, isTrue);
+    expect(await WebBiometrics.enrol(), isTrue);
+    expect(created, 0);
+    expect(asserted.single.$1, _moneyWalletId);
+    expect(asserted.single.$2, WebUnlockSalt.bytes);
+    expect(asserted.single.$3, 'kutemoney.com');
+    vault.lock();
+    expect(await WebBiometrics.verify(), WebBiometricResult.approved);
+    expect(asserted.last.$1, _moneyWalletId);
+    expect(asserted.last.$3, PasskeyHomes.kuteMoneyRpId);
+  });
+
+  test('both homes in one browser: a new enrolment takes Kute Money\'s; an '
+      'older kutewallet.com enrolment keeps asking kutewallet.com', () async {
+    // Enrolled while only the kutewallet.com wallet was here.
+    await enrolWallet();
+    expect(asserted.single.$3, 'kutewallet.com');
+    // A Kute Money wallet joins: the enrolment stays, on its own RP.
+    await putWallets([
+      {'id': 'w', 'isPasskey': true, 'passkeyProvider': 'kute-1'},
+      {'id': 'm', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+    ]);
+    expect(await WebBiometrics.reconcile(), isTrue);
+    expect(WebBiometrics.enrolled, isTrue);
+    vault.lock();
+    expect(await WebBiometrics.verify(), WebBiometricResult.approved);
+    expect(asserted.last.$1, _walletId);
+    expect(asserted.last.$3, 'kutewallet.com');
+    // Turned off and on again: Kute Money's passkey, on kutemoney.com.
+    await WebBiometrics.forget();
+    expect(await vault.unlock('123456'), VaultUnlock.ok);
+    expect(await WebBiometrics.enrol(), isTrue);
+    expect(asserted.last.$1, _moneyWalletId);
+    expect(asserted.last.$3, 'kutemoney.com');
+  });
+
+  test('a Kute Money wallet never reads the kutewallet.com pin, and a '
+      'Breez-home record reads none', () async {
+    await putWallets([
+      {'id': 'b', 'isPasskey': true, 'passkeyProvider': 'breez-0.17'},
+    ]);
+    await WebBiometrics.refreshWalletPasskey();
+    expect(pinReads, isEmpty);
+    expect(WebBiometrics.walletPasskeyReady, isFalse);
+  });
+
   test('a passkey wallet added in this page load is noticed', () async {
     WebBiometrics.debugKuteWalletsAtBoot = 0;
     expect(WebBiometrics.kuteWalletAddedThisLoad, isFalse);
@@ -293,5 +364,10 @@ void main() {
     expect(WebBiometrics.kuteWalletAddedThisLoad, isTrue);
     WebBiometrics.debugKuteWalletsAtBoot = 1;
     expect(WebBiometrics.kuteWalletAddedThisLoad, isFalse);
+    await putWallets([
+      {'id': 'w', 'isPasskey': true, 'passkeyProvider': 'kute-1'},
+      {'id': 'm', 'isPasskey': true, 'passkeyProvider': 'kute-2'},
+    ]);
+    expect(WebBiometrics.kuteWalletAddedThisLoad, isTrue);
   });
 }

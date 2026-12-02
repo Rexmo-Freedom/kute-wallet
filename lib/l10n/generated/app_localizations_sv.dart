@@ -15113,4 +15113,22 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get orderScreenEnded => 'Väntar inte längre';
+
+  @override
+  String get webMovedTitle => 'Kute Money har flyttat';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money finns nu på $address. Logga in där med $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money finns nu på $address. Skriv ner dina 12 ord och logga sedan in där med dem.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Öppna $address';
+  }
 }

@@ -68,8 +68,8 @@ final bitcoinConfigForWalletProvider =
     // DIFFERENT credential on the shared RP and derive descriptors for
     // a wallet that isn't the user's. FAIL CLOSED: a legacy-path error
     // propagates — never fall through to the new derivation. seedFor
-    // routes on the marker (legacy, Breez home 'breez-0.17', Kute's home
-    // 'kute-1'); an unknown marker throws.
+    // routes on the marker (legacy, Breez home 'breez-0.17', Kute's homes
+    // 'kute-1' and 'kute-2'); an unknown marker throws.
     final spark.Seed seed = await PasskeyService.seedFor(
       passkeyLabel: wallet.passkeyLabel,
       provider: wallet.passkeyProvider,

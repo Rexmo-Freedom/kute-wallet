@@ -4244,5 +4244,9 @@
   "orderScreenChangePrice": "Muuda hinda",
   "orderScreenChangePriceSub": "Lohista graafikul oma hinna joont",
   "orderScreenCancel": "Tühista tellimus",
-  "orderScreenEnded": "Pole enam ootel"
+  "orderScreenEnded": "Pole enam ootel",
+  "webMovedTitle": "Kute Money kolis",
+  "webMovedBodyPasskey": "Kute Money asub nüüd aadressil {address}. Logi seal sisse, kasutades: {method}.",
+  "webMovedBodyPhrase": "Kute Money asub nüüd aadressil {address}. Kirjuta oma 12 sõna üles ja logi siis nendega seal sisse.",
+  "webMovedOpen": "Ava {address}"
 }

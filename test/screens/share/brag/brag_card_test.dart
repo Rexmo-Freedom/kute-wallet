@@ -792,7 +792,7 @@ void main() {
       expect(
           text,
           matches(RegExp(r'^LoL Worlds 2026: Gen\.G vs T1 on Kute '
-              r'https://app\.kutewallet\.com/#/s/p/lol-worlds-geng-t1'
+              r'https://app\.kutemoney\.com/#/s/p/lol-worlds-geng-t1'
               r'\?r=JOAO42&s=[a-z2-7]{10}$')));
       final token = RegExp(r's=([a-z2-7]{10})$').firstMatch(text)!.group(1)!;
       expect(textAt(tester, 'brag-card-edge').data,
