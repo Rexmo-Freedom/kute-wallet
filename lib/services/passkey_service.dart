@@ -1269,10 +1269,18 @@ class PasskeyHomeService {
   /// depend on that default. Null keeps the SDK default.
   ///
   /// [label] defaults to "Default" (discovery) if null.
+  ///
+  /// [allowCeremony] false answers only from what this device already
+  /// holds (the session, the seed cache, a discovery just made) and throws
+  /// [PasskeyCeremonyNeededException] instead of starting a passkey check.
+  /// The web's wallet connect passes false: a browser (Safari) refuses a
+  /// passkey check that no tap started, so the home asks for that tap
+  /// (seed_unavailable_banner.dart) and the check runs from it.
   Future<Wallet> getWallet({
     String? label,
     Uint8List? credentialId,
     bool? preferImmediatelyAvailable,
+    bool allowCeremony = true,
   }) async {
     _assertCeremonyAllowed();
     final generation = _session.generation;
@@ -1283,9 +1291,18 @@ class PasskeyHomeService {
     // Coalesce concurrent callers (connect + relayer + affiliate on boot)
     // onto a SINGLE ceremony so they can't fight for the OS authorization.
     final pending = _walletInFlight[key];
-    if (pending != null) return pending;
-    final future = _resolveWallet(
-        label, generation, credentialId, preferImmediatelyAvailable);
+    if (pending != null) {
+      if (!allowCeremony) return pending;
+      try {
+        return await pending;
+      } on PasskeyCeremonyNeededException {
+        // That caller would not run a check; this one may.
+        final now = _walletSession[key];
+        if (now != null) return now;
+      }
+    }
+    final future = _resolveWallet(label, generation, credentialId,
+        preferImmediatelyAvailable, allowCeremony);
     _walletInFlight[key] = future;
     try {
       final wallet = await future;
@@ -1300,8 +1317,12 @@ class PasskeyHomeService {
   /// The actual resolve: device-local cache → discovery reuse → pinned
   /// signIn → persist. Kept private so [getWallet] owns the session cache +
   /// in-flight coalescing around it.
-  Future<Wallet> _resolveWallet(String? label, int generation,
-      Uint8List? discoveredId, bool? preferImmediatelyAvailable) async {
+  Future<Wallet> _resolveWallet(
+      String? label,
+      int generation,
+      Uint8List? discoveredId,
+      bool? preferImmediatelyAvailable,
+      [bool allowCeremony = true]) async {
     final storedId = await _loadCredentialId();
     _session.check(generation);
     final hasStored = storedId != null && storedId.isNotEmpty;
@@ -1331,6 +1352,7 @@ class PasskeyHomeService {
       wallet = discovered.wallet;
       credId = pin;
     } else {
+      if (!allowCeremony) throw const PasskeyCeremonyNeededException();
       final resp = await _getClient().signIn(
         request: SignInRequest(
           label: label,
@@ -2303,4 +2325,17 @@ class PasskeyLabelsUnconfirmed implements Exception {
 
   @override
   String toString() => 'PasskeyLabelsUnconfirmed';
+}
+
+/// The passkey wallet's seed is not on this device yet (no session copy,
+/// no seed cache) and the caller asked not to start a passkey check
+/// ([PasskeyHomeService.getWallet] with `allowCeremony: false`). On the web
+/// the wallet connect stops here and the home asks for one tap that runs
+/// the check (seed_unavailable_banner.dart): a browser refuses a passkey
+/// check no tap started.
+class PasskeyCeremonyNeededException implements Exception {
+  const PasskeyCeremonyNeededException();
+
+  @override
+  String toString() => 'PasskeyCeremonyNeededException';
 }

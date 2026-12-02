@@ -15,7 +15,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String slipFundingInDollarsNormalTicket(String amount) {
-    return 'I tuoi $amount sono in Investments. Il ticket torna a un ordine normale a 1x.';
+    return 'I tuoi $amount sono in Dollari. Il ticket torna a un ordine normale a 1x.';
   }
 
   @override
@@ -3959,7 +3959,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get activityProcessingEllipsis => 'Elaborazione…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dollari';
 
   @override
   String activityFromAmount(String amount) {
@@ -6473,7 +6473,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get moveBuyBitcoin => 'Compra bitcoin';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Deposito in Dollari';
 
   @override
   String get dollarWithdrawal => 'Prelievo in dollari';
@@ -7024,10 +7024,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get searchPredictionsHint => 'Cerca previsioni';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dollari';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Paga con il tuo saldo in Dollari';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7348,7 +7348,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Scegli cosa arriva sul tuo conto di spesa.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Nel tuo saldo in Dollari';
 
   @override
   String get moveConversionOngoing => 'Conversione in corso';
@@ -11101,52 +11101,53 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bragAboutIt => 'Vantatene';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub =>
+      'Invia il mercato o mostra il tuo risultato';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Recupera il tuo account';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Inserisci un importo';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Riduci l\'importo';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Aumenta l\'importo';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Aggiungi un destinatario';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Scegli una rete';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Scegli una moneta';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Incolla un indirizzo';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Controlla l\'indirizzo';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Spunta la casella per continuare';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Inserisci il tuo PIN di 6 cifre';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Inserisci di nuovo il PIN';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedName => 'Inserisci un nome';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedCode => 'Inserisci un codice';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedPhrase => 'Inserisci le tue 12 parole';
 
   @override
   String get passkeyChoiceHaveWallet => 'Ho già un wallet';
@@ -11161,28 +11162,28 @@ class AppLocalizationsIt extends AppLocalizations {
   String get logInWithWords => 'Usa le tue 12 parole';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPublicKey => 'Incolla una chiave pubblica';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get barNeedNote => 'Scrivi una nota';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get barNeedFee => 'Scegli una commissione';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get barNeedPrice => 'Recupero del prezzo…';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get barNeedOption => 'Scegli un\'opzione';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedWallet => 'Scegli un wallet';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedCheckAmount => 'Controlla l\'importo';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedWait => 'Un attimo…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -11368,7 +11369,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Totale investimenti';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11377,22 +11378,22 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount in rientro da $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount non disponibile fino al termine del ribilanciamento';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return '$amount in arrivo';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Aggiungi $amount a Dollari';
   }
 
   @override
@@ -11448,7 +11449,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Commissione di trasferimento';
 
   @override
   String get slipMoveFromDollars => 'Trasferimento da Dollari';
@@ -11463,7 +11464,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get slipMoveFromPredictions => 'Trasferimento da Previsioni';
 
   @override
-  String get addMoneyToInvestments => 'Aggiungi denaro a Investments';
+  String get addMoneyToInvestments => 'Aggiungi denaro a Dollari';
 
   @override
   String get depositFromSpendingWallet => 'Il tuo wallet di spesa';
@@ -11546,7 +11547,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Aggiunta di $amount a Investments';
+    return 'Aggiunta di $amount a Dollari';
   }
 
   @override
@@ -11571,12 +11572,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'I tuoi $amount sono in Investments. Tocca per piazzare.';
+    return 'I tuoi $amount sono in Dollari. Tocca per piazzare.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'L\'aggiunta a Investments non è andata a buon fine. I tuoi bitcoin stanno tornando.';
+      'L\'aggiunta a Dollari non è andata a buon fine. I tuoi bitcoin stanno tornando.';
 
   @override
   String get slipFundingPriceMoved => 'Il prezzo si è mosso troppo in fretta.';
@@ -11612,7 +11613,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'I tuoi $amount sono in Investments. Tocca per aggiungere margine.';
+    return 'I tuoi $amount sono in Dollari. Tocca per aggiungere margine.';
   }
 
   @override
@@ -12134,7 +12135,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Ancora nessun profitto';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Per piattaforma';
 
   @override
   String get portfolioPnlAllVenues => 'Tutto';
@@ -12208,18 +12209,18 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realizzato totale';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Non realizzato totale';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Investito in $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Tasso di successo';
 
   @override
   String get portfolioAllTime => 'Da sempre';
@@ -12553,7 +12554,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Lo riscuotono con Kute, senza bisogno di wallet';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Invia dollari a un amico';
 
   @override
   String get sendSomeoneElse => 'Qualcun altro';
@@ -12573,21 +12574,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sendContactsSearchHint => 'Cerca contatti';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Vedi i tuoi contatti';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub => 'Invia agli amici dalla tua rubrica';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Invia un link a $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Su Kute';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Indirizzo Lightning';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Dal tuo Bitcoin';
@@ -12650,7 +12651,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get predictionsChance => 'probabilità';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Presto';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12660,62 +12661,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Questo gestore di password non può contenere il tuo wallet Kute';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Non supporta la chiave di cui Kute ha bisogno, quindi non è stato creato nulla.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Usa l\'app Password di Apple';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Usa Gestore delle password di Google';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => 'Scegli Password quando richiesto';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Scegli Gestore delle password di Google quando richiesto';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead => 'Usa invece una frase di recupero';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Riprova';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Questo gestore di password non ha restituito la tua chiave Kute';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Non è stato modificato nulla. Riprova e scegli il gestore di password che contiene la tua passkey Kute.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Non supporta la chiave di cui Kute ha bisogno per aprire il tuo wallet. Ripristina invece con la tua frase di recupero.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase =>
+      'Ripristina con la tua frase di recupero';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple =>
+      'Funziona con l\'app Password di Apple';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Funziona con Gestore delle password di Google';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Invio a';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Cambia';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Altri contatti';
 
   @override
   String get chartSheetTitle => 'Grafico';
@@ -12856,7 +12859,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Negoziato su $venue · $kind';
   }
 
   @override
@@ -12866,53 +12869,59 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind negoziato su $venue tramite Hyperliquid.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind negoziato su Hyperliquid.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp =>
+      'un contratto perpetuo su un token crypto';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp =>
+      'un contratto perpetuo legato a un\'azione';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'un contratto perpetuo legato a una materia prima';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'un contratto perpetuo legato a un indice';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp =>
+      'un contratto perpetuo su una coppia di valute';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'un contratto perpetuo su una società privata prima della sua IPO';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp =>
+      'un contratto perpetuo sui tassi di interesse';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'un contratto perpetuo';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'un token spot';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'un token spot che segue un\'azione';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot =>
+      'un token spot che segue una materia prima';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'un token spot che segue un indice';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Cos\'è successo qui?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12988,19 +12997,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get receiptEdgeOpened => 'Dentro. Ora tocca al mercato.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Risultato';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Filtra';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Pagato da $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Pagato da $first e $second';
   }
 
   @override
@@ -13015,14 +13024,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset sale o scende · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Frequenti';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Tutti i contatti';
 
   @override
   String get shareCardReadyTitle => 'La tua card è pronta';
@@ -14344,21 +14353,21 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Recenti';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Precedenti';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader in testa · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'sopra l\'obiettivo';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'sotto l\'obiettivo';
 
   @override
   String get sendAPrediction => 'Invia una previsione';
