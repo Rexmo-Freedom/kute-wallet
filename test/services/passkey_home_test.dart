@@ -1,6 +1,7 @@
-// Two passkey homes: the marker → RP mapping (fail closed), the Breez home's
-// unchanged SDK arguments and storage keys, and the isolation of every
-// per-RP cache and stored key between the Breez and the Kute home.
+// Three passkey homes: the marker → RP mapping (fail closed; 'kute-1' stays
+// on kutewallet.com, 'kute-2' is kutemoney.com), the Breez home's unchanged
+// SDK arguments and storage keys, and the isolation of every per-RP cache
+// and stored key between the homes.
 
 import 'dart:convert';
 import 'dart:io';
@@ -66,23 +67,62 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('marker → home mapping', () {
-    test('the three known markers route to their home', () {
+    test('the four known markers route to their home', () {
       expect(PasskeyHomes.routeFor(null), PasskeyRoute.legacy);
       expect(PasskeyHomes.routeFor('breez-0.17'), PasskeyRoute.breez);
       expect(PasskeyHomes.routeFor('kute-1'), PasskeyRoute.kute);
+      expect(PasskeyHomes.routeFor('kute-2'), PasskeyRoute.kuteMoney);
       expect(PasskeyHomes.homeForMarker('breez-0.17'), PasskeyHome.breez);
       expect(PasskeyHomes.homeForMarker('kute-1'), PasskeyHome.kute);
+      expect(PasskeyHomes.homeForMarker('kute-2'), PasskeyHome.kuteMoney);
       expect(PasskeyHomes.rpIdFor(PasskeyHome.breez), 'keys.breez.technology');
       expect(PasskeyHomes.rpIdFor(PasskeyHome.kute), 'kutewallet.com');
+      expect(PasskeyHomes.rpIdFor(PasskeyHome.kuteMoney), 'kutemoney.com');
+      expect(PasskeyHomes.rpNameFor(PasskeyHome.kute), 'Kute');
+      expect(PasskeyHomes.rpNameFor(PasskeyHome.kuteMoney), 'Kute Money');
       expect(PasskeyHomes.markerFor(PasskeyHome.breez), 'breez-0.17');
       expect(PasskeyHomes.markerFor(PasskeyHome.kute), 'kute-1');
+      expect(PasskeyHomes.markerFor(PasskeyHome.kuteMoney), 'kute-2');
+      expect(PasskeyService.forMarker('kute-1'), same(PasskeyService.kute));
+      expect(
+          PasskeyService.forMarker('kute-2'), same(PasskeyService.kuteMoney));
       // The persisted literals never change.
       expect(PasskeyService.vintageBreez017, 'breez-0.17');
       expect(PasskeyService.vintageKute1, 'kute-1');
+      expect(PasskeyService.vintageKute2, 'kute-2');
+    });
+
+    test('kute-1 keeps its RP: a marker never moves to another RP', () {
+      // Every existing kute-1 record derives where its passkey lives.
+      expect(PasskeyHomes.rpIdFor(PasskeyHomes.homeForMarker('kute-1')),
+          'kutewallet.com');
+      expect(PasskeyService.forMarker('kute-1').home, PasskeyHome.kute);
+      expect(PasskeyHomes.rpIdFor(PasskeyHomes.homeForMarker('kute-2')),
+          'kutemoney.com');
+    });
+
+    test('new wallets go to Kute Money', () {
+      expect(PasskeyHomes.newWalletHome, PasskeyHome.kuteMoney);
+      expect(PasskeyHomes.markerFor(PasskeyHomes.newWalletHome), 'kute-2');
+    });
+
+    test('analytics: breez, kute (kutewallet.com) and kutemoney', () {
+      expect(PasskeyHome.breez.analyticsValue, 'breez');
+      expect(PasskeyHome.kute.analyticsValue, 'kute');
+      expect(PasskeyHome.kuteMoney.analyticsValue, 'kutemoney');
     });
 
     test('an unknown marker fails closed, never a default RP', () {
-      for (final marker in ['', 'breez-0.18', 'kute-2', 'KUTE-1', 'kute']) {
+      for (final marker in [
+        '',
+        'breez-0.18',
+        'kute-3',
+        'kute-0',
+        'KUTE-1',
+        'KUTE-2',
+        'kute',
+        'kutemoney',
+      ]) {
         expect(() => PasskeyHomes.routeFor(marker),
             throwsA(isA<UnknownPasskeyProvider>()));
         expect(() => PasskeyHomes.homeForMarker(marker),
@@ -97,38 +137,81 @@ void main() {
       expect(() => PasskeyService.forMarker(null), throwsArgumentError);
     });
 
-    test('the web offers Kute passkeys only on the allowlisted hosts', () {
-      expect(PasskeyHomes.hostIsKute('kutewallet.com'), isTrue);
-      expect(PasskeyHomes.hostIsKute('app.kutewallet.com'), isTrue);
-      expect(PasskeyHomes.hostIsKute('APP.KuteWallet.com'), isTrue);
+    test('the web offers new passkey wallets only under kutemoney.com', () {
+      expect(PasskeyHomes.hostIsKute('kutemoney.com'), isTrue);
       expect(PasskeyHomes.hostIsKute('app.kutemoney.com'), isTrue);
-      // One explicit list: no other subdomain, no kutemoney.com apex.
-      expect(PasskeyHomes.hostIsKute('staging.kutewallet.com'), isFalse);
-      expect(PasskeyHomes.hostIsKute('kutemoney.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('APP.KuteMoney.com'), isTrue);
+      // One explicit list: no other subdomain, and never the old host
+      // (kutemoney.com cannot be used from kutewallet.com).
+      expect(PasskeyHomes.hostIsKute('app.kutewallet.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('kutewallet.com'), isFalse);
       expect(PasskeyHomes.hostIsKute('www.kutemoney.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('staging.kutemoney.com'), isFalse);
       expect(PasskeyHomes.hostIsKute('evilkutemoney.com'), isFalse);
+      expect(PasskeyHomes.hostIsKute('kutemoney.com.evil.com'), isFalse);
       expect(PasskeyHomes.hostIsKute('localhost'), isFalse);
       expect(PasskeyHomes.hostIsKute('127.0.0.1'), isFalse);
-      expect(PasskeyHomes.hostIsKute('evilkutewallet.com'), isFalse);
-      expect(PasskeyHomes.hostIsKute('kutewallet.com.evil.com'), isFalse);
       expect(PasskeyHomes.hostIsKute('keys.breez.technology'), isFalse);
       // Never on native.
       expect(PasskeyHomes.webPageOnKuteHome, isFalse);
+      expect(PasskeyHomes.webPageReaches(PasskeyHome.kute), isFalse);
+      expect(PasskeyHomes.webPageReaches(PasskeyHome.kuteMoney), isFalse);
     });
 
-    test('how each host reaches the RP: same site, or a related origin', () {
-      expect(PasskeyHomes.webAccessFor('kutewallet.com'),
-          WebPasskeyAccess.sameSite);
-      expect(PasskeyHomes.webAccessFor('app.kutewallet.com'),
+    test('the legacy kutewallet.com home: its old hosts, and the new one '
+        'as a related origin', () {
+      const kute = PasskeyHome.kute;
+      expect(PasskeyHomes.hostIsKute('kutewallet.com', home: kute), isTrue);
+      expect(
+          PasskeyHomes.hostIsKute('app.kutewallet.com', home: kute), isTrue);
+      expect(PasskeyHomes.hostIsKute('app.kutemoney.com', home: kute), isTrue);
+      expect(PasskeyHomes.hostIsKute('staging.kutewallet.com', home: kute),
+          isFalse);
+      expect(PasskeyHomes.hostIsKute('kutemoney.com', home: kute), isFalse);
+      expect(PasskeyHomes.hostIsKute('localhost', home: kute), isFalse);
+      // Breez's RP lists no Kute site.
+      expect(PasskeyHomes.hostIsKute('app.kutemoney.com',
+          home: PasskeyHome.breez), isFalse);
+    });
+
+    test('how each host reaches each RP: same site, or a related origin', () {
+      expect(PasskeyHomes.webAccessFor('kutemoney.com'),
           WebPasskeyAccess.sameSite);
       expect(PasskeyHomes.webAccessFor('app.kutemoney.com'),
-          WebPasskeyAccess.relatedOrigin);
+          WebPasskeyAccess.sameSite);
+      expect(PasskeyHomes.webAccessFor('app.kutewallet.com'),
+          WebPasskeyAccess.none);
       expect(PasskeyHomes.webAccessFor('localhost'), WebPasskeyAccess.none);
-      // Every ceremony keeps the RP id, whatever the host.
+      const kute = PasskeyHome.kute;
+      expect(PasskeyHomes.webAccessFor('kutewallet.com', home: kute),
+          WebPasskeyAccess.sameSite);
+      expect(PasskeyHomes.webAccessFor('app.kutewallet.com', home: kute),
+          WebPasskeyAccess.sameSite);
+      expect(PasskeyHomes.webAccessFor('app.kutemoney.com', home: kute),
+          WebPasskeyAccess.relatedOrigin);
+      // Every ceremony keeps its home's RP id, whatever the host.
       expect(PasskeyHomes.rpIdFor(PasskeyHome.kute), 'kutewallet.com');
+      expect(PasskeyHomes.rpIdFor(PasskeyHome.kuteMoney), 'kutemoney.com');
     });
 
-    test('app.kutemoney.com offers passkeys only with related origins',
+    test('new wallets on app.kutemoney.com need no related origins',
+        () async {
+      var asked = 0;
+      Future<bool> no() async {
+        asked++;
+        return false;
+      }
+
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
+          relatedOrigins: no), isNull);
+      expect(await PasskeyHomes.webBlockReasonFor('kutemoney.com',
+          relatedOrigins: no), isNull);
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutewallet.com',
+          relatedOrigins: no), 'not_kute_host');
+      expect(asked, 0);
+    });
+
+    test('kutewallet.com wallets on app.kutemoney.com need related origins',
         () async {
       var asked = 0;
       Future<bool> yes() async {
@@ -148,33 +231,35 @@ void main() {
 
       // app.kutewallet.com: exactly as before, the browser is not asked.
       expect(await PasskeyHomes.webBlockReasonFor('app.kutewallet.com',
-          relatedOrigins: no), isNull);
+          home: PasskeyHome.kute, relatedOrigins: no), isNull);
       expect(await PasskeyHomes.webBlockReasonFor('kutewallet.com',
-          relatedOrigins: no), isNull);
+          home: PasskeyHome.kute, relatedOrigins: no), isNull);
       expect(asked, 0);
       expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
-          relatedOrigins: yes), isNull);
+          home: PasskeyHome.kute, relatedOrigins: yes), isNull);
       expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
-          relatedOrigins: no), 'no_related_origins');
+          home: PasskeyHome.kute, relatedOrigins: no), 'no_related_origins');
       expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
-          relatedOrigins: boom), 'no_related_origins');
+          home: PasskeyHome.kute, relatedOrigins: boom), 'no_related_origins');
       expect(asked, 3);
       expect(await PasskeyHomes.webBlockReasonFor('localhost',
-          relatedOrigins: yes), 'not_kute_host');
+          home: PasskeyHome.kute, relatedOrigins: yes), 'not_kute_host');
       expect(asked, 3);
       // The test seam answers when no probe is passed.
       PasskeyHomes.debugRelatedOrigins = yes;
       addTearDown(() => PasskeyHomes.debugRelatedOrigins = null);
-      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com'),
+      expect(await PasskeyHomes.webBlockReasonFor('app.kutemoney.com',
+              home: PasskeyHome.kute),
           isNull);
       // Off the web nothing is blocked (the phones decide by themselves).
       expect(await PasskeyHomes.webPasskeyBlockReason(), isNull);
     });
 
-    test('restore asks Breez then Kute on phones, Kute alone on the web', () {
+    test('restore asks Breez then Kute Money on phones, Kute Money alone '
+        'on the web; never the legacy kutewallet.com home', () {
       expect(PasskeyHomes.restoreOrder(web: false),
-          [PasskeyHome.breez, PasskeyHome.kute]);
-      expect(PasskeyHomes.restoreOrder(web: true), [PasskeyHome.kute]);
+          [PasskeyHome.breez, PasskeyHome.kuteMoney]);
+      expect(PasskeyHomes.restoreOrder(web: true), [PasskeyHome.kuteMoney]);
     });
   });
 
@@ -260,6 +345,25 @@ void main() {
       expect(create['userName'], 'Daily');
     });
 
+    test('Kute Money ceremonies reach the platform on kutemoney.com as '
+        '"Kute Money"', () async {
+      await providerFor(PasskeyService.kuteMoney.clientConfig()).deriveSeeds(
+          const DeriveSeedsRequest(
+              salts: ['L'],
+              allowCredentials: [],
+              preferImmediatelyAvailableCredentials: true));
+      await providerFor(
+              PasskeyService.kuteMoney.clientConfig(userDisplayName: 'Daily'))
+          .createPasskey(const [], const ['L']);
+      final derive = calls[0].arguments as Map;
+      expect(derive['rpId'], 'kutemoney.com');
+      expect(derive['rpName'], 'Kute Money');
+      final create = calls[1].arguments as Map;
+      expect(create['rpId'], 'kutemoney.com');
+      expect(create['rpName'], 'Kute Money');
+      expect(create['userName'], 'Daily');
+    });
+
     test('Breez storage keys are the historical ones; Kute has its own', () {
       final cred = Uint8List.fromList([1, 2, 3]);
       expect(PasskeyService.breez.credentialIdKey, 'passkey017_credential_id');
@@ -274,6 +378,14 @@ void main() {
           startsWith('passkey_kute1_seed_v1__'));
       expect(PasskeyService.kute.seedCacheKey('L · 1', cred),
           isNot(PasskeyService.breez.seedCacheKey('L · 1', cred)));
+      expect(PasskeyService.kuteMoney.credentialIdKey,
+          'passkey_kute2_credential_id');
+      expect(PasskeyService.kuteMoney.pendingLabelsKey,
+          'passkey_kute2_pending_labels'); // gitleaks:allow
+      expect(PasskeyService.kuteMoney.seedCacheKey('L · 1', cred),
+          startsWith('passkey_kute2_seed_v1__'));
+      expect(PasskeyService.kuteMoney.seedCacheKey('L · 1', cred),
+          isNot(PasskeyService.kute.seedCacheKey('L · 1', cred)));
     });
   });
 
@@ -283,8 +395,10 @@ void main() {
     late List<String> log;
     late _Client breez;
     late _Client kute;
+    late _Client money;
     final breezCred = Uint8List.fromList([1, 2, 3]);
     final kuteCred = Uint8List.fromList([9, 8, 7]);
+    final moneyCred = Uint8List.fromList([5, 5, 5]);
 
     setUp(() async {
       keychain = FakeKeychain();
@@ -297,14 +411,17 @@ void main() {
       log = [];
       breez = _Client.logged('breez', 1, breezCred, log);
       kute = _Client.logged('kute', 2, kuteCred, log);
+      money = _Client.logged('money', 3, moneyCred, log);
       PasskeyService.debugSetClient(breez);
       PasskeyService.debugSetHomeClient(PasskeyHome.kute, kute);
+      PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, money);
       PasskeyService.debugResetPendingLabels();
     });
 
     tearDown(() async {
       PasskeyService.debugSetClient(null);
       PasskeyService.debugSetHomeClient(PasskeyHome.kute, null);
+      PasskeyService.debugSetHomeClient(PasskeyHome.kuteMoney, null);
       PasskeyService.debugResetPendingLabels();
       PasskeyPrfService.clearMemory();
       SecretStores.debugReset();
@@ -323,6 +440,42 @@ void main() {
       expect(b, seedOf(1));
       expect(k, seedOf(2));
       expect(log, ['breez:signIn:B · 1', 'kute:signIn:K · 2']);
+      final m = await PasskeyService.seedFor(
+          passkeyLabel: 'M · 3', provider: 'kute-2');
+      expect(m, seedOf(3));
+      expect(log.last, 'money:signIn:M · 3');
+      expect(money.signIns.single.label, 'M · 3');
+    });
+
+    test('kute-1 and kute-2 records never cross: own seed, pin, cache',
+        () async {
+      await PasskeyService.seedFor(passkeyLabel: 'L · 1', provider: 'kute-1');
+      await PasskeyService.seedFor(passkeyLabel: 'L · 1', provider: 'kute-2');
+      expect(log, ['kute:signIn:L · 1', 'money:signIn:L · 1']);
+      expect(keychain.peek('passkey_kute1_credential_id'), _hex(kuteCred));
+      expect(keychain.peek('passkey_kute2_credential_id'), _hex(moneyCred));
+      expect(
+          keychain.peek(
+              PasskeyService.kuteMoney.seedCacheKey('L · 1', moneyCred)),
+          isNotNull);
+      expect(
+          keychain
+              .peek(PasskeyService.kuteMoney.seedCacheKey('L · 1', kuteCred)),
+          isNull);
+      // A warm kute-2 wallet is served from Kute Money's own cache.
+      log.clear();
+      PasskeyService.clearSession();
+      expect(
+          await PasskeyService.seedFor(passkeyLabel: 'L · 1', provider: 'kute-2'),
+          seedOf(3));
+      expect(log, isEmpty, reason: 'served from the kute-2 seed cache');
+      await PasskeyService.forgetWalletFor('L · 1', provider: 'kute-2');
+      expect(
+          keychain.peek(
+              PasskeyService.kuteMoney.seedCacheKey('L · 1', moneyCred)),
+          isNull);
+      expect(keychain.peek(PasskeyService.kute.seedCacheKey('L · 1', kuteCred)),
+          isNotNull);
     });
 
     test('an unknown marker derives nothing on any home', () async {
@@ -487,7 +640,7 @@ void main() {
       expect(keychain.keys(), isEmpty);
     });
 
-    test('clearSession forgets both homes', () async {
+    test('clearSession forgets every home', () async {
       await PasskeyService.getWallet(label: 'B · 1', legacy: false);
       await PasskeyService.kute.getWallet(label: 'K · 2');
       PasskeyService.clearSession();

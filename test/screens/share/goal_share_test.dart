@@ -264,7 +264,7 @@ void main() {
       expect(text, contains('JOAO42'));
       expect(_money.hasMatch(text), isFalse);
       expect(appInviteShareText(en, null),
-          "I'm using Kute. Join with my link: https://app.kutewallet.com/#/");
+          "I'm using Kute. Join with my link: https://app.kutemoney.com/#/");
       expect(appInviteShareText(en, '  '), appInviteShareText(en, null));
     });
   });

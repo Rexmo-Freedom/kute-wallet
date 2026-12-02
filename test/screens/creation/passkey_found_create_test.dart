@@ -70,7 +70,7 @@ void main() {
               order.add('discover');
               if (discoverError != null) throw discoverError;
               return PasskeyDiscovery(
-                  labels: labels, credentialId: _cred, home: PasskeyHome.kute);
+                  labels: labels, credentialId: _cred, home: PasskeyHome.kuteMoney);
             },
             signInOnCredential: (label, id) async {
               order.add('sign_in_on');
@@ -124,16 +124,16 @@ void main() {
     expect(order, ['discover', 'sign_in_on']);
     expect(pinnedTo.single, _cred);
     expect(r.path, 'sign_in');
-    expect(r.home, PasskeyHome.kute);
+    expect(r.home, PasskeyHome.kuteMoney);
     expect(saved.single.passkeyLabel, 'Daily · 1');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('no passkey (the typed not-found): minted as today', () async {
     final r = await run(creation(discoverError: _notFound));
     expect(order, ['discover', 'register']);
     expect(r.path, 'create');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('the discovery sheet closed: the sign-in cancel of today', () async {
@@ -142,7 +142,7 @@ void main() {
       throwsA(isA<PasskeySheetCancelled>()
           .having((e) => e.sheet, 'sheet', PasskeySheet.signIn)
           .having((e) => e.passkeyFound, 'passkeyFound', isFalse)
-          .having((e) => e.home, 'home', PasskeyHome.kute)),
+          .having((e) => e.home, 'home', PasskeyHome.kuteMoney)),
     );
     expect(order, ['discover']);
     expect(saved, isEmpty);
@@ -196,7 +196,7 @@ void main() {
     expect(pinnedTo.single, _cred);
     expect(r.path, 'sign_in');
     expect(saved.single.passkeyLabel, 'Daily · 1');
-    expect(saved.single.passkeyProvider, PasskeyHomes.markerKute);
+    expect(saved.single.passkeyProvider, PasskeyHomes.markerKuteMoney);
   });
 
   test('on the found passkey, a not-found never mints', () async {

@@ -8,10 +8,10 @@ import 'package:kute/services/web_address.dart';
 void main() {
   tearDown(WebAddress.debugReset);
 
-  test('the switch ships off: links still say app.kutewallet.com', () {
-    expect(kKuteMoneyIsHome, isFalse);
-    expect(WebAddress.publicHost, 'app.kutewallet.com');
-    expect(WebAddress.hashBase, 'https://app.kutewallet.com/#');
+  test('the switch ships on: links say app.kutemoney.com', () {
+    expect(kKuteMoneyIsHome, isTrue);
+    expect(WebAddress.publicHost, 'app.kutemoney.com');
+    expect(WebAddress.hashBase, 'https://app.kutemoney.com/#');
   });
 
   test('flipping the switch moves every link to app.kutemoney.com', () {
@@ -58,6 +58,7 @@ void main() {
 
   test('the old host is retired only with the switch on, on that host', () {
     WebAddress.debugPageHost = 'app.kutewallet.com';
+    WebAddress.debugKuteMoneyIsHome = false;
     expect(WebAddress.onRetiredHost, isFalse);
     WebAddress.debugKuteMoneyIsHome = true;
     expect(WebAddress.onRetiredHost, isTrue);

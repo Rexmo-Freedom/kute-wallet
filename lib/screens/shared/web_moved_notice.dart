@@ -19,10 +19,12 @@
 //     new address.
 //   * passkey wallets only: "Log in there with {method}" (Face ID, Touch
 //     ID, Windows Hello, a fingerprint: web_biometric_offer.dart's names),
-//     the primary action opens the new address. Shown only in a browser
-//     that supports related origins: anywhere else the new address cannot
-//     offer the passkey (passkey_home.dart), so the person is better off
-//     staying here, and is not told to go.
+//     the primary action opens the new address. Shown only when the new
+//     address's restore finds every one of them: Kute Money (`kute-2`)
+//     wallets. A `kute-1` wallet lives on the legacy RP kutewallet.com,
+//     which the new address's restore never asks by itself (passkey
+//     home rules, passkey_home.dart), so its owner is better off staying
+//     here and is not told to go.
 //
 // Later or a swipe closes it for this page load. The sheet is the first of
 // the web's once-per-load sheets: in a load that shows it, neither the
@@ -147,6 +149,11 @@ abstract final class WebMovedNotice {
     }
     final plan = planFor(wallets, active: active)!;
     if (plan.kind == MovedWalletKind.passkey) {
+      // Only wallets the new address restores by itself: Kute Money's.
+      final restorable = wallets
+          .where((w) => w.isPasskey)
+          .every((w) => w.passkeyProvider == PasskeyHomes.markerKuteMoney);
+      if (!restorable) return false;
       final reason = await PasskeyHomes.webBlockReasonFor(
           WebAddress.kutemoneyHost,
           relatedOrigins: debugRelatedOrigins);

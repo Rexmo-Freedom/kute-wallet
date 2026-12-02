@@ -925,12 +925,19 @@ class SettingsModel extends StateNotifier<Settings> {
   /// wallet already marked, or a label no record carries, changes nothing.
   /// [home] is the passkey home whose relay identity published it: only
   /// that home's wallets are marked (on the Breez home, every passkey
-  /// wallet that is not Kute's, exactly as before Kute had a home).
+  /// wallet that is not on a Kute home, exactly as before Kute had one; on
+  /// a Kute home only the wallets carrying its marker).
   Future<void> markPasskeyLabelPublished(String label,
       {PasskeyHome home = PasskeyHome.breez}) async {
     for (final wallet in state.wallets) {
-      final onKute = wallet.passkeyProvider == PasskeyHomes.markerKute;
-      if (onKute != (home == PasskeyHome.kute)) continue;
+      final provider = wallet.passkeyProvider;
+      final onKute = provider == PasskeyHomes.markerKute ||
+          provider == PasskeyHomes.markerKuteMoney;
+      if (home.isKute
+          ? provider != PasskeyHomes.markerFor(home)
+          : onKute) {
+        continue;
+      }
       if (wallet.isPasskey && wallet.passkeyLabel == label && !wallet.backedUp) {
         await updateWalletConfig(wallet.copyWith(backedUp: true));
       }

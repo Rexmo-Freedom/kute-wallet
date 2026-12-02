@@ -31,12 +31,12 @@
 // THE MARKET LINK (founder, 27 November 2026: every share opens the web
 // app on the thing shared, services/share_target.dart):
 //
-//     https://app.kutewallet.com/#/s/p/{event slug}
-//     https://app.kutewallet.com/#/s/i/{coin}
+//     https://app.kutemoney.com/#/s/p/{event slug}
+//     https://app.kutemoney.com/#/s/i/{coin}
 //
 // the referral code added as `r=CODE` by the share sheet. The host is
-// WebAddress.publicHost (services/web_address.dart): app.kutewallet.com
-// until the one switch moves every link to app.kutemoney.com.
+// WebAddress.publicHost (services/web_address.dart): app.kutemoney.com
+// since the one switch was turned on (2 December 2026).
 //
 // ONE MARKET OF AN EVENT (founder, 7 November 2026: "sharing here should
 // be just the yes or no. only here is the full market"). A candidate

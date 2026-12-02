@@ -66,7 +66,7 @@ void main() {
     // link (founder, 25 and 27 November 2026).
     expect(shared.single, isNot(contains('web.test')));
     expect(shared.single, isNot(contains('backend.')));
-    expect(shared.single, contains('https://app.kutewallet.com/#/'));
+    expect(shared.single, contains('https://app.kutemoney.com/#/'));
     expect(env.paramsOf('share_market_link_shared').single,
         containsPair('result', 'success'));
   });

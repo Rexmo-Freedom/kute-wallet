@@ -83,17 +83,17 @@ void main() {
           slug: 'who-wins',
           outcome: 'Ana B');
       expect(t.link(referralCode: 'k7p2'),
-          'https://app.kutewallet.com/#/s/p/who-wins?o=Ana+B&r=K7P2');
-      expect(t.link(), 'https://app.kutewallet.com/#/s/p/who-wins?o=Ana+B');
+          'https://app.kutemoney.com/#/s/p/who-wins?o=Ana+B&r=K7P2');
+      expect(t.link(), 'https://app.kutemoney.com/#/s/p/who-wins?o=Ana+B');
       // An invalid code is never put in the link.
       expect(t.link(referralCode: 'no!'),
-          'https://app.kutewallet.com/#/s/p/who-wins?o=Ana+B');
+          'https://app.kutemoney.com/#/s/p/who-wins?o=Ana+B');
     });
 
     test('Investing never carries an outcome; nothing else is added', () {
       final t = ShareTarget.of(investing: true, slug: 'BTC', outcome: 'Long')!;
       final link = t.link(referralCode: 'CODE1');
-      expect(link, 'https://app.kutewallet.com/#/s/i/BTC?r=CODE1');
+      expect(link, 'https://app.kutemoney.com/#/s/i/BTC?r=CODE1');
       final q = Uri.parse(link.split('#').last).queryParameters.keys;
       expect(q, everyElement(isIn(['o', 'r'])));
     });
@@ -123,6 +123,10 @@ void main() {
         token: 'abcde23456');
 
     test('the switch decides the host every built link names', () {
+      // As shipped (on): app.kutemoney.com.
+      expect(kShareWebBase, 'https://app.kutemoney.com/#');
+      expect(webInviteLink('AB1'), 'https://app.kutemoney.com/#/?r=AB1');
+      WebAddress.debugKuteMoneyIsHome = false;
       expect(kShareWebBase, 'https://app.kutewallet.com/#');
       expect(webInviteLink('AB1'), 'https://app.kutewallet.com/#/?r=AB1');
       WebAddress.debugKuteMoneyIsHome = true;

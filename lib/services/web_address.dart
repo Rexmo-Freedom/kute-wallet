@@ -10,35 +10,40 @@
 //     [kutemoneyHost]);
 //   * THE SWITCH ([kKuteMoneyIsHome]): which of them every link the app
 //     writes for people to open names (share links, invite links, the
-//     moved notice's link). OFF in this build: links keep saying
-//     app.kutewallet.com, because the new address does not exist yet.
-//     Flipping that one constant to true moves every generated link to
-//     app.kutemoney.com AND turns on the moved notice on the old host
-//     (screens/shared/web_moved_notice.dart); nothing else changes.
+//     moved notice's link). ON since 2 December 2026 (app.kutemoney.com
+//     is live and is the web app's home): every generated link says
+//     app.kutemoney.com AND the moved notice shows on the old host
+//     (screens/shared/web_moved_notice.dart). Turning it off again moves
+//     links back to app.kutewallet.com; nothing else changes.
 //
 // Links of BOTH hosts parse the same way, whatever the switch says, and
 // forever: every share link ever sent says app.kutewallet.com
 // ([isAppLink], services/share_target.dart).
 //
-// What this file does NOT decide: where passkeys work. The passkey home
-// keeps its Relying Party `kutewallet.com` (founder: "we can still register
-// them as kutewallet"); which page hosts may run its ceremonies, and how,
-// is PasskeyHomes.webPasskeyHosts (services/passkey_home.dart), built from
+// What this file does NOT decide: where passkeys work. New passkey wallets
+// live on Kute Money's Relying Party `kutemoney.com` (founder, 2 December
+// 2026: "lets use passkeys for kutemoney.com"); the wallets made before on
+// `kutewallet.com` keep that RP. Which page hosts may run each home's
+// ceremonies, and how, is PasskeyHomes.webPasskeyHosts and
+// PasskeyHomes.legacyKuteWebHosts (services/passkey_home.dart), built from
 // the host names here. The backend stays at backend.kutewallet.com.
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 
 /// THE SWITCH. false: every link the app writes says app.kutewallet.com
-/// and no moved notice is shown. true: every link says app.kutemoney.com,
-/// and a browser holding a wallet on app.kutewallet.com is told, once per
-/// page load, that Kute Money has moved (never redirected).
-const bool kKuteMoneyIsHome = false;
+/// and no moved notice is shown. true (since 2 December 2026): every link
+/// says app.kutemoney.com, and a browser holding a wallet on
+/// app.kutewallet.com is told, once per page load, that Kute Money has
+/// moved (the app itself never redirects).
+const bool kKuteMoneyIsHome = true;
 
 abstract final class WebAddress {
-  /// The web app's first host (passkeys there are same-site with the RP).
+  /// The web app's first host (same site with the legacy passkey RP
+  /// `kutewallet.com`; new passkey wallets cannot be made there).
   static const String kutewalletHost = 'app.kutewallet.com';
 
-  /// The web app's new host (passkeys there need related origins).
+  /// The web app's home (same site with Kute Money's passkey RP
+  /// `kutemoney.com`; the legacy RP needs related origins there).
   static const String kutemoneyHost = 'app.kutemoney.com';
 
   /// Every host the web app is served from; links on any of them parse.

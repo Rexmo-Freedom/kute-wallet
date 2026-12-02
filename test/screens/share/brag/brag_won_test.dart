@@ -167,7 +167,7 @@ void main() {
       expect(win.entryText, '41¢');
       expect(win.imageUrl, isNull);
       expect(win.link,
-          'https://app.kutewallet.com/#/s/p/fed-december');
+          'https://app.kutemoney.com/#/s/p/fed-december');
       expect(win.kind, BragKind.position);
       expect(win.up, isTrue);
       expect(win.tone, BragTone.bigWin);

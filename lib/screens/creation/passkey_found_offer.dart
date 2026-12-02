@@ -13,27 +13,32 @@
 //
 //  * The phones' start screen (start.dart), ONCE per install, when the app
 //    has no wallet at all and nobody arrived through a share link: one
-//    quiet discovery on Kute's home (prefer immediately available
+//    quiet discovery on Kute Money's home (prefer immediately available
 //    credentials, so a phone with no passkey fails fast and shows nothing),
 //    then, only if that found no wallet, the same on Breez's home
 //    ([PasskeyStartCheck]). Nothing found, or the system sheet closed:
 //    nothing changes on screen. The web never runs it (a browser's sheet is
 //    never quiet, Safari's least of all).
 //  * Create account, everywhere (passkey_choice.dart, [PasskeyWalletCreation]
-//    `discoverFirst`): a device or browser that knows no Kute credential
+//    `discoverFirst`): a device or browser that knows no Kute Money credential
 //    yet runs a DISCOVERY as its first ceremony instead of the
 //    label-deriving sign-in, so a passkey that already holds wallets is
 //    offered before anything is created. This is what makes Safari and
 //    every other browser work.
 //
-// TWO HOMES on the phones (founder, 1 December 2026): Kute's RP and the
-// older Breez RP, and a person can have wallets on both. The start check
-// asks Breez's only when Kute's found no wallet (never two system sheets in
-// a row nobody asked for). When the offer lists wallets from ONE home and
-// the other was not asked in this run, it carries one quiet text action,
-// "Find older wallets" (list from Kute: asks Breez) or "Find newer
-// wallets" (the opposite); its wallets join the list, each restored on its
-// own home. Never on the web, which has Kute's home only.
+// TWO HOMES on the phones (founder, 1 December 2026; Kute Money's RP since
+// 2 December 2026): Kute Money's RP and the older Breez RP, and a person
+// can have wallets on both. The start check asks Breez's only when Kute
+// Money's found no wallet (never two system sheets in a row nobody asked
+// for). When the offer lists wallets from ONE home and the other was not
+// asked in this run, it carries one quiet text action, "Find older
+// wallets" (list from Kute Money: asks Breez) or "Find newer wallets" (the
+// opposite); its wallets join the list, each restored on its own home.
+// On the web (no Breez home) "Find older wallets" asks the LEGACY Kute
+// home `kutewallet.com` instead, the only way a `'kute-1'` wallet is
+// restored, and only on a page that can reach it (app.kutemoney.com lists
+// as its related origin, in a browser that supports them). The phones
+// never ask the legacy home: no released phone build ever created there.
 //
 // The offer ([showPasskeyFoundOffer]) is the restore picker's own sheet
 // (recover_choice.dart: same container, title, rows, row buttons), with a
@@ -124,10 +129,10 @@ enum PasskeyFoundAction {
 }
 
 /// The offer's outcome. [wallet] is the one to restore; for
-/// [PasskeyFoundAction.createNew] it is a Kute-home wallet of the list
+/// [PasskeyFoundAction.createNew] it is a Kute Money wallet of the list
 /// (its credential is where the new wallet goes), or null when the list
-/// holds Breez-home wallets only (the new wallet is then created on Kute's
-/// home exactly as creation does today).
+/// holds other homes' wallets only (the new wallet is then created on Kute
+/// Money's home exactly as creation does today).
 class PasskeyFoundChoice {
   const PasskeyFoundChoice(this.action, [this.wallet]);
   final PasskeyFoundAction action;
@@ -229,13 +234,13 @@ abstract final class PasskeyFoundHandoff {
   }
 }
 
-/// The phones' quiet check on first open: Kute's home first, then Breez's
-/// only when Kute's found no wallet. Every seam null runs the real
-/// services.
+/// The phones' quiet check on first open: Kute Money's home first, then
+/// Breez's only when Kute Money's found no wallet. Every seam null runs the
+/// real services.
 class PasskeyStartCheck {
   const PasskeyStartCheck({this.discover, this.claimOnce, this.enabled});
 
-  /// Discovery on one home. Null: the real one (Kute with prefer
+  /// Discovery on one home. Null: the real one (Kute Money with prefer
   /// immediately available credentials; Breez as the restore asks it).
   final Future<PasskeyDiscovery> Function(PasskeyHome home)? discover;
 
@@ -249,7 +254,10 @@ class PasskeyStartCheck {
   static const String onceKey = 'passkey_start_check';
 
   /// The order the homes are asked in.
-  static const List<PasskeyHome> order = [PasskeyHome.kute, PasskeyHome.breez];
+  static const List<PasskeyHome> order = [
+    PasskeyHome.kuteMoney,
+    PasskeyHome.breez,
+  ];
 
   bool get applies => enabled ?? !kIsWeb;
 
@@ -258,8 +266,9 @@ class PasskeyStartCheck {
 
   Future<PasskeyDiscovery> _discover(PasskeyHome home) {
     if (discover != null) return discover!(home);
-    return home == PasskeyHome.kute
-        ? PasskeyService.kute.discoverWallets(preferImmediatelyAvailable: true)
+    return home.isKute
+        ? PasskeyService.home(home)
+            .discoverWallets(preferImmediatelyAvailable: true)
         : PasskeyService.discoverWallets();
   }
 
@@ -312,29 +321,55 @@ class PasskeyStartCheck {
 /// TWO HOMES (founder, 1 December 2026): on iOS / Android, when the list
 /// comes from ONE home and the other was not asked in this run, the sheet
 /// carries one quiet text action, "Find older wallets" (the list is from
-/// Kute's home: asks Breez's) or "Find newer wallets" (the opposite). Its
-/// wallets join the same list, each kept on its own home. Nothing found or
-/// the sheet closed: the list stays and the action goes away. Never on the
-/// web ([web], null: [kIsWeb]), which has no Breez home. [discoverOther] is
-/// a test seam for that discovery.
+/// Kute Money's home: asks Breez's) or "Find newer wallets" (the
+/// opposite). Its wallets join the same list, each kept on its own home.
+/// Nothing found or the sheet closed: the list stays and the action goes
+/// away. On the web ([web], null: [kIsWeb]), which has no Breez home, a
+/// list from Kute Money's home carries "Find older wallets" for the legacy
+/// `kutewallet.com` home instead, only when this page and browser can
+/// reach it ([legacyKuteReachable], null: asked of the page,
+/// PasskeyHomes.webPasskeyBlockReason). [discoverOther] is a test seam for
+/// that discovery.
 Future<PasskeyFoundChoice> showPasskeyFoundOffer(
   BuildContext context, {
   required List<FoundPasskeyWallet> wallets,
   required PasskeyFoundSurface surface,
   required String methodName,
   bool? web,
+  bool? legacyKuteReachable,
   Future<PasskeyDiscovery> Function(PasskeyHome home)? discoverOther,
 }) async {
   PasskeyFoundHandoff.markOffered();
   final homes = {for (final w in wallets) w.home};
-  PasskeyHome? other;
-  if (!(web ?? kIsWeb) && homes.length == 1) {
-    final candidate = homes.single == PasskeyHome.kute
-        ? PasskeyHome.breez
-        : PasskeyHome.kute;
-    if (!PasskeyFoundHandoff.homesChecked.contains(candidate)) {
-      other = candidate;
+  final onWeb = web ?? kIsWeb;
+  PasskeyHome? candidate;
+  if (homes.length == 1) {
+    final single = homes.single;
+    if (!onWeb) {
+      candidate = switch (single) {
+        PasskeyHome.kuteMoney => PasskeyHome.breez,
+        PasskeyHome.breez => PasskeyHome.kuteMoney,
+        PasskeyHome.kute => null,
+      };
+    } else if (single == PasskeyHome.kuteMoney) {
+      candidate = PasskeyHome.kute;
     }
+  }
+  if (candidate != null &&
+      PasskeyFoundHandoff.homesChecked.contains(candidate)) {
+    candidate = null;
+  }
+  if (candidate == PasskeyHome.kute) {
+    final reachable = legacyKuteReachable ??
+        (PasskeyHomes.webPageReaches(PasskeyHome.kute) &&
+            await PasskeyHomes.webPasskeyBlockReason(
+                    home: PasskeyHome.kute) ==
+                null);
+    if (!reachable) candidate = null;
+  }
+  final other = candidate;
+  if (!context.mounted) {
+    return const PasskeyFoundChoice(PasskeyFoundAction.dismissed);
   }
   TrackingService.track('passkey_found_offer_shown', params: {
     'surface': surface.analyticsValue,
@@ -356,7 +391,7 @@ Future<PasskeyFoundChoice> showPasskeyFoundOffer(
       findOther: other == null
           ? null
           : () async {
-              final home = other!;
+              final home = other;
               PasskeyFoundHandoff.markChecked(home);
               TrackingService.track('passkey_found_offer_action', params: {
                 'surface': surface.analyticsValue,
@@ -382,12 +417,13 @@ Future<PasskeyFoundChoice> showPasskeyFoundOffer(
   return result;
 }
 
-/// One home's discovery as the restore asks it: Kute's quietly, Breez's
-/// with the SDK default.
-Future<PasskeyDiscovery> _discoverOn(PasskeyHome home) =>
-    home == PasskeyHome.kute
-        ? PasskeyService.kute.discoverWallets(preferImmediatelyAvailable: true)
-        : PasskeyService.discoverWallets();
+/// One home's discovery as the restore asks it: a Kute home's quietly on
+/// the phones (the browser's own sheet on the web), Breez's with the SDK
+/// default.
+Future<PasskeyDiscovery> _discoverOn(PasskeyHome home) => home.isKute
+    ? PasskeyService.home(home)
+        .discoverWallets(preferImmediatelyAvailable: kIsWeb ? null : true)
+    : PasskeyService.discoverWallets();
 
 /// The offer's body: the restore picker's title, a one-line body, the
 /// wallets as the picker lists them, the other-home action when there is
@@ -437,9 +473,11 @@ class _PasskeyFoundOfferSheetState extends State<PasskeyFoundOfferSheet> {
     final wallets = _wallets;
     final methodName = widget.methodName;
     final one = wallets.length == 1;
-    // A new wallet goes on Kute's home: pinned to a Kute passkey of the
-    // list when there is one, else created as creation does today.
-    final kuteWallets = wallets.where((w) => w.home == PasskeyHome.kute);
+    // A new wallet goes on Kute Money's home: pinned to a Kute Money
+    // passkey of the list when there is one, else created as creation
+    // does today. Never on another home's passkey.
+    final kuteWallets =
+        wallets.where((w) => w.home == PasskeyHomes.newWalletHome);
     final createOn = kuteWallets.isEmpty ? null : kuteWallets.first;
     void pick(PasskeyFoundChoice choice) => Navigator.of(context).pop(choice);
     // Same name and date: the time too (PasskeyService.creationDatesForPicker).
@@ -500,9 +538,9 @@ class _PasskeyFoundOfferSheetState extends State<PasskeyFoundOfferSheet> {
               ),
               if (_canFindOther)
                 AppTextButton(
-                  text: widget.otherHome == PasskeyHome.breez
-                      ? l10n.passkeyFoundFindOlder
-                      : l10n.passkeyFoundFindNewer,
+                  text: widget.otherHome == PasskeyHome.kuteMoney
+                      ? l10n.passkeyFoundFindNewer
+                      : l10n.passkeyFoundFindOlder,
                   onPressed: _finding ? null : _findOther,
                 ),
               SizedBox(height: 8.h),

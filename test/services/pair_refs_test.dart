@@ -207,7 +207,7 @@ void main() {
           .link();
       final link = shareLinkWithReferral(deep, code: 'KUTE42', token: token);
       expect(link,
-          'https://app.kutewallet.com/#/s/p/who-wins?o=Ana&r=KUTE42&s=$token');
+          'https://app.kutemoney.com/#/s/p/who-wins?o=Ana&r=KUTE42&s=$token');
       final sharerSide = shareRefOfLink(link)['share_ref'];
       expect(sharerSide, TrackingService.orderRef(token));
 
@@ -268,7 +268,7 @@ void main() {
     test('the invite link never carries a token', () {
       expect(webShareLinkWithReferral('https://example.com/x',
               referralCode: 'AB1', token: 'abcde23456'),
-          'https://app.kutewallet.com/#/?r=AB1');
+          'https://app.kutemoney.com/#/?r=AB1');
     });
   });
 

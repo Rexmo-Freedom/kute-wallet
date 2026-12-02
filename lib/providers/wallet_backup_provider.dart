@@ -31,14 +31,15 @@ bool needsPasskeyLabelPublish(WalletConfig wallet,
       (pendingLabels ?? PasskeyService.allPendingLabelsNow).contains(label);
 }
 
-/// The passkey labels this device has not confirmed as published, in
-/// either passkey home, kept in step with both homes' pending sets so the
+/// The passkey labels this device has not confirmed as published, in any
+/// passkey home, kept in step with every home's pending set so the
 /// reminder follows them. With no Kute-home wallet this is exactly the
 /// Breez set it always was.
 final passkeyPendingLabelsProvider = Provider<Set<String>>((ref) {
   final pending = [
     PasskeyService.pendingLabels,
     PasskeyService.kute.pendingLabels,
+    PasskeyService.kuteMoney.pendingLabels,
   ];
   void changed() => ref.invalidateSelf();
   for (final p in pending) {
@@ -62,7 +63,7 @@ final passkeyLabelBackupRunnerProvider = Provider<
     Future<PasskeyLabelBackupResult> Function(String label,
         {required String surface})>((ref) {
   return (String label, {required String surface}) async {
-    var kute = false;
+    PasskeyHome? kute;
     var other = false;
     for (final w in ref.read(settingsProvider).wallets) {
       if (!w.isPasskey || w.passkeyLabel != label) continue;
@@ -73,18 +74,20 @@ final passkeyLabelBackupRunnerProvider = Provider<
         return const PasskeyLabelBackupResult(
             succeeded: false, cancelled: false, republished: 0);
       }
-      if (route == PasskeyRoute.kute) {
-        kute = true;
+      if (route.isKute) {
+        final home = PasskeyHomes.homeForMarker(w.passkeyProvider);
+        if (kute != null && kute != home) other = true;
+        kute = home;
       } else {
         other = true;
       }
     }
-    if (kute && other) {
+    if (kute != null && other) {
       return const PasskeyLabelBackupResult(
           succeeded: false, cancelled: false, republished: 0);
     }
-    return kute
-        ? PasskeyService.kute.finishLabelBackup(label, surface: surface)
+    return kute != null
+        ? PasskeyService.home(kute).finishLabelBackup(label, surface: surface)
         : PasskeyService.finishLabelBackup(label, surface: surface);
   };
 });

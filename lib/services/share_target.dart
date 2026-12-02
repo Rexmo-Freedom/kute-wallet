@@ -5,18 +5,18 @@
 // directly"). Market, position, result and receipt shares carry a link to
 // the web app's hash route for the market they are about:
 //
-//     https://app.kutewallet.com/#/s/p/<polymarket event slug>?o=<outcome>&r=<CODE>
-//     https://app.kutewallet.com/#/s/i/<hyperliquid coin>?r=<CODE>
+//     https://app.kutemoney.com/#/s/p/<polymarket event slug>?o=<outcome>&r=<CODE>
+//     https://app.kutemoney.com/#/s/i/<hyperliquid coin>?r=<CODE>
 //
 // `o` (one outcome of the event, by its name) and `r` (the sharer's
 // referral code) are optional. NOTHING ELSE is ever put in the link: no
 // key, address or wallet id, with one exception:
 //
 // THE ADDRESS (founder, 2 December 2026): the web app is also served at
-// app.kutemoney.com. The host every link is BUILT with is
-// WebAddress.publicHost (services/web_address.dart, one switch, still
-// app.kutewallet.com); links on EITHER host are READ the same way, and
-// every app.kutewallet.com link ever sent keeps opening.
+// app.kutemoney.com, its home since 2 December 2026. The host every link
+// is BUILT with is WebAddress.publicHost (services/web_address.dart, one
+// switch, now app.kutemoney.com); links on EITHER host are READ the same
+// way, and every app.kutewallet.com link ever sent keeps opening.
 //
 // THE SHARE TOKEN (founder, 1 December 2026, "pair references"): a link
 // shared from the app also carries `s=<10 base32 chars>`, a random token

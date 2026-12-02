@@ -168,7 +168,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     trackOnboardingStep('wallet_type', path: 'create');
     final handed = PasskeyFoundHandoff.takeCreate(
         walletCount: ref.read(settingsProvider).wallets.length);
-    if (handed != null && handed.home == PasskeyHome.kute) {
+    if (handed != null && handed.home == PasskeyHomes.newWalletHome) {
       _foundPasskey = FoundPasskeyCredential(handed.credentialId);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -195,18 +195,17 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     String? webReason;
     try {
       if (PlatformCaps.isWeb) {
-        // Web: a passkey wallet lives on Kute's own RP only, so it is
-        // offered only on a page host on PasskeyHomes.webPasskeyHosts
-        // (never on localhost or any other host); on app.kutemoney.com
-        // only in a browser that supports related origins
-        // (`no_related_origins` otherwise, the 12-word wallet as for a
-        // browser without passkeys); and only when the browser can produce
-        // the PRF output. No local_auth on web.
+        // Web: a new passkey wallet lives on Kute Money's RP only, so it
+        // is offered only on a page host on PasskeyHomes.webPasskeyHosts
+        // (hosts under kutemoney.com; never on localhost, the old
+        // app.kutewallet.com or any other host: `not_kute_host`, the
+        // 12-word wallet as for a browser without passkeys); and only when
+        // the browser can produce the PRF output. No local_auth on web.
         final blocked = await PasskeyHomes.webPasskeyBlockReason();
         if (blocked != null) {
           webReason = blocked;
         } else {
-          final check = await PasskeyService.kute.availability();
+          final check = await PasskeyService.kuteMoney.availability();
           available = check.available;
           webReason = check.reason;
         }
@@ -229,7 +228,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     if (PlatformCaps.isWeb && available) {
       try {
         haveWalletLink =
-            !await _ceremonies.hasKnownCredentialOn(PasskeyHome.kute);
+            !await _ceremonies.hasKnownCredentialOn(PasskeyHomes.newWalletHome);
       } catch (_) {}
     }
     if (!mounted) return;
@@ -345,7 +344,7 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
     }
   }
 
-  /// Production: Kute's own RP first, Breez's as the platform-refusal
+  /// Production: Kute Money's RP first, Breez's as the platform-refusal
   /// fallback (see [PasskeyWalletCreation]). Injected ceremonies without a
   /// [PasskeyCeremonies.kute] run the Breez home alone.
   PasskeyCeremonies get _ceremonies =>
@@ -483,8 +482,9 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
         context.go('/recover_wallet');
         return false;
       case PasskeyFoundAction.createNew:
-        // On the Kute passkey the discovery found (the offer's list may
-        // also hold older Breez-home wallets; a new one never goes there).
+        // On the Kute Money passkey the discovery found (the offer's list
+        // may also hold older wallets of other homes; a new one never goes
+        // there).
         return _attemptPasskey(
             skipSignIn: false,
             onFound: FoundPasskeyCredential(
@@ -621,8 +621,9 @@ class _PasskeyChoiceState extends ConsumerState<PasskeyChoice> {
       primeSpark: () => primeSparkConnect(ref),
     );
     // "Create a new wallet" on the start screen's offer handed over the
-    // Kute passkey the wallet goes on ([_foundPasskey], taken on entry). A
-    // Breez passkey hands nothing over: new wallets live on Kute's home.
+    // Kute Money passkey the wallet goes on ([_foundPasskey], taken on
+    // entry). Any other home's passkey hands nothing over: new wallets
+    // live on Kute Money's home.
     final found = onFound ?? _foundPasskey;
     final result = await creation.create(
       walletId: walletId,
@@ -1225,20 +1226,23 @@ class PasskeyCeremonies {
     this.kute,
   });
 
-  /// Kute's own RP (`kutewallet.com`), tried FIRST for every new wallet
-  /// when set; the fields above are the Breez home, used as before when
-  /// this is null and, on iOS / Android, as the fallback when the
-  /// platform refuses Kute's RP before any credential exists. Production
-  /// always sets it; tests that inject Breez-only ceremonies leave it
-  /// null and run the Breez flow exactly as it was.
+  /// The Kute home new wallets are created on (production: Kute Money's
+  /// RP `kutemoney.com`, [PasskeyHomeCeremonies.home]), tried FIRST for
+  /// every new wallet when set; the fields above are the Breez home, used
+  /// as before when this is null and, on iOS / Android, as the fallback
+  /// when the platform refuses that RP before any credential exists.
+  /// Production always sets it; tests that inject Breez-only ceremonies
+  /// leave it null and run the Breez flow exactly as it was.
   final PasskeyHomeCeremonies? kute;
 
-  /// Whether this device knows a credential on [home]'s RP.
-  Future<bool> hasKnownCredentialOn(PasskeyHome home) => switch (home) {
-        PasskeyHome.breez => hasKnownCredentialOrDefault(),
-        PasskeyHome.kute => kute?.hasKnownCredentialOrDefault() ??
-            Future<bool>.value(true),
-      };
+  /// Whether this device knows a credential on [home]'s RP. A Kute home
+  /// these ceremonies do not create on counts as known (never mint).
+  Future<bool> hasKnownCredentialOn(PasskeyHome home) {
+    if (home == PasskeyHome.breez) return hasKnownCredentialOrDefault();
+    final k = kute;
+    if (k == null || k.home != home) return Future<bool>.value(true);
+    return k.hasKnownCredentialOrDefault();
+  }
 
   /// Derive [label] from an existing passkey (OS sign-in sheet). Must
   /// throw the SDK's typed errors: a cancel, or `CredentialNotFound`.
@@ -1337,9 +1341,10 @@ class PasskeyCeremonies {
   }
 }
 
-/// The Kute-home pieces of passkey creation ([PasskeyService.kute]), each
-/// replaceable in tests. Null fields fall through to the real service.
-/// Kute's RP is a different RP from Breez's, so none of the Breez-home
+/// The Kute-home pieces of passkey creation (on [home], by default Kute
+/// Money's, [PasskeyService.kuteMoney]), each replaceable in tests. Null
+/// fields fall through to the real service of [home].
+/// A Kute RP is a different RP from Breez's, so none of the Breez-home
 /// guards that exist because of the shared RP apply here: no legacy
 /// (pre-2.x) mint block, no legacy pin in `excludeCredentials`, and the
 /// device-wide cached label (a Breez / legacy value) is never written.
@@ -1357,7 +1362,14 @@ class PasskeyHomeCeremonies {
     this.tapBeforeFoundSignIn = kIsWeb,
     this.web = kIsWeb,
     this.silentCheck,
+    this.home = PasskeyHomes.newWalletHome,
   });
+
+  /// The Kute home these ceremonies run on and stamp new wallets with:
+  /// Kute Money's (`'kute-2'`). Never the legacy `kutewallet.com` home.
+  final PasskeyHome home;
+
+  PasskeyHomeService get _service => PasskeyService.home(home);
 
   /// The web's create order (see [PasskeyWalletCreation]): a browser that
   /// knows no Kute passkey and cannot check silently creates straight away.
@@ -1389,14 +1401,13 @@ class PasskeyHomeCeremonies {
   /// no Kute passkey fails fast with `CredentialNotFound`.
   Future<PasskeyDiscovery> discoverOrDefault() => discover != null
       ? discover!()
-      : PasskeyService.kute
-          .discoverWallets(preferImmediatelyAvailable: true);
+      : _service.discoverWallets(preferImmediatelyAvailable: true);
 
   Future<Wallet> signInOnCredentialOrDefault(
           String label, Uint8List? credentialId) =>
       signInOnCredential != null
           ? signInOnCredential!(label, credentialId)
-          : PasskeyService.kute.getWallet(
+          : _service.getWallet(
               label: label,
               credentialId: credentialId,
               preferImmediatelyAvailable: true);
@@ -1416,36 +1427,34 @@ class PasskeyHomeCeremonies {
 
   Future<bool> platformRefusesRpOrDefault() => platformRefusesRp != null
       ? platformRefusesRp!()
-      : PasskeyService.kute.platformReportsNotAssociated();
+      : _service.platformReportsNotAssociated();
 
   /// Quiet sign-in on Kute's RP (prefer immediately available
   /// credentials, so a device with no Kute passkey fails fast with
   /// `CredentialNotFound` instead of showing a sheet).
   Future<Wallet> signInOrDefault(String label) => signIn != null
       ? signIn!(label)
-      : PasskeyService.kute
-          .getWallet(label: label, preferImmediatelyAvailable: true);
+      : _service.getWallet(label: label, preferImmediatelyAvailable: true);
 
   Future<Wallet> registerOrDefault(String label, String displayName) =>
       register != null
           ? register!(label, displayName)
-          : PasskeyService.kute
-              .createWallet(label: label, userDisplayName: displayName);
+          : _service.createWallet(label: label, userDisplayName: displayName);
 
   Future<bool> hasKnownCredentialOrDefault() => hasKnownCredential != null
       ? hasKnownCredential!()
-      : PasskeyService.kute.hasKnownCredential();
+      : _service.hasKnownCredential();
 
   Future<void> markPendingOrDefault(String label) => markPending != null
       ? markPending!(label)
-      : PasskeyService.kute.markLabelPendingForIdentity(label);
+      : _service.markLabelPendingForIdentity(label);
 
   void publishLabelOrDefault(String label) {
     if (publishLabel != null) {
       publishLabel!(label);
     } else {
-      unawaited(PasskeyService.kute
-          .publishLabelInBackground(label, trigger: 'create'));
+      unawaited(
+          _service.publishLabelInBackground(label, trigger: 'create'));
     }
   }
 }
@@ -1463,7 +1472,7 @@ class _KuteRpRefused implements Exception {
 /// Passkey wallet creation, step by step, with no network on the path:
 ///
 /// 0. With [PasskeyCeremonies.kute] set (production), everything below
-///    runs on Kute's own RP first, stamped `'kute-1'`. Only when the
+///    runs on Kute Money's RP first, stamped `'kute-2'`. Only when the
 ///    platform refuses that RP BEFORE any credential exists (the iOS
 ///    domain-association verdict, or a ceremony failing with
 ///    [PasskeyService.isRpNotAssociatedError]) does creation fall back to
@@ -1705,7 +1714,7 @@ class PasskeyWalletCreation {
     bool discoverFirst = false,
     FoundPasskeyCredential? onFound,
   }) async {
-    const home = PasskeyHome.kute;
+    final home = kute.home;
     final total = Stopwatch()..start();
     if (await kute.platformRefusesRpOrDefault()) {
       throw const _KuteRpRefused('domain_check', null);
@@ -1896,8 +1905,8 @@ class PasskeyWalletCreation {
       backedUp: false,
       isPasskey: true,
       passkeyLabel: label,
-      // VINTAGE STAMP: derived on Kute's own RP, so every future seed
-      // resolution routes to PasskeyService.kute.
+      // VINTAGE STAMP: derived on this Kute home's RP ('kute-2' for Kute
+      // Money), so every future seed resolution routes to that home.
       passkeyProvider: PasskeyHomes.markerFor(home),
       createdEmpty: true,
     );

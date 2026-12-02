@@ -36,6 +36,14 @@ final _passkey = WalletConfig(
     name: 'pk',
     sparkEnabled: true,
     isPasskey: true,
+    passkeyProvider: 'kute-2');
+
+/// A wallet on the legacy kutewallet.com passkey home.
+final _legacyPasskey = WalletConfig(
+    id: 'pk1',
+    name: 'pk1',
+    sparkEnabled: true,
+    isPasskey: true,
     passkeyProvider: 'kute-1');
 
 void main() {
@@ -214,16 +222,30 @@ void main() {
   });
 
   testWidgets(
-      'a passkey wallet in a browser without related origins: not told to go',
-      (tester) async {
+      'a kutewallet.com passkey wallet: not told to go (the new address '
+      'does not restore it by itself)', (tester) async {
+    for (final wallets in [
+      [_legacyPasskey],
+      [_legacyPasskey, _passkey],
+    ]) {
+      await pump(tester, wallets);
+      await ask(tester);
+      expect(title(), findsNothing);
+      expect(shown, isFalse);
+      expect(events, isEmpty);
+      // The page load's other sheets may still be shown.
+      expect(WebMovedNotice.askedThisLoad, isFalse);
+    }
+  });
+
+  testWidgets(
+      'a Kute Money passkey wallet needs no related origins at the new '
+      'address', (tester) async {
     WebMovedNotice.debugRelatedOrigins = () async => false;
     await pump(tester, [_passkey]);
     await ask(tester);
-    expect(title(), findsNothing);
-    expect(shown, isFalse);
-    expect(events, isEmpty);
-    // The page load's other sheets may still be shown.
-    expect(WebMovedNotice.askedThisLoad, isFalse);
+    expect(title(), findsOneWidget);
+    expect(shown, isNull); // still open
   });
 
   testWidgets('switch off (as shipped): nothing', (tester) async {

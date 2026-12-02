@@ -18,11 +18,15 @@
 /// unlock the pin or smth not create more passkeys"). Two modes
 /// ([WebBiometricMode]), recorded in the vault's PRF record (`mode`):
 ///   * WALLET PASSKEY, whenever this browser holds a Kute-home passkey
-///     wallet (`kute-1`) whose credential id is pinned
-///     (`passkey_kute1_credential_id`): enrolment and every unlock are ONE
-///     WebAuthn `get` on rpId `kutewallet.com`, `allowCredentials` = that
-///     credential only, user verification required, PRF `eval.first` =
-///     [WebUnlockSalt.bytes]. No credential is ever created for it.
+///     wallet whose credential id is pinned: a `kute-2` wallet
+///     (`passkey_kute2_credential_id`, Kute Money's RP `kutemoney.com`),
+///     else a `kute-1` wallet (`passkey_kute1_credential_id`, the legacy RP
+///     `kutewallet.com`). Enrolment and every unlock are ONE WebAuthn `get`
+///     on the RP of THAT wallet's own home (never a fixed RP id),
+///     `allowCredentials` = that credential only, user verification
+///     required, PRF `eval.first` = [WebUnlockSalt.bytes]. No credential is
+///     ever created for it. An enrolment on either home's credential stays
+///     valid while a wallet of that home is in this browser.
 ///   * OWN CREDENTIAL, the only mode before: a credential created for the
 ///     page's own host (web_biometrics_web.dart). Kept for browsers
 ///     enrolled that way (no migration, no prompt) and for browsers with
@@ -49,7 +53,7 @@
 /// in memory only: never logged, tracked or stored.
 ///
 /// When the wallet passkey that carries the unlock leaves this browser (no
-/// `kute-1` wallet left) or its pinned credential id changes, the
+/// wallet of its home left) or its pinned credential id changes, the
 /// enrolment is dropped ([forget], at boot or at the next check) and the
 /// PIN is the way in, as it always is.
 ///
@@ -62,10 +66,11 @@
 /// could fail there. The person sets a PIN there (a new wallet or a
 /// restore) and may turn biometric unlock on again; an own credential is
 /// then created for app.kutemoney.com (the page's own host, which needs no
-/// related origins), and a passkey wallet's own passkey is asked on rpId
-/// `kutewallet.com` as here, which on that host works only in a browser
-/// with related origins, the only browsers where such a wallet can exist
-/// there (PasskeyHomes.webPasskeyHosts). Should a check fail anyway (the
+/// related origins), and a passkey wallet's own passkey is asked on its
+/// home's RP id: `kutemoney.com` for a `kute-2` wallet (same site there),
+/// `kutewallet.com` for a `kute-1` wallet, which on app.kutemoney.com works
+/// only in a browser with related origins
+/// (PasskeyHomes.legacyKuteWebHosts). Should a check fail anyway (the
 /// browser refuses the RP id with a SecurityError), [verify] reports
 /// `failed` and the PIN is asked, as for any failed check.
 ///
@@ -123,28 +128,64 @@ abstract final class WebBiometrics {
   static const String _box = 'settings';
   static const String _key = 'webBiometricCredentialId';
 
-  /// Kute's home pin (PasskeyHomeService `credentialIdKey`): an ordinary
-  /// key on the web, readable while the vault is locked (vault_keys.dart,
-  /// `passkey_*`). Hex.
+  /// The legacy Kute home's pin (PasskeyHomeService `credentialIdKey`): an
+  /// ordinary key on the web, readable while the vault is locked
+  /// (vault_keys.dart, `passkey_*`). Hex.
   @visibleForTesting
   static const String kutePinKey = 'passkey_kute1_credential_id';
+
+  /// Kute Money's home pin, as [kutePinKey].
+  @visibleForTesting
+  static const String kuteMoneyPinKey = 'passkey_kute2_credential_id';
+
+  /// The Kute homes a wallet passkey may live on, in the order one is
+  /// chosen for a NEW enrolment.
+  static const List<PasskeyHome> _walletHomes = [
+    PasskeyHome.kuteMoney,
+    PasskeyHome.kute,
+  ];
+
+  /// The pin key of [home] (a Kute home).
+  @visibleForTesting
+  static String pinKeyFor(PasskeyHome home) =>
+      home == PasskeyHome.kuteMoney ? kuteMoneyPinKey : kutePinKey;
 
   static bool _available = false;
   static String? _credentialId;
 
-  /// The wallet passkey's credential id (base64url), when this browser
-  /// holds a Kute-home passkey wallet and its pin. Refreshed at boot and
-  /// before every wallet-passkey check.
-  static String? _walletCredential;
+  /// Each Kute home's wallet passkey credential id (base64url), when this
+  /// browser holds a passkey wallet of that home and its pin. Refreshed at
+  /// boot and before every wallet-passkey check.
+  static Map<PasskeyHome, String> _walletCredentials = const {};
+
+  /// The wallet passkey a NEW enrolment uses: Kute Money's, else the
+  /// legacy home's.
+  static String? get _walletCredential {
+    for (final home in _walletHomes) {
+      final id = _walletCredentials[home];
+      if (id != null) return id;
+    }
+    return null;
+  }
+
+  /// The Kute home whose wallet passkey is [id], or null.
+  static PasskeyHome? _homeOfWalletCredential(String? id) {
+    if (id == null) return null;
+    for (final home in _walletHomes) {
+      if (_walletCredentials[home] == id) return home;
+    }
+    return null;
+  }
 
   /// Kute-home passkey wallets on this browser when the page loaded.
   static int _kuteWalletsAtBoot = 0;
 
-  /// Tests: the authenticator, the wallet pin and the two ceremonies.
+  /// Tests: the authenticator, each home's wallet pin and the two
+  /// ceremonies.
   @visibleForTesting
   static bool? debugAvailable;
   @visibleForTesting
-  static Future<String?> Function()? debugKutePinHex;
+  static Future<String?> Function(PasskeyHome home)? debugKutePinHex;
   @visibleForTesting
   static Future<({bool? verified, Uint8List? prf})> Function(
       String id, Uint8List input, String? rpId)? debugAssertion;
@@ -156,7 +197,7 @@ abstract final class WebBiometrics {
   static void debugReset() {
     _available = false;
     _credentialId = null;
-    _walletCredential = null;
+    _walletCredentials = const {};
     _kuteWalletsAtBoot = 0;
     debugAvailable = null;
     debugKutePinHex = null;
@@ -186,10 +227,11 @@ abstract final class WebBiometrics {
     final id = _credentialId;
     if (!available || id == null) return false;
     if (WebVault.instance?.vault.prfInputFor(id) == null) return false;
-    return mode != WebBiometricMode.walletPasskey || id == _walletCredential;
+    return mode != WebBiometricMode.walletPasskey ||
+        _homeOfWalletCredential(id) != null;
   }
 
-  /// Whether enrolment can use the wallet's own passkey (no credential
+  /// Whether enrolment can use a wallet's own passkey (no credential
   /// created): a Kute-home passkey wallet with a known credential here.
   static bool get walletPasskeyReady => _walletCredential != null;
 
@@ -224,46 +266,51 @@ abstract final class WebBiometrics {
     if (!await refreshWalletPasskey()) return false;
     if (_credentialId != null &&
         mode == WebBiometricMode.walletPasskey &&
-        _credentialId != _walletCredential) {
+        _homeOfWalletCredential(_credentialId) == null) {
       await forget();
     }
     return true;
   }
 
-  /// Loads [_walletCredential]: the Kute home's pinned credential, only
-  /// while a `kute-1` passkey wallet is on this browser. False, with
-  /// [_walletCredential] left as it was, when the read threw. Call it
-  /// before choosing a mode ([nextMode], [begin]): a wallet made earlier in
-  /// this page load must be seen, or a second passkey would be created.
+  /// Loads [_walletCredentials]: each Kute home's pinned credential, only
+  /// while a passkey wallet of that home (`kute-2`, `kute-1`) is on this
+  /// browser. False, with [_walletCredentials] left as it was, when a read
+  /// threw. Call it before choosing a mode ([nextMode], [begin]): a wallet
+  /// made earlier in this page load must be seen, or a second passkey
+  /// would be created.
   static Future<bool> refreshWalletPasskey() async {
-    String? next;
+    final next = <PasskeyHome, String>{};
     try {
-      if (_hasKuteWallet()) {
+      for (final home in _walletHomes) {
+        if (_kuteWalletCount(home) == 0) continue;
         final hex = await (debugKutePinHex ??
-            () async => WebVault.instance
-                ?.read(key: kutePinKey, options: const {}))();
+            (PasskeyHome h) async => WebVault.instance
+                ?.read(key: pinKeyFor(h), options: const {}))(home);
         if (hex != null && hex.isNotEmpty && hex.length.isEven) {
-          next = encodeCredentialId(_hexToBytes(hex));
+          next[home] = encodeCredentialId(_hexToBytes(hex));
         }
       }
     } catch (_) {
       return false;
     }
-    _walletCredential = next;
+    _walletCredentials = Map.unmodifiable(next);
     return true;
   }
 
-  static bool _hasKuteWallet() => _kuteWalletCount() > 0;
-
-  static int _kuteWalletCount() {
+  /// Passkey wallets of [home] on this browser; every Kute home's when
+  /// null.
+  static int _kuteWalletCount([PasskeyHome? home]) {
     if (!Hive.isBoxOpen(_box)) return 0;
     final raw = Hive.box(_box).get('wallets');
     if (raw is! List) return 0;
+    final markers = home == null
+        ? {PasskeyHomes.markerKute, PasskeyHomes.markerKuteMoney}
+        : {PasskeyHomes.markerFor(home)};
     return raw
         .where((w) =>
             w is Map &&
             w['isPasskey'] == true &&
-            w['passkeyProvider'] == PasskeyHomes.markerKute)
+            markers.contains(w['passkeyProvider']))
         .length;
   }
 
@@ -321,9 +368,12 @@ abstract final class WebBiometrics {
     // survives it.
     await refreshWalletPasskey();
     final walletId = _walletCredential;
-    if (walletId != null) {
+    final walletHome = _homeOfWalletCredential(walletId);
+    if (walletId != null && walletHome != null) {
       final input = Uint8List.fromList(WebUnlockSalt.bytes);
-      final assertion = await _assert(walletId, input, PasskeyHomes.kuteRpId);
+      // The RP of the wallet's own home: kutemoney.com or kutewallet.com.
+      final assertion =
+          await _assert(walletId, input, PasskeyHomes.rpIdFor(walletHome));
       final output = assertion.verified == true ? assertion.prf : null;
       if (output == null) return null;
       return WebBiometricEnrolment._(
@@ -395,16 +445,19 @@ abstract final class WebBiometrics {
       return WebBiometricResult.failed;
     }
     final Uint8List input;
+    final walletHome = _homeOfWalletCredential(id);
     if (walletMode) {
-      if (!_sameBytes(stored, WebUnlockSalt.bytes)) {
+      if (!_sameBytes(stored, WebUnlockSalt.bytes) || walletHome == null) {
         return WebBiometricResult.failed;
       }
       input = Uint8List.fromList(WebUnlockSalt.bytes);
     } else {
-      if (id == _walletCredential) return WebBiometricResult.failed;
+      if (walletHome != null) return WebBiometricResult.failed;
       input = stored;
     }
-    final rpId = walletMode ? PasskeyHomes.kuteRpId : null;
+    // Wallet passkey: the RP of the home its credential belongs to, never
+    // a fixed RP id. Own credential: the page's own host.
+    final rpId = walletMode ? PasskeyHomes.rpIdFor(walletHome!) : null;
     final assertion = await _assert(id, input, rpId);
     if (assertion.verified == null) return WebBiometricResult.cancelled;
     final output = assertion.prf;

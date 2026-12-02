@@ -171,9 +171,10 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
         ref.read(recoveryModeProvider.notifier).state = true;
         _pushPinForOffer();
       case PasskeyFoundAction.createNew:
-        // The normal create path: on the Kute passkey that was found, or,
-        // with Breez-home wallets only, on Kute's home as creation does
-        // today (a refused Kute RP falls back to Breez there, as ever).
+        // The normal create path: on the Kute Money passkey that was
+        // found, or, with Breez-home wallets only, on Kute Money's home as
+        // creation does today (a refused Kute Money RP falls back to Breez
+        // there, as ever).
         final kute = choice.wallet;
         if (kute != null) {
           PasskeyFoundHandoff.holdCreate(kute.home, kute.credentialId,

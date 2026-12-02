@@ -296,10 +296,16 @@ final settingsProvider = StateNotifierProvider<SettingsModel, Settings>((ref) {
   Future<void> kuteHandler(String label) =>
       model.markPasskeyLabelPublished(label, home: PasskeyHome.kute);
   PasskeyService.kute.labelPublishedHandler = kuteHandler;
+  Future<void> kuteMoneyHandler(String label) =>
+      model.markPasskeyLabelPublished(label, home: PasskeyHome.kuteMoney);
+  PasskeyService.kuteMoney.labelPublishedHandler = kuteMoneyHandler;
   ref.onDispose(() {
     if (PasskeyService.labelPublishedHandler ==
         model.markPasskeyLabelPublished) {
       PasskeyService.labelPublishedHandler = null;
+    }
+    if (PasskeyService.kuteMoney.labelPublishedHandler == kuteMoneyHandler) {
+      PasskeyService.kuteMoney.labelPublishedHandler = null;
     }
     if (PasskeyService.kute.labelPublishedHandler == kuteHandler) {
       PasskeyService.kute.labelPublishedHandler = null;
