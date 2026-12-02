@@ -84,6 +84,7 @@ abstract final class WebBiometricOffer {
   @visibleForTesting
   static void debugReset() {
     _asked = false;
+    _checking = false;
     debugNow = null;
     debugCanEnrol = null;
     debugEnrol = null;
@@ -131,10 +132,30 @@ abstract final class WebBiometricOffer {
     };
   }
 
+  /// A [showIfDue] is re-reading the wallet passkey.
+  static bool _checking = false;
+
   /// Shows the sheet over [context] (the root navigator's) when [due].
   /// Resolves when it closes.
+  ///
+  /// 12 WORDS ONLY, NO SHEET (founder, 2 December 2026: "touch id does not
+  /// work when recovering from seed words, so just use pin, dont ask").
+  /// The wallet passkey is re-read just before showing, so a browser whose
+  /// passkey wallet left in this load (12-word, seed or hardware wallets
+  /// only) is never asked: it uses the PIN. Nothing is remembered for that
+  /// case (no snooze, not counted as asked), so the sheet can still come
+  /// once a passkey wallet is on this browser.
   static Future<void> showIfDue(BuildContext? context) async {
-    if (context == null || !context.mounted || !due) return;
+    if (context == null || !context.mounted || !due || _checking) return;
+    if (debugCanEnrol == null) {
+      _checking = true;
+      try {
+        await WebBiometrics.refreshWalletPasskey();
+      } finally {
+        _checking = false;
+      }
+      if (!context.mounted || !due) return;
+    }
     _asked = true;
     TrackingService.track('biometric_offer_shown',
         params: {'mode': WebBiometricMode.walletPasskey.analyticsValue});

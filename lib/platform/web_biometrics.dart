@@ -233,7 +233,14 @@ abstract final class WebBiometrics {
 
   /// Whether enrolment can use a wallet's own passkey (no credential
   /// created): a Kute-home passkey wallet with a known credential here.
-  static bool get walletPasskeyReady => _walletCredential != null;
+  /// Checked against the wallets on this browser NOW, not only at the last
+  /// [refreshWalletPasskey]: a passkey wallet removed since then (a browser
+  /// left with 12-word wallets only) no longer counts, so the unlock offer
+  /// is never shown for a passkey that is gone (founder, 2 December 2026,
+  /// after a 12-word restore in Chrome: "touch id does not work when
+  /// recovering from seed words, so just use pin, dont ask").
+  static bool get walletPasskeyReady => _walletHomes.any(
+      (home) => _walletCredentials[home] != null && _kuteWalletCount(home) > 0);
 
   /// The mode the next [begin] enrols in.
   static WebBiometricMode get nextMode => walletPasskeyReady
