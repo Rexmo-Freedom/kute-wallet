@@ -6,6 +6,7 @@
 // BUILD (a hash of the whole build) and PRECACHE ([path, sha256] of the
 // shell). An unstamped copy is a kill switch: it removes itself and its
 // caches, so a deploy that skipped the stamp never leaves old code cached.
+// So is any copy served on a retired host (RETIRED_HOSTS).
 //
 // What it touches: same-origin GETs under its scope whose path is a shell
 // file (see SHELL). Never another origin (the backend, Breez, prices...),
@@ -29,6 +30,17 @@ const PRECACHE = /*__KUTE_PRECACHE__*/[];
 const PREFIX = 'kute-shell-';
 const CACHE = PREFIX + BUILD;
 const STAMPED = !BUILD.startsWith('__');
+// The web app moved from app.kutewallet.com to app.kutemoney.com (2 December
+// 2026). The old host answers every request but this file with a redirect,
+// yet a worker installed there before the move keeps opening its cached
+// copy of the app (a redirected page load falls back to the cache). On a
+// retired host this worker is therefore a kill switch, like an unstamped
+// copy: the browser's own update check of sw.js?v=<any build> installs it,
+// it removes itself and its caches, and open pages reload from the network,
+// which sends them to the new address.
+const RETIRED_HOSTS = new Set(['app.kutewallet.com']);
+const RETIRED = RETIRED_HOSTS.has(self.location.hostname);
+const KILL = !STAMPED || RETIRED;
 const HASH_HEADER = 'x-kute-sha256';
 const SCOPE = new URL(self.registration.scope);
 const NETWORK_TIMEOUT_MS = 4000;
@@ -79,7 +91,9 @@ async function findInOldCaches(url, hash) {
 }
 
 self.addEventListener('install', (event) => {
-  if (!STAMPED) {
+  if (KILL) {
+    // Before the ?v= check below: on a retired host the installed worker's
+    // URL names an older build, and this copy must still replace it.
     self.skipWaiting();
     return;
   }
@@ -127,9 +141,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
-      if (name.startsWith(PREFIX) && (name !== CACHE || !STAMPED)) await caches.delete(name);
+      if (name.startsWith(PREFIX) && (name !== CACHE || KILL)) await caches.delete(name);
     }
-    if (!STAMPED) {
+    if (KILL) {
       // Kill switch: no worker, no cache; open pages reload from the network.
       await self.registration.unregister();
       for (const client of await self.clients.matchAll({ type: 'window' })) {
@@ -182,7 +196,7 @@ function shellPath(url) {
 }
 
 self.addEventListener('fetch', (event) => {
-  if (!STAMPED) return;
+  if (KILL) return;
   const request = event.request;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
