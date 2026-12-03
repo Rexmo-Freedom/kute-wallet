@@ -286,8 +286,8 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
   /// has written the stack, and the frame that redraws the bar may not
   /// have run yet. Nothing runs while the live action is off or busy.
   void _primaryTap() {
-    final live = _top(ref.read(kuteBarContextProvider),
-        covered: _searchCovered());
+    final live =
+        _top(ref.read(kuteBarContextProvider), covered: _searchCovered());
     if (live == null || !live.isPrimary || !live.current) return;
     if (!live.actionable) return;
     HapticFeedback.lightImpact();
@@ -301,8 +301,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // [_searchCovered]). The route observer's count and the stack both
     // move when one is pushed or popped, so the bar rebuilds then.
     final covered = _searchCovered();
-    final stackTop =
-        _top(ref.watch(kuteBarContextProvider), covered: covered);
+    final stackTop = _top(ref.watch(kuteBarContextProvider), covered: covered);
     final over = KuteBarRouteObserver.over.value > 0;
     // The stack's top while its route is current; else the default: over
     // whatever is pushed, and on the tab roots themselves (the ONE pill of
@@ -377,10 +376,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
       switchOutCurve: KuteMotion.settle,
       layoutBuilder: (current, previous) => Stack(
         alignment: collapsed ? Alignment.centerRight : Alignment.center,
-        children: [
-          ..._outgoingOnce(previous),
-          if (current != null) current
-        ],
+        children: [..._outgoingOnce(previous), if (current != null) current],
       ),
       child: ctx.isTrade
           // A market page's trade pills and the round Sal button.
@@ -391,45 +387,45 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
               onShare: (shareContext) => _shareTap(ctx.share!, shareContext),
             )
           : ctx.isPrimary
-          // The button, and a position's round Sal button at its right.
-          ? Row(
-              key: const ValueKey('kute-bar-primary'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: KuteBarPrimaryButton(
-                    barContext: ctx,
-                    // The page's own Sal rows (Send to anyone on the Send
-                    // to step) stay one long press away.
-                    onAsk: () => _open(kuteBarAskContext(
-                        ref.read(kuteBarContextProvider), ctx)),
-                    onPrimaryTap: _primaryTap,
+              // The button, and a position's round Sal button at its right.
+              ? Row(
+                  key: const ValueKey('kute-bar-primary'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: KuteBarPrimaryButton(
+                        barContext: ctx,
+                        // The page's own Sal rows (Send to anyone on the Send
+                        // to step) stay one long press away.
+                        onAsk: () => _open(kuteBarAskContext(
+                            ref.read(kuteBarContextProvider), ctx)),
+                        onPrimaryTap: _primaryTap,
+                      ),
+                    ),
+                    KuteBarShareSlot(
+                      share: ctx.share,
+                      salCue: _salCue,
+                      onTap: (shareContext) {
+                        final share = ctx.share;
+                        if (share != null) _shareTap(share, shareContext);
+                      },
+                    ),
+                  ],
+                )
+              // The Builder's element is the pill's own box: its rect is
+              // where the travel to the composer starts.
+              : Builder(
+                  key: const ValueKey('kute-bar-pill'),
+                  builder: (pillContext) => KuteSalPill(
+                    label: ctx.label,
+                    sublabel: ctx.sublabel,
+                    clip: ctx.clip,
+                    aiEnabled: aiEnabled,
+                    collapsed: collapsed,
+                    salCue: _salCue,
+                    onTap: () => _pillTap(ctx, pillContext),
                   ),
                 ),
-                KuteBarShareSlot(
-                  share: ctx.share,
-                  salCue: _salCue,
-                  onTap: (shareContext) {
-                    final share = ctx.share;
-                    if (share != null) _shareTap(share, shareContext);
-                  },
-                ),
-              ],
-            )
-          // The Builder's element is the pill's own box: its rect is
-          // where the travel to the composer starts.
-          : Builder(
-              key: const ValueKey('kute-bar-pill'),
-              builder: (pillContext) => KuteSalPill(
-                label: ctx.label,
-                sublabel: ctx.sublabel,
-                clip: ctx.clip,
-                aiEnabled: aiEnabled,
-                collapsed: collapsed,
-                salCue: _salCue,
-                onTap: () => _pillTap(ctx, pillContext),
-              ),
-            ),
     );
     // Travelling, or the sheet it became is up: in place, transparent,
     // taking no taps; back at once when the travel has landed.
@@ -442,29 +438,35 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
       left: 0,
       right: 0,
       bottom: 0,
-      // Above the navigator, outside every page's Material: the theme's
-      // text, never the error style (kute_overlay_surface.dart).
-      child: KuteOverlaySurface(
-        child: IgnorePointer(
-          ignoring: !show,
-          child: AnimatedSlide(
-            key: const ValueKey('kute-shell-bar-slide'),
-            offset: show ? Offset.zero : const Offset(0, 1.4),
-            duration: reduce
-                ? Duration.zero
-                : (show
-                    ? KuteMotion.sheetInDuration
-                    : KuteMotion.sheetOutDuration),
-            curve: show ? KuteMotion.sheetIn : KuteMotion.sheetOut,
-            // Above the page's action row, on the sheet spring.
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: _lift),
-              duration: reduce ? Duration.zero : KuteMotion.sheetInDuration,
-              curve: KuteMotion.sheetIn,
-              builder: (context, lift, child) => Transform.translate(
-                offset: Offset(0, -lift),
-                child: child,
-              ),
+      // Above the page's action row, or the keyboard, on the sheet spring.
+      // The lift is laid out, never painted: a Transform would draw the
+      // bar where its box is not, so the hit test would miss the button
+      // there and the tap would land on the page under it (3 December 2026:
+      // Continue over the Send to step's contacts paid the first contact).
+      // The padding is outside the surface, whose Material takes every tap
+      // in its box, so the room under the lifted bar stays the page's.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: _lift),
+        duration: reduce ? Duration.zero : KuteMotion.sheetInDuration,
+        curve: KuteMotion.sheetIn,
+        builder: (context, lift, child) => Padding(
+          padding: EdgeInsets.only(bottom: math.max(0, lift)),
+          child: child,
+        ),
+        // Above the navigator, outside every page's Material: the theme's
+        // text, never the error style (kute_overlay_surface.dart).
+        child: KuteOverlaySurface(
+          child: IgnorePointer(
+            ignoring: !show,
+            child: AnimatedSlide(
+              key: const ValueKey('kute-shell-bar-slide'),
+              offset: show ? Offset.zero : const Offset(0, 1.4),
+              duration: reduce
+                  ? Duration.zero
+                  : (show
+                      ? KuteMotion.sheetInDuration
+                      : KuteMotion.sheetOutDuration),
+              curve: show ? KuteMotion.sheetIn : KuteMotion.sheetOut,
               child: SlideTransition(
                 position: Tween<Offset>(
                   begin: const Offset(0, 1.4),
@@ -676,8 +678,7 @@ class KuteBarPrimaryButton extends StatefulWidget {
     )..layout();
     // The hairline's inset on both sides (a Container pads by its
     // decoration's border), at its widest.
-    final width =
-        paddingStart + salSize + 8.w + painter.width + paddingEnd + 2;
+    final width = paddingStart + salSize + 8.w + painter.width + paddingEnd + 2;
     painter.dispose();
     return math.max(minWidth, width.ceilToDouble() + 1);
   }
@@ -918,9 +919,8 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
     final live = ctx.actionable || ctx.busy;
     return KuteOverlaySurface.textStyle(context).copyWith(
       fontSize: 16.sp,
-      fontWeight: live
-          ? (ctx.style?.fontWeight ?? FontWeight.w600)
-          : FontWeight.w600,
+      fontWeight:
+          live ? (ctx.style?.fontWeight ?? FontWeight.w600) : FontWeight.w600,
       letterSpacing: -0.2,
       height: 1.2,
     );
@@ -1018,8 +1018,7 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
   void _onRoom() {
     final pending = _pending;
     if (pending == null || !mounted) return;
-    if (_spring + 0.5 < _need(pending, _pendingStyle!) &&
-        !_room.isCompleted) {
+    if (_spring + 0.5 < _need(pending, _pendingStyle!) && !_room.isCompleted) {
       return;
     }
     setState(() => _swap(pending, _pendingStyle!));
@@ -1080,8 +1079,8 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
     // family while off (never black on a tinted slip; founder, 31 October
     // 2026), as dark mode does.
     final lightStyle = style != null && style.fill.computeLuminance() > 0.5;
-    final darkSurface = KuteBarSurface.dark(context) &&
-        (live ? style == null : !lightStyle);
+    final darkSurface =
+        KuteBarSurface.dark(context) && (live ? style == null : !lightStyle);
     final Color fill;
     final Color ink;
     final Color border;
