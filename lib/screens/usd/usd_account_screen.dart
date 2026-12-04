@@ -264,6 +264,8 @@ import 'package:kute/screens/shared/receive_arrow_glyph.dart'
     show receiveArrowGlyph;
 import 'package:kute/screens/usd/usd_withdraw_screen.dart'
     show showUsdWithdrawSheet;
+import 'package:kute/services/runtime_capabilities_service.dart'
+    show runtimeCapabilitiesProvider;
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_motion.dart';
@@ -367,6 +369,10 @@ void openInvestmentsOrders(BuildContext context,
 /// so no policy changes it. The web sidebar reads it too. A link that names a pill
 /// (`/usd?tab=predictions`, the venue routes' redirects) opens that pill
 /// instead ([UsdAccountScreen.initialTab]).
+///
+/// Since 4 December 2026 (founder) it is where the page opens only while
+/// the Overview holds something open, or before that is known: with
+/// nothing open the page opens on Investing ([investmentsOpeningTab]).
 const InvestmentsTab kInvestmentsDefaultTab = InvestmentsTab.activity;
 
 /// The pill on screen. Shared so a deep link, a placed bet or Sal can
@@ -381,6 +387,42 @@ final investmentsTabProvider =
 /// "See full portfolio and activity" ([UsdAccountActionBar.barContext]).
 final dollarsOverviewEmptyProvider = StateProvider<bool>((ref) => false);
 
+/// Whether the Overview holds something open (a position, an order on its
+/// way, a waiting order), or null while that is not known yet (its lists
+/// still loading, or the Overview not built). Written by the Overview
+/// page's own [DollarsActivityTab] beside [dollarsOverviewEmptyProvider],
+/// which reads a load as held; this one tells the two apart, so where the
+/// page opens can wait for the answer ([investmentsOpeningTab]).
+final dollarsOverviewHoldsProvider = StateProvider<bool?>((ref) => null);
+
+/// Where the page opens (founder, 4 December 2026: "if there are no open
+/// bets or investments, open in Investing; if there are, open on
+/// Overview"): Investing once the Overview is known to hold nothing open,
+/// else Overview ([kInvestmentsDefaultTab]), including while that is not
+/// known yet, and while Investing's browsing is withheld (its pill would
+/// be only the venue's notice). A page that opened on Overview before the
+/// answer moves to Investing once, when the answer is "nothing", if no
+/// pill was picked meanwhile ([InvestmentsBody]); it never moves after
+/// that.
+InvestmentsTab investmentsOpeningTab(bool? overviewHolds,
+        {bool investingBrowsable = true}) =>
+    overviewHolds == false && investingBrowsable
+        ? InvestmentsTab.investing
+        : kInvestmentsDefaultTab;
+
+/// [investmentsOpeningTab] for the account as it is now.
+final investmentsOpeningTabProvider = Provider<InvestmentsTab>((ref) =>
+    investmentsOpeningTab(ref.watch(dollarsOverviewHoldsProvider),
+        investingBrowsable: ref
+            .watch(runtimeCapabilitiesProvider)
+            .allows('hyperliquid.browse')));
+
+/// The pill the page's opening put on screen while it still waits on the
+/// Overview's first answer: a pick, a link or that answer clears it. Only
+/// that pill may move to Investing when the answer is "nothing open".
+final _investmentsOpeningPillProvider =
+    StateProvider<InvestmentsTab?>((_) => kInvestmentsDefaultTab);
+
 /// The Bitcoin | Dollars switch landed on Dollars (a tap on the strip or a
 /// swipe, app_shell.dart): the page opens on its default pill again
 /// ([kInvestmentsDefaultTab]), wherever it was left. A link that names a
@@ -391,10 +433,14 @@ final dollarsOverviewEmptyProvider = StateProvider<bool>((ref) => false);
 /// the default, so the shell's pill listener stays quiet. Called from an
 /// event handler, never while building.
 void openInvestmentsOnDefaultTab(WidgetRef ref) {
-  if (ref.read(investmentsTabProvider) == kInvestmentsDefaultTab) return;
-  ref.read(_investmentsQuietPillProvider.notifier).state =
-      kInvestmentsDefaultTab;
-  ref.read(investmentsTabProvider.notifier).state = kInvestmentsDefaultTab;
+  final holds = ref.read(dollarsOverviewHoldsProvider);
+  final opening = ref.read(investmentsOpeningTabProvider);
+  // Still waiting on the Overview's answer only when it is not known.
+  ref.read(_investmentsOpeningPillProvider.notifier).state =
+      holds == null ? opening : null;
+  if (ref.read(investmentsTabProvider) == opening) return;
+  ref.read(_investmentsQuietPillProvider.notifier).state = opening;
+  ref.read(investmentsTabProvider.notifier).state = opening;
 }
 
 /// The category picked on [left] goes back to its first one, Trending
@@ -511,6 +557,7 @@ class _UsdAccountScreenState extends ConsumerState<UsdAccountScreen> {
       if (tab == InvestmentsTab.positions) {
         openPortfolioScreen(context);
       } else if (tab != null) {
+        ref.read(_investmentsOpeningPillProvider.notifier).state = null;
         ref.read(_investmentsQuietPillProvider.notifier).state = null;
         ref.read(investmentsTabProvider.notifier).state = tab;
       }
@@ -676,6 +723,8 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
       return;
     }
     HapticFeedback.selectionClick();
+    // A pick is the person's: the opening no longer moves the page.
+    ref.read(_investmentsOpeningPillProvider.notifier).state = null;
     // A pick switches in, as every switch does.
     ref.read(_investmentsQuietPillProvider.notifier).state = null;
     // The strip's own event, as the Home pills and the old Balance | Earn
@@ -786,6 +835,29 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
     ref.listen<InvestmentsTab>(investmentsTabProvider, (prev, next) {
       if (prev != null && prev != next) resetInvestmentsPicks(ref, prev);
       if (next == InvestmentsTab.investing) enterInvestingOnDefault(ref);
+    });
+    // Opened on Overview before the Overview knew (a cold start, the
+    // lists still loading): its first answer, "nothing open", moves the
+    // page to Investing, quietly, if the opening's pill is still on
+    // screen ([investmentsOpeningTab]). Only that first answer: a page
+    // that has shown what it holds never moves on a close or a fill.
+    ref.listen<bool?>(dollarsOverviewHoldsProvider, (prev, next) {
+      if (next == null) return;
+      final waiting = ref.read(_investmentsOpeningPillProvider) ==
+              InvestmentsTab.activity &&
+          ref.read(investmentsTabProvider) == InvestmentsTab.activity;
+      // The answer is in: the opening has decided, whichever it was (a
+      // pull to refresh that reloads the lists moves nothing).
+      ref.read(_investmentsOpeningPillProvider.notifier).state = null;
+      if (prev != null || next || !waiting) return;
+      if (ref.read(investmentsOpeningTabProvider) !=
+          InvestmentsTab.investing) {
+        return;
+      }
+      ref.read(_investmentsQuietPillProvider.notifier).state =
+          InvestmentsTab.investing;
+      ref.read(investmentsTabProvider.notifier).state =
+          InvestmentsTab.investing;
     });
 
     // The picked pill always carries its context ("Investing · Trending",

@@ -4,6 +4,9 @@
 // us to Investing"; it opened on Investing from 25 November, on Overview
 // from 8 November), and Overview holds the open positions and the P&L:
 //
+//   * since 4 December 2026 (founder) that is with something open, or
+//     before that is known; with nothing open the page opens on Investing
+//     (investmentsOpeningTab), once, never moving after it has settled;
 //   * the first open and every Bitcoin | Dollars switch land on Overview
 //     (kInvestmentsDefaultTab, openInvestmentsOnDefaultTab), whatever the
 //     policy withholds, the switch put back in place with no motion of its
@@ -192,6 +195,58 @@ void main() {
       expect(kInvestmentsPills.first, kInvestmentsDefaultTab);
     });
 
+    // Founder, 4 December 2026: "if there are no open bets or investments,
+    // open in Investing; if there are, open on Overview".
+    test('where it opens: Investing only once nothing open is known', () {
+      expect(investmentsOpeningTab(false), InvestmentsTab.investing);
+      expect(investmentsOpeningTab(true), InvestmentsTab.activity);
+      // Not known yet (the lists loading, a venue unreadable): Overview.
+      expect(investmentsOpeningTab(null), InvestmentsTab.activity);
+      // Investing's browsing withheld: its pill is only the notice.
+      expect(investmentsOpeningTab(false, investingBrowsable: false),
+          InvestmentsTab.activity);
+    });
+
+    testWidgets(
+        'nothing open: the first open lands on Investing, and so does every '
+        'switch to Dollars', (tester) async {
+      final events = recordEvents();
+      final container = await _pump(tester, size: const Size(390, 844));
+      expect(container.read(dollarsOverviewHoldsProvider), isFalse);
+      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
+      expect(_strip(tester).selectedIndex,
+          kInvestmentsPills.indexOf(InvestmentsTab.investing));
+      // The opening is no pick of the person's.
+      expect(events.where((e) => e.$1 == 'analytics_tab_selected'), isEmpty);
+
+      await tapPill(tester, 'Overview');
+      expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
+      openInvestmentsOnDefaultTab(_ref(tester));
+      await tester.pump();
+      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'something open: Overview, and the page never moves once it has '
+        'shown it (a close that empties it, a pull that reloads)',
+        (tester) async {
+      final container = await _pumpHeld(tester, size: const Size(390, 844));
+      expect(container.read(dollarsOverviewHoldsProvider), isTrue);
+      expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
+
+      // The last position closes: the lists reload, then hold nothing.
+      container.read(dollarsOverviewHoldsProvider.notifier).state = null;
+      await tester.pump();
+      container.read(dollarsOverviewHoldsProvider.notifier).state = false;
+      await tester.pump();
+      expect(container.read(investmentsTabProvider), InvestmentsTab.activity,
+          reason: 'the Overview on screen stays');
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
     test('links: activity and overview name the pill, its key stays', () {
       expect(InvestmentsTab.activity.key, 'activity');
       expect(investmentsTabLocation(InvestmentsTab.activity),
@@ -224,8 +279,9 @@ void main() {
 
     testWidgets(
         'both venues\' browsing withheld: still Overview, first open and after '
-        'the switch', (tester) async {
+        'the switch, even with nothing open', (tester) async {
       final container = await _pump(tester, browseInvesting: false);
+      expect(container.read(dollarsOverviewHoldsProvider), isFalse);
       expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
       await tapPill(tester, 'Predictions');
       openInvestmentsOnDefaultTab(_ref(tester));
@@ -373,7 +429,9 @@ void main() {
         'nothing open: the bar is "Start investing" and lands on Investing',
         (tester) async {
       final events = recordEvents();
-      final container = await _pump(tester, size: const Size(390, 1400));
+      // Nothing open opens on Investing; Overview is reached by name.
+      final container = await _pump(tester,
+          link: InvestmentsTab.activity, size: const Size(390, 1400));
       expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
       // No button of its own on the page (founder, 27 November 2026): the
       // bar is the action.
@@ -405,7 +463,9 @@ void main() {
         'a laptop: the top bar\'s pill, centred under the empty state, '
         'content width', (tester) async {
       final events = recordEvents();
-      final container = await _pump(tester, size: const Size(1440, 1600));
+      // Nothing open opens on Investing; Overview is reached by name.
+      final container = await _pump(tester,
+          link: InvestmentsTab.activity, size: const Size(1440, 1600));
       final pill = find.byKey(const ValueKey('dollars-start-investing-wide'));
       expect(pill, findsOneWidget);
       final empty = tester.getRect(_empty);

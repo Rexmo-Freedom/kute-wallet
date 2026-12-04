@@ -239,6 +239,7 @@ import 'package:kute/screens/usd/usd_account_screen.dart'
     show
         UsdAccountActionBar,
         dollarsOverviewEmptyProvider,
+        dollarsOverviewHoldsProvider,
         openInvestmentsPortfolio;
 import 'package:kute/theme/app_theme.dart';
 
@@ -539,6 +540,11 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
   bool? _toldHeld;
   bool? _toldEmpty;
 
+  /// What [dollarsOverviewHoldsProvider] was last told (null is an answer
+  /// of its own: not known yet), and whether it was told at all.
+  bool? _toldHolds;
+  bool _toldHoldsOnce = false;
+
   /// Rebuilds the tab when the next hold ends ([dollarsNextHoldEnd]).
   Timer? _holdTimer;
   DateTime? _holdTimerAt;
@@ -835,6 +841,36 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           ref.read(dollarsOverviewEmptyProvider.notifier).state = empty;
         }
       });
+    }
+    // ...and where the page opens (dollarsOverviewHolds): "nothing open"
+    // only once every venue's first full read has landed, so a slow
+    // positions read never sends someone who holds bets to Investing. A
+    // venue that cannot be read (a locked session, a failed start) stays
+    // unknown, and the page stays on Overview.
+    if (widget.startInvesting && !widget.inPane) {
+      final bool? holds;
+      if (squares.isNotEmpty || waiting) {
+        holds = true;
+      } else {
+        final predictionsKnown = !venues.predictions ||
+            ref.watch(polymarketTradingProvider.select((s) {
+              final state = s.valueOrNull;
+              return state != null && state.balanceKnown && !state.refreshing;
+            }));
+        final investingKnown = !venues.trading ||
+            ref.watch(hyperliquidDisplayTradingProvider
+                .select((s) => s.hasValue && !s.isLoading));
+        holds = !loading && predictionsKnown && investingKnown ? false : null;
+      }
+      if (_toldHolds != holds || !_toldHoldsOnce) {
+        _toldHolds = holds;
+        _toldHoldsOnce = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(dollarsOverviewHoldsProvider.notifier).state = holds;
+          }
+        });
+      }
     }
 
     final blocks = <Widget>[

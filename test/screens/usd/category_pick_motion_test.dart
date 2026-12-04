@@ -193,7 +193,10 @@ List<Override> _investingOverrides([List<HlMarket>? universe]) => [
 
 /// The Dollars page under the shell's Material, as on a phone (the pills'
 /// words in the theme's Inter, so the picked pill keeps its context).
-const Widget _page = Scaffold(body: UsdAccountScreen());
+// Overview named: with nothing open the page would open on Investing
+// (founder, 4 December 2026), and these switch to it.
+const Widget _page =
+    Scaffold(body: UsdAccountScreen(initialTab: InvestmentsTab.activity));
 
 /// The page opened on Investing (it opens on Overview since 26 November
 /// 2026; these tests are about Investing's categories).
@@ -490,7 +493,7 @@ void main() {
         browseInvesting: true,
         overrides: _investingOverrides(),
         child: _page);
-    // The page opens on Overview, at rest (founder, 26 November 2026).
+    // On Overview, at rest.
     expect(_body(tester), (1.0, 0.0));
 
     // Overview → Investing (to the right): from the right.

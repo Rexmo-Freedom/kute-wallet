@@ -657,8 +657,8 @@ void main() {
     ]);
     final l10n = _l10n(tester);
 
-    // The page opens on Overview whatever the policy withholds (founder,
-    // 26 November 2026), which is no pick.
+    // Investing's browsing withheld here: the page opens on Overview even
+    // with nothing open (founder, 4 December 2026), which is no pick.
     expect(_container(tester).read(investmentsTabProvider),
         InvestmentsTab.activity);
     expect(events.where((e) => e.$1 == 'analytics_tab_selected'), isEmpty);
@@ -961,7 +961,8 @@ void main() {
     final container = _container(tester);
     expect(find.byType(PortfolioScreen), findsOneWidget);
     // The page under it keeps its pill: Portfolio is no pill to pick.
-    expect(container.read(investmentsTabProvider), kInvestmentsDefaultTab);
+    expect(container.read(investmentsTabProvider),
+        container.read(investmentsOpeningTabProvider));
     expect(container.read(portfolioSectionProvider), PortfolioSection.charts);
     expect(_sectionOn(tester), 'charts');
     expect(find.byKey(const ValueKey('portfolio-section-charts')),
@@ -972,7 +973,8 @@ void main() {
     linked.value = 'positions';
     await _pumpFrames(tester, 6);
     expect(find.byType(PortfolioScreen), findsOneWidget);
-    expect(container.read(investmentsTabProvider), kInvestmentsDefaultTab);
+    expect(container.read(investmentsTabProvider),
+        container.read(investmentsOpeningTabProvider));
     expect(container.read(portfolioSectionProvider), PortfolioSection.balances);
     expect(_sectionOn(tester), 'balances');
     expect(find.byKey(const ValueKey('portfolio-balance-overview')),
@@ -1538,7 +1540,8 @@ void main() {
     ]);
     expect(UsdAccountActionBar.balanceSource, 'usd_balance');
     // The page under it keeps its pill.
-    expect(container.read(investmentsTabProvider), kInvestmentsDefaultTab);
+    expect(container.read(investmentsTabProvider),
+        container.read(investmentsOpeningTabProvider));
     await closePortfolio(tester);
 
     // The line under the total opens it too.
