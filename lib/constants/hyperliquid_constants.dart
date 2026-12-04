@@ -11,6 +11,17 @@
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+/// The leverage every Investing order carries while leverage is locked
+/// (founder, 14 October 2026; reopened behind Advanced on 30 November
+/// 2026): 1x, isolated. Leverage above this and cross margin are offered
+/// only while the backend allows Advanced
+/// ([kHlLeverageCapability], read through
+/// [RuntimeCapabilitiesService.hlLeverageLimitsFor]); locked, unknown or
+/// with no policy ever seen, this is the whole offer. A position opened
+/// elsewhere at more leverage, or in cross margin, is never rewritten: the
+/// app sends no leverage write for a market with an open position.
+const int kHlLockedLeverage = 1;
+
 class HyperliquidConstants {
   HyperliquidConstants._();
 

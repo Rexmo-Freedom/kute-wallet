@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
@@ -71,6 +72,7 @@ import '../../helpers/render_png.dart';
 import '../../helpers/fake_swap_orders.dart';
 import '../../helpers/shell_bar_harness.dart';
 import '../../helpers/runtime_policy_fixture.dart';
+import '../../helpers/hl_flat_positions.dart';
 
 const _ownSpark =
     'spark1pgss93sy072yrmtad5cy2srwjhq8ekzuw78yhr808jn6htqfh9w8p8h9mfwlv9';
@@ -100,9 +102,10 @@ class _Currency extends StateNotifier<CurrencyState>
 }
 
 class _Allowed extends Fake implements RuntimeCapabilitiesService {
+  // A loaded policy's own allow: Advanced, and so leverage, are on.
   @override
   CapabilityDecision decision(String id) =>
-      const CapabilityDecision(allowed: true);
+      const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) => null;
   @override
@@ -273,6 +276,12 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
   installShellBar();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      // Advanced is allowed here, so leverage is unlocked and a queued
+      // order asks the full leverage decision before funding; these tests
+      // are about funding, so it passes (pending_hl_order_funding_test and
+      // hl_exposure_rule_test drive the decision itself).
+      hlLeverageDecisionProvider.overrideWithValue((_, __) async {}),
+      hlFlatPositionsOverride,
       slipKnownEmptySourcesProvider.overrideWith((_) => () async => knownEmpty),
       settingsProvider.overrideWith((_) => SettingsModel(Settings(
             currency: currency,
@@ -362,7 +371,8 @@ Future<void> _frames(WidgetTester tester, [int n = 10]) async {
 
 
 ProviderContainer _container(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(HlOrderSlipSheet)));
+    ProviderScope.containerOf(tester.element(
+        find.byType(HlOrderSlipSheet, skipOffstage: false)));
 
 void main() {
   late FakeHyperliquidMoveRail rail;
@@ -429,6 +439,161 @@ void main() {
     // Past the autofire grant's own 30-minute life.
     await tester.pump(const Duration(minutes: 31));
   }
+
+  testWidgets(
+      'a 10x Shared order from Advanced, funded from Dollars: after Back it '
+      'stays 10x Shared while it is funded, and a tap on the simple ticket '
+      'takes no new order', (tester) async {
+    // The same policy for the ticket and the order path: Advanced, and so
+    // leverage, allowed by a loaded policy.
+    final allowed = runtimePolicyFixture(allowReason: 'allowed');
+    addTearDown(allowed.dispose);
+    RuntimeCapabilitiesService.debugInstance = allowed;
+    expect(await allowed.refresh(), isTrue);
+    await _pumpSlip(tester, rail);
+    final advanced = find.byKey(const ValueKey('slip-advanced-button'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '20');
+    await tester.pumpAndSettle();
+    Future<void> tapIn(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tapIn(find.descendant(
+        of: find.byKey(const ValueKey('order-slip-leverage-chips')),
+        matching: find.text('10×')));
+    await tapIn(find.byKey(const ValueKey('order-slip-margin-shared')));
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(1));
+    expect(approvals.single.limits[IntentLimit.leverage], 10);
+    expect(approvals.single.limits[VenueLimit.marginMode], 'cross');
+    final pending = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(pending.leverage, 10);
+    expect(pending.isCross, isTrue);
+    // Back while the Dollars are on their way.
+    final back = find.byType(KuteBackButton);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await _frames(tester, 10);
+    }
+    // A tap on the simple ticket while that order is underway: no new
+    // order, at any setting.
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 10);
+    expect(approvals, hasLength(1));
+    // The queued order is still the 10x Shared one.
+    final still = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(still.leverage, 10);
+    expect(still.isCross, isTrue);
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    await release(tester);
+  });
+
+  testWidgets(
+      'a 10x Shared order from Advanced, funded from Dollars, Back, then the '
+      'funded chain stops: the ticket is live again, Try again places a 1x '
+      'Separate order, and a re-opened Advanced lets the choice change',
+      (tester) async {
+    final allowed = runtimePolicyFixture(allowReason: 'allowed');
+    addTearDown(allowed.dispose);
+    RuntimeCapabilitiesService.debugInstance = allowed;
+    expect(await allowed.refresh(), isTrue);
+    await _pumpSlip(tester, rail);
+    final advanced = find.byKey(const ValueKey('slip-advanced-button'));
+    Future<void> tapIn(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    Finder chip(String label) => find.descendant(
+        of: find.byKey(const ValueKey('order-slip-leverage-chips')),
+        matching: find.text(label));
+    await tapIn(advanced);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '50');
+    await tester.pumpAndSettle();
+    await tapIn(chip('10×'));
+    await tapIn(find.byKey(const ValueKey('order-slip-margin-shared')));
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(1));
+    expect(approvals.single.limits[IntentLimit.leverage], 10);
+    // Back while it is funded.
+    final back = find.byType(KuteBackButton);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await _frames(tester, 10);
+    }
+    // The funded chain stops: its standing order failed, the queued order
+    // with it.
+    final c = _container(tester);
+    final standing = c.read(standingOrdersProvider.notifier);
+    standing.debugReplace([
+      for (final o in c.read(standingOrdersProvider))
+        o.copyWith(state: StandingOrderState.failed),
+    ]);
+    c
+        .read(pendingHyperliquidOrderProvider.notifier)
+        .updateStatus(PendingHlOrderStatus.failed);
+    // A tap in the very frame the order ended, while the screen still
+    // shows the Advanced order: the ticket resets and this tap sends
+    // nothing.
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 10);
+    expect(approvals, hasLength(1), reason: 'the stale tap sent nothing');
+    // A re-opened Advanced page shows and takes the live choice, never the
+    // capture of the stopped order.
+    await tapIn(advanced);
+    expect(find.text('1× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    // The page offers leverage again: no "back to a normal 1x order" line.
+    expect(find.textContaining('back to a normal 1x order', skipOffstage: false),
+        findsNothing);
+    await tapIn(chip('5×'));
+    expect(find.text('5× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    expect(find.text('10× · Shared balance', skipOffstage: false),
+        findsNothing);
+    await tester.tap(find.byType(KuteBackButton).first);
+    await _frames(tester, 10);
+    // The simple ticket again: its next tap is a plain 1x Separate order.
+    final pad = find.byType(AmountKeypad);
+    if (pad.evaluate().isNotEmpty) {
+      for (var i = 0; i < 8; i++) {
+        final bs = find.descendant(
+            of: pad, matching: find.byIcon(Icons.backspace_rounded));
+        if (bs.evaluate().isEmpty) break;
+        await tester.tap(bs);
+        await tester.pump();
+      }
+      for (final key in ['2', '0']) {
+        await tester.tap(find.descendant(of: pad, matching: find.text(key)));
+        await tester.pump();
+      }
+      await _frames(tester, 3);
+    }
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    c.read(pendingHyperliquidOrderProvider.notifier).clear();
+    await _frames(tester, 3);
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(2), reason: 'the tap was taken');
+    expect(approvals.last.limits[IntentLimit.leverage], 1);
+    expect(approvals.last.limits[VenueLimit.marginMode], isNot('cross'));
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    await release(tester);
+  });
 
   // Euros in Settings change nothing on the money path (founder, 8 November
   // 2026): what is typed is what the order carries, in dollars.
@@ -951,3 +1116,4 @@ void main() {
     await release(tester);
   });
 }
+

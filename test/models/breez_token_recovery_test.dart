@@ -23,7 +23,7 @@ void main() {
   tearDown(() => TrackingService.debugTrackObserver = null);
   final request = _Request();
   Future<void> flush() => Future<void>.delayed(Duration.zero);
-  spark.GetInfoResponse info(String identity) => spark.GetInfoResponse(
+  spark.GetInfoResponse info(String identity) => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
         identityPubkey: identity,
         balanceSats: BigInt.one,
         tokenBalances: {},

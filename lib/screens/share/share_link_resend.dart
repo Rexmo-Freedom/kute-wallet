@@ -52,8 +52,9 @@ Future<void> resendShareLinkVia(BuildContext context, WidgetRef ref,
     final ok = launch != null
         ? await launch(uri)
         : await launchUrl(uri, mode: LaunchMode.externalApplication);
-    ShareLinkEvents.shared(row.kind, result: ok ? channel.name : 'error');
+    ShareLinkEvents.shared(row.kind,
+        result: ok ? channel.name : 'error', linkId: row.id);
   } catch (_) {
-    ShareLinkEvents.shared(row.kind, result: 'error');
+    ShareLinkEvents.shared(row.kind, result: 'error', linkId: row.id);
   }
 }

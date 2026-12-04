@@ -20,6 +20,8 @@
 // not hold a phantom for good).
 
 import 'package:flutter/foundation.dart' show immutable;
+import 'package:polybrainz_polymarket/polybrainz_polymarket.dart'
+    show Position;
 
 /// Longest a fill is carried for reads that have not caught up.
 const Duration kPendingFillTtl = Duration(minutes: 5);
@@ -273,4 +275,110 @@ double unlistedPendingShares(
     if (f.tokenId == tokenId && !f.indexed && f.shares > 0) sum += f.shares;
   }
   return sum;
+}
+
+// ── The bought row ──────────────────────────────────────────────────────
+//
+// The Data API's reads do not move forward together after a buy any more
+// than after a sale (confirmed_sales.dart): one read lists the new holding,
+// the next leaves it out (or lists it at its size before the buy), the one
+// after lists it again. Each read replaced the list, so the prediction's
+// row appeared and disappeared on every poll while its bet was still being
+// confirmed (founder, 1 December 2026: "after placing prediction or
+// hyperliquid bet, when it is still thinking it shows up and disappears
+// constantly"), on the Overview, the Portfolio and the Predictions tab, and
+// the balance and the open P&L jumped with it. The fill's own value no
+// longer stood in for it: a fill is indexed for good on the first read
+// that lists it.
+//
+// So the row a read lists for a token bought this session is kept
+// ([noteBoughtRows]) and stands in for it on a later read that leaves it
+// out or lists fewer shares ([applyBoughtRows]), for [kBoughtRowHold] from
+// the buy. Only a row the venue itself listed is ever kept: nothing is
+// shown that no read showed. A sale (being sold or sold), a claim and a
+// settled result end it (the notifier drops the row then).
+
+/// How long a bought row stands in for reads that leave it out, from the
+/// buy: as long as the buy's fill is carried ([kPendingFillTtl]).
+const Duration kBoughtRowHold = kPendingFillTtl;
+
+/// A row a positions read listed for a token bought this session.
+@immutable
+class PolymarketBoughtRow {
+  const PolymarketBoughtRow({required this.row, required this.boughtAt});
+
+  /// The row as the latest read that listed it in full gave it.
+  final Position row;
+
+  /// The latest buy of the token.
+  final DateTime boughtAt;
+}
+
+/// The bought rows after the positions read [read]: each token bought
+/// ([fills], the buys still carried) that the read lists is kept as the
+/// read gives it; a kept row is taken again from a read that lists at
+/// least its shares, and stays as it was when the read lists fewer or
+/// none. A row leaves [kBoughtRowHold] after its buy, or when a read
+/// lists its token settled (redeemable): a result is never held open.
+/// Pure.
+Map<String, PolymarketBoughtRow> noteBoughtRows(
+  Map<String, PolymarketBoughtRow> held,
+  List<Position> read,
+  List<PolymarketPendingFill> fills,
+  DateTime now,
+) {
+  final listed = <String, Position>{};
+  final settled = <String>{};
+  for (final p in read) {
+    if (p.redeemable) settled.add(p.asset);
+    if (p.asset.isEmpty || !p.size.isFinite || p.size <= 0) continue;
+    listed.putIfAbsent(p.asset, () => p);
+  }
+  final out = <String, PolymarketBoughtRow>{};
+  held.forEach((token, kept) {
+    if (now.difference(kept.boughtAt) >= kBoughtRowHold) return;
+    if (settled.contains(token)) return;
+    final row = listed[token];
+    out[token] = row != null && row.size >= kept.row.size - _kSharesTolerance
+        ? PolymarketBoughtRow(row: row, boughtAt: kept.boughtAt)
+        : kept;
+  });
+  for (final f in fills) {
+    if (now.difference(f.at) >= kBoughtRowHold) continue;
+    if (settled.contains(f.tokenId)) continue;
+    final kept = out[f.tokenId];
+    final boughtAt =
+        kept == null || f.at.isAfter(kept.boughtAt) ? f.at : kept.boughtAt;
+    final row = listed[f.tokenId];
+    if (kept != null) {
+      out[f.tokenId] = PolymarketBoughtRow(row: kept.row, boughtAt: boughtAt);
+    } else if (row != null) {
+      out[f.tokenId] = PolymarketBoughtRow(row: row, boughtAt: boughtAt);
+    }
+  }
+  return out;
+}
+
+/// [read] with the [held] bought rows standing in where it leaves a token
+/// out or lists fewer of its shares; a row the read lists in full is left
+/// as it is. Pure.
+List<Position> applyBoughtRows(
+  List<Position> read,
+  Map<String, PolymarketBoughtRow> held,
+) {
+  if (held.isEmpty) return read;
+  final out = [...read];
+  var changed = false;
+  held.forEach((token, kept) {
+    final i = out.indexWhere((p) => p.asset == token);
+    if (i < 0) {
+      out.add(kept.row);
+      changed = true;
+    } else if (out[i].size.isFinite &&
+        out[i].size < kept.row.size - _kSharesTolerance) {
+      out[i] = kept.row;
+      changed = true;
+    }
+  });
+  return changed ? out : read;
 }

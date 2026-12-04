@@ -353,6 +353,26 @@ void main() {
               _money),
           r'Order rejected. Your $20.00 is in Investing. Tap to try again.');
     });
+    test('an Advanced order that stopped and reset the ticket: where the '
+        'money is, said once, and no promise of the same order', () {
+      final l10n = l10nForLanguage('en');
+      final line = fundedStopLine(
+          l10n,
+          _record(FundedOrderStage.failed,
+              label: _order,
+              stoppedAt: FundedOrderStage.placing,
+              moneyAt: FundedMoneyAt.venue,
+              reason: 'placement',
+              message: 'Shared balance isn\'t available for this order.'),
+          _money,
+          ticketReset: true);
+      expect(
+          line,
+          "Shared balance isn't available for this order. Your \$20.00 is in "
+          'Investing. The ticket is back to a normal 1x order.');
+      expect(line, isNot(contains('Tap to try again')));
+      expect(line, isNot(contains(l10n.hlNoOrderMoneyInInvesting)));
+    });
   });
 
   group('the founder\'s case: a 5-minute round and no Predictions cash', () {

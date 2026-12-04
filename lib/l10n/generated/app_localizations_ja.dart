@@ -9,6 +9,248 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return '$amountは投資にあります。注文画面は通常の1x注文に戻りました。';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return '$amountはドルにあります。注文画面は通常の1x注文に戻りました。';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay => '詳細設定からの注文はまだ処理中です。完了後に新しい注文ができます。';
+
+  @override
+  String get hlNoOrderMoneyInInvesting => '注文は出されていません。資金は投資残高にあります。';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'この注文は縮小専用ではないため、この市場のポジションがレバレッジまたは共有残高を使用している間は移動できません。キャンセルして縮小専用の注文を出してください。';
+
+  @override
+  String get slipLiqDependsOnShared => 'この残高を共有する他のポジション次第です';
+
+  @override
+  String get slipLiqNoteTiers => '大きなポジションはより早く清算されます（プラットフォームの証拠金段階）。';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'このポジションを縮小する注文は縮小専用で送信されるため、利確や損切りを付けられません。注文するにはそれらを外してください。';
+
+  @override
+  String get hlLeverageNotAvailable => '現在レバレッジはご利用いただけません。';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'このポジションはここで提供されている以上のレバレッジを使用しているため、縮小または決済のみ可能です。';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'このポジションはレバレッジまたは共有残高を使用しています。反対側を開く前に決済してください。';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'この注文の計算対象だったポジションまたは注文はなくなりました。もう一度注文を確認してください。';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'この市場のポジションは$settingを使用しています。追加は詳細設定から行います。';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'この市場の未約定注文は$settingを使用しています。ここでの新規注文は詳細設定から行います。';
+  }
+
+  @override
+  String get slipLiqNotEstimated => '推定なし';
+
+  @override
+  String get hlExpoCrossPosition => 'このポジションは共有残高を使用しているため、ここでは縮小または決済のみ可能です。';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'この市場のレバレッジは最大$max×です。';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable => 'この注文では共有残高を利用できません。';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'この市場のポジションは$settingを使用しています。ここでの注文も同じ設定を使う必要があります。';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'この市場の未約定注文は$settingを使用しています。ここでの注文も同じ設定を使う必要があります。';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'この市場のレバレッジを確認できませんでした。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get hlLeverageSettingChecking => 'この市場のレバレッジを確認しています。';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return '$leverage×では、不利な方向に約$pct%動くと全額を失います。';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      '共有残高では、このポジションの損失がこの金額だけでなく、投資にある残りの資金にも及ぶ可能性があります。';
+
+  @override
+  String get hlLeverageLockedPosition => 'この市場の保有ポジションで設定されています。';
+
+  @override
+  String get hlLeverageLockedOrders => 'この市場の未約定注文で設定されています。';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'このポジションはレバレッジを使用しているため、ここでは縮小または決済のみ可能です。';
+
+  @override
+  String get webBiometricOfferBody => '次回からPINを入力せずにKuteを開けます。PINも引き続き使えます。';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'このブラウザではオンにできませんでした。PINで引き続きKuteを開けます。';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return '$methodでKuteを開く';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'PINの代わりに、ウォレットと同じ$methodを使います。新しいパスキーは作成されません。';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle => 'このブラウザ用にパスキーを保存しますか？';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'オンにすると、このブラウザ用のパスキーがパスワードマネージャーに保存されます。Kuteを開けるのはこのブラウザだけで、PINも引き続き使えます。';
+
+  @override
+  String get hlExpoNothingToReduce => 'この注文で縮小できるポジションがありません。';
+
+  @override
+  String get hlRejectNoAccount => '取引に使える資金がまだありません。この注文を出す前に資金を追加してください。';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'この市場でのポジションを確認できませんでした。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'ストップロスは現在の価格より下に設定してください。そうしないとすぐにポジションが決済されます。';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'ストップロスは現在の価格より上に設定してください。そうしないとすぐにポジションが決済されます。';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'テイクプロフィットは現在の価格より上に設定してください。そうしないとすぐにポジションが決済されます。';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'テイクプロフィットは現在の価格より下に設定してください。そうしないとすぐにポジションが決済されます。';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger => '指値はトリガー価格以下に設定してください。';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger => '指値はトリガー価格以上に設定してください。';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'このストップは清算価格を超えています。発動する前にポジションが清算されます。';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'この価格は市場価格を超えています。すぐに約定し、高いテイカー手数料がかかります。';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return '全額決済すると、このポジションのストップ注文とテイクプロフィット注文($count件)も取り消されます。';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => '取り消した保護注文';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow => '未取消の保護注文';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'ストップ注文とテイクプロフィット注文を取り消せませんでした。新しいポジションを決済しないよう、注文画面で取り消してください。';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      '新しいストップロスは発注されましたが、古いものを取り消せませんでした。注文画面で取り消してください。';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'このポジションには$priceのストップロスがすでにあります。置き換える場合、古い注文は新しい注文の発注後に取り消されます。';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'このポジションにはストップロスがすでに$count件あります。置き換える場合、古い注文は新しい注文の発注後に取り消されます。';
+  }
+
+  @override
+  String get hlProtectReplaceStop => '置き換える';
+
+  @override
+  String get hlProtectAddStop => 'もう1つ追加';
+
+  @override
+  String get hlProtectCancelAllTitle => 'すべての注文を取り消しますか？';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return '未約定の注文がすべて取り消されます($count件)。';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return '未約定の注文がすべて取り消されます($count件、うちポジションを保護する注文$stops件)。';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo => 'Predictionsの注文も取り消されます。';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return '残り$left / $total';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return '$percent%約定';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'このマーケットでの直近のトレーリングストップはまだ確認されていません。未約定の注文を確認してください。2つ目の注文は送信されていません。';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'ストップ $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'この注文を取り消しますか？';
+
+  @override
   String get totalBalance => '総残高';
 
   @override
@@ -916,9 +1158,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'あなたから。';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'すでにアカウントをお持ちの方';
 
   @override
   String get goBack => '戻る';
@@ -1886,14 +2125,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Kuteで残高とアクティビティを確認できます。';
 
   @override
-  String recoverWithAccount(String account) {
-    return '$accountを使用';
-  }
-
-  @override
-  String get recoverWithPhrase => 'リカバリーフレーズを使用';
-
-  @override
   String get settingsBackupAndRecovery => 'バックアップと復元';
 
   @override
@@ -1926,15 +2157,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'アカウントに保存されたウォレットが見つかりませんでした。代わりにリカバリーフレーズを使用してください。';
+      'ウォレットが見つかりませんでした。もう一度試すか、12個の単語でログインしてください。';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'ウォレットを復元できませんでした。代わりにリカバリーフレーズを使用してください。';
+      'このウォレットを開けませんでした。もう一度試すか、12個の単語でログインしてください。';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'このアカウントのウォレットが見つかりませんでした。代わりにリカバリーフレーズを使用してください。';
+      'ウォレットが見つかりませんでした。代わりに12個の単語でログインしてください。';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -1972,18 +2203,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get passkeyBackupSyncing => 'バックアップを同期しています…';
 
   @override
-  String get passkeyFinishBackupTitle => 'パスキーのバックアップを完了';
+  String get passkeyFinishBackupTitle => 'このウォレットの保存を完了';
 
   @override
-  String get passkeyFinishBackupSubtitle => '新しい端末で復元できるようにします';
+  String get passkeyFinishBackupSubtitle => '保存されるのは名前だけで、鍵は共有されません';
 
   @override
   String get passkeyFinishBackupBody =>
-      'パスキーで確認すると、このウォレットを新しい端末で復元できるようになります。';
+      'パスキーで確認すると、このウォレットの名前が保存され、新しい端末で見つけられるようになります。鍵が共有されることはありません。';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'パスキーのバックアップを完了できませんでした。接続を確認して、もう一度お試しください。';
+      'このウォレットの名前を保存できませんでした。接続を確認して、もう一度お試しください。';
 
   @override
   String get passkeyCreateNewTitle => 'パスキーが見つかりません';
@@ -2498,9 +2729,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountName => 'アカウント名';
-
-  @override
-  String get recoveryMethodDescription => 'アカウントへのアクセス情報の保存方法を選択してください。';
 
   @override
   String get walletsCheckingYourDevice => 'デバイスを確認中…';
@@ -3600,7 +3828,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get activityProcessingEllipsis => '処理中…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'ドル';
 
   @override
   String activityFromAmount(String amount) {
@@ -5980,7 +6208,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get moveBuyBitcoin => 'ビットコインを購入';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'ドルへの入金';
 
   @override
   String get dollarWithdrawal => 'ドルの出金';
@@ -6500,10 +6728,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get searchPredictionsHint => '予測を検索';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'ドル';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'ドル残高で支払う';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -6731,6 +6959,68 @@ class AppLocalizationsJa extends AppLocalizations {
   String get betUntilCanceled => 'キャンセルまで';
 
   @override
+  String get advancedFillsNow => 'すぐに約定';
+
+  @override
+  String get advancedRests => '板で待機';
+
+  @override
+  String get betLimitOrderFilled => '指値注文が約定しました';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return '$outcomeを$shares株、$priceで購入しました';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return '$step刻みで価格を選んでください。';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return '$low〜$highの価格を選んでください。';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'この市場の最小注文は$count株です。';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '未約定注文に$count株';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return '売却できるのは$count株だけです。残りは未約定注文にあります。';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'すべての注文をキャンセルしますか？';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '未約定注文$count件を削除します：',
+      one: '未約定注文1件を削除します：',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => '注文を残す';
+
+  @override
+  String get betOrderTypeRow => '注文タイプ';
+
+  @override
+  String get betReservedRow => '確保額';
+
+  @override
   String get betProceedsToPredictions => '予測へ';
 
   @override
@@ -6743,7 +7033,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get moveWithdrawDestinationHint => '支払い用アカウントに受け取る通貨を選択してください。';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'ドル残高へ';
 
   @override
   String get moveConversionOngoing => '変換中';
@@ -7373,7 +7663,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return '$walletを復元するには確認してください。';
+    return '$walletを開くには確認してください。';
   }
 
   @override
@@ -10338,76 +10628,88 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bragAboutIt => '自慢しよう';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub => 'マーケットを送ったり、結果を自慢したり';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'アカウントを復元';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => '金額を入力';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => '金額を減らす';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => '金額を増やす';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => '送金先を追加';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'ネットワークを選択';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'コインを選択';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'アドレスを貼り付け';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'アドレスを確認';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'チェックを入れて続行';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => '6桁のPINを入力';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'PINをもう一度入力';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedName => '名前を入力';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedCode => 'コードを入力';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedPhrase => '12個の単語を入力';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get passkeyChoiceHaveWallet => 'すでにウォレットを持っています';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get startLogIn => 'ログイン';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get logInChoiceDescription => 'ウォレットを開く方法を選んでください。';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInWithWords => '12個の単語を使う';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get barNeedPublicKey => '公開鍵を貼り付け';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedNote => 'メモを入力';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedFee => '手数料を選択';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedPrice => '価格を取得中…';
+
+  @override
+  String get barNeedOption => '選択肢を選んでください';
+
+  @override
+  String get barNeedWallet => 'ウォレットを選択';
+
+  @override
+  String get barNeedCheckAmount => '金額を確認';
+
+  @override
+  String get barNeedWait => 'お待ちください…';
 
   @override
   String get searchPredictionsOrManageAi => '予測を検索、またはAIで管理';
@@ -10586,7 +10888,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => '投資合計';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -10595,22 +10897,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$venueから$amountが戻ってきています';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amountはバランス調整が終わるまで利用できません';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return '受取中 $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return '$amountをドルに追加';
   }
 
   @override
@@ -10666,7 +10968,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => '移動手数料';
 
   @override
   String get slipMoveFromDollars => 'ドルから移動';
@@ -10681,7 +10983,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get slipMoveFromPredictions => '予測から移動';
 
   @override
-  String get addMoneyToInvestments => 'Investments に入金';
+  String get addMoneyToInvestments => 'ドルに入金';
 
   @override
   String get depositFromSpendingWallet => '支払い用ウォレット';
@@ -10763,7 +11065,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Investmentsに$amountを追加中';
+    return 'ドルに$amountを追加中';
   }
 
   @override
@@ -10787,12 +11089,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return '$amountはInvestmentsにあります。タップして注文してください。';
+    return '$amountはドルにあります。タップして注文してください。';
   }
 
   @override
-  String get slipFundingBitcoinBack =>
-      'Investmentsへの追加は完了しませんでした。ビットコインは返金されます。';
+  String get slipFundingBitcoinBack => 'ドルへの追加は完了しませんでした。ビットコインは返金されます。';
 
   @override
   String get slipFundingPriceMoved => '価格の動きが速すぎました。';
@@ -10827,7 +11128,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return '$amountはInvestmentsにあります。タップして証拠金を追加してください。';
+    return '$amountはドルにあります。タップして証拠金を追加してください。';
   }
 
   @override
@@ -11341,7 +11642,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pnlNoHistoryTitle => '利益はまだありません';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'プラットフォーム別';
 
   @override
   String get portfolioPnlAllVenues => 'すべて';
@@ -11393,6 +11694,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get portfolioBrowseInvesting => '投資を見る';
 
   @override
+  String get dollarsStartInvesting => '投資を始める';
+
+  @override
   String get activityFilterTrades => '取引';
 
   @override
@@ -11412,18 +11716,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => '全期間の実現損益';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => '全期間の含み損益';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return '$venueへの投資額';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => '勝率';
 
   @override
   String get portfolioAllTime => '全期間';
@@ -11598,6 +11902,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shareLater => 'あとで';
 
   @override
+  String get storageWarningBackupTitle => '12個の単語を書き留めてください';
+
+  @override
+  String get storageWarningBackupBody =>
+      'このウォレットはこのブラウザの中にあります。ブラウザは、7日間開かれなかったサイトのデータを消去することがあります。ウォレットを取り戻す方法は、12個の単語だけです。';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Kuteをホーム画面に追加';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'ホーム画面のKuteは、しばらく開かなくてもデータが保持されます。共有メニューを開き、ホーム画面に追加を選んでください。そこではKuteは空の状態で始まります。ログインをタップして、12個の単語を入力してください。';
+
+  @override
+  String get storageWarningDockTitle => 'KuteをDockに追加';
+
+  @override
+  String get storageWarningDockBody =>
+      'Safariでファイル、次にDockに追加を選んでください。KuteはSafariとは別の独立したアプリとしてDockから開きます。空の状態で始まるので、ログインを選んで12個の単語を入力してください。';
+
+  @override
   String get shareSendFailed => '送金できませんでした。次回Kuteを開いたときに再度確認します。';
 
   @override
@@ -11696,9 +12021,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => '名前または暗号資産アドレス';
 
   @override
-  String get shareGetKuteLine => 'getkute.com で参加しよう';
-
-  @override
   String get sendMoveToYourDollars => 'ドルへ移動';
 
   @override
@@ -11733,7 +12055,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sendToAFriendSub => 'ウォレット不要、Kuteで受け取れます';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => '友達にドルを送る';
 
   @override
   String get sendSomeoneElse => '別の人';
@@ -11751,21 +12073,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sendContactsSearchHint => '連絡先を検索';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => '連絡先を表示';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub => '電話帳の友達に送金';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return '$phoneにリンクを送る';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Kuteを利用中';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightningアドレス';
 
   @override
   String get usdReceiveFromYourBitcoin => 'ビットコインから';
@@ -11828,7 +12150,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get predictionsChance => 'の確率';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => '近日';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -11837,63 +12159,58 @@ class AppLocalizationsJa extends AppLocalizations {
   String get buyDollarsAction => 'ドルを購入';
 
   @override
-  String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+  String get passkeyPrfUnsupportedTitle => 'このパスワードマネージャーではKuteウォレットを保存できません';
 
   @override
-  String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+  String get passkeyPrfUnsupportedBody => 'Kuteに必要な鍵に対応していないため、何も作成されていません。';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => '「パスワード」アプリを使用';
 
   @override
-  String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+  String get passkeyPrfUseGooglePasswordManager => 'Google パスワード マネージャーを使用';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => '表示されたら「パスワード」を選択';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      '表示されたらGoogle パスワード マネージャーを選択';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead => '代わりにリカバリーフレーズを使用';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'もう一度試す';
 
   @override
-  String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+  String get passkeyPrfSignInTitle => 'このパスワードマネージャーからKuteの鍵が返されませんでした';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      '何も変更されていません。もう一度試して、Kuteのパスキーが保存されているパスワードマネージャーを選んでください。';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Kuteがウォレットを開くのに必要な鍵に対応していません。代わりにリカバリーフレーズで復元してください。';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'リカバリーフレーズで復元';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => '「パスワード」アプリに対応';
 
   @override
-  String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+  String get passkeyChoiceWorksWithGoogle => 'Google パスワード マネージャーに対応';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => '送金先';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => '変更';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'その他の連絡先';
 
   @override
   String get chartSheetTitle => 'チャート';
@@ -12031,7 +12348,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return '$venueで取引 · $kind';
   }
 
   @override
@@ -12041,53 +12358,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · Hyperliquid経由で$venueで取引される$kindです。';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · Hyperliquidで取引される$kindです。';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => '暗号資産トークンの無期限先物';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => '株式連動の無期限先物';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp => 'コモディティ連動の無期限先物';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => '指数連動の無期限先物';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => '通貨ペアの無期限先物';
 
   @override
-  String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+  String get hlAboutKindPreIpoPerp => 'IPO前の非上場企業の無期限先物';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => '金利の無期限先物';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => '無期限先物';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => '現物トークン';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => '株式に連動する現物トークン';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'コモディティに連動する現物トークン';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => '指数に連動する現物トークン';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'ここで何があったの？';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12163,19 +12479,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get receiptEdgeOpened => '参戦。あとは市場次第。';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => '結果';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => '絞り込み';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return '$sourceから支払い';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return '$firstと$secondから支払い';
   }
 
   @override
@@ -12190,14 +12506,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset 上昇か下落か · $minutes分';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'よく送る相手';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'すべての連絡先';
 
   @override
   String get shareCardReadyTitle => 'カードの準備ができました';
@@ -13494,21 +13810,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => '最新';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'それ以前';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leaderがリード · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => '目標価格より上';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => '目標価格より下';
 
   @override
   String get sendAPrediction => '予測を送る';
@@ -14087,4 +14403,254 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => '利確注文は出されませんでした。';
+
+  @override
+  String get hlAdvSlNotPlaced => '損切り注文は出されませんでした。';
+
+  @override
+  String get hlAdvTpSlNotPlaced => '利確注文と損切り注文は出されませんでした。';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return '$total件中$placed件の注文のみ出されました。';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => '注文の一部が約定';
+
+  @override
+  String get hlAdvStillOpen => '未約定';
+
+  @override
+  String get hlAdvRestStillOpen => '残りの注文はまだ未約定です。';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'TWAP注文は$amount以上が必要です。';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'TWAP注文は$minutes分間実行されます。';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'スケール注文は$min〜$max件です。';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice => '開始価格と終了価格は異なる必要があります。';
+
+  @override
+  String get hlAdvScaleBelowPrice => '両方の価格を現在価格より下にしてください。';
+
+  @override
+  String get hlAdvScaleAbovePrice => '両方の価格を現在価格より上にしてください。';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'この損切りは推定清算価格を超えているため、先にポジションが清算される可能性があります。';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      '注文は約定しましたが、承認されなかったためトレーリングストップは出されませんでした。';
+
+  @override
+  String get getAppBannerTitle => 'Kuteアプリを入手';
+
+  @override
+  String get getAppBannerSubtitle => 'iPhoneとAndroidで利用できます';
+
+  @override
+  String get chartPriceScale => '価格スケール';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'このページは別のアプリ内で開いています。Face IDを使いウォレットを保つには、Safariで開いてください。';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'このページは別のアプリ内で開いています。パスキーを使いウォレットを保つには、Chromeで開いてください。';
+
+  @override
+  String get shareOpenInAppBody => 'Kuteアプリをお持ちですか？アプリで開きましょう。';
+
+  @override
+  String get shareOpenInApp => 'アプリで開く';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'Ledgerで決済しても、このポジションのストップ注文とテイクプロフィット注文は取り消されません。取り消しには毎回Ledgerが必要です。新しいポジションを決済しないよう、注文画面で取り消してください。';
+
+  @override
+  String get maxChoiceDollars => 'ドル';
+
+  @override
+  String get maxChoiceWallet => 'ドルとビットコイン';
+
+  @override
+  String get maxChoiceWalletNote => 'この注文のために、ビットコインはドルに交換されます。';
+
+  @override
+  String get passkeyFoundTitleOne => 'ウォレットが見つかりました';
+
+  @override
+  String get passkeyFoundTitleMany => '複数のウォレットが見つかりました';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return '$methodで保存されています。復元するか、新しいウォレットを作成してください。';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return '$methodで保存されています。いずれかを復元するか、新しいウォレットを作成してください。';
+  }
+
+  @override
+  String get passkeyFoundRestore => '復元';
+
+  @override
+  String get passkeyFoundCreateNew => '新しいウォレットを作成';
+
+  @override
+  String get passkeyFoundFindOlder => '以前のウォレットを探す';
+
+  @override
+  String get passkeyFoundFindNewer => '新しいウォレットを探す';
+
+  @override
+  String get passkeyReadyTitle => 'ウォレットを作成';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$methodの準備ができました。これでウォレットを作成しますか？';
+  }
+
+  @override
+  String get orderWaiting => '待機中';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'ストップ $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return '利益確定 $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return '$outcomeを購入 · $price以下';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return '$outcomeを売却 · $price以上';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return '現在 $now · $priceで約定';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return '$priceで約定';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return '$priceで買い';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return '$priceで売り';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return '現在 $now · 指定価格より$percent上';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return '現在 $now · 指定価格より$percent下';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return '現在 $now · 指定価格と同じ';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent%経過';
+  }
+
+  @override
+  String get orderScreenYourPrice => '指定価格';
+
+  @override
+  String get orderScreenNow => '現在';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent上';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent下';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'これまでの約定';
+
+  @override
+  String get orderScreenChangePrice => '価格を変更';
+
+  @override
+  String get orderScreenChangePriceSub => 'チャート上の価格ラインをドラッグ';
+
+  @override
+  String get orderScreenCancel => '注文をキャンセル';
+
+  @override
+  String get orderScreenEnded => '待機中ではありません';
+
+  @override
+  String get webMovedTitle => 'Kute Moneyは移転しました';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Moneyは$addressに移りました。そちらで$methodを使ってログインしてください。';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Moneyは$addressに移りました。12個の単語を書き留めてから、そちらでその単語を使ってログインしてください。';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return '$addressを開く';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'ログイン情報は、ブラウザまたはパスワードマネージャーにパスキーとして保存されます。そのパスキーがあれば、いつでも再びアクセスできます。';
+
+  @override
+  String get restoreUsePasskeyWeb => 'パスキーを使用';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kuteはパスキーでこのウォレットを復元できませんでした。もう一度お試しください。';
 }

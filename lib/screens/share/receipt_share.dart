@@ -27,8 +27,8 @@
 //
 // THE MESSAGE ([receiptShareText]): a market's card carries "{title} on
 // Kute {link}" with the sharer's code on the link (the brag cards' text);
-// a money card the app's invite with the sharer's code ("I'm using Kute.
-// Join with my link"), nothing without a code.
+// a money card the app's invite ("I'm using Kute. Join with my link"), the
+// web app's start with the sharer's code on it.
 //
 // Analytics: `receipt_card_shared {card, result}` once the OS share sheet
 // answered: `card` the card's kind (`receipt_sent`, `receipt_predicted`,
@@ -49,18 +49,17 @@ import 'package:kute/screens/share/brag/brag_data.dart'
     show BragWin, bragMoney, bragSignedMoney, kBragCentUsd;
 import 'package:kute/screens/share/brag/brag_preview_sheet.dart'
     show showBragPreviewSheet;
-import 'package:kute/screens/share/cards/share_card_copy.dart'
-    show withGetKuteLine;
 import 'package:kute/screens/share/cards/share_card_data.dart';
 import 'package:kute/screens/share/cards/share_card_preview.dart'
     show showShareCardPreviewSheet;
 import 'package:kute/screens/share/cards/share_card_sources.dart'
     show ShareCardWatch;
 import 'package:kute/screens/share/share_market_sheet.dart'
-    show shareLinkWithReferral;
+    show shareLinkWithReferral, shareRefOfLink;
+import 'package:kute/services/share_target.dart' show newShareToken;
 import 'package:kute/screens/shared/kute_share_actions.dart'
     show kMarketLinkInvesting, kMarketLinkPredictions, marketShareLink;
-import 'package:kute/services/appsflyer_service.dart' show AppsFlyerService;
+import 'package:kute/services/share_target.dart' show webInviteLink;
 import 'package:kute/services/tracking_service.dart';
 
 /// The preview's route name, for the route observers.
@@ -85,6 +84,9 @@ Future<void> openReceiptShare(BuildContext context, ReceiptShare share) {
   final won = share.won?.call(read);
   if (won != null) return showBragPreviewSheet(context, won);
   final l10n = context.l10n;
+  // One share token per tap on Share: the text mints it, the event reads
+  // its reference (services/share_target.dart).
+  String? token;
   return showShareCardPreviewSheet(
     context,
     title: l10n.shareCardReadyTitle,
@@ -94,39 +96,43 @@ Future<void> openReceiptShare(BuildContext context, ReceiptShare share) {
     build: share.card,
     // The getkute.com line last while the social send is off
     // (share_card_copy.dart).
-    text: (context) => withGetKuteLine(
-        context.l10n, receiptShareText(context.l10n, share.card(read))),
-    onShared: (result) => TrackingService.track('receipt_card_shared',
-        params: {'card': share.card(read).kind, 'result': result}),
+    text: (context) => receiptShareText(context.l10n, share.card(read),
+        token: token = newShareToken()),
+    onShared: (result) {
+      final card = share.card(read);
+      final link = card.link;
+      TrackingService.track('receipt_card_shared', params: {
+        'card': card.kind,
+        'result': result,
+        'link_kind': 'web',
+        // The text carried the market link only with a title.
+        if (link != null && (card.title?.trim() ?? '').isNotEmpty)
+          ...shareRefOfLink(shareLinkWithReferral(link, token: token)),
+      });
+    },
   );
 }
 
 /// The message under a receipt's card (see the file header).
-String receiptShareText(AppLocalizations l10n, ReceiptCardData d) {
+/// [token]: the share token minted for this share (a market link carries
+/// it; the invite carries none).
+String receiptShareText(AppLocalizations l10n, ReceiptCardData d,
+    {String? token}) {
   final code = d.referralCode?.trim() ?? '';
   final link = d.link;
   final title = d.title?.trim() ?? '';
   if (link != null && title.isNotEmpty) {
-    return l10n.bragShareText(title, shareLinkWithReferral(link, code: code));
+    return l10n.bragShareText(
+        title, shareLinkWithReferral(link, code: code, token: token));
   }
   return appInviteShareText(l10n, code);
 }
 
-/// The app's invite with the sharer's [code]: "I'm using Kute. Join with
-/// my link", nothing without a code. Never an amount.
-String appInviteShareText(AppLocalizations l10n, String? code) {
-  final c = code?.trim() ?? '';
-  if (c.isEmpty) return '';
-  String? invite;
-  try {
-    invite = AppsFlyerService.shareLink(c);
-  } catch (_) {
-    // The link template is not loaded (a test, an early start): the code.
-  }
-  return invite != null
-      ? l10n.walletsShareTextWithLinkNoDiscount(invite)
-      : l10n.walletsShareTextWithCodeNoDiscount(c);
-}
+/// The app's invite: "I'm using Kute. Join with my link", the link the
+/// web app's start with the sharer's [code] on it (the start alone without
+/// one). Never an amount.
+String appInviteShareText(AppLocalizations l10n, String? code) =>
+    l10n.walletsShareTextWithLinkNoDiscount(webInviteLink(code));
 
 /// The sharer's own referral code for the footer; null without one.
 String? receiptReferralCode() {

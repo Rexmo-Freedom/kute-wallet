@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' as spark;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:kute/models/breez/deposit_update.dart';
 import 'package:kute/models/breez/sdk_instance.dart';
 import 'package:kute/models/settings_model.dart';
@@ -65,7 +67,7 @@ void main() {
     when(() => sdk.addEventListener()).thenAnswer((_) => events);
     when(() => sdk.disconnect()).thenAnswer((_) async {});
     when(() => sdk.getInfo(request: any(named: 'request'))).thenAnswer(
-        (_) async => spark.GetInfoResponse(
+        (_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
             identityPubkey: 'id', balanceSats: BigInt.one, tokenBalances: {}));
     when(() => sdk.listPayments(request: any(named: 'request'))).thenAnswer(
         (_) async => const spark.ListPaymentsResponse(payments: []));
@@ -272,7 +274,7 @@ void main() {
     expect(cache.hasSparkSendHold('spending'), isFalse);
   });
 
-  spark.GetInfoResponse infoWith(int sats) => spark.GetInfoResponse(
+  spark.GetInfoResponse infoWith(int sats) => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
       identityPubkey: 'id', balanceSats: BigInt.from(sats), tokenBalances: {});
 
   test('attach publishes recorded payments while its balance read is blocked',
@@ -517,6 +519,44 @@ void main() {
     });
   });
 
+  // Money arriving asks the deposit address to rotate at the next receive
+  // screen, in the store, so a restart in between does not lose it. An
+  // instant claim still settling counts: the money is on the address.
+  test('a claimed-deposit event stores a rotation request for the wallet',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('push_rotation');
+    Hive.init(dir.path);
+    addTearDown(() async {
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
+    final box = await Hive.openBox('addresses');
+    await box.put('sparkDepositAddress_spending', 'bc1qpaid');
+    final events = StreamController<spark.SdkEvent>.broadcast();
+    addTearDown(events.close);
+    final sdk = sdkWith(events.stream, const []);
+    final wrapper = BreezSdkSpark.forTesting(connectSdk: (_) async => sdk);
+    await wrapper.connect(req: _Request());
+    await attach(wrapper);
+
+    events.add(const spark.SdkEvent.newDeposits(newDeposits: []));
+    await flush();
+    expect(box.get('sparkDepositRotate_spending'), isNull);
+
+    events.add(spark.SdkEvent.claimedDeposits(claimedDeposits: [
+      spark.DepositInfo(
+        txid: 'd' * 64,
+        vout: 0,
+        amountSats: BigInt.from(10000),
+        isMature: false,
+        instantClaimStatus:
+            const spark.InstantClaimStatus.submitted(claimId: 'c'),
+      ),
+    ]));
+    await flush();
+    expect(box.get('sparkDepositRotate_spending'), 'bc1qpaid');
+  });
+
   group('auto-claim analytics', () {
     final events = <(String, Map<String, Object>?)>[];
     setUp(() {
@@ -551,7 +591,6 @@ void main() {
               tx: 'bb' * 32,
               vout: 0,
               requiredFeeSats: BigInt.from(500),
-              requiredFeeRateSatPerVbyte: BigInt.from(5),
             )),
         dep('cc' * 32),
       ]);

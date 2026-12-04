@@ -12,6 +12,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/providers/advisor_provider.dart' show aiEnabledProvider;
 import 'package:kute/providers/polymarket_browse_provider.dart';
@@ -166,7 +167,7 @@ void main() {
       expect(win.entryText, '41¢');
       expect(win.imageUrl, isNull);
       expect(win.link,
-          'https://backend.kutewallet.com/m/predictions/fed-december');
+          'https://app.kutemoney.com/#/s/p/fed-december');
       expect(win.kind, BragKind.position);
       expect(win.up, isTrue);
       expect(win.tone, BragTone.bigWin);
@@ -315,8 +316,13 @@ void main() {
         }
       });
       await settle(tester);
-      expect(env.paramsOf('brag_shared').single,
-          {'kind': 'position', 'card': 'won'});
+      expect(env.paramsOf('brag_shared').single, {
+        'kind': 'position',
+        'link_kind': 'web',
+        'card': 'won',
+        // The fresh share token's pair reference (share_target.dart).
+        'share_ref': matches(RegExp(r'^ref_[0-9a-f]{16}$')),
+      });
     });
 
     Future<void> pumpPosition(

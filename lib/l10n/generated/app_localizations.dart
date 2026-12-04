@@ -140,6 +140,378 @@ abstract class AppLocalizations {
     Locale('sv')
   ];
 
+  /// No description provided for @slipFundingInInvestingNormalTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {amount} is in Investing. The ticket is back to a normal 1x order.'**
+  String slipFundingInInvestingNormalTicket(String amount);
+
+  /// No description provided for @slipFundingInDollarsNormalTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {amount} is in Dollars. The ticket is back to a normal 1x order.'**
+  String slipFundingInDollarsNormalTicket(String amount);
+
+  /// No description provided for @slipAdvancedOrderOnItsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your order from Advanced is still on its way. A new order can be placed once it is done.'**
+  String get slipAdvancedOrderOnItsWay;
+
+  /// No description provided for @hlNoOrderMoneyInInvesting.
+  ///
+  /// In en, this message translates to:
+  /// **'No order was placed. The money is in your Investing balance.'**
+  String get hlNoOrderMoneyInInvesting;
+
+  /// No description provided for @hlExpoMoveNotReduceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This order isn\'t reduce-only, so it can\'t be moved while your position here uses leverage or a shared balance. Cancel it and place a reduce-only order instead.'**
+  String get hlExpoMoveNotReduceOnly;
+
+  /// No description provided for @slipLiqDependsOnShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Depends on the other positions sharing this balance'**
+  String get slipLiqDependsOnShared;
+
+  /// No description provided for @slipLiqNoteTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Large positions are liquidated earlier (the venue\'s margin tiers).'**
+  String get slipLiqNoteTiers;
+
+  /// No description provided for @hlExpoReductionNoBracket.
+  ///
+  /// In en, this message translates to:
+  /// **'An order that reduces this position goes out reduce-only, so it can\'t carry a take profit or stop loss. Remove them to place it.'**
+  String get hlExpoReductionNoBracket;
+
+  /// No description provided for @hlLeverageNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Leverage isn\'t available right now.'**
+  String get hlLeverageNotAvailable;
+
+  /// No description provided for @hlExpoAboveOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses more leverage than is offered here, so you can only reduce or close it.'**
+  String get hlExpoAboveOffer;
+
+  /// No description provided for @hlExpoCloseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses leverage or a shared balance. Close it before opening the other side.'**
+  String get hlExpoCloseFirst;
+
+  /// No description provided for @hlLeverageSettingGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The position or orders this order was sized for are gone. Review the order again.'**
+  String get hlLeverageSettingGone;
+
+  /// No description provided for @hlSimpleTicketPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position on this market uses {setting}. Adding to it is done from Advanced.'**
+  String hlSimpleTicketPosition(String setting);
+
+  /// No description provided for @hlSimpleTicketOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your open orders on this market use {setting}. New orders here are placed from Advanced.'**
+  String hlSimpleTicketOrders(String setting);
+
+  /// No description provided for @slipLiqNotEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not estimated'**
+  String get slipLiqNotEstimated;
+
+  /// No description provided for @hlExpoCrossPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses a shared balance, so here you can only reduce or close it.'**
+  String get hlExpoCrossPosition;
+
+  /// No description provided for @hlLeverageAboveMarketMax.
+  ///
+  /// In en, this message translates to:
+  /// **'This market allows up to {max}× leverage.'**
+  String hlLeverageAboveMarketMax(int max);
+
+  /// No description provided for @hlCrossMarginUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared balance isn\'t available for this order.'**
+  String get hlCrossMarginUnavailable;
+
+  /// No description provided for @hlLeverageSetByPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position on this market uses {setting}. An order here has to use the same.'**
+  String hlLeverageSetByPosition(String setting);
+
+  /// No description provided for @hlLeverageSetByOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your open orders on this market use {setting}. An order here has to use the same.'**
+  String hlLeverageSetByOrders(String setting);
+
+  /// No description provided for @hlLeverageSettingUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this market\'s leverage. Try again in a moment.'**
+  String get hlLeverageSettingUnreadable;
+
+  /// No description provided for @hlLeverageSettingChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this market\'s leverage.'**
+  String get hlLeverageSettingChecking;
+
+  /// No description provided for @hlLeverageLossLine.
+  ///
+  /// In en, this message translates to:
+  /// **'At {leverage}× a move of about {pct}% against you loses the whole amount.'**
+  String hlLeverageLossLine(String leverage, String pct);
+
+  /// No description provided for @hlLeverageSharedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'With a shared balance, a loss on this position can take the rest of your cash in Investing, not only this amount.'**
+  String get hlLeverageSharedLine;
+
+  /// No description provided for @hlLeverageLockedPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your open position on this market.'**
+  String get hlLeverageLockedPosition;
+
+  /// No description provided for @hlLeverageLockedOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your open orders on this market.'**
+  String get hlLeverageLockedOrders;
+
+  /// No description provided for @hlExpoLeveragedPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'This position uses leverage, so here you can only reduce or close it.'**
+  String get hlExpoLeveragedPosition;
+
+  /// No description provided for @webBiometricOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, open Kute without typing your PIN. Your PIN still works.'**
+  String get webBiometricOfferBody;
+
+  /// No description provided for @webBiometricOfferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t turn it on in this browser. Your PIN still opens Kute.'**
+  String get webBiometricOfferFailed;
+
+  /// No description provided for @webBiometricOfferWalletTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Kute with {method}'**
+  String webBiometricOfferWalletTitle(String method);
+
+  /// No description provided for @webBiometricOfferWalletBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the same {method} as your wallet in place of your PIN. No new passkey is created.'**
+  String webBiometricOfferWalletBody(String method);
+
+  /// No description provided for @webBiometricBrowserPasskeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a passkey for this browser?'**
+  String get webBiometricBrowserPasskeyTitle;
+
+  /// No description provided for @webBiometricBrowserPasskeyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on saves a passkey for this browser in your password manager. It only opens Kute here, and your PIN still works.'**
+  String get webBiometricBrowserPasskeyBody;
+
+  /// No description provided for @hlExpoNothingToReduce.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no position here for this order to reduce.'**
+  String get hlExpoNothingToReduce;
+
+  /// No description provided for @hlRejectNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no money to trade with yet. Add money before placing this order.'**
+  String get hlRejectNoAccount;
+
+  /// No description provided for @hlExpoPositionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your position on this market. Try again in a moment.'**
+  String get hlExpoPositionUnknown;
+
+  /// No description provided for @hlProtectStopBelowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the stop loss below the current price, or it closes the position at once.'**
+  String get hlProtectStopBelowPrice;
+
+  /// No description provided for @hlProtectStopAbovePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the stop loss above the current price, or it closes the position at once.'**
+  String get hlProtectStopAbovePrice;
+
+  /// No description provided for @hlProtectTakeAbovePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the take profit above the current price, or it closes the position at once.'**
+  String get hlProtectTakeAbovePrice;
+
+  /// No description provided for @hlProtectTakeBelowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the take profit below the current price, or it closes the position at once.'**
+  String get hlProtectTakeBelowPrice;
+
+  /// No description provided for @hlProtectLimitAtOrBelowTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the limit price at or below the trigger price.'**
+  String get hlProtectLimitAtOrBelowTrigger;
+
+  /// No description provided for @hlProtectLimitAtOrAboveTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the limit price at or above the trigger price.'**
+  String get hlProtectLimitAtOrAboveTrigger;
+
+  /// No description provided for @hlProtectStopPastLiquidation.
+  ///
+  /// In en, this message translates to:
+  /// **'This stop is past the liquidation price: the position would be liquidated before it fires.'**
+  String get hlProtectStopPastLiquidation;
+
+  /// No description provided for @hlProtectLimitFillsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'This price is past the market price: it fills now, at the higher taker fee.'**
+  String get hlProtectLimitFillsNow;
+
+  /// No description provided for @hlProtectCloseCancelsOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing all of it also cancels its stop and take-profit orders ({count}).'**
+  String hlProtectCloseCancelsOrders(int count);
+
+  /// No description provided for @hlProtectOrdersCancelledRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Protective orders cancelled'**
+  String get hlProtectOrdersCancelledRow;
+
+  /// No description provided for @hlProtectOrdersNotCancelledRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Protective orders still open'**
+  String get hlProtectOrdersNotCancelledRow;
+
+  /// No description provided for @hlProtectCancelAfterCloseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Its stop and take-profit orders could not be cancelled. Cancel them in Orders so they cannot close a new position.'**
+  String get hlProtectCancelAfterCloseFailed;
+
+  /// No description provided for @hlProtectReplaceCancelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new stop loss is placed, but the old one could not be cancelled. Cancel it in Orders.'**
+  String get hlProtectReplaceCancelFailed;
+
+  /// No description provided for @hlProtectExistingStop.
+  ///
+  /// In en, this message translates to:
+  /// **'This position already has a stop loss at {price}. Replacing it cancels the old one only once the new one is placed.'**
+  String hlProtectExistingStop(String price);
+
+  /// No description provided for @hlProtectExistingStops.
+  ///
+  /// In en, this message translates to:
+  /// **'This position already has {count} stop losses. Replacing them cancels the old ones only once the new one is placed.'**
+  String hlProtectExistingStops(int count);
+
+  /// No description provided for @hlProtectReplaceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace it'**
+  String get hlProtectReplaceStop;
+
+  /// No description provided for @hlProtectAddStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another'**
+  String get hlProtectAddStop;
+
+  /// No description provided for @hlProtectCancelAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all orders?'**
+  String get hlProtectCancelAllTitle;
+
+  /// No description provided for @hlProtectCancelAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'This cancels every open order ({count}).'**
+  String hlProtectCancelAllCount(int count);
+
+  /// No description provided for @hlProtectCancelAllWithStops.
+  ///
+  /// In en, this message translates to:
+  /// **'This cancels every open order ({count}), the stops protecting a position included ({stops}).'**
+  String hlProtectCancelAllWithStops(int count, int stops);
+
+  /// No description provided for @hlProtectCancelAllPredictionsToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Predictions orders are cancelled too.'**
+  String get hlProtectCancelAllPredictionsToo;
+
+  /// No description provided for @hlProtectSizeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {total} left'**
+  String hlProtectSizeLeft(String left, String total);
+
+  /// No description provided for @hlProtectPercentFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% filled'**
+  String hlProtectPercentFilled(String percent);
+
+  /// No description provided for @hlProtectTrailPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last trailing stop on this market is not confirmed yet. Check your open orders. No second order was sent.'**
+  String get hlProtectTrailPending;
+
+  /// No description provided for @hlProtectStopAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at {price}'**
+  String hlProtectStopAt(String price);
+
+  /// No description provided for @hlProtectCancelOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get hlProtectCancelOrderTitle;
+
   /// No description provided for @totalBalance.
   ///
   /// In en, this message translates to:
@@ -1940,12 +2312,6 @@ abstract class AppLocalizations {
   /// **'you.'**
   String get startTaglineAccent;
 
-  /// No description provided for @iAlreadyHaveAnAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'I already have an account'**
-  String get iAlreadyHaveAnAccount;
-
   /// No description provided for @goBack.
   ///
   /// In en, this message translates to:
@@ -3704,18 +4070,6 @@ abstract class AppLocalizations {
   /// **'See its balance and activity in Kute.'**
   String get trackAddressHeroSubtitle;
 
-  /// No description provided for @recoverWithAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your {account}'**
-  String recoverWithAccount(String account);
-
-  /// No description provided for @recoverWithPhrase.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your recovery phrase'**
-  String get recoverWithPhrase;
-
   /// No description provided for @settingsBackupAndRecovery.
   ///
   /// In en, this message translates to:
@@ -3773,19 +4127,19 @@ abstract class AppLocalizations {
   /// No description provided for @recoverChoicePasskeyLookupFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t find a wallet saved with your account. Use your recovery phrase instead.'**
+  /// **'Couldn\'t find your wallet. Try again, or log in with your 12 words.'**
   String get recoverChoicePasskeyLookupFailed;
 
   /// No description provided for @recoverChoicePasskeyRestoreFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t restore that wallet. Use your recovery phrase instead.'**
+  /// **'Couldn\'t open that wallet. Try again, or log in with your 12 words.'**
   String get recoverChoicePasskeyRestoreFailed;
 
   /// No description provided for @recoverChoiceNoPasskeyWallet.
   ///
   /// In en, this message translates to:
-  /// **'No wallet was found for this account. Use your recovery phrase instead.'**
+  /// **'No wallet was found. Log in with your 12 words instead.'**
   String get recoverChoiceNoPasskeyWallet;
 
   /// No description provided for @passkeyChoiceTitle.
@@ -3845,25 +4199,25 @@ abstract class AppLocalizations {
   /// Backup reminder title for a passkey wallet whose label is not yet published, so it cannot be restored by passkey on a new phone yet.
   ///
   /// In en, this message translates to:
-  /// **'Finish your passkey backup'**
+  /// **'Finish saving this wallet'**
   String get passkeyFinishBackupTitle;
 
   /// One-line backup reminder subtitle under passkeyFinishBackupTitle. 'it' is the wallet.
   ///
   /// In en, this message translates to:
-  /// **'So a new phone can restore it'**
+  /// **'Saves its name, never your keys'**
   String get passkeyFinishBackupSubtitle;
 
   /// Shown after the user dismissed the passkey sheet the reminder opened: why the confirmation is needed.
   ///
   /// In en, this message translates to:
-  /// **'Confirm with your passkey so this wallet can be restored on a new phone.'**
+  /// **'Confirm with your passkey to save this wallet\'s name, so a new phone can find it. Your keys are never shared.'**
   String get passkeyFinishBackupBody;
 
   /// Error after the passkey confirmation when the backup label could not be published (usually offline).
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t finish your passkey backup. Check your connection and try again.'**
+  /// **'Couldn\'t save this wallet\'s name. Check your connection and try again.'**
   String get passkeyFinishBackupFailed;
 
   /// No description provided for @passkeyCreateNewTitle.
@@ -4795,12 +5149,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account name'**
   String get accountName;
-
-  /// No description provided for @recoveryMethodDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how you saved access to your account.'**
-  String get recoveryMethodDescription;
 
   /// No description provided for @walletsCheckingYourDevice.
   ///
@@ -12208,6 +12556,90 @@ abstract class AppLocalizations {
   /// **'Until canceled'**
   String get betUntilCanceled;
 
+  /// Short label over the limit price on the Advanced page's odds rail: at this price the order buys at once from sellers already there.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills now'**
+  String get advancedFillsNow;
+
+  /// Short label over the limit price on the odds rail: at this price the order waits on the order book until the market reaches it.
+  ///
+  /// In en, this message translates to:
+  /// **'Rests on the book'**
+  String get advancedRests;
+
+  /// Sal toast title when a resting Predictions limit order fills (all or part) while the app is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit order filled'**
+  String get betLimitOrderFilled;
+
+  /// Toast detail for a fully filled limit buy.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought {shares} shares of {outcome} at {price}'**
+  String betLimitBoughtShares(String shares, String outcome, String price);
+
+  /// Inline error under a limit price that is not on the market's price increment, e.g. 'in steps of 1¢'.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a price in steps of {step}.'**
+  String betLimitPriceSteps(String step);
+
+  /// Inline error under a limit price outside the market's range.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a price from {low} to {high}.'**
+  String betLimitPriceRange(String low, String high);
+
+  /// Inline error: the venue's minimum order size in shares.
+  ///
+  /// In en, this message translates to:
+  /// **'The smallest order here is {count} shares.'**
+  String betLimitMinimumShares(String count);
+
+  /// Sell ticket: shares of this position already offered in resting sell orders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} shares in open orders'**
+  String betSharesInOpenOrders(String count);
+
+  /// Sell ticket error: more shares than are free (the rest are locked in resting sells).
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} shares are free to sell. The rest are in your open orders.'**
+  String betSellFreeShares(String count);
+
+  /// Title of the confirm sheet before cancelling every open order.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all orders?'**
+  String get ordersCancelAllTitle;
+
+  /// Confirm sheet subtitle, followed by one line per order.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This removes 1 open order:} other{This removes {count} open orders:}}'**
+  String ordersCancelAllBody(int count);
+
+  /// Confirm sheet's dismiss button: keep the open orders.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep orders'**
+  String get ordersKeep;
+
+  /// Receipt row label: the kind of order (Limit).
+  ///
+  /// In en, this message translates to:
+  /// **'Order type'**
+  String get betOrderTypeRow;
+
+  /// Receipt row label: the cash a resting limit buy holds (stake plus the most it can pay in fees).
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get betReservedRow;
+
   /// No description provided for @betProceedsToPredictions.
   ///
   /// In en, this message translates to:
@@ -13352,7 +13784,7 @@ abstract class AppLocalizations {
   /// Shown on the recover screen while the passkey prompt confirms the chosen wallet.
   ///
   /// In en, this message translates to:
-  /// **'Confirm to restore {wallet}.'**
+  /// **'Confirm to open {wallet}.'**
   String recoverConfirmWallet(String wallet);
 
   /// No description provided for @btcSetupCreateTitleShort.
@@ -18466,6 +18898,30 @@ abstract class AppLocalizations {
   /// **'Enter your 12 words'**
   String get barNeedPhrase;
 
+  /// No description provided for @passkeyChoiceHaveWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have a wallet'**
+  String get passkeyChoiceHaveWallet;
+
+  /// Start screen: the second button, for someone who already has a wallet; also the title of the screen it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get startLogIn;
+
+  /// Log in screen: the line under the title, above the two ways in.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you open your wallet.'**
+  String get logInChoiceDescription;
+
+  /// Log in screen: the choice that opens the 12-word entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your 12 words'**
+  String get logInWithWords;
+
   /// Disabled primary button on the watch-only import until a valid extended public key is pasted.
   ///
   /// In en, this message translates to:
@@ -19832,6 +20288,12 @@ abstract class AppLocalizations {
   /// **'Browse Investing'**
   String get portfolioBrowseInvesting;
 
+  /// Dollars page, Overview with no open positions: the button under 'No open positions' that switches to the Investing tab. 'Investing' is the name of the app's investing tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Start investing'**
+  String get dollarsStartInvesting;
+
   /// Portfolio screen, Activity tab: filter chip listing the trades only (Investing opens and closes, predictions placed or sold).
   ///
   /// In en, this message translates to:
@@ -20178,6 +20640,42 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get shareLater;
 
+  /// Web, Apple browsers, a 12-word wallet not backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down your 12 words'**
+  String get storageWarningBackupTitle;
+
+  /// Web, Apple browsers: the browser can delete site data after 7 days without a visit (WebKit tracking prevention). Plain fact, no fear copy.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet lives in this browser. The browser can erase a site\'s data if you don\'t open it for 7 days. Your 12 words are the only way to get it back.'**
+  String get storageWarningBackupBody;
+
+  /// Web, iPhone/iPad browser, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Home Screen'**
+  String get storageWarningHomeScreenTitle;
+
+  /// Web, iPhone/iPad: the iOS steps (Share menu, Add to Home Screen, as iOS names them). The Home Screen app has its own storage, so the person logs in there with the same 12 words. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'On your Home Screen, Kute keeps its data even when you don\'t open it for a while. Open the Share menu, then choose Add to Home Screen. Kute there starts empty: tap Log in and enter your 12 words.'**
+  String get storageWarningHomeScreenBody;
+
+  /// Web, Safari on a Mac, words backed up: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kute to your Dock'**
+  String get storageWarningDockTitle;
+
+  /// Web, Safari on a Mac: the macOS steps (File, Add to Dock, as Safari names them). The Dock app has its own storage. "Log in" must match startLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In Safari, choose File, then Add to Dock. Kute then opens from your Dock as its own app, apart from Safari. It starts empty: choose Log in and enter your 12 words.'**
+  String get storageWarningDockBody;
+
   /// No description provided for @shareSendFailed.
   ///
   /// In en, this message translates to:
@@ -20333,12 +20831,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name or any crypto address'**
   String get sendRecipientSearchHintNoPhone;
-
-  /// The last line of the text that goes with a shared prediction, position, win, P&L, portfolio, level or receipt card: invites whoever sees it to get the app. Keep "getkute.com" exactly as it is (the website, never translated or changed). Casual, short, one line.
-  ///
-  /// In en, this message translates to:
-  /// **'Get in on the action at getkute.com'**
-  String get shareGetKuteLine;
 
   /// Send's search result when the person types the name of their own Dollars account ('dollars', 'my dollars'): opens Move money from their Bitcoin into their Dollars. Dollars is the account name.
   ///
@@ -24488,6 +24980,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 bar} other{{count} bars}} · {duration}'**
   String chartRangeBars(int count, String duration);
+
+  /// No description provided for @hlAdvTpNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'The take-profit was not placed.'**
+  String get hlAdvTpNotPlaced;
+
+  /// No description provided for @hlAdvSlNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'The stop-loss was not placed.'**
+  String get hlAdvSlNotPlaced;
+
+  /// No description provided for @hlAdvTpSlNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'The take-profit and stop-loss were not placed.'**
+  String get hlAdvTpSlNotPlaced;
+
+  /// No description provided for @hlAdvScaleLegsPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {placed} of {total} orders were placed.'**
+  String hlAdvScaleLegsPlaced(int placed, int total);
+
+  /// No description provided for @hlAdvPartlyFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order partly filled'**
+  String get hlAdvPartlyFilled;
+
+  /// No description provided for @hlAdvStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Still open'**
+  String get hlAdvStillOpen;
+
+  /// No description provided for @hlAdvRestStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the order is still open.'**
+  String get hlAdvRestStillOpen;
+
+  /// No description provided for @hlAdvTwapMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'A TWAP order needs at least {amount}.'**
+  String hlAdvTwapMinimum(String amount);
+
+  /// No description provided for @hlAdvTwapRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your TWAP order is running for {minutes} min.'**
+  String hlAdvTwapRunning(int minutes);
+
+  /// No description provided for @hlAdvScaleCountRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale takes {min} to {max} orders.'**
+  String hlAdvScaleCountRange(int min, int max);
+
+  /// No description provided for @hlAdvScaleSamePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and end prices must differ.'**
+  String get hlAdvScaleSamePrice;
+
+  /// No description provided for @hlAdvScaleBelowPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Both prices must be below the current price.'**
+  String get hlAdvScaleBelowPrice;
+
+  /// No description provided for @hlAdvScaleAbovePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Both prices must be above the current price.'**
+  String get hlAdvScaleAbovePrice;
+
+  /// No description provided for @hlAdvSlPastLiquidation.
+  ///
+  /// In en, this message translates to:
+  /// **'This stop-loss is past the estimated liquidation price, so the position could be liquidated first.'**
+  String get hlAdvSlPastLiquidation;
+
+  /// No description provided for @hlAdvTrailingNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'The order filled, but the trailing stop was not placed because it was not approved.'**
+  String get hlAdvTrailingNotApproved;
+
+  /// Web home notice offering the iPhone / Android app.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the Kute app'**
+  String get getAppBannerTitle;
+
+  /// No description provided for @getAppBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for iPhone and Android'**
+  String get getAppBannerSubtitle;
+
+  /// Advanced chart tool rail button: shows or hides the horizontal price lines and their labels on the right.
+  ///
+  /// In en, this message translates to:
+  /// **'Price scale'**
+  String get chartPriceScale;
+
+  /// Shown on a shared market's wallet step when the page is open inside another app's browser (Instagram, Telegram, X ...) on an iPhone or Mac: passkeys and storage may not work there. Says to open it in Safari. Never mentions a VPN.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is open inside another app. For Face ID and to keep your wallet, open it in Safari.'**
+  String get shareOpenInBrowserSafari;
+
+  /// The same line for Android and other browsers: open it in Chrome.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is open inside another app. To use a passkey and keep your wallet, open it in Chrome.'**
+  String get shareOpenInBrowserChrome;
+
+  /// The short notice on a shared market's web page in a phone browser, for someone who already has the Kute app.
+  ///
+  /// In en, this message translates to:
+  /// **'Have the Kute app? Open this there.'**
+  String get shareOpenInAppBody;
+
+  /// The notice's button: opens the Kute app (or its store page).
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the app'**
+  String get shareOpenInApp;
+
+  /// Close receipt on a Ledger whole-position close: its protective orders were not cancelled, since every cancel needs a Ledger signature.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing on a Ledger does not cancel the position\'s stop and take-profit orders: each cancel needs your Ledger. Cancel them in Orders so they cannot close a new position.'**
+  String get hlLeftLedgerStopsOpen;
+
+  /// Max choice sheet row: fill the largest amount the order can use from money already in dollars, with no Bitcoin swapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollars'**
+  String get maxChoiceDollars;
+
+  /// Max choice sheet row: fill the largest amount the whole wallet allows, Bitcoin included (swapped to dollars for the order).
+  ///
+  /// In en, this message translates to:
+  /// **'Dollars and Bitcoin'**
+  String get maxChoiceWallet;
+
+  /// Quiet second line under the 'Dollars and Bitcoin' row of the Max choice sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Bitcoin is swapped to dollars for this order.'**
+  String get maxChoiceWalletNote;
+
+  /// Title of the sheet offering the one wallet found on the passkey (start screen or Create account).
+  ///
+  /// In en, this message translates to:
+  /// **'We found your wallet'**
+  String get passkeyFoundTitleOne;
+
+  /// Title of the sheet offering the several wallets found on the passkey.
+  ///
+  /// In en, this message translates to:
+  /// **'We found your wallets'**
+  String get passkeyFoundTitleMany;
+
+  /// One-line body of the found-wallet sheet, one wallet. {method} is the device unlock name (Face ID, Touch ID, fingerprint).
+  ///
+  /// In en, this message translates to:
+  /// **'It is saved with your {method}. Restore it, or create a new wallet.'**
+  String passkeyFoundBodyOne(String method);
+
+  /// One-line body of the found-wallets sheet, several wallets. {method} is the device unlock name (Face ID, Touch ID, fingerprint).
+  ///
+  /// In en, this message translates to:
+  /// **'They are saved with your {method}. Restore one, or create a new wallet.'**
+  String passkeyFoundBodyMany(String method);
+
+  /// Primary button of the found-wallet sheet: restore the found wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get passkeyFoundRestore;
+
+  /// Secondary button of the found-wallet sheet: create a new wallet on the same passkey instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new wallet'**
+  String get passkeyFoundCreateNew;
+
+  /// Quiet text action on the found-wallet sheet (phones): look for wallets on the older passkey home too.
+  ///
+  /// In en, this message translates to:
+  /// **'Find older wallets'**
+  String get passkeyFoundFindOlder;
+
+  /// Quiet text action on the found-wallet sheet (phones): look for wallets on the newer passkey home too.
+  ///
+  /// In en, this message translates to:
+  /// **'Find newer wallets'**
+  String get passkeyFoundFindNewer;
+
+  /// Title of the web confirmation after a passkey with no wallet answered at Create account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your wallet'**
+  String get passkeyReadyTitle;
+
+  /// Web confirmation body: the passkey answered and holds no wallet; Continue creates the wallet on it. {method} is the unlock name (Face ID, Touch ID).
+  ///
+  /// In en, this message translates to:
+  /// **'Your {method} is ready. Create your wallet with it?'**
+  String passkeyReadyBody(String method);
+
+  /// An order resting at the venue, not filled yet: the status under its amount on a waiting-order card and the order screen, and the small heading over those cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get orderWaiting;
+
+  /// Chip under an Investing position card: the stop loss resting on the position at {price}.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {price}'**
+  String positionCardStopChip(String price);
+
+  /// Chip under an Investing position card: the take profit resting on the position at {price}.
+  ///
+  /// In en, this message translates to:
+  /// **'Take profit {price}'**
+  String positionCardTakeProfitChip(String price);
+
+  /// Line on a waiting Predictions limit buy: the side bought and the most it pays per share (cents).
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {outcome} · at {price} or less'**
+  String waitingPolyBuyLine(String outcome, String price);
+
+  /// Line on a waiting Predictions limit sell: the side sold and the least it takes per share (cents).
+  ///
+  /// In en, this message translates to:
+  /// **'Sell {outcome} · at {price} or more'**
+  String waitingPolySellLine(String outcome, String price);
+
+  /// Quiet line on a waiting Predictions order: the market price now and the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · fills at {price}'**
+  String waitingNowFillsAt(String now, String price);
+
+  /// Quiet line on a waiting Predictions order when the market price is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills at {price}'**
+  String waitingFillsAt(String price);
+
+  /// After the side on a waiting Investing limit buy: "Long · buy at $128.00". Lower case: it follows a dot.
+  ///
+  /// In en, this message translates to:
+  /// **'buy at {price}'**
+  String waitingBuyAt(String price);
+
+  /// After the side on a waiting Investing limit sell: "Short · sell at $128.00". Lower case: it follows a dot.
+  ///
+  /// In en, this message translates to:
+  /// **'sell at {price}'**
+  String waitingSellAt(String price);
+
+  /// Quiet line on a waiting Investing order: the market price now is {percent} above the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · {percent} above your price'**
+  String waitingNowAbove(String now, String percent);
+
+  /// Quiet line on a waiting Investing order: the market price now is {percent} below the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · {percent} below your price'**
+  String waitingNowBelow(String now, String percent);
+
+  /// Quiet line on a waiting Investing order: the market price now is the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {now} · at your price'**
+  String waitingNowAtPrice(String now);
+
+  /// A running Investing TWAP: how much of its time has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% elapsed'**
+  String waitingTwapElapsed(String percent);
+
+  /// Order screen tile: the price the waiting order is set at.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get orderScreenYourPrice;
+
+  /// Order screen tile: the market price now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get orderScreenNow;
+
+  /// Under the Now tile: the market is {percent} above the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} above'**
+  String orderScreenAbove(String percent);
+
+  /// Under the Now tile: the market is {percent} below the order price.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} below'**
+  String orderScreenBelow(String percent);
+
+  /// Order screen tile: what part of the order has already filled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled so far'**
+  String get orderScreenFilledSoFar;
+
+  /// Order screen action card: opens the chart where the order line can be dragged to a new price.
+  ///
+  /// In en, this message translates to:
+  /// **'Change price'**
+  String get orderScreenChangePrice;
+
+  /// Under Change price: how the price is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag your price line on the chart'**
+  String get orderScreenChangePriceSub;
+
+  /// Order screen bar button: cancels the waiting order.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get orderScreenCancel;
+
+  /// Order screen: the order left the venue while the screen was open and it is not known whether it filled or was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer waiting'**
+  String get orderScreenEnded;
+
+  /// Web, the old address once Kute Money has moved to its new web address: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money has moved'**
+  String get webMovedTitle;
+
+  /// Web, old address, a passkey wallet: where Kute Money is now and how to log in there. address is the new web address (app.kutemoney.com); method is Face ID, Touch ID, Windows Hello or fingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money is now at {address}. Log in there with {method}.'**
+  String webMovedBodyPasskey(String address, String method);
+
+  /// Web, old address, a 12-word wallet: where Kute Money is now; write the 12 words down, then log in there with them. address is the new web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute Money is now at {address}. Write down your 12 words, then log in there with them.'**
+  String webMovedBodyPhrase(String address);
+
+  /// Web, old address: button that opens the new web address in a new tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {address}'**
+  String webMovedOpen(String address);
+
+  /// Web, passkey creation screen footer under the passkey toggle. A browser on a computer may save the passkey in Google Password Manager, Apple Passwords, another password manager or only in that browser, so no account is named and no device type is promised.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login is saved as a passkey by your browser or password manager. Keep that passkey and you can always sign back in.'**
+  String get passkeyChoiceFooterWeb;
+
+  /// Web, restore screen: button that restores a passkey wallet with its passkey. Names no account: in a browser the passkey may be held by any password manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your passkey'**
+  String get restoreUsePasskeyWeb;
+
+  /// Web, restore screen: shown when a passkey restore fails. Names no account: in a browser the passkey may be held by any password manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Kute couldn\'t restore this wallet with your passkey. Try again.'**
+  String get restorePasskeyFailedWeb;
 }
 
 class _AppLocalizationsDelegate

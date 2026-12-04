@@ -16,6 +16,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/app_router.dart';
 import 'package:kute/l10n/generated/app_localizations_de.dart';
 import 'package:kute/l10n/generated/app_localizations_en.dart';
@@ -583,6 +584,7 @@ void main() {
         'kind': 'dollars',
         'asset': 'USDB',
         'amount': 10.0,
+        'share_ref': TrackingService.orderRef('lnk_1'),
         'market': 'will-it-rain',
         'outcome': 'Yes',
         'challenge': true,
@@ -708,6 +710,7 @@ void main() {
         'kind': 'dollars',
         'asset': 'USDB',
         'amount': 12.5,
+        'share_ref': TrackingService.orderRef('lnk_1'),
         'choice': 'other_side',
         'market': 'btc-150k',
       });

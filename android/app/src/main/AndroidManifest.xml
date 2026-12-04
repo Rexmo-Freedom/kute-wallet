@@ -97,18 +97,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="kute.onelink.me" />
             </intent-filter>
-            <!--
-                Share-link claims: https://backend.kutewallet.com/c/{id}
-                (PUBLIC_WEB_BASE in .env) opens the Claim screen. The host
-                must serve /.well-known/assetlinks.json with the app's
-                SHA-256 fingerprints for autoVerify to hold.
-            -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="backend.kutewallet.com" android:pathPrefix="/c/" />
-            </intent-filter>
         </activity>
         <meta-data
                 android:name="flutterEmbedding"
@@ -122,10 +110,13 @@
         <meta-data
                 android:name="firebase_crashlytics_collection_enabled"
                 android:value="false" />
-        <!-- Asset statements for passkey (keys.breez.technology RP) -->
+        <!-- Asset statements for passkeys: Breez RP (keys.breez.technology,
+             existing wallets), the legacy Kute RP (kutewallet.com, wallets
+             made 26 November to 2 December 2026) and Kute Money's RP
+             (kutemoney.com, new wallets) -->
         <meta-data
                 android:name="asset_statements"
-                android:value='[{"include":"https://keys.breez.technology/.well-known/assetlinks.json"}]' />
+                android:value='[{"include":"https://keys.breez.technology/.well-known/assetlinks.json"},{"include":"https://kutewallet.com/.well-known/assetlinks.json"},{"include":"https://kutemoney.com/.well-known/assetlinks.json"}]' />
         <!--
             PostHog (product analytics). distinct_id is set in code to
             the user's affiliate_code (NOT the wallet pubkey, per the

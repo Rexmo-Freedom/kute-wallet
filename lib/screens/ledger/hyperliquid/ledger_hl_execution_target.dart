@@ -39,6 +39,7 @@ import 'package:kute/screens/ledger/ledger_action_ui.dart';
 import 'package:kute/screens/ledger/ledger_approval_sheet.dart';
 import 'package:kute/screens/shared/message_display.dart';
 import 'package:kute/services/hardware/ledger/ledger_hyperliquid_executor.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart';
 import 'package:kute/services/hyperliquid/hyperliquid_exchange_service.dart';
 import 'package:kute/services/hyperliquid/hyperliquid_rounding.dart';
 import 'package:kute/screens/shared/route_pause_gate.dart';
@@ -161,6 +162,88 @@ HlPerpPosition? _positionFor(LedgerHlAccount? account, String coin) {
   return null;
 }
 
+/// The position on [market] as the Ledger account's reads positively know
+/// it: unknown while the account is not loaded, when its main read failed,
+/// or when [market]'s builder dex was not read. Never "no position" for an
+/// account that could not be read.
+HlHeldPosition ledgerHlHeldPosition(LedgerHlAccount? account, HlMarket market) {
+  if (market.isSpot) return const HlHeldPosition.flat();
+  final snapshot = account == null
+      ? null
+      : market.dex.isEmpty
+          ? account.account
+          : account.dexAccounts[market.dex];
+  if (snapshot == null) return const HlHeldPosition.unknown();
+  return HlHeldPosition.fromPositions(market, snapshot.positions);
+}
+
+/// The exposure rule (hl_exposure_rule.dart) for a Ledger order of [size]
+/// coins, against the Ledger account's own reads. Refuses (throws) before
+/// any device prompt; returns whether the order must go out reduce-only.
+bool ledgerHlEnsureExposure(
+  LedgerHlAccount? account,
+  HlMarket market, {
+  required bool isBuy,
+  required double size,
+  bool reduceOnly = false,
+}) =>
+    ledgerHlEnsureExposureOn(ledgerHlHeldPosition(account, market), market,
+        isBuy: isBuy, size: size, reduceOnly: reduceOnly);
+
+/// The position on [market] read fresh for the Ledger account at
+/// [address]: one `clearinghouseState` for the market's dex, right before
+/// a leverage write or an order that can add exposure ("known flat" from
+/// the ticket's earlier read can miss a position opened elsewhere since).
+/// Unknown when the read fails, never "no position".
+Future<({HlHeldPosition held, DateTime at})> ledgerHlFreshHeldPosition(
+    WidgetRef ref, String address, HlMarket market) async {
+  final at = DateTime.now();
+  if (market.isSpot) return (held: const HlHeldPosition.flat(), at: at);
+  try {
+    final snap = await ref
+        .read(ledgerHyperliquidModelProvider)
+        .getDexClearinghouse(address, market.dex);
+    return (held: HlHeldPosition.fromSnapshot(market, snap), at: at);
+  } catch (_) {
+    return (held: const HlHeldPosition.unknown(), at: at);
+  }
+}
+
+/// The exposure rule for a Ledger order of [size] coins against [held]
+/// (as [ledgerHlEnsureExposure]): throws, or says whether it must go out
+/// reduce-only.
+bool ledgerHlEnsureExposureOn(
+  HlHeldPosition held,
+  HlMarket market, {
+  required bool isBuy,
+  required double size,
+  bool reduceOnly = false,
+}) {
+  final check = hlExposureCheck(
+    market: market,
+    held: held,
+    isBuy: isBuy,
+    size: size,
+    reduceOnly: reduceOnly,
+    // A Ledger ticket offers 1x isolated only in this version, whatever
+    // the spending wallet is offered ([ledgerHlLeverage]).
+    limits: HlLeverageLimits.locked,
+  );
+  check.ensureAllows(sentReduceOnly: true);
+  return reduceOnly || check.mustReduceOnly;
+}
+
+/// The leverage a Ledger order carries: 1x on every market in this
+/// version (no control on a Ledger ticket). Anything else is refused, never
+/// lowered to fit.
+int ledgerHlLeverage(HlMarket market, int requested) {
+  if (market.isSpot) return 1;
+  if (requested != kHlLockedLeverage) {
+    throw const LeverageCapExceededException(kHlLockedLeverage);
+  }
+  return kHlLockedLeverage;
+}
+
 String? _paired(WidgetRef ref, String walletId) {
   final identity = ref.read(ledgerIdentityProvider(walletId));
   return identity != null && identity.hasVerifiedEvm
@@ -214,6 +297,18 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
   final paired = _paired(ref, walletId);
   if (paired == null) return null;
   final factory = ref.read(ledgerHlExecutorFactoryProvider);
+  final lev = ledgerHlLeverage(market, leverage);
+  // The exposure rule, before any device prompt: an unknown account, or an
+  // add to (or flip of) a position held outside what the app offers (above its leverage, or cross while not offered), stops here.
+  // Judged on the market's own price now and again on the live price below.
+  final account = ref.read(ledgerHlAccountProvider(walletId)).valueOrNull;
+  final listedPx = market.midPx > 0 ? market.midPx : market.markPx;
+  ledgerHlEnsureExposure(account, market,
+      isBuy: isBuy,
+      size: listedPx > 0
+          ? sizeFromUsd(
+              usd: marginUsd * lev, px: listedPx, szDecimals: market.szDecimals)
+          : 0);
 
   // 1) Builder fee, one readable prompt on the device itself (O17). The
   // builder is read once and the same one is approved and put on the
@@ -230,25 +325,43 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
     }
   }
 
-  // 2) Leverage for perps, only when the account setting differs.
-  final lev = market.isSpot ? 1 : leverage.clamp(1, market.maxLeverage).toInt();
+  // 2) Leverage for perps: written only on a flat market, and always 1x
+  //    isolated (a Ledger ticket offers no leverage or cross margin in
+  //    this version, ledgerHlLeverage). An open position, opened here or elsewhere
+  //    at any leverage or margin mode, is never rewritten: the order
+  //    trades at the venue's own setting for it. The account is known here
+  //    (the exposure rule above refuses an unknown one).
+  // The position read fresh first, and the rule judged on it BEFORE the
+  // leverage write: a position opened elsewhere since the ticket's read is
+  // never written over, and an add to one outside what the app offers stops here.
+  ({HlHeldPosition held, DateTime at})? fresh;
+  if (!market.isSpot) {
+    fresh = await ledgerHlFreshHeldPosition(ref, paired, market);
+    if (!context.mounted) return null;
+    ledgerHlEnsureExposureOn(fresh.held, market,
+        isBuy: isBuy,
+        size: listedPx > 0
+            ? sizeFromUsd(
+                usd: marginUsd * lev,
+                px: listedPx,
+                szDecimals: market.szDecimals)
+            : 0);
+  }
   if (!market.isSpot) {
     // The region's leverage cap, at the same point the spending wallet
     // checks it (before the venue is asked to set the leverage).
-    RuntimeCapabilitiesService.instance.ensureLeverageAllowed(lev);
-    final account = ref.read(ledgerHlAccountProvider(walletId)).valueOrNull;
-    // Positions carry the wire coin ('xyz:TSLA').
-    final position = _positionFor(account, market.wireCoin);
-    // An open position keeps its margin mode: adding to it never flips
-    // isolated to cross (or back). The ticket prefills its leverage, so
-    // only a leverage the user moved on purpose differs here.
-    final isCross = position != null
-        ? position.isCross && !market.onlyIsolated
-        : !market.onlyIsolated;
-    final matches = position != null &&
-        position.leverageValue == lev &&
-        (position.leverageType == 'cross') == isCross;
-    if (!matches) {
+    // The same leverage gate the spending wallet's order paths ask
+    // (HlLeverageGate.hlEnsureOrderLeverage), at the same point: before
+    // the venue is asked to set the leverage.
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, lev, isCross: false);
+    final held = fresh!.held;
+    if (!held.known) {
+      throw const HlExposureRefusedException(
+          HlExposureRefusal.positionUnknown);
+    }
+    const isCross = false;
+    if (held.position == null) {
       final intent = LedgerHyperliquidIntents.updateLeverage(
         walletId: walletId,
         account: paired,
@@ -299,7 +412,23 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
     szDecimals: market.szDecimals,
     isSpot: market.isSpot,
   );
-  if (size <= 0 || !meetsMinNotional(px: checkPx, sz: size)) {
+  // The exposure rule on the size actually sent: a reduction of a
+  // position held outside what the app offers (above its leverage, or cross while not offered) goes out reduce-only. On the fresh
+  // read, read once more when the leverage prompt took longer than the
+  // bound ([kHlPositionsFreshFor]).
+  if (fresh != null &&
+      DateTime.now().difference(fresh.at) > kHlPositionsFreshFor) {
+    fresh = await ledgerHlFreshHeldPosition(ref, paired, market);
+    if (!context.mounted) return null;
+  }
+  final reduceOnly = fresh == null
+      ? ledgerHlEnsureExposure(
+          ref.read(ledgerHlAccountProvider(walletId)).valueOrNull, market,
+          isBuy: isBuy, size: size)
+      : ledgerHlEnsureExposureOn(fresh.held, market,
+          isBuy: isBuy, size: size);
+  if (size <= 0 ||
+      (!reduceOnly && !meetsMinNotional(px: checkPx, sz: size))) {
     showMessageSnackBar(
         context: context, message: l10n.ledgerOrderTooSmall, error: true);
     return null;
@@ -330,7 +459,7 @@ Future<HlOrderResult?> runLedgerHlMarketOrder(
     px: px,
     sz: sz,
     tif: 'Ioc',
-    reduceOnly: false,
+    reduceOnly: reduceOnly,
     cloid: ledgerNewCloid(),
     builderAddress: builder?.builderAddress,
     builderFeeTenthsBp: builder?.defaultFeeTenthsBp,
@@ -652,19 +781,39 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
   trail.validate(market: market, isBuy: isBuy, referencePrice: reference);
   if (!context.mounted) return null;
   final factory = ref.read(ledgerHlExecutorFactoryProvider);
-  final lev = leverage.clamp(1, market.maxLeverage).toInt();
-  if (!reduceOnly) {
+  // A Ledger ticket is 1x isolated in this version, and only when the stop
+  // opens exposure on a flat market (both callers send reduce-only exits).
+  // The exposure rule first: an unknown account, or an add to a position
+  // held outside what the app offers (above its leverage, or cross while not offered), stops here; a reduction goes reduce-only.
+  // A stop that can add exposure is judged on a fresh read of the
+  // market's dex, before any leverage write; an exit on the account read.
+  final account = ref.read(ledgerHlAccountProvider(walletId)).valueOrNull;
+  final held = reduceOnly
+      ? ledgerHlHeldPosition(account, market)
+      : (await ledgerHlFreshHeldPosition(ref, paired, market)).held;
+  if (!context.mounted) return null;
+  final sendReduceOnly = ledgerHlEnsureExposureOn(held, market,
+      isBuy: isBuy, size: size, reduceOnly: reduceOnly);
+  // An exit makes no leverage write and is sized in coins: the requested
+  // leverage (a held position's own) only matters when the stop can open.
+  final lev = sendReduceOnly ? 1 : ledgerHlLeverage(market, leverage);
+  if (!sendReduceOnly && held.position == null) {
+    // The same leverage gate the spending wallet's order paths ask
+    // (HlLeverageGate.hlEnsureOrderLeverage), at the same point: before
+    // the venue is asked to set the leverage.
+    RuntimeCapabilitiesService.instance
+        .hlEnsureOrderLeverage(market, lev, isCross: false);
     final intent = LedgerHyperliquidIntents.updateLeverage(
       walletId: walletId,
       account: paired,
       assetId: market.assetId,
       coin: market.coin,
       leverage: lev,
-      isCross: isCross && !market.onlyIsolated,
+      isCross: false,
       summary: {
         'Market': HlMarket.baseCoin(market.coin),
         'Leverage': '${lev}x',
-        'Margin': isCross && !market.onlyIsolated ? 'Cross' : 'Isolated',
+        'Margin': 'Isolated',
       },
     );
     final outcome = await showLedgerApprovalSheet<void>(
@@ -693,7 +842,7 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
     isBuy: isBuy,
     size: size,
     trail: trail,
-    reduceOnly: reduceOnly,
+    reduceOnly: sendReduceOnly,
     summary: {
       l10n.ledgerSummaryMarket: HlMarket.baseCoin(market.coin),
       l10n.ledgerSummaryOrder: l10n.hlOrdersTrailingStopMarket,
@@ -704,7 +853,7 @@ Future<HlOrderResult?> runLedgerHlTrailingStop(
           '${trail.retracement}${trail.percent ? '%' : ' USD'}',
       l10n.ledgerSummaryActivation:
           trail.activationPrice?.toString() ?? l10n.ledgerSummaryImmediately,
-      l10n.ledgerSummaryReduceOnly: reduceOnly ? l10n.yes : l10n.betNo,
+      l10n.ledgerSummaryReduceOnly: sendReduceOnly ? l10n.yes : l10n.betNo,
     },
   );
   if (!context.mounted) return null;

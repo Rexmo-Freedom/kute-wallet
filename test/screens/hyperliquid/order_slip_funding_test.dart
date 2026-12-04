@@ -40,8 +40,11 @@ import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/hyperliquid_fee_summary.dart';
 import 'package:kute/screens/shared/money_fee_summary.dart';
 import 'package:kute/screens/shared/slip_stat_tiles.dart' show SlipJourney;
+import 'package:kute/screens/shared/kute_skeleton.dart';
 import 'package:kute/services/one_balance/bitcoin_funded_order.dart'
     show
+        spendingBitcoinLandingKnownUsdProvider,
+        spendingBitcoinLandingUsdProvider,
         fundedOrderGraph,
         SlipFundingDecision,
         SlipFundingRoute,
@@ -68,6 +71,7 @@ import '../../helpers/ink_contrast.dart';
 import '../../helpers/render_png.dart';
 import '../../helpers/shell_bar_harness.dart';
 import '../../helpers/runtime_policy_fixture.dart';
+import '../../helpers/hl_flat_positions.dart';
 
 /// The Dollars door: what is added, then the order placed right after it
 /// ("Add \$X · \$Y on Yes", "Add \$X · Long \$Y").
@@ -260,7 +264,9 @@ Future<void> _pumpSlip(WidgetTester tester,
     List<FundedOrderRecord>? funded,
     bool withWallet = false,
     double width = 390,
-    double textScale = 1}) async {
+    double textScale = 1,
+    double bitcoinUsd = 0,
+    bool bitcoinKnown = true}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -268,6 +274,7 @@ Future<void> _pumpSlip(WidgetTester tester,
   installShellBar();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      hlFlatPositionsOverride,
       settingsProvider.overrideWith((_) => SettingsModel(Settings(
             currency: 'USD',
             language: 'en',
@@ -295,6 +302,12 @@ Future<void> _pumpSlip(WidgetTester tester,
       hyperliquidMoveRailProvider.overrideWithValue(rail),
       if (funded != null)
         fundedOrdersProvider.overrideWith(() => _Funded(funded)),
+      if (bitcoinUsd > 0 || !bitcoinKnown) ...[
+        spendingBitcoinLandingUsdProvider
+            .overrideWith((_) => bitcoinKnown ? bitcoinUsd : 0),
+        spendingBitcoinLandingKnownUsdProvider
+            .overrideWith((_) => bitcoinKnown ? bitcoinUsd : null),
+      ],
     ],
     // The bar over the slip is the slip's button (shell_bar_harness.dart).
     child: shellBarApp(
@@ -1152,5 +1165,114 @@ void main() {
     expect(margin, greaterThan(25));
     expect(margin, lessThan(30.49));
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('Max choice (founder, 1 December 2026)', () {
+    double barMargin(WidgetTester tester) =>
+        double.parse(barPrimaryLabel(tester).split(r'$').last);
+
+    double rowUsd(WidgetTester tester, String choice) {
+      final row = find.byKey(ValueKey('max-choice-$choice'));
+      final text = tester
+          .widgetList<Text>(
+              find.descendant(of: row, matching: find.byType(Text)))
+          .map((t) => t.data ?? '')
+          .lastWhere((t) => t.startsWith(r'$'));
+      return double.parse(text.substring(1).replaceAll(',', ''));
+    }
+
+    testWidgets(
+        'with Bitcoin, Max asks: Dollars fills what Dollars fund, no Bitcoin',
+        (tester) async {
+      await _pumpSlip(tester,
+          venueUsd: 0.49, dollarsUsd: 30, bitcoinUsd: 50, rail: rail);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      expect(find.text('Use maximum'), findsOneWidget);
+      expect(find.text('Dollars'), findsOneWidget);
+      expect(find.text('Dollars and Bitcoin'), findsOneWidget);
+      expect(find.text('Your Bitcoin is swapped to dollars for this order.'),
+          findsOneWidget);
+      final dollars = rowUsd(tester, 'dollars');
+      final wallet = rowUsd(tester, 'wallet');
+      expect(dollars, greaterThan(20));
+      expect(dollars, lessThan(30.49));
+      expect(wallet, greaterThan(dollars + 40));
+      expect(events.where((e) => e.$1 == 'max_choice_shown'), hasLength(1));
+      await tester.tap(find.byKey(const ValueKey('max-choice-dollars')));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(barPrimaryLabel(tester), startsWith('Long '));
+      expect(barMargin(tester), closeTo(dollars, 0.001));
+      // The order the Dollars figure stands for is a plain move from
+      // Dollars: no "Add", no Bitcoin leg shown.
+      expect(find.textContaining(RegExp(r'^Add \$[^ ]+ · ')), findsNothing);
+      final picked =
+          events.singleWhere((e) => e.$1 == 'max_choice_selected').$2!;
+      expect(picked['venue'], 'investing');
+      expect(picked['choice'], 'dollars');
+      expect(picked['amount_usd'], closeTo(dollars, 0.001));
+      // Max's own event as before.
+      expect(events.where((e) => e.$1 == 'order_slip_available_tapped'),
+          hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('Dollars and Bitcoin fills the whole wallet', (tester) async {
+      await _pumpSlip(tester,
+          venueUsd: 0.49, dollarsUsd: 30, bitcoinUsd: 50, rail: rail);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      final wallet = rowUsd(tester, 'wallet');
+      await tester.tap(find.byKey(const ValueKey('max-choice-wallet')));
+      await _frames(tester, 10);
+      expect(barMargin(tester), closeTo(wallet, 0.001));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('no Bitcoin: Max fills at once, no sheet', (tester) async {
+      await _pumpSlip(tester, venueUsd: 0.49, dollarsUsd: 30, rail: rail);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(barMargin(tester), greaterThan(25));
+      expect(events.where((e) => e.$1 == 'max_choice_shown'), isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets(
+        'Bitcoin not known yet: its row loads and cannot be picked; '
+        'dismissing writes nothing', (tester) async {
+      await _pumpSlip(tester,
+          venueUsd: 0.49, dollarsUsd: 30, bitcoinKnown: false, rail: rail);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      final walletRow = find.byKey(const ValueKey('max-choice-wallet'));
+      expect(find.descendant(of: walletRow, matching: find.byType(SkeletonBar)),
+          findsOneWidget);
+      await tester.tap(walletRow);
+      await _frames(tester, 4);
+      expect(find.text('Use maximum'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await _frames(tester, 6);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(events.where((e) => e.$1 == 'max_choice_dismissed'),
+          hasLength(1));
+      expect(events.where((e) => e.$1 == 'order_slip_available_tapped'),
+          isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets(
+        'Max is the whole wallet even when the Investing cash covers the '
+        'amount typed (it used to be the Investing cash alone)',
+        (tester) async {
+      await _pumpSlip(tester, venueUsd: 100, dollarsUsd: 60, rail: rail);
+      await _typeOnKeypad(tester, '20');
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 10);
+      expect(barMargin(tester), greaterThan(140));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 }

@@ -21,7 +21,7 @@ import 'package:kute/providers/placing_polymarket_bet_provider.dart'
     show PlacingBet, PlacingBetStatus;
 import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart';
 import 'package:kute/screens/hyperliquid/components/hl_format.dart'
-    show formatHlSize, hlFriendlyName;
+    show formatHlSize, hlFriendlyName, hlLeverageFigure;
 import 'package:kute/screens/portfolio/components/position_rows.dart'
     show PlacingBetRow, PortfolioPositionRow, kPortfolioRowImage;
 import 'package:kute/screens/shared/standing_order_slips.dart';
@@ -138,15 +138,20 @@ class StandingOrderRow extends StatelessWidget {
                 ? l10n.longLabel
                 : l10n.shortLabel;
         return PortfolioPositionRow(
-          leading: ClipOval(
-            // The logo under the coin the venue holds it by, as the
-            // listed row (a builder dex's perp: "xyz:NVDA").
-            child: HlCoinIcon(
-                coin: order.marketKey,
-                wireCoin:
-                    order.marketKind == 'spot' ? null : order.positionCoin,
-                size: kPortfolioRowImage.w),
-          ),
+          // Web: no logo to draw, no box and no gap (hlLogoOrNull).
+          leading: hlLogoOrNull(
+              () => ClipOval(
+                    // The logo under the coin the venue holds it by, as
+                    // the listed row (a builder dex's perp: "xyz:NVDA").
+                    child: HlCoinIcon(
+                        coin: order.marketKey,
+                        wireCoin: order.marketKind == 'spot'
+                            ? null
+                            : order.positionCoin,
+                        size: kPortfolioRowImage.w),
+                  ),
+              coin: order.marketKey,
+              wireCoin: order.marketKind == 'spot' ? null : order.positionCoin),
           // The listed row's name for the coin where it has one.
           title: hlFriendlyName(order.marketKey) ?? order.marketTitle,
           subtitle: status != null
@@ -156,10 +161,23 @@ class StandingOrderRow extends StatelessWidget {
               : order.marketKind == 'spot'
                   ? '${formatHlSize(order.filledSize ?? order.size)} '
                       '${order.marketKey} · $side'
-                  : '$side · ${formatHlSize(order.filledSize ?? order.size)} '
-                      '${order.marketKey}',
+                  // Above 1x the leverage after the side, as the listed
+                  // row (founder, 1 December 2026).
+                  : [
+                      side,
+                      if (hlLeverageFigure(order.leverage) case final x?) x,
+                      '${formatHlSize(order.filledSize ?? order.size)} '
+                          '${order.marketKey}',
+                    ].join(' · '),
           // Balances hidden: no size, as the listed row.
-          hiddenSquareLine: status != null ? '$side · $status' : side,
+          hiddenSquareLine: status != null
+              ? '$side · $status'
+              : order.marketKind == 'spot'
+                  ? side
+                  : [
+                      side,
+                      if (hlLeverageFigure(order.leverage) case final x?) x,
+                    ].join(' · '),
           chip: side,
           value: formatDollars(order.placedUsd),
           onTap: onTap,

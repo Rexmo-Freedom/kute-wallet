@@ -201,7 +201,7 @@ tasks.configureEach { task ->
 
 dependencies {
     // Official BDK mobile bindings. Keep Wallet 3.0 SQLite compatibility.
-    implementation('org.bitcoindevkit:bdk-android:3.1.0') {
+    implementation('org.bitcoindevkit:bdk-android:3.2.0') {
         exclude group: 'net.java.dev.jna', module: 'jna'
     }
     // The older transitive JNA has 4 KB x86_64 segments. This upstream
@@ -209,7 +209,7 @@ dependencies {
     implementation 'net.java.dev.jna:jna:5.19.1@aar'
     // Native (NDK) crash capture: SIGSEGV/SIGABRT in libflutter.so and the
     // Rust FFI libs (BDK, Breez) now reach Crashlytics directly. The BoM is
-    // pinned to the one firebase_core 4.15.0 uses (FirebaseSDKVersion) so
+    // pinned to the one firebase_core 4.15.2 uses (FirebaseSDKVersion) so
     // the NDK artifact matches the crashlytics the Flutter plugin pulls.
     implementation platform('com.google.firebase:firebase-bom:34.19.0')
     implementation 'com.google.firebase:firebase-crashlytics-ndk'
@@ -228,5 +228,5 @@ dependencies {
     // wallet creation died with NoSuchMethodError (2.1.0/2.1.1).
     implementation 'androidx.credentials:credentials:1.3.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }

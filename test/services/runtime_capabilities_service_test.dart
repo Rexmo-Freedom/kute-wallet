@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlLeverageLimits;
 import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/runtime_policy_snapshot_store.dart';
 import 'package:kute/services/investment_provider_availability.dart';
@@ -1108,68 +1110,116 @@ void main() {
     expect(service.snapshot, isNull);
   });
 
-  test('the leverage cap is read from the snapshot for this region', () async {
-    Map<String, dynamic> withInvesting(Object? cap, {bool present = true}) => {
-          ...policy(),
-          if (present) 'investing': {'maxLeverage': cap},
-        };
-    setup((_) => http.Response(jsonEncode(withInvesting(null)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, isNull, reason: 'null means the venue max');
-    expect(service.offeredLeverage(40), 40);
-    service.ensureLeverageAllowed(40);
-    service.dispose();
+  // Leverage is switched by Advanced alone (founder, 30 November 2026):
+  // locked it is 1x isolated; unlocked it is each market's own maximum,
+  // and the policy's investing.maxLeverage is not applied.
+  Map<String, dynamic> withAdvanced(Object? advanced,
+          {Object? cap = 3, bool capPresent = true}) =>
+      {
+        ...policy(),
+        'capabilities': {
+          ...policy()['capabilities'] as Map<String, dynamic>,
+          if (advanced != null) 'trading.advanced': advanced,
+        },
+        if (capPresent) 'investing': {'maxLeverage': cap},
+      };
 
-    setup((_) => http.Response(jsonEncode(withInvesting(2)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 2);
-    expect(service.offeredLeverage(40), 2);
-    expect(service.offeredLeverage(1), 1);
-    service.ensureLeverageAllowed(2);
-    expect(
-        () => service.ensureLeverageAllowed(3),
-        throwsA(isA<LeverageCapExceededException>()
-            .having((e) => e.maxLeverage, 'cap', 2)));
-    expect(const LeverageCapExceededException(2).toString(), contains('2x'));
-    service.dispose();
-
-    // A snapshot that says nothing about leverage is read as the most
-    // conservative cap, never as no cap.
-    setup((_) =>
-        http.Response(jsonEncode(withInvesting(null, present: false)), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1);
-    service.dispose();
-
-    setup((_) => http.Response(jsonEncode(withInvesting('x')), 200));
-    expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 1, reason: 'malformed reads as 1x');
+  test('leverage stays 1x isolated while Advanced is not allowed, whatever '
+      'investing.maxLeverage says', () async {
+    for (final advanced in <Object?>[
+      null, // not named: unknown_capability
+      {'allowed': false, 'reason': 'disabled'},
+      {'allowed': true, 'reason': 'allowed', 'comingSoon': true},
+      // An allow whose reason is not the policy's own word: locked.
+      {'allowed': true},
+      {'allowed': true, 'reason': 'something_new'},
+    ]) {
+      for (final cap in <Object?>[null, 20]) {
+        setup((_) =>
+            http.Response(jsonEncode(withAdvanced(advanced, cap: cap)), 200));
+        expect(await service.refresh(), isTrue);
+        expect(service.hlLeverageUnlocked, isFalse, reason: '$advanced');
+        expect(service.maxLeverage, 1);
+        expect(service.offeredLeverage(40), 1);
+        expect(
+            service.hlLeverageLimits(venueMax: 40, onlyIsolated: false),
+            HlLeverageLimits.locked);
+        service.ensureLeverageAllowed(1);
+        expect(
+            () => service.ensureLeverageAllowed(2),
+            throwsA(isA<LeverageCapExceededException>()
+                .having((e) => e.maxLeverage, 'cap', 1)
+                .having((e) => e.marketMaximum, 'market', isFalse)));
+        service.dispose();
+      }
+    }
+    setup((_) => http.Response('{}', 200));
   });
 
-  test('an outage can only tighten the leverage cap', () async {
+  test('Advanced allowed: each market\'s own maximum, isolated or cross; '
+      'the policy cap is not applied', () async {
+    for (final cap in <Object?>[1, 3, null]) {
+      setup((_) => http.Response(
+          jsonEncode(withAdvanced({'allowed': true, 'reason': 'allowed'}, cap: cap)), 200));
+      expect(await service.refresh(), isTrue);
+      expect(service.hlLeverageUnlocked, isTrue);
+      expect(service.maxLeverage, isNull, reason: 'no app-wide cap');
+      expect(service.offeredLeverage(40), 40, reason: 'policy cap $cap ignored');
+      expect(service.offeredLeverage(0), 1);
+      expect(service.hlLeverageLimits(venueMax: 40, onlyIsolated: false),
+          const HlLeverageLimits(maxLeverage: 40, crossAllowed: true));
+      expect(service.hlLeverageLimits(venueMax: 10, onlyIsolated: true),
+          const HlLeverageLimits(maxLeverage: 10, crossAllowed: false));
+      service.ensureLeverageAllowed(40);
+      // The snapshot's own field keeps its meaning (present and null: no
+      // cap), it is just not read for what the app offers.
+      expect(service.snapshot!.maxLeverage, cap);
+      service.dispose();
+    }
+    setup((_) => http.Response('{}', 200));
+  });
+
+  test('the snapshot\'s maxLeverage field keeps its parsing', () async {
+    setup((_) => http.Response(
+        jsonEncode(withAdvanced(null, cap: null, capPresent: false)), 200));
+    expect(await service.refresh(), isTrue);
+    expect(service.snapshot!.maxLeverage, 1, reason: 'absent reads as 1');
+    service.dispose();
+    setup((_) => http.Response(jsonEncode(withAdvanced(null, cap: 'x')), 200));
+    expect(await service.refresh(), isTrue);
+    expect(service.snapshot!.maxLeverage, 1, reason: 'malformed reads as 1');
+    expect(const LeverageCapExceededException(2).toString(), contains('2x'));
+  });
+
+  test('leverage needs a trusted allow: an outage locks it; none ever seen '
+      'is 1x',
+      () async {
     var fail = false;
     setup((_) => fail
         ? http.Response('down', 503)
-        : http.Response(
-            jsonEncode({
-              ...policy(),
-              'investing': {'maxLeverage': 5},
-            }),
-            200));
-    // Never fetched: 1x.
+        : http.Response(jsonEncode(withAdvanced({'allowed': true, 'reason': 'allowed'})), 200));
+    // Never fetched: locked.
+    expect(service.hlLeverageUnlocked, isFalse);
     expect(service.maxLeverage, 1);
     expect(service.offeredLeverage(40), 1);
     expect(await service.refresh(), isTrue);
-    expect(service.maxLeverage, 5);
-    // Expired and unreachable: the last cap seen for this session holds.
+    expect(service.offeredLeverage(40), 40);
+    // Expired and unreachable, within the offline grace: Advanced keeps
+    // its held allow (unchanged), but leverage asks for a trusted allow
+    // from a loaded policy and fails closed.
     now = now.add(const Duration(minutes: 6));
     fail = true;
     expect(await service.refresh(), isFalse);
     expect(service.snapshot, isNull);
-    expect(service.maxLeverage, 5);
-    // Another session inherits nothing: back to 1x.
+    expect(service.decision('trading.advanced').allowed, isTrue);
+    expect(service.decision('trading.advanced').reason, 'offline_grace');
+    expect(service.hlLeverageUnlocked, isFalse);
+    expect(service.offeredLeverage(40), 1);
+    // Another session inherits nothing: locked.
     session = 'wallet-b';
+    expect(service.hlLeverageUnlocked, isFalse);
     expect(service.maxLeverage, 1);
+    expect(kOfflineAllowedCapabilities, isNot(contains('trading.advanced')));
   });
 
   test('the jurisdiction gates fail closed while exits stay open', () async {

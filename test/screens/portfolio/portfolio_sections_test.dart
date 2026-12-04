@@ -943,7 +943,7 @@ void main() {
   testWidgets(
       'Positions: the open positions under plain "Investing" and '
       '"Predictions" headings, biggest first, as the Activity tab\'s squares '
-      '(an odd last one the wide card): the P&L in money over its %, the '
+      '(an odd last one the lone card): the P&L in money over its %, the '
       'side first on the line under the name',
       (tester) async {
     await _mount(tester,
@@ -978,8 +978,9 @@ void main() {
       r'$2.40',
       r'$1.20'
     ]);
-    // The squares two by two, the odd third the wide card; one lone
-    // Investing position the wide card too. Never a lone half square.
+    // The squares two by two, the odd third and one lone Investing
+    // position the lone card (founder, 1 December 2026). Never a lone
+    // half square.
     expect(
         find.descendant(
             of: predictions,
@@ -988,12 +989,12 @@ void main() {
     expect(
         find.descendant(
             of: predictions,
-            matching: find.byKey(const ValueKey('portfolio-wide'))),
+            matching: find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     expect(
         find.descendant(
             of: investing,
-            matching: find.byKey(const ValueKey('portfolio-wide'))),
+            matching: find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     // The P&L since each was opened: the money over its percent.
     expect(_rolling(tester, rows.at(0), 'portfolio-row-pnl-usd'), r'▲ $0.80');

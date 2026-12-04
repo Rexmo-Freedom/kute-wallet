@@ -48,6 +48,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kute/platform/web_image.dart' show WebImagesOff;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/balance_history.dart' show BalanceRange;
 import 'package:kute/models/portfolio_performance.dart'
@@ -57,12 +58,11 @@ import 'package:kute/providers/unified_search_provider.dart'
 import 'package:kute/screens/share/brag/brag_card.dart';
 import 'package:kute/screens/share/brag/brag_data.dart';
 import 'package:kute/screens/share/brag/pnl_share_card.dart';
-import 'package:kute/screens/share/cards/share_card_copy.dart'
-    show withGetKuteLine;
 import 'package:kute/screens/share/cards/share_card_frame.dart'
     show ShareCardSal, kShareCardRadius, kShareCardSize;
 import 'package:kute/screens/share/share_market_sheet.dart'
-    show shareLinkWithReferral;
+    show shareLinkWithReferral, shareRefOfLink;
+import 'package:kute/services/share_target.dart' show newShareToken;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -97,11 +97,13 @@ Future<void> showBragPnlPreviewSheet(BuildContext context,
       builder: (_) => BragPreviewSheet(pnl: (range: range, venue: venue)),
     );
 
-/// The share text: "{title} on Kute {link}?ref={code}".
-String bragShareText(BuildContext context, BragData data) => withGetKuteLine(
-    context.l10n,
+/// The share text: "{title} on Kute {link}?ref={code}". [token]: the
+/// share token minted for this share (a market link carries it).
+String bragShareText(BuildContext context, BragData data, {String? token}) =>
     context.l10n.bragShareText(
-        data.title, shareLinkWithReferral(data.link, code: data.referralCode)));
+        data.title,
+        shareLinkWithReferral(data.link,
+            code: data.referralCode, token: token));
 
 class BragPreviewSheet extends ConsumerStatefulWidget {
   /// [data] null: the portfolio card, from the live providers; with
@@ -176,7 +178,10 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
     final boundary =
         _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) return;
-    final text = bragShareText(context, data);
+    final token = newShareToken();
+    final text = bragShareText(context, data, token: token);
+    final shareRef = shareRefOfLink(shareLinkWithReferral(data.link,
+        code: data.referralCode, token: token));
     final box = context.findRenderObject() as RenderBox?;
     final origin = box != null && box.hasSize
         ? (box.localToGlobal(Offset.zero) & box.size)
@@ -201,6 +206,7 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
       if (opened) {
         TrackingService.track('brag_shared', params: {
           'kind': data.kind.name,
+          'link_kind': 'web',
           'card': data is BragPnl
               ? 'pnl'
               : data is BragWin
@@ -209,6 +215,7 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
           if (data is BragPnl) 'range': data.range.label,
           if (data is BragPortfolio && data is! BragPnl)
             'holdings_count': math.max(data.openCount, data.top.length),
+          ...shareRef,
         });
       }
     } catch (_) {
@@ -263,15 +270,19 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
                 child: FittedBox(
                   child: RepaintBoundary(
                     key: _boundary,
-                    child: data is BragPnl
-                        ? PnlShareCard(
-                            data: data,
-                            mark: ShareCardSal.peek(),
-                            lineSeed: _lineSeed)
-                        : BragCard(
-                            data: data,
-                            mark: ShareCardSal.peek(),
-                            lineSeed: _lineSeed),
+                    // Captured with toImage, which cannot hold the web's
+                    // <img> views: on web the logos draw their stand-ins.
+                    child: WebImagesOff(
+                      child: data is BragPnl
+                          ? PnlShareCard(
+                              data: data,
+                              mark: ShareCardSal.peek(),
+                              lineSeed: _lineSeed)
+                          : BragCard(
+                              data: data,
+                              mark: ShareCardSal.peek(),
+                              lineSeed: _lineSeed),
+                    ),
                   ),
                 ),
               ),

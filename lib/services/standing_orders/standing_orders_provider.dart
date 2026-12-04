@@ -63,6 +63,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlSettingSource;
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/venue_intents.dart';
@@ -1025,7 +1027,7 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
     final id = newId();
     final isLimit = intent.isLimit;
     final price = isLimit
-        ? intent.limitPrice.clamp(0.01, 0.99).toDouble()
+        ? intent.limitPrice.clamp(0.0001, 0.9999).toDouble()
         : _onTick(polymarketFundedWorstPrice(intent), intent);
     final shares = PolymarketOrderPlan.sharesFor(intent.amount, price);
     if (shares <= 0 || price <= 0) return;
@@ -1218,6 +1220,8 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
       readyUsd: intent.readyAtQueueUsd,
       slippagePct: intent.slippagePct,
       leverage: intent.leverage,
+      isCross: intent.isCross,
+      sizedUnder: intent.sizedUnder?.name,
       marketKind: intent.kind == HlMarketKind.spot ? 'spot' : 'perp',
       // The coin the account will list the position under: a builder
       // dex's perp is held dex-qualified ("xyz:NVDA"), not under the
@@ -1725,6 +1729,14 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
             isLong: order.isBuy,
             marginUsd: order.amountUsd,
             leverage: order.leverage,
+            isCross: order.isCross,
+            // An unknown name (a newer app's) is never read as "chosen":
+            // the order then requires a position's setting, the stricter.
+            sizedUnder: switch (order.sizedUnder) {
+              null => null,
+              'restingOrders' => HlSettingSource.restingOrders,
+              _ => HlSettingSource.position,
+            },
             slippagePct: order.slippagePct,
             expectedPx: order.approvedPrice,
             marketLabel: order.marketTitle,

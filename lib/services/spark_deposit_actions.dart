@@ -100,10 +100,15 @@ class SparkDepositActions {
     required this.loadSdk,
     required this.currentWalletId,
     this.sdkLoadTimeout = const Duration(seconds: 15),
+    this.onDepositClaimed,
   });
 
   final Future<BreezSdk> Function(String walletId) loadSdk;
   final String? Function() currentWalletId;
+
+  /// Called after a claim this app made reports the money received or on
+  /// its way (a manual claim emits no SDK claimed-deposit event).
+  final void Function(String walletId)? onDepositClaimed;
   final Duration sdkLoadTimeout;
   final Set<(String, String, int)> _busy = {};
 
@@ -248,6 +253,9 @@ class SparkDepositActions {
   /// Errors the SDK raises before the service can accept a claim.
   static bool _failedBeforeClaim(Object error) =>
       error is SdkError_MaxDepositClaimFeeExceeded ||
+      // 0.29: a deposit too small to claim is refused before the claim
+      // reaches the provider, so it failed cleanly (never "status unknown").
+      error is SdkError_DepositTooSmall ||
       error is SdkError_MissingUtxo ||
       error is SdkError_ChainServiceError;
 
@@ -333,6 +341,19 @@ class SparkDepositActions {
       throw const SparkDepositActionException(
           SparkDepositActionReason.invalidFee);
     }
+    final result = await _claim(
+        walletId, txid, vout, maxFeeSats, early);
+    if (result.outcome == SparkDepositClaimOutcome.submitted ||
+        result.outcome == SparkDepositClaimOutcome.alreadyReceived) {
+      try {
+        onDepositClaimed?.call(walletId);
+      } catch (_) {}
+    }
+    return result;
+  }
+
+  Future<SparkDepositClaimResult> _claim(String walletId, String txid,
+      int vout, BigInt maxFeeSats, bool early) {
     return _run(
       walletId: walletId,
       txid: txid,
@@ -361,7 +382,8 @@ class SparkDepositActions {
             request: ClaimDepositRequest(
               txid: txid,
               vout: vout,
-              maxFee: MaxFee.fixed(amount: maxFeeSats),
+              maxFee:
+                  MaxFee(onchain: MaxOnchainFee.fixed(amount: maxFeeSats)),
             ),
           );
           return _claimResult(response.outcome);

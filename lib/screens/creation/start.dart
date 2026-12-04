@@ -1,4 +1,25 @@
-import 'dart:io' show Platform;
+// lib/screens/creation/start.dart
+//
+// The welcome screen: Log in (pill) over Create account (the bar).
+//
+// WE FOUND YOUR WALLET (founder, 1 December 2026: "if we detect a passkey
+// we instantly open a sheet saying we have detected that you have had a
+// wallet with you. would you like to recover it?"): on iOS and Android,
+// when the app has NO wallet at all, one quiet passkey discovery runs after
+// the first frame, at most ONCE per install (PasskeyStartCheck in
+// passkey_found_offer.dart: Breez's home, then Kute Money's only when
+// Breez's reported no wallet, so nobody gets two system sheets they did not
+// ask for; the offer's "Find newer wallets" asks the other home on a tap).
+// A phone with no passkey on either home fails fast on both and nothing
+// shows; closing the system sheet changes
+// nothing either. Found wallets open the offer: Restore goes through the
+// PIN screens in recovery mode to the existing restore with the chosen
+// wallet in memory; Create a new wallet goes through the normal create
+// path, which then asks no discovery again. Never on the web, and never
+// for a share arrival (its own onboarding sheets come first). Log in stays
+// the manual way.
+
+import 'dart:async';
 import 'dart:math';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -9,15 +30,31 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
 import 'package:kute/l10n/l10n.dart';
+import 'package:kute/helpers/passkey_account_name.dart';
+import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/set_pin.dart';
-import 'package:kute/screens/shared/custom_button.dart';
+import 'package:kute/services/share_targets.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
-    show KuteBarPrimaryButton;
+    show KuteBarPrimaryButton, KuteBarSecondaryPill;
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/services/tracking_service.dart';
+import 'package:kute/platform/platform_caps.dart';
+import 'package:kute/platform/kute_wide_frames.dart';
 
 class Start extends ConsumerStatefulWidget {
-  const Start({super.key});
+  const Start({
+    super.key,
+    @visibleForTesting this.passkeyCheck,
+    @visibleForTesting this.localAuth,
+  });
+
+  /// Test seam: the first-open passkey check. Null: the real one.
+  final PasskeyStartCheck? passkeyCheck;
+
+  /// Test seam: the unlock-method probe. Null: the real one.
+  final LocalAuthentication? localAuth;
 
   @override
   _StartState createState() => _StartState();
@@ -26,7 +63,6 @@ class Start extends ConsumerStatefulWidget {
 class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   late AnimationController _entranceController;
   late AnimationController _breatheController;
-  late AnimationController _sparksEntrance;
 
   // Staggered entrance animations
   late Animation<double> _logoFade;
@@ -35,7 +71,7 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   late Animation<double> _buttonsFade;
   late Animation<Offset> _buttonsSlide;
 
-  // Ambient glow breathing
+  // The background wash breathing
   late Animation<double> _breathe;
 
   @override
@@ -91,20 +127,93 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
       CurvedAnimation(parent: _breatheController, curve: Curves.easeInOut),
     );
 
-    // Sparks — Strike-style. One-shot pop-in animation that runs
-    // after Sal lands. Each individual spark adds its own stagger
-    // inside the painter using `progress` as a global clock.
-    _sparksEntrance = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-
     // Animation starts are deferred to didChangeDependencies so we can
     // honour the platform "reduce motion" setting (read off MediaQuery,
     // which is only reliable after initState). See _startAnimations.
 
-    // Passkey discovery happens on /recover_wallet so the welcome
-    // screen stays uncluttered — see RecoverWallet._checkForPasskeys.
+    // A fresh start screen (back from the PIN screens by their fallback,
+    // say) begins no offer flow: nothing handed over survives it.
+    PasskeyFoundHandoff.clear();
+    // The phones' one quiet look for wallets already under a passkey
+    // (see the header). Everything else waits on /recover_wallet.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkForPasskeyWallets());
+    });
+  }
+
+  Future<void> _checkForPasskeyWallets() async {
+    final check = widget.passkeyCheck ?? const PasskeyStartCheck();
+    if (!mounted || !check.applies) return;
+    if (ref.read(settingsProvider).wallets.isNotEmpty) return;
+    // A share arrival's own onboarding sheets come first: one at a time.
+    if (ShareTargets.arrivedThroughShare) return;
+    // Once per install, whatever the outcome.
+    if (!check.claim()) return;
+    final wallets = await check.run();
+    if (!mounted || wallets.isEmpty || !_onTop()) return;
+    final method = await _unlockMethodName();
+    // Checked again after the probe: a tap on Log in or Create account in
+    // that window must never get the offer over the PIN screen.
+    if (!mounted || !_onTop()) return;
+    final choice = await showPasskeyFoundOffer(
+      context,
+      wallets: wallets,
+      surface: PasskeyFoundSurface.start,
+      methodName: method,
+    );
+    if (!mounted) return;
+    switch (choice.action) {
+      case PasskeyFoundAction.restore:
+        // The PIN first (recovery mode), then the restore with this
+        // wallet already in hand (recover_choice.dart).
+        PasskeyFoundHandoff.holdRestore(choice.wallet!,
+            walletCount: ref.read(settingsProvider).wallets.length);
+        ref.read(recoveryModeProvider.notifier).state = true;
+        _pushPinForOffer();
+      case PasskeyFoundAction.createNew:
+        // The normal create path: on the Kute Money passkey that was
+        // found, or, with Breez-home wallets only, on Kute Money's home as
+        // creation does today (a refused Kute Money RP falls back to Breez
+        // there, as ever).
+        final kute = choice.wallet;
+        if (kute != null) {
+          PasskeyFoundHandoff.holdCreate(kute.home, kute.credentialId,
+              walletCount: ref.read(settingsProvider).wallets.length);
+        }
+        ref.read(recoveryModeProvider.notifier).state = false;
+        _pushPinForOffer();
+      case PasskeyFoundAction.dismissed:
+      case PasskeyFoundAction.findOtherHome: // never closes the sheet
+        break;
+    }
+  }
+
+  /// The start screen is the route on top (the person has not moved on).
+  bool _onTop() => ModalRoute.of(context)?.isCurrent ?? true;
+
+  /// The PIN screens for the offer's own continuation. Backing out of them
+  /// to this screen drops the hand-off: it belongs to that flow alone.
+  void _pushPinForOffer() {
+    context.push('/set_pin').then((_) {
+      if (mounted && _onTop()) PasskeyFoundHandoff.clear();
+    });
+  }
+
+  /// The phone's own unlock name for the offer (Face ID, Touch ID,
+  /// fingerprint), read quietly; unknown: the platform's usual name.
+  Future<String> _unlockMethodName() async {
+    var hasFace = false;
+    var hasFingerprint = false;
+    try {
+      final types = await (widget.localAuth ?? LocalAuthentication())
+          .getAvailableBiometrics()
+          .timeout(const Duration(seconds: 2));
+      hasFace = types.contains(BiometricType.face);
+      hasFingerprint = types.contains(BiometricType.fingerprint);
+    } catch (_) {}
+    if (!mounted) return '';
+    return unlockMethodName(context,
+        hasFace: hasFace, hasFingerprint: hasFingerprint);
   }
 
   bool _animationsStarted = false;
@@ -119,10 +228,9 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     if (reduceMotion) {
-      // Skip the decorative entrance bloom, breathing glow loop and the
-      // one-shot spark burst — snap straight to the final composed frame.
+      // Skip the entrance and the breathing background wash: snap
+      // straight to the final composed frame.
       _entranceController.value = 1.0;
-      _sparksEntrance.value = 1.0;
       // Haptics still fire on a single beat so the "arrival" cue survives
       // without the looping/staggered motion.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,30 +241,11 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
 
     _entranceController.forward();
     _breatheController.repeat(reverse: true);
-    // Fire the sparks after the logo has scaled in (~0.35 of the
-    // 2 s entrance = ~700 ms). Strike-style thunder-reverb: a
-    // heavy "strike" doubled at +80 ms to feel like a clap echoing
-    // off the chest, then a decay tail of medium/light/selection
-    // pulses chasing the visual spark fade.
+    // One beat as Sal lands, after he has scaled in (~0.35 of the 2 s
+    // entrance = ~700 ms). The echo and the decay tail that chased the
+    // spark burst went with it (founder, 27 November 2026).
     Future.delayed(const Duration(milliseconds: 650), () {
-      if (!mounted) return;
-      HapticFeedback.heavyImpact();
-      _sparksEntrance.forward();
-      Future.delayed(const Duration(milliseconds: 80), () {
-        if (mounted) HapticFeedback.heavyImpact();
-      });
-      Future.delayed(const Duration(milliseconds: 200), () {
-        if (mounted) HapticFeedback.mediumImpact();
-      });
-      Future.delayed(const Duration(milliseconds: 340), () {
-        if (mounted) HapticFeedback.mediumImpact();
-      });
-      Future.delayed(const Duration(milliseconds: 480), () {
-        if (mounted) HapticFeedback.lightImpact();
-      });
-      Future.delayed(const Duration(milliseconds: 620), () {
-        if (mounted) HapticFeedback.selectionClick();
-      });
+      if (mounted) HapticFeedback.heavyImpact();
     });
   }
 
@@ -164,7 +253,6 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   void dispose() {
     _entranceController.dispose();
     _breatheController.dispose();
-    _sparksEntrance.dispose();
     super.dispose();
   }
 
@@ -178,7 +266,11 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
       backgroundColor: c.background,
       body: Stack(
         children: [
-          _buildBackground(c, accentColor, isLight),
+          // Across the whole window, never cut at the form column's sides.
+          Positioned.fill(
+            child:
+                KuteFullBleed(child: _buildBackground(c, accentColor, isLight)),
+          ),
           PlatformSafeArea(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 28.w),
@@ -186,10 +278,9 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                 children: [
                   const Spacer(flex: 3),
 
-                  // Dog logo + Strike-style spark burst. The sparks
-                  // sit in a fixed-size box around the dog so they
-                  // can radiate beyond the GIF's bounds without
-                  // disturbing the column's vertical rhythm.
+                  // Sal on his own (founder, 27 November 2026: the
+                  // lightning burst around him is gone), in the same
+                  // 220 box it filled, so the column keeps its rhythm.
                   FadeTransition(
                     opacity: _logoFade,
                     child: ScaleTransition(
@@ -199,35 +290,15 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                         child: SizedBox(
                           width: 220.w,
                           height: 220.w,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              AnimatedBuilder(
-                                animation: Listenable.merge(
-                                    [_sparksEntrance, _breatheController]),
-                                builder: (context, _) {
-                                  return CustomPaint(
-                                    size: Size(220.w, 220.w),
-                                    painter: _SparkPainter(
-                                      entrance: _sparksEntrance.value,
-                                      twinkle: _breatheController.value,
-                                      color: accentColor,
-                                    ),
-                                  );
-                                },
-                              ),
-                              // The hero. The sparks behind him were always
-                              // animated; Sal himself was a still GIF loop.
-                              // He now breathes, wags, blinks and glances
-                              // around inside the same burst.
-                              // The 3D Sal idling; the rig until the
-                              // sheets exist.
-                              SalSprite(
-                                clip: 'body_idle',
-                                size: 160.w,
-                                fallback: KuteDogIdle(size: 160.w),
-                              ),
-                            ],
+                          child: Center(
+                            // The 3D Sal idling (he breathes, wags, blinks
+                            // and glances around); the rig until the
+                            // sheets exist.
+                            child: SalSprite(
+                              clip: 'body_idle',
+                              size: 160.w,
+                              fallback: KuteDogIdle(size: 160.w),
+                            ),
                           ),
                         ),
                       ),
@@ -346,41 +417,59 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   }
 
   Widget _buildActions(AppColorsExtension c, Color accentColor, bool isLight) {
+    final l10n = context.l10n;
+    // ONE PAIR (founder, 1 December 2026: "make the i already have an
+    // account more clear ... like login"; the fintech pattern, Sign up and
+    // Log in as two real buttons; recover_choice.dart's pair): Log in is
+    // a pill of the bar's own height in the light look right above Create
+    // account, the bar. Both the wider of their two widths, at most the
+    // page's own width (its 24 gutters), centred.
+    final width = min(
+        MediaQuery.sizeOf(context).width - 48.w,
+        max(
+            KuteBarPrimaryButton.widthFor(context, l10n.createAccount),
+            KuteBarSecondaryPill.widthFor(
+                context, l10n.startLogIn)));
     return FadeTransition(
       opacity: _buttonsFade,
       child: SlideTransition(
         position: _buttonsSlide,
         child: Column(
           children: [
-            // Quiet alternative: a text button above the bar.
-            AppTextButton(
-              text: context.l10n.iAlreadyHaveAnAccount,
-              textColor: c.textSecondary,
-              onPressed: () {
-                TrackingService.onboardingCtaTapped('already_have_wallet');
-                ref.read(recoveryModeProvider.notifier).state = true;
-                context.push('/set_pin');
-              },
+            Center(
+              child: KuteBarSecondaryPill(
+                label: l10n.startLogIn,
+                width: width,
+                onTap: () {
+                  // Another flow than the offer's: drop its hand-off.
+                  PasskeyFoundHandoff.clear();
+                  TrackingService.onboardingCtaTapped('already_have_wallet');
+                  ref.read(recoveryModeProvider.notifier).state = true;
+                  context.push('/set_pin');
+                },
+              ),
             ),
             // THE BAR IS THE BUTTON (kute_bar_context.dart): Create account
             // is the floating Sal bar's primary action.
             KuteBarContextScope(
               barContext: KuteBarContext.primary(
-                label: context.l10n.createAccount,
+                label: l10n.createAccount,
                 onPrimary: () {
+                  PasskeyFoundHandoff.clear();
                   TrackingService.onboardingCtaTapped('get_started');
                   ref.read(recoveryModeProvider.notifier).state = false;
                   context.push('/set_pin');
                 },
                 source: 'start',
                 disabledLabel: null,
+                pairedWidth: width,
               ),
-              // The link 12 above the bar (founder, 1 November 2026), the
-              // bar centred at its own width: the room the bar takes, less
-              // the 20 the column keeps under it.
+              // The pill 12 above the bar (founder, 1 November 2026), the
+              // bar centred at the pair's width: the room the bar takes,
+              // less the 20 the column keeps under it.
               child: SizedBox(
                   height: KuteBarPrimaryButton.roomUnder(context,
-                          pageToFoot: !Platform.isAndroid) -
+                          pageToFoot: !PlatformOs.isAndroid) -
                       20.h),
             ),
           ],
@@ -390,127 +479,154 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   }
 }
 
-/// Strike-style lightning arc burst around Sal. Each spark is a
-/// short jagged bolt radiating outward from just past the mascot's
-/// silhouette — like static electricity arcing off him. Two
-/// animation inputs:
-///   * [entrance] (0..1) — one-shot bloom. Bolts grow outward
-///     across this window with per-bolt stagger.
-///   * [twinkle] (0..1) — continuous ambient pulse for the
-///     post-entrance flicker (each bolt blinks at its own phase
-///     so the field looks alive, not metronomic).
-class _SparkPainter extends CustomPainter {
-  final double entrance;
-  final double twinkle;
-  final Color color;
-  // Deterministic seed so bolt geometry stays stable across rebuilds.
-  // Re-rolling each frame would scatter the bolts visibly.
-  static const _seed = 0xC0FFEE;
-  static const int _boltCount = 10;
-
-  const _SparkPainter({
-    required this.entrance,
-    required this.twinkle,
-    required this.color,
-  });
+/// THE BRAND SIDE of a split screen on EXPANDED (round three, founder 25
+/// November 2026: "it must be all occupying full screen when we can";
+/// kute_split_screen.dart): the Start screen's own hero, Sal idling over
+/// the tagline (no burst around him since 27 November 2026), on its
+/// breathing background wash across the whole half. No entrance (the
+/// steps after Start show it already composed, so moving between steps
+/// never replays it) and no haptics; the wash breathes unless Reduce
+/// Motion is on.
+class StartBrandSide extends StatefulWidget {
+  const StartBrandSide({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (entrance <= 0) return;
-    final rng = Random(_seed);
-    final center = Offset(size.width / 2, size.height / 2);
-    // Each bolt starts at the edge of the dog's silhouette
-    // (~22% of canvas) and extends outward into the band.
-    final innerRadius = size.width * 0.28;
-    // Bolt length range — short enough to read as discrete sparks,
-    // long enough to feel electric rather than dotted.
-    final boltMin = size.width * 0.08;
-    final boltMax = size.width * 0.16;
+  State<StartBrandSide> createState() => _StartBrandSideState();
+}
 
-    // Pre-generate all bolt geometries (angle, length, segment
-    // offsets) using the seeded RNG so paint order is stable.
-    for (int i = 0; i < _boltCount; i++) {
-      final t = i / _boltCount;
-      // Stagger entrance — bolts bloom outward in a wave.
-      final startThresh = t * 0.45;
-      final localEntry = ((entrance - startThresh) / 0.55).clamp(0.0, 1.0);
-      if (localEntry <= 0) continue;
+class _StartBrandSideState extends State<StartBrandSide>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _breatheController = AnimationController(
+    duration: const Duration(seconds: 4),
+    vsync: this,
+  );
+  late final Animation<double> _breathe =
+      CurvedAnimation(parent: _breatheController, curve: Curves.easeInOut);
+  bool _started = false;
 
-      // Anchor angle: equally-spaced around the ring with a tight
-      // jitter so the bolts don't form a perfect clock.
-      final angle = (t * 2 * pi) + (rng.nextDouble() - 0.5) * 0.5;
-      final boltLength = boltMin + rng.nextDouble() * (boltMax - boltMin);
-
-      // Pre-generate zigzag offsets — 3 segments per bolt with
-      // alternating perpendicular jitter so they read as lightning.
-      const segments = 3;
-      final jitterMags = List<double>.generate(
-        segments,
-        // Less jitter toward the tip — bolts end clean.
-        (s) =>
-            (0.38 - 0.18 * (s / segments)) * (0.55 + rng.nextDouble() * 0.45),
-      );
-
-      // Build the bolt path from anchor outward.
-      final anchor = Offset(
-        center.dx + cos(angle) * innerRadius,
-        center.dy + sin(angle) * innerRadius,
-      );
-
-      // The bolt only extends as far as `localEntry` lets it grow.
-      final grownLength =
-          boltLength * Curves.easeOutCubic.transform(localEntry);
-      final segLen = grownLength / segments;
-
-      final path = Path()..moveTo(anchor.dx, anchor.dy);
-      var curX = anchor.dx;
-      var curY = anchor.dy;
-      for (int s = 0; s < segments; s++) {
-        // Alternate the jitter direction so it zigzags.
-        final sign = (s % 2 == 0) ? 1.0 : -1.0;
-        final segAngle = angle + sign * jitterMags[s];
-        curX += cos(segAngle) * segLen;
-        curY += sin(segAngle) * segLen;
-        path.lineTo(curX, curY);
-      }
-
-      // Flicker: each bolt's alpha pulses on its own phase so the
-      // crowd doesn't blink as one.
-      final phase = (twinkle + t * 1.3) % 1.0;
-      final flicker = 0.55 + 0.45 * sin(phase * 2 * pi);
-      final alpha = (flicker * localEntry).clamp(0.0, 1.0);
-
-      // Outer glow — wide, soft, blurred.
-      final glow = Paint()
-        ..color = color.withValues(alpha: 0.32 * alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4.0
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-      canvas.drawPath(path, glow);
-
-      // Mid stroke — softer ramp from glow to core.
-      final mid = Paint()
-        ..color = color.withValues(alpha: 0.55 * alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(path, mid);
-
-      // Bright core — the actual lightning line.
-      final core = Paint()
-        ..color = color.withValues(alpha: 0.95 * alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(path, core);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce) {
+      _breatheController.stop();
+      _started = false;
+    } else if (!_started) {
+      _started = true;
+      _breatheController.repeat(reverse: true);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SparkPainter old) =>
-      old.entrance != entrance || old.twinkle != twinkle || old.color != color;
+  void dispose() {
+    _breatheController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final isLight = !context.isDark;
+    final accent = c.accent;
+    return LayoutBuilder(builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final h = constraints.maxHeight;
+      // The Start screen's 220 box around Sal, a little larger on a wide
+      // half.
+      final box = (w * 0.42).clamp(220.0, 320.0);
+      final scale = box / 220;
+      return AnimatedBuilder(
+        animation: _breathe,
+        builder: (context, _) {
+          final t = _breathe.value;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // The app's background, as the form half's: the seam
+              // between the halves is no line, only the glow fading out.
+              ColoredBox(color: c.background),
+              // The Start screen's two glows, sized to the half. Each
+              // fades out whole before the seam (a radial glow cut at the
+              // half's edge would stand as a hard vertical line); they
+              // bleed off the window's own edges only.
+              Positioned(
+                top: -h * 0.16 + (10 * sin(t * pi)),
+                right: w * 0.06,
+                child: _glow(
+                  w * 0.85,
+                  accent.withValues(
+                      alpha: isLight ? 0.06 + 0.02 * t : 0.10 + 0.04 * t),
+                ),
+              ),
+              Positioned(
+                bottom: -h * 0.06 - (15 * sin(t * pi * 0.7)),
+                left: -w * 0.18,
+                child: _glow(
+                  w * 0.7,
+                  (isLight ? accent : c.surfaceLight)
+                      .withValues(alpha: isLight ? 0.04 : 0.12 + 0.04 * t),
+                ),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 48),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: box,
+                        height: box,
+                        child: Center(
+                          child: SalSprite(
+                            clip: 'body_idle',
+                            size: 160 * scale,
+                            fallback: KuteDogIdle(size: 160 * scale),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 40 * min(scale, 1.3),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.6,
+                            height: 1.05,
+                            fontFamily: Theme.of(context)
+                                .textTheme
+                                .bodyLarge
+                                ?.fontFamily,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: context.l10n.startTaglineLead,
+                              style: TextStyle(color: c.textPrimary),
+                            ),
+                            TextSpan(
+                              text: context.l10n.startTaglineAccent,
+                              style: TextStyle(color: accent),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    });
+  }
+
+  Widget _glow(double size, Color color) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, Colors.transparent]),
+        ),
+      );
 }

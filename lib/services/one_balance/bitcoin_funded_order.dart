@@ -1265,6 +1265,27 @@ final spendingBitcoinLandingUsdProvider = Provider.autoDispose<double>((ref) {
       (sats: sats, usdPerBtc: isUsableUsdPerBtc(rate) ? rate : 0.0));
 });
 
+/// [spendingBitcoinLandingUsdProvider] when it is known, null while it is
+/// not: the spending wallet's balance not read yet, or bitcoin held with
+/// no usable price. Zero: no spending wallet or no bitcoin. The Max choice
+/// sheet (max_choice_sheet.dart) shows its Bitcoin row loading on null,
+/// never a figure that silently leaves the Bitcoin out. Display only.
+final spendingBitcoinLandingKnownUsdProvider =
+    Provider.autoDispose<double?>((ref) {
+  try {
+    final spending = pickSpendingWallet(ref.watch(settingsProvider));
+    if (spending == null) return 0;
+    final balance = ref.watch(walletBalanceCacheProvider)[spending.id];
+    if (balance == null) return null;
+    if (balance.sparkBitcoinbalance <= 0) return 0;
+    final rate = ref.watch(selectedCurrencyProvider('USD')).toDouble();
+    if (!isUsableUsdPerBtc(rate)) return null;
+  } catch (_) {
+    return null;
+  }
+  return ref.watch(spendingBitcoinLandingUsdProvider);
+});
+
 /// [wallet] less the sats accepted orders' Bitcoin legs are about to send
 /// (`committed_funds.dart`): what a NEW order's leg is sized on. Never
 /// what a leg's own send checks.
