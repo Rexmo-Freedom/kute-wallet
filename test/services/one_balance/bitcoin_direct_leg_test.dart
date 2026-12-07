@@ -454,6 +454,46 @@ void main() {
           DirectBitcoinReason.overCap);
     });
 
+    group('a Dollars share under its own route minimum, no raise', () {
+      // 2.52 to move, 0.53 of Dollars held, 1.99 from Bitcoin: the
+      // Dollars move cannot be raised to its 1.00 minimum.
+      const via = BitcoinLegPlan(
+          dollarsShortUsd: 1.99,
+          targetUsd: 1.99,
+          sats: 13400,
+          maxSats: 14100,
+          usdPerBtc: 15000);
+      test('Dollars cannot reach the minimum: Bitcoin covers it all',
+          () async {
+        final p = await plan(
+            fundUsd: 2.52,
+            addUsd: 1.99,
+            dollars: 0.53,
+            directSpread: 0.006,
+            maxSats: directMaxSatsFor(via),
+            via: via);
+        expect(p.direct, isTrue);
+        expect(p.folded, isFalse);
+        expect(p.dollarsUsd, 0);
+        // What the whole move would land (2.52 less 0.6%), to the cent.
+        expect(p.targetUsd, closeTo(2.52 * 0.994, 0.011));
+        // Dollars carry none of the move.
+        expect(p.bitcoinShareUsd, 2.52);
+      });
+
+      test('Dollars that can reach the minimum keep their share', () async {
+        final p = await plan(
+            fundUsd: 2.52,
+            addUsd: 1.99,
+            dollars: 1.4,
+            directSpread: 0.006,
+            maxSats: directMaxSatsFor(via),
+            via: via);
+        expect(p.direct, isTrue);
+        expect(p.dollarsUsd, 0.53);
+      });
+    });
+
     group('a Bitcoin share under the direct route minimum', () {
       const smallVia = BitcoinLegPlan(
           dollarsShortUsd: 1.1,
