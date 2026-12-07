@@ -61,6 +61,20 @@ void main() {
     expect(install, contains('if (!asked) return;'));
   });
 
+  // An iPhone has no install dialog a page can open: the card says how.
+  test('install.js tells an iPhone how to add the app to the Home Screen',
+      () {
+    expect(install, contains('/iPhone|iPad|iPod/'));
+    expect(install, contains('Add Kute Money to your Home Screen'));
+    expect(install,
+        contains('Open the Share menu, then tap Add to Home Screen.'));
+    // Already installed: nothing, on any device.
+    expect(
+      install.indexOf('if (standalone) return;'),
+      lessThan(install.indexOf('Add Kute Money to your Home Screen')),
+    );
+  });
+
   test('both files are in the shell the service worker keeps', () {
     final worker = File('web/sw.js').readAsStringSync();
     final stamp = File('tool/web_pwa_stamp.dart').readAsStringSync();

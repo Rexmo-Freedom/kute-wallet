@@ -10,10 +10,14 @@
 // or the app being installed removes the card. The ?install=1 leaves the
 // address at once, so a reload or a bookmark does not ask again.
 //
+// An iPhone or iPad has no install dialog a page can open: there the card
+// says how (the Share menu, then Add to Home Screen) and has one "OK"
+// (founder, 7 December 2026: the phone gets the offer too).
+//
 // Without ?install=1 nothing changes (the browser keeps its own install
-// icon). Nothing shows where the app is already installed, in a browser
-// that cannot install (Safari, Firefox), or inside a frame. English only:
-// this runs before the app and its translations exist.
+// icon). Nothing shows where the app is already installed, in a desktop
+// browser that cannot install (Safari, Firefox), or inside a frame.
+// English only: this runs before the app and its translations exist.
 (function () {
   "use strict";
   try {
@@ -57,14 +61,18 @@
       return b;
     };
 
-    var offer = function (event) {
+    // The card: icon, two lines, its buttons. On a narrow screen the
+    // buttons go under the words, so neither is cut.
+    var show = function (titleText, subText, buttons) {
       if (card) return;
+      var narrow = window.innerWidth < 520;
       card = document.createElement("div");
       card.setAttribute("role", "dialog");
-      card.setAttribute("aria-label", "Install Kute Money");
+      card.setAttribute("aria-label", titleText);
       card.style.cssText =
-        "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483000;" +
-        "display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);box-sizing:border-box;" +
+        "position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:2147483000;" +
+        "display:flex;align-items:center;gap:14px;box-sizing:border-box;" +
+        (narrow ? "flex-wrap:wrap;width:calc(100vw - 32px);" : "max-width:calc(100vw - 32px);") +
         "padding:14px 14px 14px 16px;border-radius:18px;border:1px solid " + line + ";background:" + paper + ";" +
         "color:" + ink + ";box-shadow:0 18px 48px -18px rgba(0,0,0,0.45);font:500 14px/1.35 " + font + ";";
       var icon = document.createElement("img");
@@ -74,15 +82,44 @@
       icon.height = 40;
       icon.style.cssText = "border-radius:10px;flex:none;";
       var text = document.createElement("div");
-      text.style.cssText = "min-width:0;margin-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      text.style.cssText = narrow
+        ? "flex:1 1 0;min-width:0;"
+        : "min-width:0;margin-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
       var title = document.createElement("div");
       title.style.cssText = "font-weight:650;font-size:15px;";
-      title.appendChild(document.createTextNode("Install Kute Money"));
+      title.appendChild(document.createTextNode(titleText));
       var sub = document.createElement("div");
       sub.style.cssText = "color:" + soft + ";";
-      sub.appendChild(document.createTextNode("Beta. Opens in its own window."));
+      sub.appendChild(document.createTextNode(subText));
       text.appendChild(title);
       text.appendChild(sub);
+      var row = document.createElement("div");
+      row.style.cssText =
+        "display:flex;gap:10px;flex:none;" + (narrow ? "width:100%;justify-content:flex-end;" : "");
+      for (var i = 0; i < buttons.length; i++) row.appendChild(buttons[i]);
+      card.appendChild(icon);
+      card.appendChild(text);
+      card.appendChild(row);
+      (document.body || document.documentElement).appendChild(card);
+    };
+    var whenReady = function (run) {
+      if (document.body) run();
+      else document.addEventListener("DOMContentLoaded", run);
+    };
+
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios) {
+      // No dialog to open here: how to do it, and one button.
+      whenReady(function () {
+        var ok = button("OK", true);
+        ok.addEventListener("click", close);
+        show("Add Kute Money to your Home Screen", "Open the Share menu, then tap Add to Home Screen.", [ok]);
+      });
+      return;
+    }
+
+    var offer = function (event) {
       var later = button("Not now", false);
       var install = button("Install", true);
       later.addEventListener("click", close);
@@ -99,17 +136,12 @@
           done();
         }
       });
-      card.appendChild(icon);
-      card.appendChild(text);
-      card.appendChild(later);
-      card.appendChild(install);
-      (document.body || document.documentElement).appendChild(card);
+      show("Install Kute Money", "Beta. Opens in its own window.", [later, install]);
     };
 
     window.addEventListener("beforeinstallprompt", function (event) {
       event.preventDefault();
-      if (document.body) offer(event);
-      else document.addEventListener("DOMContentLoaded", function () { offer(event); });
+      whenReady(function () { offer(event); });
     });
     window.addEventListener("appinstalled", close);
   } catch (_) {}
