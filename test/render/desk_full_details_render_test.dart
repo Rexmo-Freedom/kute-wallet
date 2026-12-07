@@ -393,6 +393,10 @@ void main() {
               page: page(),
               mode: _mode,
               overrides: overrides());
+          // On the desk a Predictions position's cards stand under its
+          // figures and the dial: in a short window Details is scrolled to.
+          await tester.ensureVisible(target().first);
+          await tester.pump();
           await tester.tap(target().first, warnIfMissed: false);
           await deskFullFrames(tester, 8);
           expect(tester.takeException(), isNull);

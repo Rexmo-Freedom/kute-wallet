@@ -2488,35 +2488,11 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// at [prices], in the event's order.
   List<int> _bettableIndices(Map<String, double> prices,
       {Set<String> unpriced = const {}}) {
-    // On a SPORTS MATCH grouping, a sibling sub-market pinned at ~100%
-    // is DECIDED (e.g. "Set 1 Winner" after the set ends) — Gamma keeps
-    // it in the event until official resolution, but there is nothing
-    // left to bet and it clutters the list / hijacks the leading-% hero
-    // (user report: live tennis showed "Set 1 Winner … 100%" as the
-    // headline mid-match). Candidate events are NOT gated: a 99.9%
-    // election favourite is still a real, tradeable market.
-    final isSportsMatch = _detectSportsTeams() != null || event.gameId != null;
-    final outcomes = event.outcomes;
-    // A book with no price to show ([polyShownChanceOf]) is still a market
-    // to bet on: listed, last, with "—".
-    return [
-      for (var i = 0; i < outcomes.length; i++)
-        if (polyShownChanceOf(prices, unpriced, outcomes[i]) == null ||
-            _isBettable(
-                _priceOf(prices, outcomes[i].tokenId, outcomes[i].price),
-                isSportsMatch))
-          i,
-    ];
-  }
-
-  static bool _isBettable(double p, bool isSportsMatch) {
-    if (isSportsMatch && p >= 0.995) return false;
-    // Keep the FULL field — even deep longshots (a 0.01% World Cup team is
-    // a real, tradable contender, not eliminated). Only drop a candidate
-    // priced at exactly 0 (a truly-removed sub-market) and the rare 50/50
-    // placeholder stub Polymarket returns for a candidate with no real
-    // market yet.
-    return p > 0 && (p - 0.5).abs() >= 0.0005;
+    // The one rule ([polyBettableIndices]), shared with the chart's own
+    // composition ([polyEventChart]).
+    return polyBettableIndices(event, prices,
+        unpriced: unpriced,
+        sportsMatch: _detectSportsTeams() != null || event.gameId != null);
   }
 
   /// [_bettableOutcomesFor], watched as a set: rebuilds the caller only
@@ -3133,202 +3109,42 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
         String teamAName,
         String teamBName,
       }) wdl) {
-    final sides = gameSideColors(event.title, wdl.teamAName, wdl.teamBName);
-    return (teamA: sides.$1, draw: kPolyOutcomeColors[2], teamB: sides.$2);
+    return polyWdlLineColors(event, wdl);
   }
 
   /// Builds the chart against [ref] — the chart Consumer's ref, NOT the
   /// sheet's — so everything watched in here repaints the chart alone.
+  /// A page of ladders charts its selected line; every other event is
+  /// drawn by [polyEventChart], the one composition this page shares with
+  /// the open-position page's chart on the desk.
   MarketChart? _buildChartBody(WidgetRef ref) {
     // A ladder charts its selected line alone, Over and Under, each tag
     // naming its side and line ("Over 8.5"): never six lines whose tags
     // all read "Total Corners".
     if (_ladder != null) return _buildLadderChart(ref);
-    if (event.isBinary) {
-      final yesIdx =
-          event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'yes');
-      final noIdx =
-          event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'no');
-      final lines = <MarketChartLine>[];
-      if (yesIdx >= 0) {
-        final y = event.outcomes[yesIdx];
-        if (y.tokenId != null && y.tokenId!.isNotEmpty) {
-          lines.add(MarketChartLine(
-            tokenId: y.tokenId!,
-            color: _kPolyGreen,
-            // Merge: main's l10n label + nav's LIVE WS price pin (the
-            // chart's right edge tracks incoming ticks and stays in sync
-            // with the Yes/No buttons; `_livePriceFor` ref.watches the
-            // live feed, so a new tick rebuilds this and re-pins).
-            label: context.l10n.yes,
-            livePrice: _livePriceFor(ref, y.tokenId, y.price),
-            thin: polyTokenIsThin(event, y.tokenId),
-          ));
-        }
-      }
-      // Binary markets chart only the Yes probability. The No line is
-      // its exact mirror (No = 1 - Yes), so drawing both just doubles
-      // the ink without adding information; the No side is still
-      // tradeable via the outcome buttons. Fall back to the No token
-      // only when the market has no Yes outcome at all.
-      if (lines.isEmpty && noIdx >= 0) {
-        final n = event.outcomes[noIdx];
-        if (n.tokenId != null && n.tokenId!.isNotEmpty) {
-          lines.add(MarketChartLine(
-            tokenId: n.tokenId!,
-            color: _kPolyRed,
-            label: context.l10n.betNo,
-            livePrice: _livePriceFor(ref, n.tokenId, n.price),
-            thin: polyTokenIsThin(event, n.tokenId),
-          ));
-        }
-      }
-      if (lines.isEmpty) {
-        final tokenId = event.yesTokenId ??
-            (event.outcomes.isNotEmpty ? event.outcomes.first.tokenId : null);
-        if (tokenId == null || tokenId.isEmpty) return null;
-        return MarketChart(
-          tokenId: tokenId,
-          height: _chartHeight,
-          accentColor: _kPolyGreen,
-          bought: _chartBought(ref, [tokenId]),
-          shortMarket: _isShortRound,
-          resolved: _isOverFor(ref),
-          openedAt: polyChartOpenedAt(event),
-          inPlay: event.isInPlay,
-          kindIds: [event.id],
-          thin: polyTokenIsThin(event, tokenId),
-        );
-      }
-      return MarketChart(
-        lines: lines,
-        height: _chartHeight,
-        // Match the charted line: green for Yes, red for the No-only
-        // fallback.
-        accentColor: lines.first.color,
-        bought: _chartBought(ref, [for (final l in lines) l.tokenId]),
-        shortMarket: _isShortRound,
-        resolved: _isOverFor(ref),
-        openedAt: polyChartOpenedAt(event),
-        inPlay: event.isInPlay,
-        kindIds: [event.id],
-      );
-    }
-
-    // A game: the chart tells one story, who is winning. One line per team
-    // in its team colour (and the draw of a three-way match), from the
-    // winner market alone; never the game's most likely markets, which
-    // are totals, spreads and props. Left out until that market is known.
-    if (_isGameSheet) {
-      final winner = _gameWinnerLines(ref);
-      if (winner.isEmpty) return null;
-      return MarketChart(
-        lines: [
-          for (final line in winner)
-            MarketChartLine(
-              tokenId: line.tokenId,
-              color: line.color,
-              label: line.label,
-              livePrice: _livePriceFor(ref, line.tokenId, line.price),
-            ),
-        ],
-        height: _chartHeight,
-        accentColor: winner.first.color,
-        bought: _chartBought(ref, [for (final l in winner) l.tokenId]),
-        shortMarket: _isShortRound,
-        resolved: _isOverFor(ref),
-        openedAt: polyChartOpenedAt(event),
-        inPlay: event.isInPlay,
-        kindIds: [event.id],
-      );
-    }
-
-    // Soccer Win/Draw/Lose: chart the same three series the board shows,
-    // each team in its own colour (the one its figure on the board and its
-    // side of the momentum graph take) and the draw in a third. Never
-    // green and red: on a team those read as up and down.
-    final wdl = _detectWDLOutcomes();
-    if (wdl != null) {
-      final wdlLines = <MarketChartLine>[];
-      void addWdl(PolymarketOutcome o, String label, Color color) {
-        if (o.tokenId != null && o.tokenId!.isNotEmpty) {
-          wdlLines.add(MarketChartLine(
-            tokenId: o.tokenId!,
-            color: color,
-            label: label,
-            livePrice: _livePriceFor(ref, o.tokenId, o.price),
-          ));
-        }
-      }
-
-      final colors = _wdlLineColors(wdl);
-      final names = gameShortSideNames(wdl.teamAName, wdl.teamBName,
-          teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams);
-      addWdl(wdl.teamA, names.$1, colors.teamA);
-      addWdl(wdl.draw, context.l10n.betDraw, colors.draw);
-      addWdl(wdl.teamB, names.$2, colors.teamB);
-      if (wdlLines.length >= 2) {
-        return MarketChart(
-          lines: wdlLines,
-          height: _chartHeight,
-          accentColor: colors.teamA,
-          bought: _chartBought(ref, [for (final l in wdlLines) l.tokenId]),
-          shortMarket: _isShortRound,
-          resolved: _isOverFor(ref),
-          openedAt: polyChartOpenedAt(event),
-          inPlay: event.isInPlay,
-          kindIds: [event.id],
-        );
-      }
-    }
-
-    // The most likely outcomes, a line each. The list under the chart
-    // reads the same assignment for its rows' dots.
-    final lines = <MarketChartLine>[
-      for (final line in _chartedOutcomes(ref, _bettableWatched(ref)))
-        MarketChartLine(
-          tokenId: line.outcome.tokenId!,
-          color: line.color,
-          label: line.outcome.name,
-          livePrice:
-              _livePriceFor(ref, line.outcome.tokenId, line.outcome.price),
-          thin: polyTokenIsThin(event, line.outcome.tokenId),
-        ),
-    ];
-
-    if (lines.isEmpty) return null;
-
-    return MarketChart(
-      lines: lines,
+    return polyEventChart(
+      ref,
+      context,
+      event: event,
+      teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams,
+      sportsTeams: _detectSportsTeams(),
       height: _chartHeight,
-      accentColor: lines.first.color,
-      bought: _chartBought(ref, [for (final l in lines) l.tokenId]),
-      shortMarket: _isShortRound,
       resolved: _isOverFor(ref),
-      openedAt: polyChartOpenedAt(event),
-      inPlay: event.isInPlay,
-      kindIds: [event.id],
+      bought: (tokens) => _chartBought(ref, tokens),
     );
   }
 
   /// A match with a game behind it (two sides in the title, a game id):
   /// its header carries the score and its board the chances, so it has no
   /// headline of its own, and its chart draws the winner market only.
-  bool get _isGameSheet =>
-      !event.isSyntheticBinary &&
-      !event.isBinary &&
-      (event.gameId != null || event.metadataGameId != null) &&
-      _detectSportsTeams() != null;
+  bool get _isGameSheet => polyIsGameSheet(event, _detectSportsTeams());
 
   /// The lines of a game's chart ([polyGameWinnerLines]).
   List<PolyGameChartLine> _gameWinnerLines(WidgetRef ref) =>
-      polyGameWinnerLines(
-        event: event,
-        sportsTeams: _detectSportsTeams(),
-        lines: polyGameLinesFor(ref, event),
-        drawLabel: context.l10n.betDraw,
-        teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams,
-      );
+      polyEventWinnerLines(ref, context,
+          event: event,
+          sportsTeams: _detectSportsTeams(),
+          teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams);
 
   /// The outcomes the chart draws, each with its line's colour. On a game
   /// a team's own line takes its team colour by the one rule the whole
@@ -3336,24 +3152,9 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// title's first team the first colour), whatever its rank; every other
   /// line keeps the palette's.
   List<({PolymarketOutcome outcome, Color color})> _chartedOutcomes(
-      WidgetRef ref, List<PolymarketOutcome> outcomes) {
-    final charted = polyChartedOutcomes(outcomes, kPolyOutcomeColors);
-    if (event.isSyntheticBinary ||
-        (event.gameId == null && event.metadataGameId == null)) {
-      return charted;
-    }
-    final moneyline = polyGameLinesFor(ref, event).winner;
-    final teams = _detectSportsTeams();
-    return [
-      for (final line in charted)
-        (
-          outcome: line.outcome,
-          color: gameLineColor(
-                  event, teams, moneyline, line.outcome.tokenId!) ??
-              line.color,
-        ),
-    ];
-  }
+          WidgetRef ref, List<PolymarketOutcome> outcomes) =>
+      polyEventChartedOutcomes(ref,
+          event: event, sportsTeams: _detectSportsTeams(), outcomes: outcomes);
 
   /// The chart with the game's event markers (and what sits under it) when
   /// this is a match; the chart alone otherwise.
@@ -3367,7 +3168,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
 
   /// A 5 or 15 minute round (`btc-updown-15m-1715250300`): the chart gets
   /// the short range row and opens on LIVE.
-  bool get _isShortRound => RegExp(r'-(5|15)m-').hasMatch(event.slug);
+  bool get _isShortRound => polyChartIsShortRound(event.slug);
 
   /// The user's average price on each of [tokens] they hold, for the
   /// chart's dashed "Bought" line — the same basis the position sheet
@@ -4624,4 +4425,344 @@ class _LeaderHeadline extends StatelessWidget {
       );
     });
   }
+}
+
+// ── The chart of an event, one composition ────────────────────────────
+//
+// What a market page's chart draws for its event, as top-level rules, so
+// the open-position page on the desk draws the very same chart
+// (position_detail_sheet.dart; founder, 7 December 2026, of a held
+// "Warriors vs. Pelicans" on a wide window: "this screen is very mobile
+// oriented. make it work well on desktop"; the standing rule: "Market and
+// position pages share one shape", the chart on the left). The market
+// page's own helpers above read these, never a copy.
+
+/// A match with a game behind it (two sides in the title, a game id): its
+/// chart draws the winner market only.
+bool polyIsGameSheet(PolymarketEvent event, PolySportsTeams? sportsTeams) =>
+    !event.isSyntheticBinary &&
+    !event.isBinary &&
+    (event.gameId != null || event.metadataGameId != null) &&
+    sportsTeams != null;
+
+/// A 5 or 15 minute round (`btc-updown-15m-1715250300`): the chart gets
+/// the short range row and opens on LIVE.
+bool polyChartIsShortRound(String slug) =>
+    RegExp(r'-(5|15)m-').hasMatch(slug);
+
+/// The lines of a game's chart ([polyGameWinnerLines]), read against
+/// [ref] for the game's lines.
+List<PolyGameChartLine> polyEventWinnerLines(
+  WidgetRef ref,
+  BuildContext context, {
+  required PolymarketEvent event,
+  required PolySportsTeams? sportsTeams,
+  required List<PolymarketTeam> teams,
+}) =>
+    polyGameWinnerLines(
+      event: event,
+      sportsTeams: sportsTeams,
+      lines: polyGameLinesFor(ref, event),
+      drawLabel: context.l10n.betDraw,
+      teams: teams,
+    );
+
+/// The colours of a soccer Win/Draw/Lose chart's three lines: each team
+/// its own ([gameSideColors]), the draw a third.
+({Color teamA, Color draw, Color teamB}) polyWdlLineColors(
+    PolymarketEvent event, PolyWdlOutcomes wdl) {
+  final sides = gameSideColors(event.title, wdl.teamAName, wdl.teamBName);
+  return (teamA: sides.$1, draw: kPolyOutcomeColors[2], teamB: sides.$2);
+}
+
+/// The outcomes an event's chart draws out of [outcomes], each with its
+/// line's colour. On a game a team's own line takes its team colour by
+/// the one rule the whole sheet and the open-position screen share
+/// ([gameLineColor]: the title's first team the first colour), whatever
+/// its rank; every other line keeps the palette's.
+List<({PolymarketOutcome outcome, Color color})> polyEventChartedOutcomes(
+  WidgetRef ref, {
+  required PolymarketEvent event,
+  required PolySportsTeams? sportsTeams,
+  required List<PolymarketOutcome> outcomes,
+}) {
+  final charted = polyChartedOutcomes(outcomes, kPolyOutcomeColors);
+  if (event.isSyntheticBinary ||
+      (event.gameId == null && event.metadataGameId == null)) {
+    return charted;
+  }
+  final moneyline = polyGameLinesFor(ref, event).winner;
+  return [
+    for (final line in charted)
+      (
+        outcome: line.outcome,
+        color: gameLineColor(
+                event, sportsTeams, moneyline, line.outcome.tokenId!) ??
+            line.color,
+      ),
+  ];
+}
+
+/// Indices (into [event]'s outcomes) of the outcomes still bettable at
+/// [prices], in the event's order.
+List<int> polyBettableIndices(
+  PolymarketEvent event,
+  Map<String, double> prices, {
+  Set<String> unpriced = const {},
+  required bool sportsMatch,
+}) {
+  // On a SPORTS MATCH grouping, a sibling sub-market pinned at ~100%
+  // is DECIDED (e.g. "Set 1 Winner" after the set ends) — Gamma keeps
+  // it in the event until official resolution, but there is nothing
+  // left to bet and it clutters the list / hijacks the leading-% hero
+  // (user report: live tennis showed "Set 1 Winner … 100%" as the
+  // headline mid-match). Candidate events are NOT gated: a 99.9%
+  // election favourite is still a real, tradeable market.
+  final outcomes = event.outcomes;
+  // A book with no price to show ([polyShownChanceOf]) is still a market
+  // to bet on: listed, last, with "—".
+  return [
+    for (var i = 0; i < outcomes.length; i++)
+      if (polyShownChanceOf(prices, unpriced, outcomes[i]) == null ||
+          _polyIsBettable(
+              _polyPriceOf(prices, outcomes[i].tokenId, outcomes[i].price),
+              sportsMatch))
+        i,
+  ];
+}
+
+double _polyPriceOf(
+    Map<String, double> prices, String? tokenId, double fallback) {
+  if (tokenId == null || tokenId.isEmpty) return fallback;
+  return prices[tokenId] ?? fallback;
+}
+
+bool _polyIsBettable(double p, bool isSportsMatch) {
+  if (isSportsMatch && p >= 0.995) return false;
+  // Keep the FULL field — even deep longshots (a 0.01% World Cup team is
+  // a real, tradable contender, not eliminated). Only drop a candidate
+  // priced at exactly 0 (a truly-removed sub-market) and the rare 50/50
+  // placeholder stub Polymarket returns for a candidate with no real
+  // market yet.
+  return p > 0 && (p - 0.5).abs() >= 0.0005;
+}
+
+/// The freshest price of [tokenId] against [ref]: the live feed's when it
+/// has ticked, else [fallback]. A change to this token's price alone
+/// rebuilds the caller.
+double _polyLivePriceFor(WidgetRef ref, String? tokenId, double fallback) {
+  if (tokenId == null || tokenId.isEmpty) return fallback;
+  final live = ref.watch(livePriceProvider.select((s) => s.prices[tokenId]));
+  return live ?? fallback;
+}
+
+/// THE CHART OF [event] AS ITS MARKET PAGE DRAWS IT (every event but a
+/// page of ladders, which charts its selected line), built against [ref],
+/// the chart's own Consumer's, so what is watched here repaints the chart
+/// alone:
+///
+///   * a Yes / No market: its Yes line (the No line is its mirror);
+///   * a game: one line per team in its team colour, and the draw of a
+///     three-way match, from the winner market alone;
+///   * a soccer Win / Draw / Lose event: the same three series;
+///   * any other event: its most likely outcomes, a line each.
+///
+/// [teams] are the event's teams (its own or the ones read by slug),
+/// [sportsTeams] the match as its header names it. [bought] gives the
+/// dashed "Bought" marks for the tokens the chart draws. [resolved]: the
+/// market is over. [surface]: where the chart sits, for its analytics
+/// (`market`, `position`). Null when there is nothing to draw (a game
+/// whose winner market is not read yet).
+MarketChart? polyEventChart(
+  WidgetRef ref,
+  BuildContext context, {
+  required PolymarketEvent event,
+  required List<PolymarketTeam> teams,
+  required PolySportsTeams? sportsTeams,
+  required double height,
+  required bool resolved,
+  required List<MarketChartBought> Function(List<String> tokens) bought,
+  String surface = 'market',
+}) {
+  final shortRound = polyChartIsShortRound(event.slug);
+  if (event.isBinary) {
+    final yesIdx =
+        event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'yes');
+    final noIdx =
+        event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'no');
+    final lines = <MarketChartLine>[];
+    if (yesIdx >= 0) {
+      final y = event.outcomes[yesIdx];
+      if (y.tokenId != null && y.tokenId!.isNotEmpty) {
+        lines.add(MarketChartLine(
+          tokenId: y.tokenId!,
+          color: _kPolyGreen,
+          // Merge: main's l10n label + nav's LIVE WS price pin (the
+          // chart's right edge tracks incoming ticks and stays in sync
+          // with the Yes/No buttons; the live price is watched, so a new
+          // tick rebuilds this and re-pins).
+          label: context.l10n.yes,
+          livePrice: _polyLivePriceFor(ref, y.tokenId, y.price),
+          thin: polyTokenIsThin(event, y.tokenId),
+        ));
+      }
+    }
+    // Binary markets chart only the Yes probability. The No line is
+    // its exact mirror (No = 1 - Yes), so drawing both just doubles
+    // the ink without adding information; the No side is still
+    // tradeable via the outcome buttons. Fall back to the No token
+    // only when the market has no Yes outcome at all.
+    if (lines.isEmpty && noIdx >= 0) {
+      final n = event.outcomes[noIdx];
+      if (n.tokenId != null && n.tokenId!.isNotEmpty) {
+        lines.add(MarketChartLine(
+          tokenId: n.tokenId!,
+          color: _kPolyRed,
+          label: context.l10n.betNo,
+          livePrice: _polyLivePriceFor(ref, n.tokenId, n.price),
+          thin: polyTokenIsThin(event, n.tokenId),
+        ));
+      }
+    }
+    if (lines.isEmpty) {
+      final tokenId = event.yesTokenId ??
+          (event.outcomes.isNotEmpty ? event.outcomes.first.tokenId : null);
+      if (tokenId == null || tokenId.isEmpty) return null;
+      return MarketChart(
+        tokenId: tokenId,
+        height: height,
+        accentColor: _kPolyGreen,
+        bought: bought([tokenId]),
+        shortMarket: shortRound,
+        resolved: resolved,
+        openedAt: polyChartOpenedAt(event),
+        inPlay: event.isInPlay,
+        surface: surface,
+        kindIds: [event.id],
+        thin: polyTokenIsThin(event, tokenId),
+      );
+    }
+    return MarketChart(
+      lines: lines,
+      height: height,
+      // Match the charted line: green for Yes, red for the No-only
+      // fallback.
+      accentColor: lines.first.color,
+      bought: bought([for (final l in lines) l.tokenId]),
+      shortMarket: shortRound,
+      resolved: resolved,
+      openedAt: polyChartOpenedAt(event),
+      inPlay: event.isInPlay,
+      surface: surface,
+      kindIds: [event.id],
+    );
+  }
+
+  // A game: the chart tells one story, who is winning. One line per team
+  // in its team colour (and the draw of a three-way match), from the
+  // winner market alone; never the game's most likely markets, which
+  // are totals, spreads and props. Left out until that market is known.
+  if (polyIsGameSheet(event, sportsTeams)) {
+    final winner = polyEventWinnerLines(ref, context,
+        event: event, sportsTeams: sportsTeams, teams: teams);
+    if (winner.isEmpty) return null;
+    return MarketChart(
+      lines: [
+        for (final line in winner)
+          MarketChartLine(
+            tokenId: line.tokenId,
+            color: line.color,
+            label: line.label,
+            livePrice: _polyLivePriceFor(ref, line.tokenId, line.price),
+          ),
+      ],
+      height: height,
+      accentColor: winner.first.color,
+      bought: bought([for (final l in winner) l.tokenId]),
+      shortMarket: shortRound,
+      resolved: resolved,
+      openedAt: polyChartOpenedAt(event),
+      inPlay: event.isInPlay,
+      surface: surface,
+      kindIds: [event.id],
+    );
+  }
+
+  // Soccer Win/Draw/Lose: chart the same three series the board shows,
+  // each team in its own colour (the one its figure on the board and its
+  // side of the momentum graph take) and the draw in a third. Never
+  // green and red: on a team those read as up and down.
+  final wdl = polyWdlOutcomes(event, sportsTeams);
+  if (wdl != null) {
+    final wdlLines = <MarketChartLine>[];
+    void addWdl(PolymarketOutcome o, String label, Color color) {
+      if (o.tokenId != null && o.tokenId!.isNotEmpty) {
+        wdlLines.add(MarketChartLine(
+          tokenId: o.tokenId!,
+          color: color,
+          label: label,
+          livePrice: _polyLivePriceFor(ref, o.tokenId, o.price),
+        ));
+      }
+    }
+
+    final colors = polyWdlLineColors(event, wdl);
+    final names =
+        gameShortSideNames(wdl.teamAName, wdl.teamBName, teams: teams);
+    addWdl(wdl.teamA, names.$1, colors.teamA);
+    addWdl(wdl.draw, context.l10n.betDraw, colors.draw);
+    addWdl(wdl.teamB, names.$2, colors.teamB);
+    if (wdlLines.length >= 2) {
+      return MarketChart(
+        lines: wdlLines,
+        height: height,
+        accentColor: colors.teamA,
+        bought: bought([for (final l in wdlLines) l.tokenId]),
+        shortMarket: shortRound,
+        resolved: resolved,
+        openedAt: polyChartOpenedAt(event),
+        inPlay: event.isInPlay,
+        surface: surface,
+        kindIds: [event.id],
+      );
+    }
+  }
+
+  // The most likely outcomes, a line each. The list under the chart
+  // reads the same assignment for its rows' dots. Watched as a set: the
+  // chart rebuilds only when an outcome joins or leaves the bettable
+  // field.
+  final sportsMatch = sportsTeams != null || event.gameId != null;
+  final bettable = ref.watch(livePriceProvider.select((s) => _IndexKey(
+      polyBettableIndices(event, s.prices,
+          unpriced: s.unpriced, sportsMatch: sportsMatch))));
+  final lines = <MarketChartLine>[
+    for (final line in polyEventChartedOutcomes(ref,
+        event: event,
+        sportsTeams: sportsTeams,
+        outcomes: [for (final i in bettable.indices) event.outcomes[i]]))
+      MarketChartLine(
+        tokenId: line.outcome.tokenId!,
+        color: line.color,
+        label: line.outcome.name,
+        livePrice: _polyLivePriceFor(
+            ref, line.outcome.tokenId, line.outcome.price),
+        thin: polyTokenIsThin(event, line.outcome.tokenId),
+      ),
+  ];
+
+  if (lines.isEmpty) return null;
+
+  return MarketChart(
+    lines: lines,
+    height: height,
+    accentColor: lines.first.color,
+    bought: bought([for (final l in lines) l.tokenId]),
+    shortMarket: shortRound,
+    resolved: resolved,
+    openedAt: polyChartOpenedAt(event),
+    inPlay: event.isInPlay,
+    surface: surface,
+    kindIds: [event.id],
+  );
 }
