@@ -129,7 +129,13 @@ void main() {
     labels.gate = Completer<void>();
     final publish =
         PasskeyService.publishLabelInBackground('A · 1', trigger: 'create');
-    // Past the first attempt's cap: the SDK call is still running.
+    // The store call has begun (on a busy machine that alone can take
+    // longer than the cap: CI once reached the line below with no call
+    // yet), then past the first attempt's cap: the SDK call is still
+    // running.
+    for (var i = 0; i < 1000 && labels.storeCalls == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
     await Future<void>.delayed(const Duration(milliseconds: 45));
     expect(labels.storeCalls, 1);
     labels.gate!.complete();
