@@ -18,6 +18,7 @@ import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/root_navigator.dart' show kuteRootNavigatorKey;
+import 'package:kute/platform/kute_layout.dart' show KuteLayout;
 import 'package:kute/helpers/venue_intents.dart';
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/models/currency_conversions.dart';
@@ -45,7 +46,7 @@ import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/services/continuous_haptics.dart';
 import 'package:kute/screens/shared/standing_order_toasts.dart'
-    show StandingOrderToasts;
+    show PlacingToastHold, StandingOrderToasts;
 import 'package:kute/screens/shared/slip_shortfall.dart';
 import 'package:kute/services/funding/settlement_runner.dart'
     show SettlementStepUpHook;
@@ -268,8 +269,10 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
     {bool knownEmpty = false,
     String currency = 'USD',
     bool sheet = false,
+    Size? desk,
+    bool column = false,
     bool dark = false}) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = desk ?? const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -320,12 +323,37 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
           ({required bool spot}) async => spot ? const [] : const [_market]),
     ],
     // The bar over the slip is the slip's button (shell_bar_harness.dart).
-    child: sheet
+    child: column
+        // The web's market page on a laptop: the ticket always in its
+        // right column, as a card (HlOrderSlipSheet.columnCard).
+        ? shellBarApp(
+            navigatorKey: kuteRootNavigatorKey,
+            dark: dark,
+            designSize: KuteLayout.designSizeFor(desk!),
+            wrap: (_, child) => RepaintBoundary(key: _shot, child: child),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    key: const ValueKey('open-page'),
+                    onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                            builder: (_) => const _ColumnPage())),
+                    child: const Text('Market'),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : sheet
         // The ticket as the app opens it: a modal sheet over a page on the
         // root navigator, Sal's toasts on the root overlay.
         ? shellBarApp(
             navigatorKey: kuteRootNavigatorKey,
             dark: dark,
+            designSize: desk == null
+                ? const Size(430, 932)
+                : KuteLayout.designSizeFor(desk),
             wrap: (_, child) => RepaintBoundary(key: _shot, child: child),
             home: Builder(
               builder: (context) => Scaffold(
@@ -357,10 +385,55 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
           ),
   ));
   await _frames(tester);
-  if (sheet) {
+  if (column) {
+    await tester.tap(find.byKey(const ValueKey('open-page')));
+    await _frames(tester);
+  } else if (sheet) {
     await tester.tap(find.byKey(const ValueKey('open-slip')));
     await _frames(tester);
   }
+}
+
+/// The web's market page as its right column holds the ticket
+/// (hyperliquid/market_detail_sheet.dart, `_deskWebColumn`): the column's
+/// card, a fresh ticket after each "OK", and Sal's placing toast held by
+/// the page until it is left.
+class _ColumnPage extends StatefulWidget {
+  const _ColumnPage();
+
+  @override
+  State<_ColumnPage> createState() => _ColumnPageState();
+}
+
+class _ColumnPageState extends State<_ColumnPage> {
+  final PlacingToastHold _hold = PlacingToastHold();
+  int _generation = 0;
+
+  @override
+  void dispose() {
+    _hold.releaseAfterFrame();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Align(
+          alignment: Alignment.topRight,
+          child: SizedBox(
+            width: 448,
+            child: SingleChildScrollView(
+              child: HlOrderSlipSheet.inPlace(
+                key: ValueKey('ticket-$_generation'),
+                market: _market,
+                entrySource: 'test',
+                columnCard: true,
+                toastHold: _hold,
+                onDone: () => setState(() => _generation++),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 Future<void> _frames(WidgetTester tester, [int n = 10]) async {
@@ -1067,6 +1140,142 @@ void main() {
     expect(_funder.sent, isEmpty);
     expect(find.textContaining('Minimum'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  // Founder, 7 December 2026, on the web's desk, of a prediction's slip
+  // reopened from Sal's placing toast: "clicking show the last one without
+  // the bar". The Investing ticket reopens the same way.
+  group('on a laptop', () {
+    const card = ValueKey('kute-dialog-card');
+
+    StandingOrder order() {
+      final at = DateTime.now();
+      return StandingOrder(
+        id: 'so_hl',
+        walletId: 'w',
+        venue: StandingOrderVenue.investing,
+        marketKey: 'BTC',
+        marketTitle: 'BTC · Perp',
+        sideLabel: 'long',
+        isBuy: true,
+        size: 1,
+        approvedPrice: 60000,
+        amountUsd: 10,
+        orderKind: 'market',
+        state: StandingOrderState.funded,
+        createdAt: at,
+        updatedAt: at,
+      );
+    }
+
+    Future<void> done(WidgetTester tester) async {
+      SalToast.debugReset();
+      StandingOrderToasts.debugReset();
+      StandingOrderSlips.debugReset();
+      await release(tester);
+    }
+
+    for (final window in const [Size(1440, 900), Size(1920, 1080)]) {
+      final at = '${window.width.toInt()}x${window.height.toInt()}';
+      testWidgets(
+          'a tap on the placing toast opens the ticket as the centred '
+          'panel, in the side\'s colour to its foot, the OK on it ($at)',
+          (tester) async {
+        await tester.runAsync(loadRenderFonts);
+        SalSpriteCache.debugSetManifest(null);
+        addTearDown(SalSpriteCache.debugReset);
+        await _pumpSlip(tester, rail, sheet: true, desk: window);
+        await tapBarPrimary(tester, settle: false);
+        await _frames(tester, 20);
+        expect(barPrimaryLabel(tester), 'OK');
+        final c = _container(tester);
+        c.read(standingOrdersProvider.notifier).debugReplace(
+            [...c.read(standingOrdersProvider), order()]);
+        await _frames(tester, 2);
+        final side = tester
+            .widget<AnimatedContainer>(find
+                .descendant(
+                    of: find.byType(HlOrderSlipSheet),
+                    matching: find.byType(AnimatedContainer))
+                .first)
+            .decoration! as BoxDecoration;
+        await tapBarPrimary(tester, settle: false);
+        await _frames(tester, 10);
+        expect(find.byType(HlOrderSlipSheet), findsNothing);
+        await tester.tap(find.text('Placing your investment'));
+        await _frames(tester, 12);
+        expect(find.byType(HlOrderSlipSheet), findsOneWidget);
+        expect(find.byKey(card), findsOneWidget);
+        final rect = tester.getRect(find.byKey(card));
+        expect(rect.center.dx, closeTo(window.width / 2, 1));
+        // The whole panel wears the ticket's side colour, foot included.
+        final surface = tester.widget<Container>(find.byKey(card));
+        expect(side.color, isNotNull);
+        expect((surface.decoration! as BoxDecoration).color, side.color);
+        final foot = find.descendant(
+            of: find.byKey(card),
+            matching: find.byKey(const ValueKey('kute-dialog-primary')));
+        expect(find.descendant(of: foot, matching: find.text('OK')),
+            findsOneWidget);
+        expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+        if (_renderOut.isNotEmpty) {
+          await writeRenderPng(tester, _shot,
+              '$_renderOut/desk_${at}_investing_card_no_band.png');
+        }
+        await done(tester);
+      });
+    }
+
+    testWidgets(
+        'the web column\'s ticket: its OK leaves a fresh ticket there and '
+        'no placing toast beside it; the toast comes up once the page is '
+        'left', (tester) async {
+      await tester.runAsync(loadRenderFonts);
+      SalSpriteCache.debugSetManifest(null);
+      addTearDown(SalSpriteCache.debugReset);
+      const window = Size(1440, 900);
+      await _pumpSlip(tester, rail, desk: window, column: true);
+      final primary = find.descendant(
+          of: find.byKey(const ValueKey('order-slip-in-place-primary')),
+          matching: find.byKey(kuteBarPrimaryButtonKey));
+      await tester.tap(primary);
+      await _frames(tester, 20);
+      KuteBarContext shown() => tester
+          .widget<KuteBarPrimaryButton>(find.descendant(
+              of: find.byKey(const ValueKey('order-slip-in-place-primary')),
+              matching: find.byType(KuteBarPrimaryButton)))
+          .barContext;
+      expect(shown().busyLabel, 'OK');
+      final c = _container(tester);
+      c.read(standingOrdersProvider.notifier).debugReplace(
+          [...c.read(standingOrdersProvider), order()]);
+      await _frames(tester, 2);
+      final first = tester.widget<HlOrderSlipSheet>(
+          find.byType(HlOrderSlipSheet));
+      await tester.tap(primary);
+      await _frames(tester, 10);
+      // A fresh ticket in the column, the order still going, no toast.
+      final fresh = tester.widget<HlOrderSlipSheet>(
+          find.byType(HlOrderSlipSheet));
+      expect(fresh.key, isNot(first.key));
+      expect(c.read(pendingHyperliquidOrderProvider), isNotNull);
+      expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+      expect(find.text('Placing your investment'), findsNothing);
+      if (_renderOut.isNotEmpty) {
+        await writeRenderPng(tester, _shot,
+            '$_renderOut/desk_1440x900_investing_column_after_ok_no_toast.png');
+      }
+      // The page left: Sal says it at the top.
+      kuteRootNavigatorKey.currentState!.pop();
+      await _frames(tester, 10);
+      expect(find.byKey(const ValueKey('sal-toast')), findsOneWidget);
+      expect(find.text('Placing your investment'), findsOneWidget);
+      SalToast.debugReset();
+      StandingOrderToasts.debugReset();
+      StandingOrderSlips.debugReset();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 31));
+    });
   });
 
   for (final dark in [false, true]) {

@@ -4,12 +4,13 @@ import 'package:kute/screens/shared/kute_form_panel_route.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart' show showKuteModalSheet;
 import 'package:kute/helpers/root_navigator.dart' show kuteRootContext;
 import 'package:kute/screens/shared/kute_side_panel.dart';
-import 'package:kute/platform/kute_wide_frames.dart' show KuteSideFlow;
+import 'package:kute/platform/kute_wide_frames.dart'
+    show KuteDialogSurfaceMark, KuteSideFlow;
 import 'package:kute/screens/shared/side_tint_palette.dart';
 import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/screens/shared/standing_order_toasts.dart'
-    show StandingOrderToasts;
+    show PlacingToastHold, StandingOrderToasts;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart'
     show
         StandingOrder,
@@ -964,8 +965,13 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// In place, the slip's end (an OK, a placed bet on a page that stays)
   /// gives the pane a fresh slip on the same market; in a sheet, the
   /// sheet closes.
+  ///
+  /// The panel stays on this market, the fresh slip in it still showing
+  /// the money on its way, so Sal's placing toast waits with the page
+  /// until that panel goes (founder, 7 December 2026: "If user closes it
+  /// show this"; bet_slip_in_place.dart, PlacingToastHold).
   void _leaveInPlace() {
-    _onLeave();
+    _onLeave(hold: _inPlace?.toastHold);
     _inPlace?.reset();
   }
 
@@ -1711,32 +1717,20 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// down): once it had a standing order, its haptics stop now, and while
   /// that order is still on its way Sal's placing toast takes over at the
   /// top (standing_order_toasts.dart: Sal and the words, no spinner, no
-  /// Cancel, closable). While the slip is up it never shows.
-  void _onLeave() {
+  /// Cancel, closable). While the slip is up it never shows. [hold]: the
+  /// slip's panel stays on its market (a laptop's "OK", [_leaveInPlace]),
+  /// so the toast is handed to the page, which shows it once the panel
+  /// goes.
+  void _onLeave({PlacingToastHold? hold}) {
     if (!_standingAccepted || _left) return;
     _updateState(() => _left = true);
     final token = _standingTokenId;
     if (_placedSuccess || token == null) return;
     final container = ProviderScope.containerOf(context, listen: false);
-    // This slip's own order when it is on record, else the open one on
-    // its market.
     final ended = _standingEndedBefore;
-    final mine = ended == null
-        ? null
-        : _standingOrderIn(container.read(standingOrdersProvider), token, ended);
-    if (mine != null && mine.state.isTerminal) return;
-    final order = mine ??
-        StandingOrderToasts.openOn(
-            container, StandingOrderVenue.predictions, token);
-    // Only a bet still on its way gets the toast: not one that ended on
-    // the slip, nor one waiting on a new price (Sal asks about that).
-    final status = ref.read(pendingPolymarketBetProvider)?.status;
-    if (status == PendingBetStatus.failed ||
-        status == PendingBetStatus.done ||
-        order?.state == StandingOrderState.needsApproval ||
-        (order == null && status == null)) {
-      return;
-    }
+    final now = _placingToastNow(container, token, ended);
+    if (!now.show) return;
+    final order = now.order;
     // Any tap on this order (the toast, its Overview card, its Activity
     // row) opens this slip again, locked on this order, as it is being
     // left (founder, on 2.2.0 (101): "we should just reuse the betslip,
@@ -1758,13 +1752,55 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
           amountUsd: amount,
           endedBefore: follow),
     );
+    final l10n = context.l10n;
+    final title = widget.marketQuestion;
+    if (hold != null) {
+      // Asked again when the panel goes: an order that ended meanwhile
+      // has its own toast, or none.
+      hold.keep(StandingOrderVenue.predictions, token, (at) {
+        final root = kuteRootContext(at);
+        if (root == null) return;
+        final later = _placingToastNow(
+            ProviderScope.containerOf(root, listen: false), token, ended);
+        if (!later.show) return;
+        StandingOrderToasts.placing(root, l10n,
+            venue: StandingOrderVenue.predictions,
+            marketKey: token,
+            marketTitle: title,
+            order: later.order);
+      });
+      return;
+    }
     // The root overlay (root_navigator.dart); this slip's own context
     // only where the app has no root key.
-    StandingOrderToasts.placing(kuteRootContext(context), context.l10n,
+    StandingOrderToasts.placing(kuteRootContext(context), l10n,
         venue: StandingOrderVenue.predictions,
         marketKey: token,
-        marketTitle: widget.marketQuestion,
+        marketTitle: title,
         order: order);
+  }
+
+  /// Whether Sal's placing toast has something to say about the slip's
+  /// order on [token] now, and the order it is about ([ended]: the orders
+  /// there the slip looks past). This slip's own order when it is on
+  /// record, else the open one on its market. Only a bet still on its way
+  /// gets the toast: not one that ended on the slip, nor one waiting on a
+  /// new price (Sal asks about that).
+  static ({bool show, StandingOrder? order}) _placingToastNow(
+      ProviderContainer container, String token, Set<String>? ended) {
+    final mine = ended == null
+        ? null
+        : _standingOrderIn(container.read(standingOrdersProvider), token, ended);
+    if (mine != null && mine.state.isTerminal) return (show: false, order: mine);
+    final order = mine ??
+        StandingOrderToasts.openOn(
+            container, StandingOrderVenue.predictions, token);
+    final status = container.read(pendingPolymarketBetProvider)?.status;
+    final over = status == PendingBetStatus.failed ||
+        status == PendingBetStatus.done ||
+        order?.state == StandingOrderState.needsApproval ||
+        (order == null && status == null);
+    return (show: !over, order: order);
   }
 
   /// Reopened from the placing toast ([BetSlipSheet.standingEndedBefore])
@@ -6183,7 +6219,16 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _onLeave();
       },
-      child: KeyboardDismissOnTap(
+      // Reopened on its order on a laptop (Sal's placing toast's tap: the
+      // centred panel, kute_dialog.dart): the panel wears the slip's
+      // colour to its foot, so the "OK" sits on the colour as it does in
+      // the side panel, never on a band of the sheet's own (founder, 7
+      // December 2026). A phone's sheet has no panel around it: unchanged.
+      child: KuteDialogSurfaceMark(
+        color: null,
+        card: widget.standingEndedBefore != null,
+        cardColor: selectedColor,
+        child: KeyboardDismissOnTap(
         child: tinted(
           AnimatedContainer(
             duration: tintDuration,
@@ -6216,6 +6261,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -312,6 +312,7 @@ class _KuteDialogCardState extends State<KuteDialogCard> {
       child: KuteDialogScope(
         route: widget.route,
         closeMarks: _closeMarks,
+        cardSurface: _cardSurface,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -329,15 +330,25 @@ class _KuteDialogCardState extends State<KuteDialogCard> {
     // The web: the page's `<img>` pictures under this panel step aside
     // (WebPanels, platform/web_image.dart).
     final surface = WebPanelCover(
-        child: Container(
-      key: const ValueKey('kute-dialog-card'),
-      width: width,
-      height: height,
-      constraints: BoxConstraints(maxHeight: tallest),
-      clipBehavior: Clip.antiAlias,
-      decoration: widget.color == null
-          ? decoration
-          : decoration.copyWith(color: widget.color),
+        child: ValueListenableBuilder<Color?>(
+      valueListenable: _cardSurface,
+      // The colour a content asked the whole panel to wear, its foot
+      // included (KuteDialogSurfaceMark.card: a slip reopened on its
+      // order, the button on the slip's own colour, never on a band of
+      // the sheet's); else the panel's own.
+      builder: (context, painted, child) {
+        final color = painted ?? widget.color;
+        return Container(
+          key: const ValueKey('kute-dialog-card'),
+          width: width,
+          height: height,
+          constraints: BoxConstraints(maxHeight: tallest),
+          clipBehavior: Clip.antiAlias,
+          decoration:
+              color == null ? decoration : decoration.copyWith(color: color),
+          child: child,
+        );
+      },
       child: Stack(
         children: [
           content,
@@ -390,6 +401,10 @@ class _KuteDialogCardState extends State<KuteDialogCard> {
   /// The colour the content paints itself, for the side panel to wear
   /// (KuteDialogSurfaceMark).
   final ValueNotifier<Color?> _surface = ValueNotifier<Color?>(null);
+
+  /// The colour a content asks the centred panel to wear to its foot
+  /// (KuteDialogSurfaceMark.card); null: the panel's own.
+  final ValueNotifier<Color?> _cardSurface = ValueNotifier<Color?>(null);
 
   /// The side panel's build (see [_side]).
   Widget _buildSide(BuildContext context) {

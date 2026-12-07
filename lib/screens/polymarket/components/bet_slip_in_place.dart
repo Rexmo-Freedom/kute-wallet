@@ -32,6 +32,16 @@
 // does nothing, as the page under a slip sheet took no taps. One whose
 // standing order the person may leave is left first (Sal's placing toast
 // takes over), exactly as closing its sheet does.
+//
+// THE PANEL OR THE TOAST, NEVER BOTH (founder, 7 December 2026, of Sal's
+// "Placing your prediction" up beside the open panel after its "OK":
+// "just have the getting prediction ready on desktop. If user closes it
+// show this"). The slip's "OK" leaves a fresh slip in the panel, on the
+// same market, still showing the money on its way; the placing toast is
+// held by the host meanwhile ([BetSlipInPlaceLink.toastHold],
+// standing_order_toasts.dart PlacingToastHold) and comes up once the
+// panel no longer shows that market: closed (its X, Escape, back), a slip
+// on another market in its place, a round rolled on, the page left.
 
 import 'dart:async';
 
@@ -44,6 +54,10 @@ import 'package:kute/screens/shared/kute_bar_context.dart' show KuteBarShare;
 import 'package:kute/screens/polymarket/components/bet_slip_sheet.dart'
     show BetSlipSheet;
 import 'package:kute/screens/polymarket/components/fast_bet_scope.dart';
+import 'package:kute/screens/shared/standing_order_toasts.dart'
+    show PlacingToastHold;
+import 'package:kute/services/standing_orders/standing_orders_provider.dart'
+    show StandingOrderVenue;
 import 'package:kute/services/polymarket/crypto_round.dart'
     show polyCryptoRoundOf, polyRoundBuyClosed;
 import 'package:kute/services/polymarket/fast_bet_window.dart'
@@ -74,6 +88,10 @@ class BetSlipInPlaceLink {
   /// The slip is done (its order placed, or its OK): a fresh slip on the
   /// same market takes its place.
   void reset() => _host._reset(this);
+
+  /// Where the slip's "OK" leaves Sal's placing toast while the panel
+  /// stays on its market (see the file header).
+  PlacingToastHold get toastHold => _host._toastHold;
 
   /// The panel's X: the page back at rest ([BetSlipInPlaceHostState.close]).
   void close() => _host.close();
@@ -137,6 +155,20 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
   Timer? _tick;
   int _side = 0;
 
+  /// Sal's placing toast of an order whose slip said "OK" in the panel,
+  /// held while the panel stays on its market (see the file header).
+  final PlacingToastHold _toastHold = PlacingToastHold();
+
+  /// The token [slip] opens on: its outcome's own, or its No's.
+  static String? _tokenOf(BetSlipSheet slip) {
+    final i = slip.initialOutcomeIndex;
+    if (i < 0 || i >= slip.outcomes.length) return null;
+    final outcome = slip.outcomes[i];
+    return slip.initialBuyNo
+        ? (outcome.noTokenId ?? outcome.tokenId)
+        : outcome.tokenId;
+  }
+
   void Function(int side)? get _opener =>
       widget.active ? widget.defaultOpener : null;
 
@@ -169,6 +201,8 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
     final link = _link;
     if (link != null && !link.canLeave) return false;
     link?.leave?.call();
+    // The panel goes: a placing toast held for it comes up.
+    _toastHold.release(context);
     setState(() {
       _open = false;
       _generation++;
@@ -190,6 +224,8 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
   @override
   void didUpdateWidget(BetSlipInPlaceHost old) {
     super.didUpdateWidget(old);
+    // The window narrowed: no panel any more.
+    if (!widget.active) _toastHold.releaseAfterFrame();
     _sync();
   }
 
@@ -215,6 +251,14 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
     final link = _link;
     if (link != null && !link.canLeave) return true;
     link?.leave?.call();
+    // A slip on another market takes the panel: a placing toast held for
+    // the one it showed comes up.
+    final token = _tokenOf(slip);
+    if (_toastHold.holding &&
+        (token == null ||
+            !_toastHold.holds(StandingOrderVenue.predictions, token))) {
+      _toastHold.release(context);
+    }
     _clear?.cancel();
     setState(() {
       _slip = slip;
@@ -271,6 +315,8 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
       return;
     }
     link.leave?.call();
+    // The round rolled on: the panel no longer shows the held order.
+    _toastHold.release(context);
     _side = slip.initialOutcomeIndex == 1 ? 1 : 0;
     setState(() {
       _slip = null;
@@ -285,6 +331,8 @@ class BetSlipInPlaceHostState extends State<BetSlipInPlaceHost> {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _tick?.cancel();
     _clear?.cancel();
+    // The page is left: a placing toast held for its panel comes up.
+    _toastHold.releaseAfterFrame();
     super.dispose();
   }
 

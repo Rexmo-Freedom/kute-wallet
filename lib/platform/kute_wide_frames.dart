@@ -444,6 +444,7 @@ class KuteDialogScope extends InheritedWidget {
     required this.route,
     required this.closeMarks,
     this.surface,
+    this.cardSurface,
     required super.child,
   });
 
@@ -456,6 +457,11 @@ class KuteDialogScope extends InheritedWidget {
   /// The surface colour the content paints itself ([KuteDialogSurfaceMark]),
   /// for a side panel to wear from its top to its foot. Null: not asked.
   final ValueNotifier<Color?>? surface;
+
+  /// The same for the centred panel, which only a content that asks for
+  /// it colours ([KuteDialogSurfaceMark.card]: a slip reopened on its
+  /// order). Null in a side panel.
+  final ValueNotifier<Color?>? cardSurface;
 
   static KuteDialogScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<KuteDialogScope>();
@@ -472,18 +478,34 @@ class KuteDialogScope extends InheritedWidget {
   bool updateShouldNotify(KuteDialogScope old) =>
       old.route != route ||
       old.closeMarks != closeMarks ||
-      old.surface != surface;
+      old.surface != surface ||
+      old.cardSurface != cardSurface;
 }
 
 /// Tells the enclosing side panel's [KuteDialogScope.surface] that the
 /// content paints itself [color] (a receive sheet's pure white), so the
 /// panel's foot under it wears the same colour rather than a band of
-/// another. Outside a side panel it is only its child.
+/// another. Outside a side panel it is only its child, unless [card]:
+/// then the centred panel wears [cardColor] the same way (founder, 7
+/// December 2026, of a prediction's progress slip reopened from Sal's
+/// placing toast, its "OK" on a dark band under the blue: "what we need
+/// is not to have that bottom bar there").
 class KuteDialogSurfaceMark extends StatefulWidget {
   const KuteDialogSurfaceMark(
-      {super.key, required this.color, required this.child});
+      {super.key,
+      required this.color,
+      this.card = false,
+      this.cardColor,
+      required this.child});
 
   final Color? color;
+
+  /// The centred panel wears the colour too ([cardColor], else [color]).
+  final bool card;
+
+  /// The centred panel's colour when it is not [color] (a content that
+  /// reports no side panel colour).
+  final Color? cardColor;
   final Widget child;
 
   @override
@@ -492,8 +514,12 @@ class KuteDialogSurfaceMark extends StatefulWidget {
 
 class _KuteDialogSurfaceMarkState extends State<KuteDialogSurfaceMark> {
   void _report() {
-    final surface = KuteDialogScope.peek(context)?.surface;
-    final color = widget.color;
+    final scope = KuteDialogScope.peek(context);
+    _tell(scope?.surface, widget.color);
+    if (widget.card) _tell(scope?.cardSurface, widget.cardColor ?? widget.color);
+  }
+
+  void _tell(ValueNotifier<Color?>? surface, Color? color) {
     if (surface == null || color == null || surface.value == color) return;
     // After the frame: the panel listens and repaints.
     WidgetsBinding.instance.addPostFrameCallback((_) => surface.value = color);

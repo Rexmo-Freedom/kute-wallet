@@ -17,6 +17,8 @@ import 'package:kute/screens/portfolio/components/position_rows.dart'
         HlSpotRow,
         PortfolioCardList;
 import 'package:kute/screens/shared/open_once.dart';
+import 'package:kute/screens/shared/standing_order_toasts.dart'
+    show PlacingToastHold;
 import 'package:kute/screens/shared/kute_action_cards.dart';
 import 'package:kute/screens/shared/charts/kute_chart_core.dart'
     show kKuteMarketChartHeight;
@@ -543,6 +545,8 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onDeskKey);
+    // The page is left: a placing toast held for its ticket comes up.
+    _placingToastHold.releaseAfterFrame();
     _panelCurve.dispose();
     _panel.dispose();
     _livePrices?.unfocus(widget.market.coin);
@@ -640,6 +644,9 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
             sendMode: widget.sendPick != null);
     // THE DESK at rest: the live book in the right column, the Stats and
     // the recent trades under the chart (founder, 25 November 2026).
+    // No column ticket any more (the window narrowed): a placing toast
+    // held for it comes up.
+    if (!deskWeb) _placingToastHold.releaseAfterFrame();
     final deskBook = inPlace && _deskBookShown(m);
     _panel.duration =
         kuteReduceMotion(context) ? Duration.zero : KuteMotion.settleDuration;
@@ -1312,6 +1319,13 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
   /// in-place ticket: a fresh ticket takes its place.
   int _ticketGeneration = 0;
 
+  /// Sal's placing toast of an order whose "OK" left a fresh ticket in
+  /// the web's column, still showing the money on its way: held while
+  /// that ticket is on the page, shown once the page is left or the
+  /// column is no longer there (founder, 7 December 2026;
+  /// standing_order_toasts.dart, PlacingToastHold).
+  final PlacingToastHold _placingToastHold = PlacingToastHold();
+
   /// THE WEB'S DESK right column (founder, 27 November 2026: "why is the
   /// right side so empty?"): the order ticket itself, always there (the
   /// same [HlOrderSlipSheet] as the phone's sheet and the desk's side
@@ -1365,6 +1379,9 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
               entrySource: widget.source,
               share: KuteBarShare(barContext: bar),
               columnCard: true,
+              // The ticket stays on the page after its "OK": Sal's
+              // placing toast waits until the page is left.
+              toastHold: _placingToastHold,
               // Placed (or the "OK" of an order on its way): a fresh
               // ticket, what is now held showing under it.
               onDone: () {

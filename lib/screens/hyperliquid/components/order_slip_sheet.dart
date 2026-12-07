@@ -9,7 +9,7 @@ import 'package:kute/helpers/root_navigator.dart' show kuteRootContext;
 import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/screens/shared/standing_order_toasts.dart'
-    show StandingOrderToasts;
+    show PlacingToastHold, StandingOrderToasts;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart'
     show
         StandingOrder,
@@ -616,6 +616,14 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
   /// header's X closes the panel. Null: no X (nothing to close).
   final VoidCallback? onEmbeddedClose;
 
+  /// In place where the ticket stays on the page after the "OK" of an
+  /// order on its way (the web's column card): Sal's placing toast is
+  /// handed to the page here instead of shown beside the ticket, and the
+  /// page shows it once it is left (founder, 7 December 2026;
+  /// standing_order_toasts.dart, PlacingToastHold). Null: the toast shows
+  /// at once, as where the "OK" closes the ticket.
+  final PlacingToastHold? embeddedToastHold;
+
   /// THE WEB'S MARKET PAGE (founder, 27 November 2026: "why is the right
   /// side so empty?"): the same ticket ([embedded]) always in the page's
   /// right column, under the column's own scroll: a card in the side's
@@ -642,8 +650,10 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
     this.embeddedShare,
     this.onEmbeddedClose,
     this.columnCard = false,
+    this.embeddedToastHold,
   })  : assert(!embedded || (ledgerWalletId == null && sendPick == null)),
-        assert(!columnCard || embedded);
+        assert(!columnCard || embedded),
+        assert(embeddedToastHold == null || embedded);
 
   /// The ticket in place on a wide market page ([embedded]). Hot account
   /// only and never in send mode, so [show]'s one extra door (a Ledger's
@@ -660,6 +670,7 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
     VoidCallback? onClose,
     String source = 'market_detail',
     bool columnCard = false,
+    PlacingToastHold? toastHold,
   }) =>
       HlOrderSlipSheet(
         key: key,
@@ -673,6 +684,7 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
         embeddedShare: share,
         onEmbeddedClose: onClose,
         columnCard: columnCard,
+        embeddedToastHold: toastHold,
       );
 
   /// What [show] counts as the ticket opens: the flow, the screen and the
@@ -3878,33 +3890,20 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// down): once it had a standing order, its haptics stop now, and while
   /// that order is still on its way Sal's placing toast takes over at the
   /// top (standing_order_toasts.dart: Sal and the words, no spinner, no
-  /// Cancel, closable). While the ticket is up it never shows.
-  void _onLeave() {
+  /// Cancel, closable). While the ticket is up it never shows. [hold]:
+  /// the ticket stays on its page after this ([_leaveInPlace] on the
+  /// web's column card), so the toast is handed to the page, which shows
+  /// it once it is left.
+  void _onLeave({PlacingToastHold? hold}) {
     if (!_standingAccepted || _left) return;
     _updateDraft(() => _left = true);
     if (_completed) return;
     final coin = market.coin;
     final container = ProviderScope.containerOf(context, listen: false);
-    // This ticket's own order when it is on record, else the open one on
-    // its market.
     final ended = _standingEndedBefore;
-    final mine = ended == null
-        ? null
-        : _standingOrderIn(container.read(standingOrdersProvider), coin, ended);
-    if (mine != null && mine.state.isTerminal) return;
-    final order = mine ??
-        StandingOrderToasts.openOn(
-            container, StandingOrderVenue.investing, coin);
-    // Only an order still on its way gets the toast: not one that ended
-    // on the ticket, nor one waiting on a new price (Sal asks about that).
-    final status = ref.read(pendingHyperliquidOrderProvider)?.status;
-    if (status == PendingHlOrderStatus.failed ||
-        status == PendingHlOrderStatus.done ||
-        status == PendingHlOrderStatus.unconfirmed ||
-        order?.state == StandingOrderState.needsApproval ||
-        (order == null && status == null)) {
-      return;
-    }
+    final now = _placingToastNow(container, coin, ended);
+    if (!now.show) return;
+    final order = now.order;
     // The order's own label (the standing order's title).
     final label = isSpot
         ? market.coin
@@ -3926,13 +3925,55 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       open: (root, follow) => HlOrderSlipSheet.reopenStanding(root, left,
           isLong: isLong, marginUsd: margin, endedBefore: follow),
     );
+    final l10n = context.l10n;
+    if (hold != null) {
+      // Asked again when the page is left: an order that ended meanwhile
+      // has its own toast, or none.
+      hold.keep(StandingOrderVenue.investing, coin, (at) {
+        final root = kuteRootContext(at);
+        if (root == null) return;
+        final later = _placingToastNow(
+            ProviderScope.containerOf(root, listen: false), coin, ended);
+        if (!later.show) return;
+        StandingOrderToasts.placing(root, l10n,
+            venue: StandingOrderVenue.investing,
+            marketKey: coin,
+            marketTitle: label,
+            order: later.order);
+      });
+      return;
+    }
     // The root overlay (root_navigator.dart); this ticket's own context
     // only where the app has no root key.
-    StandingOrderToasts.placing(kuteRootContext(context), context.l10n,
+    StandingOrderToasts.placing(kuteRootContext(context), l10n,
         venue: StandingOrderVenue.investing,
         marketKey: coin,
         marketTitle: label,
         order: order);
+  }
+
+  /// Whether Sal's placing toast has something to say about the ticket's
+  /// order on [coin] now, and the order it is about ([ended]: the orders
+  /// there the ticket looks past). This ticket's own order when it is on
+  /// record, else the open one on its market. Only an order still on its
+  /// way gets the toast: not one that ended on the ticket, nor one
+  /// waiting on a new price (Sal asks about that).
+  static ({bool show, StandingOrder? order}) _placingToastNow(
+      ProviderContainer container, String coin, Set<String>? ended) {
+    final mine = ended == null
+        ? null
+        : _standingOrderIn(container.read(standingOrdersProvider), coin, ended);
+    if (mine != null && mine.state.isTerminal) return (show: false, order: mine);
+    final order = mine ??
+        StandingOrderToasts.openOn(
+            container, StandingOrderVenue.investing, coin);
+    final status = container.read(pendingHyperliquidOrderProvider)?.status;
+    final over = status == PendingHlOrderStatus.failed ||
+        status == PendingHlOrderStatus.done ||
+        status == PendingHlOrderStatus.unconfirmed ||
+        order?.state == StandingOrderState.needsApproval ||
+        (order == null && status == null);
+    return (show: !over, order: order);
   }
 
   /// Funds [shortfallUsd] from Dollars and places the order once the
@@ -7668,9 +7709,13 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         data: tintedTheme,
         // A side panel on EXPANDED (the position page's editor opens the
         // ticket there) wears the side's colour to its foot, the primary
-        // on it (kute_dialog.dart).
+        // on it (kute_dialog.dart). Reopened on its order (Sal's placing
+        // toast's tap) the centred panel wears it too: the "OK" on the
+        // side's colour, never on a band of the sheet's own (founder, 7
+        // December 2026).
         child: KuteDialogSurfaceMark(
         color: widget.embedded ? null : sideColor,
+        card: widget.standingEndedBefore != null,
         child: Container(
           padding: widget.embedded
               ? EdgeInsets.zero
@@ -7793,8 +7838,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   /// In place, the "OK" of an order on its way: the ticket is left as the
   /// sheet's is (Sal's placing toast takes over) and a fresh one opens.
+  /// Where that fresh ticket stays on the page (the web's column card)
+  /// the toast waits with the page until it is left
+  /// ([HlOrderSlipSheet.embeddedToastHold]).
   void _leaveInPlace() {
-    _onLeave();
+    _onLeave(hold: widget.embeddedToastHold);
     widget.onEmbeddedDone?.call();
   }
 

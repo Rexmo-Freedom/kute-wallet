@@ -9,10 +9,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/helpers/root_navigator.dart';
+import 'package:kute/platform/kute_layout.dart' show KuteLayout;
+import 'package:kute/screens/polymarket/components/bet_slip_in_place.dart';
+import 'package:kute/screens/shared/kute_side_panel.dart' show kuteDeskPanes;
 import 'package:kute/screens/shared/money_steps_view.dart' show MoneyStepsView;
 import 'package:kute/screens/shared/sal_sprite.dart' show SalSpriteCache;
 import 'package:kute/screens/shared/sal_toast.dart' show SalToast;
@@ -269,8 +273,9 @@ Future<void> _pumpSlip(WidgetTester tester,
     {bool knownEmpty = false,
     List<FundedOrderRecord>? funded,
     StandingOrderStore? standingStore,
+    Size? desk,
     bool dark = false}) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = desk ?? const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -317,7 +322,9 @@ Future<void> _pumpSlip(WidgetTester tester,
           (ref, slug) async => slug == _eventSlug ? _event : null),
     ],
     // The bar over the slip is the slip's button (shell_bar_harness.dart).
-    child: standingStore != null
+    child: desk != null
+        ? _deskApp(desk, dark: dark)
+        : standingStore != null
         ? _sheetApp(dark: dark)
         : shellBarApp(
       home: const Scaffold(
@@ -333,13 +340,92 @@ Future<void> _pumpSlip(WidgetTester tester,
     ),
   ));
   await _frames(tester);
-  if (standingStore != null) {
+  if (desk != null) {
+    // The market page, then a click on its outcome: the slip in the
+    // page's side panel.
+    await tester.tap(find.byKey(const ValueKey('open-page')));
+    await _frames(tester);
+    await tester.tap(find.byKey(const ValueKey('open-slip')));
+    await _frames(tester);
+  } else if (standingStore != null) {
     // The slip as the app opens it: a modal sheet over a page, the bar
     // its button, Sal's toasts on the root overlay.
     await tester.tap(find.byKey(const ValueKey('open-slip')));
     await _frames(tester);
   }
 }
+
+/// Another market on the same page (a second outcome row).
+const _otherOutcomes = [
+  PolymarketOutcome(name: 'Yes', price: 0.5, tokenId: 'other-yes'),
+  PolymarketOutcome(name: 'No', price: 0.5, tokenId: 'other-no'),
+];
+
+/// A laptop window: a page pushed over the home, as a market page is, its
+/// left side the market and its right the slip's side panel
+/// (bet_slip_in_place.dart, kute_side_panel.dart). The slips are handed
+/// to the page's host as [BetSlipSheet.show] hands them.
+Widget _deskApp(Size window, {bool dark = false}) => shellBarApp(
+      navigatorKey: kuteRootNavigatorKey,
+      dark: dark,
+      designSize: KuteLayout.designSizeFor(window),
+      wrap: (_, child) => RepaintBoundary(key: _shot, child: child),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              key: const ValueKey('open-page'),
+              onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const _DeskPage())),
+              child: const Text('Market'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+class _DeskPage extends StatelessWidget {
+  const _DeskPage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: BetSlipInPlaceHost(
+          active: true,
+          child: Builder(
+            builder: (context) => kuteDeskPanes(
+              left: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    key: const ValueKey('open-slip'),
+                    onPressed: () => BetSlipInPlaceHost.maybeOf(context)!
+                        .present(const BetSlipSheet(
+                            marketQuestion: 'Will it rain?',
+                            outcomes: _outcomes,
+                            initialAmountUsd: null)),
+                    child: const Text('Will it rain? Yes'),
+                  ),
+                  TextButton(
+                    key: const ValueKey('open-other'),
+                    onPressed: () => BetSlipInPlaceHost.maybeOf(context)!
+                        .present(const BetSlipSheet(
+                            marketQuestion: 'Will it snow?',
+                            outcomes: _otherOutcomes,
+                            initialAmountUsd: null)),
+                    child: const Text('Will it snow? Yes'),
+                  ),
+                ],
+              ),
+              panel: const BetSlipInPlacePane(),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The panel's button (the slip's own, drawn in it) and the centred
+/// panel's (in its foot): the one primary on screen.
+Finder get _primary => find.byKey(kuteBarPrimaryButtonKey);
 
 /// The app with the slip opened as the bottom modal sheet it is (tap
 /// outside to leave, no drag), on the root navigator.
@@ -1092,5 +1178,230 @@ void main() {
       StandingOrderSlips.debugReset();
       await release(tester);
     });
+
+    // Founder, 7 December 2026, on the web's desk: Sal's "Placing your
+    // prediction" up beside the open side panel after its OK, then the
+    // toast's tap opening the slip as a centred panel with its OK on a
+    // dark band under the blue. "just have the getting prediction ready
+    // on desktop. If user closes it show this. clicking show the last one
+    // without the bar".
+    group('on a laptop', () {
+      const card = ValueKey('kute-dialog-card');
+
+      /// The slip in the page's side panel, its minimum accepted, the
+      /// standing order on record.
+      Future<ProviderContainer> acceptInPanel(
+          WidgetTester tester, String box, Size window,
+          {bool dark = false}) async {
+        expect(await policy.refresh(), isTrue);
+        await _pumpSlip(tester,
+            standingStore: store(box), desk: window, dark: dark);
+        expect(find.byKey(const ValueKey('bet-slip-in-place')), findsOneWidget);
+        expect(_door, findsOneWidget);
+        await tester.tap(_primary);
+        await _frames(tester, 10);
+        final c = _container(tester);
+        c.read(standingOrdersProvider.notifier).debugReplace([_standing()]);
+        await _frames(tester, 2);
+        expect(find.byKey(const ValueKey('bet-slip-standing-ok')),
+            findsOneWidget);
+        return c;
+      }
+
+      Future<void> done(WidgetTester tester) async {
+        SalToast.debugReset();
+        StandingOrderToasts.debugReset();
+        StandingOrderSlips.debugReset();
+        await release(tester);
+      }
+
+      for (final (window, dark) in const [
+        (Size(1440, 900), false),
+        (Size(1440, 900), true),
+        (Size(1920, 1080), false),
+      ]) {
+        final at = '${window.width.toInt()}x${window.height.toInt()}'
+            '${dark ? '_dark' : ''}';
+        testWidgets(
+            'OK in the side panel: the panel stays on the market, still '
+            'showing the money on its way, and no placing toast beside it; '
+            'closing the panel puts the toast up; its tap opens the slip as '
+            'the centred panel, in the slip\'s colour to its foot, the OK '
+            'on it ($at)', (tester) async {
+          await tester.runAsync(loadRenderFonts);
+          SalSpriteCache.debugSetManifest(null);
+          addTearDown(SalSpriteCache.debugReset);
+          final c =
+              await acceptInPanel(tester, 'desk_ok_$at', window, dark: dark);
+          expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+          if (_renderOut.isNotEmpty) {
+            await writeRenderPng(
+                tester, _shot, '$_renderOut/desk_${at}_1_panel_ok.png');
+          }
+
+          // OK: the panel keeps a slip on this market, the journey still
+          // on it, its button busy on the step; nothing cancelled.
+          await tester.tap(_primary);
+          await _frames(tester, 10);
+          expect(find.byKey(const ValueKey('bet-slip-in-place')),
+              findsOneWidget);
+          expect(find.byKey(const ValueKey('bet-slip-standing-ok')),
+              findsNothing);
+          expect(find.byKey(const ValueKey('bet-slip-funded-progress')),
+              findsOneWidget);
+          final step = tester
+              .widget<KuteBarPrimaryButton>(find.byType(KuteBarPrimaryButton))
+              .barContext;
+          expect(step.busy, isTrue);
+          expect(step.actionable, isFalse);
+          expect(c.read(standingOrdersProvider).single.state,
+              StandingOrderState.funding);
+          expect(events, isNot(contains('standing_order_cancelled')));
+          // The panel says it: no toast beside it, and no second panel.
+          expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+          expect(find.text('Placing your prediction'), findsNothing);
+          expect(find.byKey(card), findsNothing);
+          if (_renderOut.isNotEmpty) {
+            await writeRenderPng(tester, _shot,
+                '$_renderOut/desk_${at}_2_panel_after_ok_no_toast.png');
+          }
+
+          // Escape closes the panel: now Sal says it at the top.
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await _frames(tester, 10);
+          expect(find.byKey(const ValueKey('bet-slip-in-place')), findsNothing);
+          expect(find.byKey(const ValueKey('sal-toast')), findsOneWidget);
+          expect(find.text('Placing your prediction'), findsOneWidget);
+          if (_renderOut.isNotEmpty) {
+            await writeRenderPng(tester, _shot,
+                '$_renderOut/desk_${at}_3_panel_closed_toast.png');
+          }
+
+          // The toast's tap: the slip again, locked on its order, as the
+          // centred panel; the toast goes while it is up.
+          await tester.tap(find.text('Placing your prediction'));
+          await _frames(tester, 12);
+          expect(find.byKey(card), findsOneWidget);
+          expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+          final rect = tester.getRect(find.byKey(card));
+          expect(rect.center.dx, closeTo(window.width / 2, 1),
+              reason: 'centred, not at the side');
+          expect(rect.width, KuteLayout.sheetMaxWidth);
+          // The whole panel wears the slip's green, foot included: no
+          // band of the sheet's own under it.
+          final surface = tester.widget<Container>(find.byKey(card));
+          expect((surface.decoration! as BoxDecoration).color,
+              AppColors.marketUp);
+          final foot = find.descendant(
+              of: find.byKey(card),
+              matching: find.byKey(const ValueKey('kute-dialog-primary')));
+          expect(foot, findsOneWidget);
+          expect(
+              find.descendant(of: foot, matching: find.text('OK')),
+              findsOneWidget);
+          expect(find.byKey(const ValueKey('bet-slip-standing-ok')),
+              findsOneWidget);
+          expect(find.text('Cancel'), findsNothing);
+          if (_renderOut.isNotEmpty) {
+            await writeRenderPng(tester, _shot,
+                '$_renderOut/desk_${at}_4_card_no_band.png');
+          }
+
+          // Its OK leaves it: the toast is back, the order still going.
+          await tester.tap(_primary);
+          await _frames(tester, 10);
+          expect(find.byKey(card), findsNothing);
+          expect(find.text('Placing your prediction'), findsOneWidget);
+          expect(c.read(standingOrdersProvider).single.state,
+              StandingOrderState.funding);
+          await done(tester);
+        });
+      }
+
+      testWidgets(
+          'the page left with the panel still on the order: the placing '
+          'toast comes up then', (tester) async {
+        await acceptInPanel(tester, 'desk_leave', const Size(1440, 900));
+        await tester.tap(_primary);
+        await _frames(tester, 6);
+        expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+        kuteRootNavigatorKey.currentState!.pop();
+        await _frames(tester, 10);
+        expect(find.byType(BetSlipSheet), findsNothing);
+        expect(find.byKey(const ValueKey('sal-toast')), findsOneWidget);
+        expect(find.text('Placing your prediction'), findsOneWidget);
+        await done(tester);
+      });
+
+      testWidgets(
+          'another market\'s slip takes the panel: the placing toast comes '
+          'up then; the same market\'s again keeps it back', (tester) async {
+        await acceptInPanel(tester, 'desk_other', const Size(1440, 900));
+        await tester.tap(_primary);
+        await _frames(tester, 6);
+        // The same outcome clicked again: still its panel, still no toast.
+        await tester.tap(find.byKey(const ValueKey('open-slip')));
+        await _frames(tester, 6);
+        expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('open-other')));
+        await _frames(tester, 10);
+        expect(
+            tester.widget<BetSlipSheet>(find.byType(BetSlipSheet)).marketQuestion,
+            'Will it snow?');
+        expect(find.text('Placing your prediction'), findsOneWidget);
+        await done(tester);
+      });
+
+      testWidgets(
+          'its order over by the time the panel closes: no placing toast',
+          (tester) async {
+        final c =
+            await acceptInPanel(tester, 'desk_ended', const Size(1440, 900));
+        await tester.tap(_primary);
+        await _frames(tester, 6);
+        c
+            .read(standingOrdersProvider.notifier)
+            .debugReplace([_standing(state: StandingOrderState.cancelled)]);
+        await _frames(tester, 4);
+        SalToast.debugReset();
+        await _frames(tester, 2);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _frames(tester, 10);
+        expect(find.text('Placing your prediction'), findsNothing);
+        await done(tester);
+      });
+
+      testWidgets(
+          'the panel closed without its OK (the X, Escape): the toast at '
+          'once, as before', (tester) async {
+        await acceptInPanel(tester, 'desk_escape', const Size(1440, 900));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _frames(tester, 10);
+        expect(find.text('Placing your prediction'), findsOneWidget);
+        await done(tester);
+      });
+    });
+
+    // The phone's reopened slip is the bottom sheet it was: no panel
+    // around it, nothing coloured for it.
+    testWidgets('render: the slip reopened from the toast on a phone',
+        (tester) async {
+      await tester.runAsync(loadRenderFonts);
+      SalSpriteCache.debugSetManifest(null);
+      addTearDown(SalSpriteCache.debugReset);
+      await accept(tester, 'standing_slip_phone_render');
+      await tapBarPrimary(tester, settle: false);
+      await _frames(tester, 10);
+      await tester.tap(find.text('Placing your prediction'));
+      await _frames(tester, 12);
+      expect(find.byType(BetSlipSheet), findsOneWidget);
+      expect(find.byKey(const ValueKey('kute-dialog-card')), findsNothing);
+      await writeRenderPng(
+          tester, _shot, '$_renderOut/phone_390x844_reopened_slip.png');
+      SalToast.debugReset();
+      StandingOrderToasts.debugReset();
+      StandingOrderSlips.debugReset();
+      await release(tester);
+    }, skip: _renderOut.isEmpty);
   });
 }
