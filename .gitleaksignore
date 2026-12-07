@@ -78,3 +78,17 @@ c1478714123210109b1ea7f4a43526f8a30e9fd5:lib/services/one_balance/pending_bitcoi
 # Kute passkey home: the pending-labels storage key's name (not a secret)
 82b40998c5eeaadb6e777af604165475afaf4547:test/services/passkey_home_test.dart:generic-api-key:211
 82b40998c5eeaadb6e777af604165475afaf4547:lib/services/passkey_service.dart:generic-api-key:806
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/screens/pay/send_branta_test.dart:generic-api-key:40
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/screens/usd/usd_send_branta_test.dart:generic-api-key:47
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/services/branta/branta_sdk_vectors_test.dart:generic-api-key:30
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/services/branta/branta_sdk_vectors_test.dart:generic-api-key:45
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/services/branta/branta_sdk_vectors_test.dart:generic-api-key:50
+# Branta's own published staging sample codes (developer.branta.pro), used as test vectors.
+a2b598a29b46811f78b7659e07d8e1f6d92c3737:test/services/branta/branta_sdk_vectors_test.dart:generic-api-key:161
+# Public USDC token contract address on Polygon, not a credential.
+9333b97e0d27f75ebe80d32168fa063bd2aa80b1:test/screens/shared/receipt_share_test.dart:generic-api-key:465

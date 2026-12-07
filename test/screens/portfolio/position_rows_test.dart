@@ -224,20 +224,6 @@ const _btc1x = HlPerpPosition(
     leverageValue: 1,
     maxLeverage: 40);
 
-/// A 5x isolated long whose venue gives its liquidation price.
-const _btc5x = HlPerpPosition(
-    coin: 'BTC',
-    szi: 0.0125,
-    entryPx: 92000,
-    positionValue: 1150,
-    unrealizedPnl: 0,
-    returnOnEquity: 0,
-    liquidationPx: 81000,
-    marginUsed: 230,
-    leverageType: 'isolated',
-    leverageValue: 5,
-    maxLeverage: 40);
-
 final _nvdaMarket = HlMarket(
     coin: 'NVDA',
     wireCoin: 'xyz:NVDA',
