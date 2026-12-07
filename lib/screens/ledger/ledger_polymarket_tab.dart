@@ -13,6 +13,7 @@
 // Public discovery stays visible independently of account reads. Activity
 // lives in Portfolio; its shared rows below use this Ledger's records only.
 
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/shared/desk_lists.dart'
     show ActivityDayColumns, deskListPadding;
 import 'package:kute/screens/polymarket/components/round_window_label.dart';
@@ -132,7 +133,7 @@ class LedgerPolymarketTab extends ConsumerWidget {
       ref.invalidate(polymarketEventsByTagIdProvider);
     }
 
-    return RefreshIndicator(
+    return KuteRefreshIndicator(
       color: context.colors.accent,
       onRefresh: () async {
         HapticFeedback.lightImpact();

@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart';
@@ -582,7 +583,7 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
                     ? _panes(needsBackup: needsBackup)
                     : NotificationListener<ScrollMetricsNotification>(
                         onNotification: _onScrollMetrics,
-                        child: RefreshIndicator(
+                        child: KuteRefreshIndicator(
                           onRefresh: _handleRefresh,
                           color: c.accent,
                           backgroundColor: c.surface,

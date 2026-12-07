@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'dart:async';
 import 'package:kute/screens/shared/kute_page_route.dart';
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart';
@@ -927,7 +928,7 @@ class _PolymarketScreenState extends ConsumerState<PolymarketScreen> {
         ),
       );
     }
-    final scroll = RefreshIndicator(
+    final scroll = KuteRefreshIndicator(
       onRefresh: _onRefresh,
       color: c.textPrimary,
       backgroundColor: c.surface,

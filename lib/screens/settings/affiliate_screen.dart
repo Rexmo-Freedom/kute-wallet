@@ -96,6 +96,7 @@
 // `affiliate_history_window_changed`, `affiliate_referees_viewed`, the
 // late-entry events and `pull_to_refresh_executed` {screen: affiliate}.
 
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'dart:async' show unawaited;
 import 'dart:io';
 import 'dart:math' as math;
@@ -631,7 +632,7 @@ class _AffiliateScreenState extends ConsumerState<AffiliateScreen> {
                 title: context.l10n.accountCouldntLoadEarnData,
                 clip: 'body_sad',
               ),
-            _Phase.dashboard => RefreshIndicator(
+            _Phase.dashboard => KuteRefreshIndicator(
                 onRefresh: () {
                   TrackingService.pullToRefreshExecuted(screen: 'affiliate');
                   return _refresh();

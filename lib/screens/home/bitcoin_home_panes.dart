@@ -37,6 +37,8 @@
 //     Another wallet's tab (WalletBitcoinBody.wide) takes the same frame:
 //     its activity on the left, its charts on the right.
 
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
+import 'package:kute/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -105,8 +107,9 @@ double bitcoinSideColumnWidth(double window) => kuteSideColumnWidthFor(window);
 double bitcoinSidePlotHeight(double height) =>
     (height * 0.28).clamp(kKuteTrendPlotHeight, 340.0);
 
-/// The right column's top: its card's top on the first day's name in the
-/// left pane (ActivityDaySection's 14 over it).
+/// The right column's top: its first name ("Balance", [BitcoinSideHeading])
+/// on the first day's name in the left pane (ActivityDaySection's 14 over
+/// it); a column with no name over its card puts the card's top there.
 double get kBitcoinSideTop => 14.h;
 
 /// The key of the right pane on EXPANDED (the hero), for the frame check.
@@ -138,7 +141,7 @@ class BitcoinHomePanes extends StatelessWidget {
 /// one, at [bitcoinSideColumnWidth] on the right gutter, a phone column
 /// (its MediaQuery's width the pane's), the cards 32 apart as the left
 /// pane's columns are.
-class BitcoinPanesFrame extends StatelessWidget {
+class BitcoinPanesFrame extends StatefulWidget {
   const BitcoinPanesFrame({super.key, required this.left, this.right});
 
   final Widget left;
@@ -147,9 +150,23 @@ class BitcoinPanesFrame extends StatelessWidget {
   final Widget? right;
 
   @override
+  State<BitcoinPanesFrame> createState() => _BitcoinPanesFrameState();
+}
+
+class _BitcoinPanesFrameState extends State<BitcoinPanesFrame> {
+  /// The left pane's refresh ([BitcoinActivityPane] takes this key), so
+  /// the wheel scrolled up over the side column refreshes the page too
+  /// ([KuteWheelRefresh]).
+  final _refresh = GlobalKey<KuteRefreshIndicatorState>();
+
+  @override
   Widget build(BuildContext context) {
+    final left = widget.left;
+    final right = widget.right;
     final side = bitcoinSideColumnWidth(MediaQuery.sizeOf(context).width);
-    return Padding(
+    return _PanesRefresh(
+      refreshKey: _refresh,
+      child: Padding(
       // The desktop top bar's room, which the shell keeps.
       padding: const EdgeInsets.fromLTRB(
           kuteBrowsePagePadding, kuteTopBarHeight, kuteBrowsePagePadding, 0),
@@ -164,12 +181,53 @@ class BitcoinPanesFrame extends StatelessWidget {
           if (right != null)
             SizedBox(
               width: side,
-              child: kuteNarrowMedia(context, width: side, child: right!),
+              child: KuteWheelRefresh(
+                onRefresh: () => _refresh.currentState?.show(),
+                child: kuteNarrowMedia(context, width: side, child: right),
+              ),
             ),
         ],
       ),
+      ),
     );
   }
+}
+
+/// The frame's refresh key, for its left pane's indicator.
+class _PanesRefresh extends InheritedWidget {
+  const _PanesRefresh({required this.refreshKey, required super.child});
+
+  final GlobalKey<KuteRefreshIndicatorState> refreshKey;
+
+  @override
+  bool updateShouldNotify(_PanesRefresh old) => refreshKey != old.refreshKey;
+}
+
+/// A name over a card of the right column ("Balance" over the chart), in
+/// the day names' style and on their line (ActivityDaySection: 14 over
+/// it, 8 under, 12 inside the card's edge), as "Goals" stands over the
+/// goals (founder, 7 December 2026: "like the dates there, add a balance
+/// on the top of the graph").
+class BitcoinSideHeading extends StatelessWidget {
+  const BitcoinSideHeading(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(28.w, kBitcoinSideTop, 28.w, 8.h),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: context.colors.textSecondary,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+          ),
+        ),
+      );
 }
 
 /// [sliver] at most [kBitcoinListMaxWidth] wide, at the pane's left, with
@@ -287,11 +345,23 @@ class BitcoinHomeDesktop extends ConsumerWidget {
       right: history.empty
           ? null
           : BitcoinSideColumn(
-              child: HomeAnalyticsWidget(
-                surface: 'home',
-                showPrice: false,
-                balanceGoals: !isSavings,
-                padding: EdgeInsets.only(top: kBitcoinSideTop, bottom: 24.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // "Balance" over the chart, on the first day's name; a
+                  // Ledger or watch-only wallet's charts name themselves.
+                  if (!isSavings)
+                    BitcoinSideHeading(context.l10n.balance,
+                        key: const ValueKey('bitcoin-side-balance-heading')),
+                  HomeAnalyticsWidget(
+                    surface: 'home',
+                    showPrice: false,
+                    balanceGoals: !isSavings,
+                    padding: EdgeInsets.only(
+                        top: isSavings ? kBitcoinSideTop : 0, bottom: 24.h),
+                  ),
+                ],
               ),
             ),
     );
@@ -372,7 +442,10 @@ class _BitcoinActivityPaneState extends ConsumerState<BitcoinActivityPane> {
         );
     return bitcoinPaneScrollWatch(
       ref,
-      RefreshIndicator(
+      KuteRefreshIndicator(
+        key: context
+            .dependOnInheritedWidgetOfExactType<_PanesRefresh>()
+            ?.refreshKey,
         onRefresh: widget.onRefresh,
         color: c.accent,
         backgroundColor: c.surface,

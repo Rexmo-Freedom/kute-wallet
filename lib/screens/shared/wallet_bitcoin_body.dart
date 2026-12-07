@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/shared/bitcoin_wallet_actions.dart';
 // lib/screens/shared/wallet_bitcoin_body.dart
 //
@@ -119,7 +120,7 @@ class WalletBitcoinBody extends ConsumerWidget {
     if (wide)
       return _WideWallet(wallet: wallet, banner: banner, onRefresh: refresh);
 
-    return RefreshIndicator(
+    return KuteRefreshIndicator(
       // Accent spinner so the pull-to-refresh matches the
       // app palette (same treatment as the affiliate
       // screen) while still signalling the BDK scan is

@@ -182,6 +182,7 @@
 // polymarket_screen.dart); the balance and the money row on the right,
 // with the open positions under Investing and Predictions, always in view.
 
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
@@ -994,7 +995,7 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
             )
           : _mediumColumn(form, NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: RefreshIndicator(
+        child: KuteRefreshIndicator(
           onRefresh: _refresh,
           color: c.textPrimary,
           backgroundColor: c.surface,
@@ -1200,7 +1201,7 @@ class _InvestmentsPanesState extends ConsumerState<_InvestmentsPanes> {
               }
               return false;
             },
-            child: RefreshIndicator(
+            child: KuteRefreshIndicator(
               onRefresh: widget.onRefresh,
               color: c.textPrimary,
               backgroundColor: c.surface,

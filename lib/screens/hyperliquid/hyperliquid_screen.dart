@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'dart:async';
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart';
 import 'package:kute/services/hyperliquid/hyperliquid_funding_service.dart';
@@ -1040,7 +1041,7 @@ class _HyperliquidScreenState extends ConsumerState<HyperliquidScreen> {
         child: list,
       );
     }
-    final scroll = RefreshIndicator(
+    final scroll = KuteRefreshIndicator(
       onRefresh: _onRefresh,
       color: c.textPrimary,
       backgroundColor: c.surface,
