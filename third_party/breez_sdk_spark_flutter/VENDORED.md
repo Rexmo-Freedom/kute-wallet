@@ -13,3 +13,7 @@ app is left out.
 
 It lives in the repository so every build, including CI, resolves the same
 source. Licence: MIT, see `LICENSE` in this folder.
+
+The dependency scan in CI skips `rust/Cargo.lock` (see `rust/osv-scanner.toml`
+for why). When re-vendoring a new release, delete that file, run the scan and
+look at what is left before putting it back.
