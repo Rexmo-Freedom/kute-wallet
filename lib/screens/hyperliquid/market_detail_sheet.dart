@@ -272,6 +272,63 @@ class HlChartEditBody extends StatelessWidget {
       );
 }
 
+/// THE WEB'S DESK CHART, ONE DECISION FOR A MARKET AND ITS OPEN POSITION
+/// (founder, 7 December 2026, of the open position's page on the desk: "On
+/// an open position this is strange, why is it not the graph just like
+/// opening a stock"). Whether a market's chart in this window is the
+/// advanced chart in place ([hlDeskChartInPlace]): a browser's desk (an
+/// EXPANDED window wide enough for it, [kuteMarketFormFactor]) on the
+/// spending wallet, outside send mode. The market page and the open
+/// position page (hl_position_detail_sheet.dart) both ask here, so the two
+/// never show different charts in the same window. Everywhere else (a
+/// phone, MEDIUM, the native apps, a Ledger's page) each keeps its reading
+/// chart. Advanced orders being offered or withheld (`trading.advanced`)
+/// changes nothing here: it is about the ticket, never the chart.
+bool hlDeskChartIsInPlace(BuildContext context,
+        {String? ledgerWalletId, bool sendMode = false}) =>
+    kuteMarketFormFactor(context) == KuteFormFactor.expanded &&
+    ledgerWalletId == null &&
+    !sendMode &&
+    KuteBarPane.webLayout;
+
+/// The advanced chart in place (see [hlDeskChartIsInPlace]; founder, 27
+/// November 2026: "implement all the tools directly on desktop"): its
+/// toolbar (the intervals, the chart type by name, Indicators, undo and
+/// redo), the drawing rail at the left, the plot with the position's
+/// entry and liquidation tags and the person's fills, the volume pane.
+/// The one widget the market page and the open position page draw, under
+/// the page's own [chartKey]; [height] is the plot's, the toolbar's and
+/// the axis' 72 over it. [positionTagOpensPosition]: false on the
+/// position's own page.
+Widget hlDeskChartInPlace({
+  required GlobalKey chartKey,
+  required HlMarket market,
+  required double height,
+  bool positionTagOpensPosition = true,
+}) =>
+    SizedBox(
+      key: const ValueKey('hl-desk-advanced-chart'),
+      height: height + 72,
+      child: HlCandleChart(
+        key: chartKey,
+        market: market,
+        height: height,
+        fillHeight: true,
+        showSignals: true,
+        showSummary: false,
+        positionTagOpensPosition: positionTagOpensPosition,
+        inlineEditor: true,
+      ),
+    );
+
+/// The id the Portfolio and the Overview list what is held on [m] under
+/// (open_investments_screen.dart's row keys): a perp by the coin the
+/// account holds it by, the wire coin ("hl-BTC"; a builder dex's
+/// "hl-xyz:NVDA", never the displayed "hl-NVDA"), a spot token's holding
+/// by its name ("hl-spot-HYPE"). Pure for the tests.
+String hlMarketPositionId(HlMarket m) =>
+    m.isSpot ? 'hl-spot-${m.coin}' : 'hl-${m.wireCoin}';
+
 /// The freshest descriptor of the market a sheet was opened on: the
 /// markets provider refreshes every 30 s, and [row] (the list row's
 /// snapshot) stands in while it loads. Shared by the market sheet and its
@@ -570,8 +627,12 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
     // of the star, the chart, the account's positions under it, the
     // description last, and the trade buttons and this market's position
     // in the right column: no order book, no recent trades. The native
-    // desk (an iPad) is as it was.
-    final deskWeb = inPlace && KuteBarPane.webLayout;
+    // desk (an iPad) is as it was. The open position's page asks the same
+    // question for its chart ([hlDeskChartIsInPlace]).
+    final deskWeb = inPlace &&
+        hlDeskChartIsInPlace(context,
+            ledgerWalletId: widget.ledgerWalletId,
+            sendMode: widget.sendPick != null);
     // THE DESK at rest: the live book in the right column, the Stats and
     // the recent trades under the chart (founder, 25 November 2026).
     final deskBook = inPlace && _deskBookShown(m);
@@ -819,22 +880,14 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
                         // (founder, 27 November 2026: "implement all the
                         // tools directly on desktop"): its toolbar (the
                         // intervals, the chart type by name, Indicators),
-                        // the drawing rail at the left, the plot.
+                        // the drawing rail at the left, the plot. The open
+                        // position's page draws the same one
+                        // ([hlDeskChartInPlace]).
                         if (deskWeb)
-                          SizedBox(
-                            key: const ValueKey('hl-desk-advanced-chart'),
-                            height: chartHeight + 72,
-                            child: HlCandleChart(
-                              key: _chartHostKey,
+                          hlDeskChartInPlace(
+                              chartKey: _chartHostKey,
                               market: m,
-                              height: chartHeight,
-                              fillHeight: true,
-                              showSignals: true,
-                              showSummary: false,
-                              ledgerWalletId: widget.ledgerWalletId,
-                              inlineEditor: true,
-                            ),
-                          )
+                              height: chartHeight)
                         else
                         // The market chart's plot (see chartHeight above);
                         // Advanced mode expands it (animated inside the
@@ -1258,9 +1311,19 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
   /// right side so empty?"): the order ticket itself, always there (the
   /// same [HlOrderSlipSheet] as the phone's sheet and the desk's side
   /// panel, as the column's card: [HlOrderSlipSheet.columnCard]), then what
-  /// is held on this market, then the account's open positions (the
+  /// is held on this market, then the account's OTHER open positions (the
   /// Overview's own rows and empty state). No Long / Short doors: the
   /// ticket's own side switch.
+  ///
+  /// WHAT IS HELD HERE IS SHOWN ONCE (founder, 7 December 2026, of an ANT
+  /// short listed under the ticket and again under "Open positions": "when
+  /// we click on postion we already have open do not show it twice. Just
+  /// show the ammoutn we have please"): the row under the ticket is it,
+  /// and the list leaves this market's position out by the id its row
+  /// lists under, which for a perp is the coin the account holds it by (a
+  /// builder dex's "hl-xyz:ANT", never the displayed "hl-ANT", the id that
+  /// let the short through). With nothing else open the list draws
+  /// nothing, heading included (DollarsActivityTab.exclude).
   Widget _deskWebColumn(HlMarket m, HlPerpPosition? position,
       double spotHeld, KuteBarContext bar) {
     HlSpotBalance? holding;
@@ -1318,13 +1381,13 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
             ],
             SizedBox(height: 20.h),
             // The account's OTHER positions: this market's is the card
-            // above.
+            // above (see this method's comment for the ids).
             DollarsActivityTab(
                 key: const ValueKey('hl-desk-positions'),
                 inPane: true,
                 pnl: false,
                 startInvesting: false,
-                exclude: {'hl-${m.coin}', 'hl-spot-${m.coin}'}),
+                exclude: {hlMarketPositionId(m)}),
           ],
         ),
       ),

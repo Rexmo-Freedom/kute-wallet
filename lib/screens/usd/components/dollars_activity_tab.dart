@@ -145,7 +145,10 @@
 // November 2026): the full activity is the Portfolio's, which the bar opens.
 //
 // NOTHING OPEN: the app's empty state, Sal over "No open positions" (founder,
-// 8 November 2026: "when nothing on overview show Sal").
+// 8 November 2026: "when nothing on overview show Sal"). Not on a market
+// page's column whose own position is open and the only one: that position
+// is the row above the list, so the list draws nothing (founder, 7 December
+// 2026; DollarsActivityTab.exclude).
 //
 // ONE EDGE FOR EVERY BLOCK (founder, 5 November 2026: "different size
 // here"): the squares and the P&L card stand on the page's 16 gutters; the
@@ -506,8 +509,15 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
       this.startInvesting = true,
       this.exclude = const {}});
 
-  /// Positions left out by id (`hl-BTC`, `hl-spot-HYPE`, `poly-<token>`):
-  /// a market page's column, whose own position card is above the list.
+  /// Positions left out by id (`hl-BTC`, a builder dex's `hl-xyz:NVDA`,
+  /// `hl-spot-HYPE`, `poly-<token>`: the rows' own keys,
+  /// open_investments_screen.dart): a market page's column, whose own
+  /// position card is above the list (founder, 7 December 2026, of a
+  /// position listed there twice: "do not show it twice. Just show the
+  /// ammoutn we have please"). An order placing into a left-out position
+  /// draws no card either. When a left-out position is open and nothing
+  /// else is, the list draws nothing: no heading, and no "No open
+  /// positions" under the page's own position.
   final Set<String> exclude;
 
   /// The empty state's "Start investing" (the Dollars page's Overview).
@@ -676,12 +686,15 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     final ref = this.ref;
     final l10n = context.l10n;
     final venues = ref.watch(portfolioVenuesProvider);
-    final ranked = venues.any
-        ? [
-            for (final id in portfolioOpenRanked(ref, venues))
-              if (!widget.exclude.contains(id)) id
-          ]
+    final open = venues.any
+        ? portfolioOpenRanked(ref, venues)
         : const <String>[];
+    final ranked = widget.exclude.isEmpty
+        ? open
+        : [
+            for (final id in open)
+              if (!widget.exclude.contains(id)) id
+          ];
     final lists = venues.any
         ? portfolioVenueLists(context, ref, venues)
         : const <BalancesCategory, BalancesVenueList>{};
@@ -694,6 +707,12 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           if (row.key case ValueKey<String>(:final value)) value: row,
     };
     final listed = rows.keys.toSet();
+    // A market page's column whose own position, shown above the list, is
+    // open (ranked, or listed under a cent): with nothing else open the
+    // list is nothing at all (see [DollarsActivityTab.exclude]).
+    final leftOut = widget.exclude.isNotEmpty &&
+        (open.any(widget.exclude.contains) ||
+            listed.any(widget.exclude.contains));
     // A filled order ends once: its position is being sold or was sold,
     // or its result is in (see the file header).
     var ended = const <String>{};
@@ -782,6 +801,8 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     final squares = <Widget>[];
     for (final slot in slots) {
       if (squares.length == kDollarsActivitySquares) break;
+      // Left out by the page, an order placing into it included.
+      if (widget.exclude.contains(slot.id)) continue;
       final order = slot.order;
       final row = rows[slot.id];
       if (order == null) {
@@ -980,7 +1001,9 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
               children: paneBlocks,
             ),
           ),
-          if (empty != null) empty,
+          // "No open positions" only where none is: not under a market
+          // page's own position.
+          if (empty != null && !leftOut) empty,
         ],
       );
     }

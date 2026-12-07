@@ -45,6 +45,22 @@ import 'package:kute/providers/ledger/ledger_identity_provider.dart';
 // Details, with one line on what the position size is; closing stays
 // wallet-scoped.
 //
+// ON THE WEB'S DESK THE CHART IS THE MARKET PAGE'S (founder, 7 December
+// 2026, of this page on a wide browser window, a plain line with its
+// interval row under it beside a market page that is the advanced chart:
+// "On an open position this is strange, why is it not the graph just like
+// opening a stock"). Where the market page's chart is the advanced chart
+// in place (market_detail_sheet.dart, hlDeskChartIsInPlace: a browser's
+// desk, the spending wallet) and this page is its two panes, the left
+// pane's chart is that very chart (hlDeskChartInPlace: the same widget,
+// asked the same question): the intervals, the chart type by name and
+// Indicators over the plot, the drawing rail at its left, the entry and
+// liquidation tags, the person's fills, the volume pane. The "Advanced
+// chart" card is then away, the chart on screen being it; Details stands
+// alone, full width. The figure over the chart and the right pane are as
+// they were. A phone, MEDIUM, the native apps and a Ledger's position
+// keep the clean reading chart and the card.
+//
 // Close position is the floating bar's primary button (founder, 2
 // November 2026: "a floating pill like the others"; kute_bar_context.dart),
 // in the red the pinned button had (KuteBarPrimaryStyle.destructive): it
@@ -84,7 +100,11 @@ import 'package:kute/screens/shared/portfolio_position_card.dart'
     show portfolioCardCaptionStyle;
 import 'package:kute/screens/shared/position_rows_card.dart';
 import 'package:kute/screens/hyperliquid/market_detail_sheet.dart'
-    show HlCandleChart, HlChartEditBody;
+    show
+        HlCandleChart,
+        HlChartEditBody,
+        hlDeskChartInPlace,
+        hlDeskChartIsInPlace;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/screens/shared/kute_action_cards.dart';
@@ -385,6 +405,13 @@ class _HlPositionDetailSheetState extends ConsumerState<HlPositionDetailSheet> {
     // EXPANDED: the page across the window, two panes
     // (kute_detail_panes.dart). Elsewhere as it was.
     final wide = kuteIsExpanded(context);
+    // THE WEB'S DESK: the left pane's chart is the market page's own, the
+    // advanced chart in place, wherever that page shows it (see the file
+    // header). The editor opened before the window grew stays until Done.
+    final chartInPlace = wide &&
+        m != null &&
+        !editing &&
+        hlDeskChartIsInPlace(context, ledgerWalletId: ledgerId);
     return KuteBarContextScope(
       barContext: bar,
       child: Scaffold(
@@ -602,7 +629,20 @@ class _HlPositionDetailSheetState extends ConsumerState<HlPositionDetailSheet> {
                               // updates, the buy / sell pressure bar under the
                               // plot, and the entry, liquidation, take-profit and
                               // stop lines.
-                              if (m != null)
+                              // THE WEB'S DESK: the market page's own
+                              // advanced chart, in place (its toolbar and
+                              // axis take 24 more than the reading chart's
+                              // strip and interval row did).
+                              if (m != null && chartInPlace)
+                                hlDeskChartInPlace(
+                                    chartKey: _chartHostKey,
+                                    market: m,
+                                    height: kuteDeskChartHeight(
+                                        MediaQuery.sizeOf(context).height,
+                                        around: 286),
+                                    // This IS the position's screen.
+                                    positionTagOpensPosition: false)
+                              else if (m != null)
                                 _chart(m,
                                     height: wide
                                         ? kuteDeskChartHeight(
@@ -701,8 +741,10 @@ class _HlPositionDetailSheetState extends ConsumerState<HlPositionDetailSheet> {
                                 key: const ValueKey('hl-position-options'),
                                 cards: [
                                   // The chart's editing mode, as on the market
-                                  // screen.
-                                  if (m != null)
+                                  // screen. Not where the chart on the page
+                                  // is already it (the web's desk): the card
+                                  // would say what is on screen.
+                                  if (m != null && !chartInPlace)
                                     KuteActionCard.option(
                                       key: const ValueKey('hl-advanced-chart'),
                                       icon: Icons.candlestick_chart_rounded,

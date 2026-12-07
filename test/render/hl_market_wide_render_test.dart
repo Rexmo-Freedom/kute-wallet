@@ -49,6 +49,8 @@ import 'package:kute/screens/hyperliquid/components/hl_position_detail_sheet.dar
 import 'package:kute/screens/hyperliquid/components/hl_charts.dart'
     show HlCandlestickChart;
 import 'package:kute/screens/hyperliquid/market_detail_sheet.dart';
+import 'package:kute/screens/portfolio/components/position_rows.dart'
+    show HlPositionRow;
 import 'package:kute/screens/hyperliquid/components/hl_chart_intervals.dart'
     show hlChartLayoutProvider;
 import 'package:kute/services/hive_boot.dart' show openStartupHiveBoxes;
@@ -124,6 +126,41 @@ const _intc = HlMarket(
   openInterest: 90000,
   funding: 0.0000125,
   category: 'stocks',
+);
+
+/// A builder dex's stock perp as the venue lists it (founder, 7 December
+/// 2026: the ANT market): shown as "ANT", held by the account under the
+/// dex-qualified coin, "xyz:ANT".
+const _ant = HlMarket(
+  coin: 'ANT',
+  wireCoin: 'xyz:ANT',
+  assetId: 110007,
+  kind: HlMarketKind.perp,
+  szDecimals: 2,
+  maxLeverage: 5,
+  onlyIsolated: true,
+  markPx: 116,
+  midPx: 116,
+  prevDayPx: 115.5,
+  dayNtlVlm: 6.6e6,
+  openInterest: 100000,
+  funding: 0.0000125,
+  category: 'stocks',
+);
+
+/// The short of 0.15 ANT he held.
+const _antShort = HlPerpPosition(
+  coin: 'xyz:ANT',
+  szi: -0.15,
+  entryPx: 116.10,
+  positionValue: 17.40,
+  unrealizedPnl: 0.02,
+  returnOnEquity: 0.001,
+  liquidationPx: 221.16,
+  marginUsed: 17.42,
+  leverageType: 'isolated',
+  leverageValue: 1,
+  maxLeverage: 5,
 );
 
 const _held = HlPerpPosition(
@@ -267,11 +304,14 @@ Future<void> _pump(WidgetTester tester,
     required HlMarket market,
     bool held = false,
     bool noBook = false,
+    List<HlPerpPosition>? perps,
     Widget? home}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
-  final positions = held && !market.isSpot ? const [_held] : <HlPerpPosition>[];
+  // [perps]: the account's open perps, in place of [held]'s one.
+  final positions = perps ??
+      (held && !market.isSpot ? const [_held] : <HlPerpPosition>[]);
   final spot = held && market.isSpot
       ? const [HlSpotBalance(coin: 'HYPE', total: 3.5, hold: 0, entryNtl: 120)]
       : const <HlSpotBalance>[];
@@ -294,6 +334,16 @@ Future<void> _pump(WidgetTester tester,
       hyperliquidAccountProvider.overrideWith(_Account.new),
       hyperliquidAccountMarketProvider(market.coin)
           .overrideWith((_) => market),
+      // The account's rows name a market by its wire coin; the other
+      // positions' markets too (no network in a test).
+      for (final other in const [_btc, _ant])
+        if (other.wireCoin != market.coin &&
+            (other.wireCoin == market.wireCoin ||
+                positions.any((p) => p.coin == other.wireCoin)))
+          hyperliquidAccountMarketProvider(other.wireCoin)
+              .overrideWith((_) => other.wireCoin == market.wireCoin
+                  ? market
+                  : other),
       hyperliquidExactMarketProvider.overrideWith((ref, key) => market),
       hyperliquidSpotMarketsProvider.overrideWith((ref) async => [_hype]),
       hyperliquidActiveAssetCtxProvider
@@ -919,6 +969,339 @@ void main() {
       });
     }
   }
+
+  // THE WEB'S DESK, AN OPEN POSITION (founder, 7 December 2026: "On an
+  // open position this is strange, why is it not the graph just like
+  // opening a stock"; and, of the market page, "when we click on postion
+  // we already have open do not show it twice. Just show the ammoutn we
+  // have please").
+  group('web desk, a position held', () {
+    setUpAll(openStartupHiveBoxes);
+    setUp(() => KuteBarPane.debugWeb = true);
+    tearDown(() {
+      KuteBarPane.debugWeb = false;
+      KuteLayout.debugWeb = false;
+    });
+
+    Finder inList(String id) => find.descendant(
+        of: find.byKey(const ValueKey('hl-desk-positions')),
+        matching: find.byKey(ValueKey(id)));
+    final heading =
+        find.byKey(const ValueKey('dollars-activity-positions-heading'));
+    final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+
+    test('a market\'s position id is the one its row lists under', () {
+      expect(hlMarketPositionId(_btc), 'hl-BTC');
+      // A builder dex: the coin the account holds it by, never the name
+      // shown.
+      expect(hlMarketPositionId(_ant), 'hl-xyz:ANT');
+      expect(hlMarketPositionId(_hype), 'hl-spot-HYPE');
+    });
+
+    testWidgets(
+        'market page: what is held here is the row under the ticket only; '
+        'alone, no "Open positions" heading, no list, no empty state',
+        (tester) async {
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _ant,
+          perps: const [_antShort]);
+      expect(tester.takeException(), isNull);
+      // The amount held, once, under the ticket.
+      expect(find.byKey(const ValueKey('hl-desk-position-xyz:ANT')),
+          findsOneWidget);
+      expect(find.byType(HlPositionRow), findsOneWidget);
+      expect(inList('hl-xyz:ANT'), findsNothing);
+      expect(heading, findsNothing);
+      expect(empty, findsNothing);
+      final l10n = AppLocalizations.of(
+          tester.element(find.byType(HlMarketDetailSheet)));
+      expect(find.text(l10n.accountOpenPositions), findsNothing);
+      expect(find.text(l10n.portfolioNoOpenPositions), findsNothing);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'market page: the other open positions still list, this market\'s '
+        'left out of them', (tester) async {
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _ant,
+          perps: const [_antShort, _held]);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('hl-desk-position-xyz:ANT')),
+          findsOneWidget);
+      expect(heading, findsOneWidget);
+      expect(inList('hl-BTC'), findsOneWidget);
+      expect(inList('hl-xyz:ANT'), findsNothing);
+      expect(find.byType(HlPositionRow), findsNWidgets(2));
+      await _unmount(tester);
+
+      // The same account on Bitcoin's page: the other way round.
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _btc,
+          perps: const [_antShort, _held]);
+      expect(find.byKey(const ValueKey('hl-desk-position-BTC')),
+          findsOneWidget);
+      expect(heading, findsOneWidget);
+      expect(inList('hl-xyz:ANT'), findsOneWidget);
+      expect(inList('hl-BTC'), findsNothing);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'market page: nothing held here, the list is the account\'s as '
+        'before (its rows; nothing open at all, its empty state)',
+        (tester) async {
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _ant,
+          perps: const [_held]);
+      expect(find.byKey(const ValueKey('hl-desk-position-xyz:ANT')),
+          findsNothing);
+      expect(heading, findsOneWidget);
+      expect(inList('hl-BTC'), findsOneWidget);
+      await _unmount(tester);
+
+      await _pump(tester,
+          size: const Size(1440, 900), dark: false, market: _ant);
+      expect(heading, findsNothing);
+      expect(empty, findsOneWidget);
+      await _unmount(tester);
+    });
+
+    /// The chart a page draws, as its widget.
+    HlCandleChart chartOf(WidgetTester tester) =>
+        tester.widget<HlCandleChart>(find.byType(HlCandleChart));
+
+    Future<void> pumpAntPosition(WidgetTester tester, Size size,
+            {bool dark = false}) =>
+        _pump(tester,
+            size: size,
+            dark: dark,
+            market: _ant,
+            perps: const [_antShort],
+            home:
+                const HlPositionDetailSheet(position: _antShort, market: _ant));
+
+    testWidgets(
+        'position page: the chart is the market page\'s own advanced chart '
+        'in place, and the Advanced chart card is away', (tester) async {
+      // What the market page draws in this window.
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _ant,
+          perps: const [_antShort]);
+      final inPlace = find.byKey(const ValueKey('hl-desk-advanced-chart'));
+      expect(inPlace, findsOneWidget);
+      final onMarket = chartOf(tester);
+      expect(onMarket.inlineEditor, isTrue);
+      await _unmount(tester);
+
+      await pumpAntPosition(tester, const Size(1440, 900));
+      expect(tester.takeException(), isNull);
+      expect(inPlace, findsOneWidget);
+      final onPosition = chartOf(tester);
+      expect(
+          find.descendant(of: inPlace, matching: find.byType(HlCandleChart)),
+          findsOneWidget);
+      // The same widget, built the same.
+      expect(onPosition.runtimeType, onMarket.runtimeType);
+      expect(onPosition.inlineEditor, onMarket.inlineEditor);
+      expect(onPosition.fillHeight, onMarket.fillHeight);
+      expect(onPosition.showSignals, onMarket.showSignals);
+      expect(onPosition.showSummary, onMarket.showSummary);
+      expect(onPosition.positionView, onMarket.positionView);
+      expect(onPosition.showOwnActivity, onMarket.showOwnActivity);
+      expect(onPosition.ledgerWalletId, onMarket.ledgerWalletId);
+      expect(onPosition.market.wireCoin, onMarket.market.wireCoin);
+      // Its own tags never open a second copy of this page.
+      expect(onPosition.positionTagOpensPosition, isFalse);
+      // The market page's chrome: the intervals, the type by name and
+      // Indicators over the plot; no interval row under it.
+      expect(find.byKey(const ValueKey('hl-chart-inline-toolbar')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-chart-inline-type')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-chart-inline-indicators')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-chart-edit-interval-row')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-interval-row')), findsNothing);
+      // The position's entry and liquidation ride the plot as the market
+      // page draws them.
+      final plot = tester
+          .widget<HlCandlestickChart>(find.byType(HlCandlestickChart));
+      expect(plot.drawingMode, isTrue);
+      expect(plot.positionView, isFalse);
+      expect([for (final line in plot.tradeLines) line.id],
+          containsAll(<String>['position', 'liq']));
+      // In the left pane, from the window's gutter, clear of the right
+      // pane.
+      final chart = tester.getRect(inPlace);
+      expect(chart.left, kuteDeskGutter);
+      final details =
+          tester.getRect(find.byKey(const ValueKey('hl-position-options')));
+      expect(chart.right, lessThanOrEqualTo(details.left - kuteWideGap + 0.5));
+      expect(chart.bottom, lessThanOrEqualTo(900));
+      // The right pane as it was, less the card that would repeat the
+      // chart.
+      expect(find.byKey(const ValueKey('hl-advanced-chart')), findsNothing);
+      expect(find.byKey(const ValueKey('hl-position-details')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-position-protect')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-position-margin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-position-price')), findsOneWidget);
+      expect(find.text('Close position'), findsWidgets);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'position page: the chart in place at every desk width, nothing '
+        'overflowing', (tester) async {
+      for (final size in const [
+        Size(1100, 760),
+        Size(1280, 800),
+        Size(1920, 1080),
+        Size(2400, 1200),
+      ]) {
+        await pumpAntPosition(tester, size);
+        expect(tester.takeException(), isNull, reason: '$size');
+        final inPlace = find.byKey(const ValueKey('hl-desk-advanced-chart'));
+        expect(inPlace, findsOneWidget, reason: '$size');
+        expect(find.byKey(const ValueKey('hl-advanced-chart')), findsNothing,
+            reason: '$size');
+        final chart = tester.getRect(inPlace);
+        expect(chart.left, kuteDeskGutter, reason: '$size');
+        expect(
+            chart.right,
+            lessThan(tester
+                .getRect(find.byKey(const ValueKey('hl-position-options')))
+                .left),
+            reason: '$size');
+        await _unmount(tester);
+      }
+    });
+
+    testWidgets(
+        'position page: a panel at the side keeps the same chart, reflowed',
+        (tester) async {
+      await pumpAntPosition(tester, const Size(1440, 900));
+      final inPlace = find.byKey(const ValueKey('hl-desk-advanced-chart'));
+      final atRest = tester.getRect(inPlace);
+      await tester.tap(find.byKey(const ValueKey('hl-position-details')));
+      await waitPanel(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('kute-dialog-card')), findsOneWidget);
+      expect(inPlace, findsOneWidget);
+      expect(chartOf(tester).inlineEditor, isTrue);
+      expect(tester.getRect(inPlace).right,
+          lessThanOrEqualTo(1440 - kuteSidePanelWidth));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await waitPanel(tester);
+      expect(tester.getRect(inPlace), atRest);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'position page: a phone, MEDIUM and a browser too narrow for the '
+        'desk keep the reading chart and the Advanced chart card',
+        (tester) async {
+      for (final (size, web) in const [
+        (Size(430, 932), false),
+        (Size(820, 1180), false),
+        // A browser's EXPANDED under the desk's width: the market page is
+        // MEDIUM there, its reading chart.
+        (Size(1000, 760), true),
+      ]) {
+        KuteLayout.debugWeb = web;
+        await pumpAntPosition(tester, size);
+        expect(tester.takeException(), isNull, reason: '$size');
+        expect(find.byKey(const ValueKey('hl-desk-advanced-chart')),
+            findsNothing,
+            reason: '$size');
+        expect(chartOf(tester).inlineEditor, isFalse, reason: '$size');
+        expect(chartOf(tester).positionView, isTrue, reason: '$size');
+        expect(find.byKey(const ValueKey('hl-interval-row')), findsOneWidget,
+            reason: '$size');
+        expect(find.byKey(const ValueKey('hl-advanced-chart')), findsOneWidget,
+            reason: '$size');
+        await _unmount(tester);
+        KuteLayout.debugWeb = false;
+      }
+    });
+
+    testWidgets(
+        'position page: off the web (a native wide window) the reading '
+        'chart and the card stay, as its market page keeps its reading chart',
+        (tester) async {
+      KuteBarPane.debugWeb = false;
+      await _pump(tester,
+          size: const Size(1440, 900),
+          dark: false,
+          market: _ant,
+          perps: const [_antShort]);
+      expect(chartOf(tester).inlineEditor, isFalse);
+      await _unmount(tester);
+      await pumpAntPosition(tester, const Size(1440, 900));
+      expect(find.byKey(const ValueKey('hl-desk-advanced-chart')), findsNothing);
+      expect(chartOf(tester).inlineEditor, isFalse);
+      expect(find.byKey(const ValueKey('hl-interval-row')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hl-advanced-chart')), findsOneWidget);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'one decision for both pages: a browser\'s desk on the spending '
+        'wallet, never a Ledger or send mode', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.reset);
+      late BuildContext at;
+      await tester.pumpWidget(MaterialApp(
+          home: Builder(builder: (context) {
+        at = context;
+        return const SizedBox.shrink();
+      })));
+      expect(hlDeskChartIsInPlace(at), isTrue);
+      expect(hlDeskChartIsInPlace(at, ledgerWalletId: 'ledger-1'), isFalse);
+      expect(hlDeskChartIsInPlace(at, sendMode: true), isFalse);
+      KuteBarPane.debugWeb = false;
+      expect(hlDeskChartIsInPlace(at), isFalse);
+    });
+
+    for (final dark in [false, true]) {
+      final mode = dark ? 'dark' : 'light';
+      testWidgets('render: web desk 1440x900 ANT short, market page $mode',
+          skip: _dir == null, (tester) async {
+        await _pump(tester,
+            size: const Size(1440, 900),
+            dark: dark,
+            market: _ant,
+            perps: const [_antShort]);
+        await _shoot(tester, 'webdesk_1440x900_ant_market_held_alone_$mode');
+        await _unmount(tester);
+        await _pump(tester,
+            size: const Size(1440, 900),
+            dark: dark,
+            market: _ant,
+            perps: const [_antShort, _held]);
+        await _shoot(tester, 'webdesk_1440x900_ant_market_held_others_$mode');
+        await _unmount(tester);
+      });
+      testWidgets('render: web desk 1440x900 ANT short, position page $mode',
+          skip: _dir == null, (tester) async {
+        await pumpAntPosition(tester, const Size(1440, 900), dark: dark);
+        await _shoot(tester, 'webdesk_1440x900_ant_position_$mode');
+        await _unmount(tester);
+      });
+    }
+  });
 
   // THE POINTER KIND DECIDES (founder, 25 November 2026: a plain mouse
   // drag drew a grey measuring box): a plain drag pans with any pointer,

@@ -602,6 +602,64 @@ void main() {
     await unmountInvestments(tester);
   });
 
+  // A MARKET PAGE'S COLUMN (founder, 7 December 2026, of a position listed
+  // under the ticket and again under "Open positions": "do not show it
+  // twice. Just show the ammoutn we have please"): the page's own position
+  // is its row above the list, so the list leaves it out by the id its row
+  // lists under (a builder dex's "hl-xyz:NVDA").
+  testWidgets(
+      'a market page\'s column leaves its own position out, an order '
+      'placing into it too; alone, no heading and no empty state',
+      (tester) async {
+    final trading = _Trading(HyperliquidTradingState(
+        isInitialized: true,
+        positions: [_perp('xyz:NVDA', 500), _perp('BTC', 300)]));
+    await pumpInvestments(tester,
+        child: const Scaffold(
+          body: SingleChildScrollView(
+            child: DollarsActivityTab(
+                inPane: true,
+                pnl: false,
+                startInvesting: false,
+                exclude: {'hl-xyz:NVDA'}),
+          ),
+        ),
+        size: const Size(1440, 900),
+        overrides: [hyperliquidTradingProvider.overrideWith(() => trading)]);
+    final heading =
+        find.byKey(const ValueKey('dollars-activity-positions-heading'));
+    final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+    expect(order(tester), ['hl-BTC']);
+    expect(heading, findsOneWidget);
+
+    // An order adding to the page's own position draws no card here.
+    final notifier = ProviderScope.containerOf(
+            tester.element(find.byType(DollarsActivityTab)))
+        .read(standingOrdersProvider.notifier);
+    notifier.debugReplace([_investing(coin: 'NVDA', positionCoin: 'xyz:NVDA')]);
+    await tester.pump();
+    expect(order(tester), ['hl-BTC']);
+    expect(find.textContaining('Placing'), findsNothing);
+
+    // The page's own position the only one open: nothing at all.
+    notifier.debugReplace(const []);
+    trading.land([_perp('xyz:NVDA', 500)]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(squares, findsNothing);
+    expect(heading, findsNothing);
+    expect(empty, findsNothing);
+
+    // Nothing open anywhere: it says so, as before.
+    trading.land(const []);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(heading, findsNothing);
+    expect(empty, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountInvestments(tester);
+  });
+
   testWidgets(
       'nothing else open: the in-progress card alone, the full-width lone '
       'card (founder, 1 December 2026), under the heading; never the '

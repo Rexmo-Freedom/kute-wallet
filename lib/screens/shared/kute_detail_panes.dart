@@ -12,6 +12,12 @@
 // (Sell, Close position, Close combo) centred under that right pane
 // ([KuteBarPane]). The same widgets, moved; nothing new. Off EXPANDED the
 // page stacks them as before ([KuteDetailPanes] is only built there).
+//
+// One widget is not the phone's: on the web's desk an Investing position's
+// chart is the market page's own advanced chart in place, not the phone's
+// reading chart (founder, 7 December 2026: "On an open position this is
+// strange, why is it not the graph just like opening a stock";
+// hl_position_detail_sheet.dart, hlDeskChartIsInPlace).
 
 import 'dart:math' as math;
 
