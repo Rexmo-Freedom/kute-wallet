@@ -848,18 +848,9 @@ class _TransactionRow extends ConsumerWidget {
     this.payee,
   });
 
-  /// [raw] with any sign the formatter put on it replaced by the row's.
-  String _signed(String raw) {
-    var body = raw.trimLeft();
-    while (body.isNotEmpty && '+-−'.contains(body[0])) {
-      body = body.substring(1).trimLeft();
-    }
-    return switch (flow) {
-      ActivityFlow.moneyIn => '+$body',
-      ActivityFlow.moneyOut => '−$body',
-      ActivityFlow.neutral => body,
-    };
-  }
+  /// [raw] signed as the row's amount ([activityAmountSigned]).
+  String _signed(String raw) =>
+      activityAmountSigned(raw, flow, settledLoss: amountColor != null);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1255,6 +1246,26 @@ ReceiptFact _statusFact(BuildContext context, String text, Color? color) =>
 /// the hero's quiet line).
 ReceiptFact _dateFact(BuildContext context, String date) =>
     ReceiptFact(label: context.l10n.date, value: date);
+
+/// [raw] with any sign the formatter put on it replaced by the row's:
+/// money in carries "+"; money out carries no sign, the plain amount in
+/// white (founder, 7 December 2026: "the receives yes have a plus its ok.
+/// the spends do not have the - jsut white thats it"). Only a settled
+/// loss, the one money out drawn in red ([settledLoss]), keeps its "−":
+/// there the sign is the result.
+@visibleForTesting
+String activityAmountSigned(String raw, ActivityFlow flow,
+    {bool settledLoss = false}) {
+  var body = raw.trimLeft();
+  while (body.isNotEmpty && '+-−'.contains(body[0])) {
+    body = body.substring(1).trimLeft();
+  }
+  return switch (flow) {
+    ActivityFlow.moneyIn => '+$body',
+    ActivityFlow.moneyOut => settledLoss ? '−$body' : body,
+    ActivityFlow.neutral => body,
+  };
+}
 
 /// Where a bitcoin payment of the spending wallet opens on a block explorer.
 /// A deposit that arrived on-chain opens its chain transaction on mempool,
