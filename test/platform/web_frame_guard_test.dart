@@ -1,0 +1,57 @@
+// The web shell's two pre-Flutter rules stay wired: inside another page the
+// app starts only on Kute's own site (web/frame_guard.js, the first script
+// of the page, and the bootstrap honours its refusal), and ?install=1
+// offers the browser's install dialog (web/install.js). Both files are part
+// of the app shell the service worker keeps.
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final page = File('web/index.html').readAsStringSync();
+  final guard = File('web/frame_guard.js').readAsStringSync();
+  final install = File('web/install.js').readAsStringSync();
+
+  test('frame_guard.js is the first script of the page', () {
+    final first = RegExp(r'<script\b[^>]*>').firstMatch(page)!.group(0)!;
+    expect(first, '<script src="frame_guard.js">');
+  });
+
+  test('framed, only the two site origins are let in', () {
+    final allowed = RegExp(r'var ALLOWED = \[([^\]]*)\];')
+        .firstMatch(guard)!
+        .group(1)!;
+    expect(
+      RegExp(r'"([^"]+)"').allMatches(allowed).map((m) => m.group(1)),
+      ['https://kutemoney.com', 'https://www.kutemoney.com'],
+    );
+    expect(guard, contains('if (window.top === window.self) return;'));
+    expect(guard, contains('window.kuteFrameRefused = true;'));
+  });
+
+  test('the bootstrap starts nothing in a refused frame', () {
+    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
+    expect(bootstrap, contains('if (window.kuteFrameRefused) return;'));
+    expect(
+      bootstrap.indexOf('if (window.kuteFrameRefused) return;'),
+      lessThan(bootstrap.indexOf('_flutter.loader.load(')),
+    );
+  });
+
+  test('install.js acts only on ?install=1, outside a frame', () {
+    expect(page, contains('<script src="install.js" defer></script>'));
+    expect(install, contains('if (window.top !== window.self) return;'));
+    expect(install, contains('.get("install") === "1"'));
+    expect(install, contains('if (!asked) return;'));
+  });
+
+  test('both files are in the shell the service worker keeps', () {
+    final worker = File('web/sw.js').readAsStringSync();
+    final stamp = File('tool/web_pwa_stamp.dart').readAsStringSync();
+    for (final name in ['frame_guard', 'install']) {
+      expect(worker, contains('$name\\\\.js'));
+      expect(stamp, contains("'$name.js',"));
+    }
+  });
+}

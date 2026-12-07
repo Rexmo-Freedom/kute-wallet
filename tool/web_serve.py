@@ -22,7 +22,9 @@ Production hosting must send the same headers:
     hash, e.g. app.3f9a1c2e.js), those, and only those, may be
     `Cache-Control: public, max-age=31536000, immutable`.
   - plus the security headers index.html asks for: the Content-Security-
-    Policy as a header with `frame-ancestors 'none'`, and
+    Policy as a header with `frame-ancestors https://kutemoney.com
+    https://www.kutemoney.com` (the site's home page frames the app; until
+    the host sends it, web/frame_guard.js is that rule), and
     `Referrer-Policy: no-referrer`.
 No new dependencies: the standard library only.
 """

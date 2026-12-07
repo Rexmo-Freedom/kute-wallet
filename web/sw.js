@@ -50,7 +50,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const SHELL = new RegExp(
   '^(flutter_bootstrap\\.js|flutter\\.js|main\\.dart\\.(js|mjs|wasm)' +
     '|main\\.dart\\.js_\\d+\\.part\\.js|manifest\\.json|favicon\\.png' +
-    '|splash\\.js|breez_boot\\.js|bdk_boot\\.js' +
+    '|splash\\.js|breez_boot\\.js|bdk_boot\\.js|frame_guard\\.js|install\\.js' +
     '|canvaskit/[\\w/.-]+\\.(js|wasm)' +
     '|breez_sdk_spark/[\\w/.-]+\\.(js|wasm)|bdk_wallet_web/[\\w.-]+\\.(js|wasm)' +
     // The scanner's QR reader for browsers without a QR BarcodeDetector

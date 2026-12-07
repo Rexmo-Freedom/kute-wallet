@@ -2,8 +2,11 @@
   <!-- Content-Security-Policy (web seed vault hardening): scripts only from
        this origin, no eval (WebAssembly compiles under 'wasm-unsafe-eval'),
        no inline script, network limited to the hosts the app calls. Serve
-       the same policy as an HTTP header too, plus `frame-ancestors 'none'`
-       and `Referrer-Policy: no-referrer`, which a meta tag cannot set. -->
+       the same policy as an HTTP header too, plus `frame-ancestors
+       https://kutemoney.com https://www.kutemoney.com` (the site's home
+       page runs the app in its phone frame; no other page may: until the
+       host sends it, frame_guard.js below is that rule) and
+       `Referrer-Policy: no-referrer`, which a meta tag cannot set. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://backend.kutewallet.com https://m.rexmo.io https://paykute.com https://*.breez.technology https://datasync.breez.technology:442 wss://*.breez.technology https://*.lightspark.com https://*.flashnet.xyz https://cloudflare-dns.com https://mempool.space wss://mempool.space https://blockstream.info https://liquid.network https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://rpc.hyperliquid.xyz https://polymarket.com https://*.polymarket.com wss://*.polymarket.com https://polygon.drpc.org https://1rpc.io https://rpc-mainnet.matic.quiknode.pro https://polygon.gateway.tenderly.co https://polygon-bor-rpc.publicnode.com https://arbitrum.gateway.tenderly.co https://arbitrum.drpc.org https://arbitrum-one-rpc.publicnode.com https://arb1.arbitrum.io https://api.binance.com wss://stream.binance.com:9443 https://api.coingecko.com https://api.frankfurter.dev https://branta.pro https://fonts.gstatic.com; img-src 'self' data: blob: https://*.flashnet.xyz https://polymarket-upload.s3.us-east-2.amazonaws.com https://*.polymarket.com https://assets.coincap.io https://assets.parqet.com https://assets.coingecko.com https://coin-images.coingecko.com https://app.hyperliquid.xyz https://backend.kutewallet.com; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
   <meta name="referrer" content="no-referrer">
 
@@ -23,6 +26,9 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- Inside another page the app starts only on Kute's own site
+       (frame_guard.js). The first script: before anything of the app. -->
+  <script src="frame_guard.js"></script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Kute Money: Bitcoin, Lightning, predictions and investing wallet.">
 
@@ -107,6 +113,9 @@
   <!-- Haptics in Safari on iPhone / iPad: gives the engine a
        navigator.vibrate there (ios_haptics.js). Before Flutter. -->
   <script src="ios_haptics.js"></script>
+  <!-- ?install=1 (the site's "Launch or download the app"): offers the
+       browser's own install dialog (install.js). -->
+  <script src="install.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
   <style id="splash-screen-style">

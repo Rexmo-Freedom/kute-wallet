@@ -99,6 +99,8 @@ void main(List<String> args) {
       'favicon.png',
       'splash.js',
       'ios_haptics.js',
+      'frame_guard.js',
+      'install.js',
       'breez_boot.js',
       'bdk_boot.js',
       'assets/FontManifest.json',

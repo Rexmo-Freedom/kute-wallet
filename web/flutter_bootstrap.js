@@ -16,6 +16,9 @@
 //   - an unstamped build: remove any worker (no cached code survives).
 // window.kuteWebBuild is this build's id (Settings > Advanced shows it).
 (() => {
+  // Inside a page that is not Kute's own site: nothing starts
+  // (frame_guard.js).
+  if (window.kuteFrameRefused) return;
   const BUILD = "__KUTE_BUILD__";
   const STAMPED = !BUILD.startsWith("__");
   const RELOADS_KEY = "kute-sw-reloads";
