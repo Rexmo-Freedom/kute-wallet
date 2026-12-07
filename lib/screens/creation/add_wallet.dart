@@ -258,15 +258,27 @@ class _AddWalletState extends ConsumerState<AddWallet> {
 
   /// A preview of what is coming, with the "Soon" pill: a tap counts the
   /// interest and says it is coming; it never navigates.
+  /// [svgAsset]: a company's own mark in place of the muted glyph (a
+  /// hardware wallet named before the app adds it), tinted or in its own
+  /// colours by [color] as the option cards' marks are; [wordmark]: that
+  /// logo is the name written out.
   _OptionCard _comingSoonCard({
     required String feature,
     required String title,
     required IconData icon,
     required String message,
+    String? svgAsset,
+    Color? color,
+    bool wordmark = false,
   }) =>
       _OptionCard(
         key: ValueKey('add-wallet-soon-$feature'),
-        visual: _OptionMark(icon: icon),
+        visual: _OptionMark(
+          icon: icon,
+          svgAsset: svgAsset,
+          color: svgAsset == null ? null : color,
+          wordmark: wordmark,
+        ),
         title: title,
         badge: context.l10n.walletsSoon.toUpperCase(),
         onTap: () {
@@ -278,7 +290,7 @@ class _AddWalletState extends ConsumerState<AddWallet> {
         },
       );
 
-  /// A hardware option (a Bluetooth device or "Other wallet"): once the
+  /// A hardware option the app pairs with (Ledger, Jade): once the
   /// policy allows it, the xpub import screen for [option].
   Future<void> _openXpubImport(WalletDeviceConfig option) async {
     if (!await _offered(option.type)) return;
@@ -299,11 +311,10 @@ class _AddWalletState extends ConsumerState<AddWallet> {
 
     // Every option is drawn whatever the policy says; a withheld one is
     // refused at the tap by [_offered]. See
-    // lib/services/add_wallet_capabilities.dart. Hardware names only the
-    // devices that pair natively over Bluetooth; every other signer comes
-    // in through "Other wallet" after them.
+    // lib/services/add_wallet_capabilities.dart. Hardware offers the
+    // devices that pair natively over Bluetooth, then names the other
+    // makers' wallets with the "Soon" pill ([_kSoonHardwareWallets]).
     final hardwareWallets = state.bluetoothWallets;
-    final otherWallet = state.otherWallet;
     final trackingWallets = state.trackingWallets;
 
     /// A section: its header over its cards, two side by side.
@@ -347,24 +358,32 @@ class _AddWalletState extends ConsumerState<AddWallet> {
 
       // Hardware = "I have a device": the ones the app
       // pairs with natively over Bluetooth side by side
-      // (AddWalletState.bluetoothWallets), then "Other
-      // wallet" full width under them, any other signer's
-      // public key by QR code, file or paste.
-      if (hardwareWallets.isNotEmpty || otherWallet != null)
-        section(context.l10n.walletsHardwareWalletsSection, [
-          for (final option in hardwareWallets)
-            _optionCard(
-              option,
-              subtitle: context.l10n.bluetooth,
-              onTap: () => _openXpubImport(option),
-            ),
-          if (otherWallet != null)
-            _optionCard(
-              otherWallet,
-              subtitle: context.l10n.addWalletOtherSubtitle,
-              onTap: () => _openXpubImport(otherWallet),
-            ),
-        ]),
+      // (AddWalletState.bluetoothWallets), then the other
+      // makers' wallets by name, each with its company's
+      // mark and the "Soon" pill, in place of the one
+      // "Other wallet" card (founder, 7 December 2026:
+      // "instead of other wallet add several different
+      // options ... add this now they are all
+      // unavailable"). Which of them send and which are
+      // view only is said when each opens.
+      section(context.l10n.walletsHardwareWalletsSection, [
+        for (final option in hardwareWallets)
+          _optionCard(
+            option,
+            subtitle: context.l10n.bluetooth,
+            onTap: () => _openXpubImport(option),
+          ),
+        for (final wallet in _kSoonHardwareWallets)
+          _comingSoonCard(
+            feature: 'hardware_${wallet.id}',
+            title: wallet.title,
+            icon: Icons.account_balance_wallet_rounded,
+            svgAsset: wallet.svgAsset,
+            color: wallet.color,
+            wordmark: wallet.wordmark,
+            message: context.l10n.comingSoon2,
+          ),
+      ]),
 
       // Bitcoin: another 12-word wallet, and one address
       // watched (view only), side by side.
@@ -555,8 +574,67 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+/// How wide a written-out logo is drawn in a card's mark slot.
+const double _kWordmarkWidth = 92;
+
+/// The hardware wallets named on Add account before the app adds them,
+/// after the ones it pairs with (Ledger, Jade): each company's own mark
+/// and its name, with the "Soon" pill. [color] as the catalog's: white
+/// tints a one-colour mark to the text colour, anything else leaves the
+/// logo in its own colours.
+const _kSoonHardwareWallets = <({
+  String id,
+  String title,
+  String svgAsset,
+  Color color,
+  bool wordmark,
+})>[
+  (
+    id: 'bitkey',
+    title: 'Bitkey',
+    svgAsset: 'lib/assets/bitkey-logo.svg',
+    color: Colors.white,
+    wordmark: false,
+  ),
+  (
+    id: 'trezor',
+    title: 'Trezor',
+    svgAsset: 'lib/assets/trezor-logo.svg',
+    color: Colors.white,
+    wordmark: false,
+  ),
+  (
+    id: 'coldcard',
+    title: 'Coldcard',
+    svgAsset: 'lib/assets/coldcard-logo.svg',
+    color: Color(0xFFE20000),
+    wordmark: true,
+  ),
+  (
+    id: 'bitbox',
+    title: 'BitBox02',
+    svgAsset: 'lib/assets/bitbox-logo.svg',
+    color: Colors.white,
+    wordmark: false,
+  ),
+  (
+    id: 'keystone',
+    title: 'Keystone',
+    svgAsset: 'lib/assets/keystone-logo.svg',
+    color: Color(0xFF1F5AFF),
+    wordmark: false,
+  ),
+  (
+    id: 'passport',
+    title: 'Foundation Passport',
+    svgAsset: 'lib/assets/passport-logo.svg',
+    color: Color(0xFFDA8E74),
+    wordmark: false,
+  ),
+];
+
 /// Lays out Add wallet's [cards] two side by side, the two of a row
-/// equally tall. An odd last card (a section's third, "Other wallet" under
+/// equally tall. An odd last card (a section's third, a lone card under
 /// Ledger and Jade) takes the full width as a compact band
 /// ([_OptionCard.wide]), never a square alone in half the width.
 class _OptionGrid extends StatelessWidget {
@@ -781,11 +859,16 @@ class _OptionMark extends StatelessWidget {
   final Color? color;
   final List<String> venueBadges;
 
+  /// The logo is the company's name written out (Coldcard): drawn as
+  /// wide as [_kWordmarkWidth] in the mark's slot, not in the 40 square.
+  final bool wordmark;
+
   const _OptionMark({
     this.svgAsset,
     required this.icon,
     this.color,
     this.venueBadges = const [],
+    this.wordmark = false,
   });
 
   @override
@@ -796,13 +879,17 @@ class _OptionMark extends StatelessWidget {
         color == Colors.white || color == const Color(0xFF333333);
     final asset = svgAsset;
     final Widget mark = asset != null
-        ? SvgPicture.asset(
-            asset,
-            width: size,
-            height: size,
-            colorFilter: isMonochrome
-                ? ColorFilter.mode(c.textPrimary, BlendMode.srcIn)
-                : null,
+        ? Padding(
+            // A written-out logo keeps clear of the "Soon" pill.
+            padding: EdgeInsets.only(right: wordmark ? 10 : 0),
+            child: SvgPicture.asset(
+              asset,
+              width: wordmark ? _kWordmarkWidth : size,
+              height: wordmark ? null : size,
+              colorFilter: isMonochrome
+                  ? ColorFilter.mode(c.textPrimary, BlendMode.srcIn)
+                  : null,
+            ),
           )
         : Container(
             width: size,

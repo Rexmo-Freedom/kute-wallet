@@ -267,6 +267,10 @@ flutter:
     - lib/assets/keystone-logo.svg
     - lib/assets/krux-logo.svg
     - lib/assets/generic-wallet-logo.svg
+    - lib/assets/bitkey-logo.svg
+    - lib/assets/trezor-logo.svg
+    - lib/assets/coldcard-logo.svg
+    - lib/assets/bitbox-logo.svg
     - lib/assets/orchestra-logo.svg
     - lib/assets/sideshift-logo.svg
     - lib/assets/bitcoinvn-logo.svg
