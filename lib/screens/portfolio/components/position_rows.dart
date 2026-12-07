@@ -219,6 +219,7 @@ import 'package:kute/screens/portfolio/poly_position_events.dart'
 import 'package:kute/screens/shared/all_activity.dart'
     show ActivitySquareGrid;
 import 'package:kute/screens/shared/animations/premium_group_container.dart';
+import 'package:kute/screens/shared/kute_side_panel.dart' show SlipHeldLine;
 import 'package:kute/screens/shared/kute_motion.dart'
     show KutePressable, RollingFigure;
 import 'package:kute/screens/shared/kute_skeleton.dart'
@@ -3505,6 +3506,100 @@ class PortfolioClosedRow extends ConsumerWidget {
           onTap: onTap,
         ),
       ),
+    );
+  }
+}
+
+// ── The held line of a ticket in the side panel ─────────────────────────
+
+/// What the person holds on a Predictions market, in one line over the
+/// slip's button in the side panel ([SlipHeldLine]): "You hold Warriors ·
+/// $4.96" at the live price, the amount masked with balances hidden. Tap:
+/// the open-position screen, as the row.
+class PolyPositionHeldLine extends ConsumerWidget {
+  const PolyPositionHeldLine({super.key, required this.position});
+
+  final PolymarketPosition position;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = position;
+    final live = ref.watch(
+        livePriceProvider.select((s) => s.live ? s.prices[p.tokenId] : null));
+    final price = p.isResolved ? p.currentPrice : live ?? p.currentPrice;
+    final visible =
+        ref.watch(settingsProvider.select((s) => s.balanceVisible));
+    return SlipHeldLine(
+      text: '${context.l10n.chartYouHold} ${p.outcome} · '
+          '${visible ? formatDollars(p.size * price) : _kHiddenFigure}',
+      onTap: () {
+        HapticFeedback.selectionClick();
+        TrackingService.track('open_investments_position_tapped',
+            params: {'product': 'predictions'});
+        PositionDetailSheet.show(context, position: p);
+      },
+    );
+  }
+}
+
+/// What the person holds on an Investing market, in one line over the
+/// ticket's button in the side panel ([SlipHeldLine]): the row's own line
+/// and its value ("Long · 2x · 12.5 ANT · $18.38"), the size and the value
+/// left out with balances hidden. Tap: the open-position screen, as the
+/// row.
+class HlPositionHeldLine extends ConsumerWidget {
+  const HlPositionHeldLine({super.key, required this.position});
+
+  final HlPerpPosition position;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final p = position;
+    final mid = ref.watch(hyperliquidLiveMidProvider(p.coin));
+    final descriptor = ref.watch(hyperliquidAccountMarketProvider(p.coin));
+    final coin = descriptor?.coin ?? p.coin;
+    final side = p.isLong ? l10n.longLabel : l10n.shortLabel;
+    final leverage = hlLeverageFigure(p.leverageValue);
+    final visible =
+        ref.watch(settingsProvider.select((s) => s.balanceVisible));
+    return SlipHeldLine(
+      text: visible
+          ? '${hlPositionLine(side, leverage, '${formatHlSize(p.szi.abs())} ${_ticker(coin)}')}'
+              ' · ${formatDollars(hlCloseValue(p, liveMid: mid))}'
+          : hlPositionLine(side, leverage, null),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        TrackingService.track('open_investments_position_tapped',
+            params: {'product': 'trading'});
+        HlPositionDetailSheet.show(context, position: p, market: descriptor);
+      },
+    );
+  }
+}
+
+/// A spot holding on its own market, in one line over the ticket's button
+/// in the side panel ([SlipHeldLine]): "You hold 0.5 HYPE ($12.30)."
+/// Nothing with balances hidden or before the market's price is read. It
+/// only reads: its row opens this very market.
+class HlSpotHeldLine extends ConsumerWidget {
+  const HlSpotHeldLine({super.key, required this.balance});
+
+  final HlSpotBalance balance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final markets = ref.watch(hyperliquidSpotMarketsProvider).valueOrNull ??
+        const <HlMarket>[];
+    final market = markets.where((m) => m.coin == balance.coin).firstOrNull;
+    final visible =
+        ref.watch(settingsProvider.select((s) => s.balanceVisible));
+    if (!visible || market == null || market.midPx <= 0) {
+      return const SizedBox.shrink();
+    }
+    return SlipHeldLine(
+      text: context.l10n.slipYouHold(formatHlSize(balance.total), balance.coin,
+          formatDollars(balance.total * market.midPx)),
     );
   }
 }

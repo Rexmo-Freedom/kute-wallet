@@ -40,7 +40,7 @@ import 'package:kute/screens/polymarket/components/crypto_round_card.dart'
     show CryptoRoundHeroCard, CryptoRoundDeskSlot, CryptoRoundDeskColumn;
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/screens/portfolio/components/position_rows.dart'
-    show PolyPositionRow, PortfolioCardList;
+    show PolyPositionHeldLine, PolyPositionRow, PortfolioCardList;
 import 'package:kute/screens/share/send_pick_session.dart';
 import 'package:kute/screens/polymarket/components/market_chart.dart';
 import 'package:kute/screens/polymarket/components/poly_chart_history.dart';
@@ -4521,31 +4521,30 @@ class KuteWideSlipPane extends ConsumerWidget {
         ref.watch(polymarketTradingProvider.select((s) =>
             (s.valueOrNull?.openOrders ?? const <Order>[]).any(here)));
     return SlipPanelFooter(
-      // In the app's palette (not the slip's tint): the Portfolio's own
-      // card, reading on the side colour as the button does. Its resting
-      // orders under it (a limit set on Advanced), each with its Cancel.
+      // What is held: one plain line each in the slip's own tint, never
+      // the Portfolio's card (founder, 7 December 2026: "looking strange
+      // with the card there"). Its resting orders under it (a limit set
+      // on Advanced), each with its Cancel, in the app's palette.
       footer: held.isEmpty && !resting
           ? null
-          : Theme(
-              data: Theme.of(context),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (held.isNotEmpty)
-                    PortfolioCardList(rows: [
-                      for (final p in held)
-                        PolyPositionRow(
-                            key: ValueKey('wide-position-${p.tokenId}'),
-                            position: p),
-                    ]),
-                  if (resting)
-                    PolyMarketOrders(
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final p in held)
+                  PolyPositionHeldLine(
+                      key: ValueKey('wide-position-${p.tokenId}'),
+                      position: p),
+                if (resting)
+                  Theme(
+                    data: Theme.of(context),
+                    child: PolyMarketOrders(
                         here: here,
                         heading: false,
                         top: held.isEmpty ? 0 : 10),
-                ],
-              )),
+                  ),
+              ],
+            ),
       child: BetSlipInPlacePane(
         empty: DecoratedBox(
           decoration: kuteSidePanelDecoration(context.colors.surface),

@@ -23,6 +23,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/portfolio/components/position_rows.dart'
+    show PolyPositionRow;
+import 'package:kute/screens/shared/kute_side_panel.dart' show SlipHeldLine;
 import 'package:kute/app_router.dart' show AppRouter;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/affiliate_model.dart';
@@ -690,8 +693,20 @@ void main() {
             of: find.byKey(const ValueKey('poly-slip-cta-in-place')),
             matching: find.byKey(const ValueKey('kute-bar-share-slot'))),
         findsOneWidget);
-    // The position's card under the slip.
+    // What is held, one plain line over the slip's button: never the
+    // Portfolio's card on the side colour.
     expect(find.byKey(const ValueKey('wide-position-y')), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('slip-panel-footer')),
+            matching: find.byType(SlipHeldLine)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('slip-panel-footer')),
+            matching: find.byType(PolyPositionRow)),
+        findsNothing);
+    if (_dir != null) await _shoot(tester, 'held_line_1440', const Size(1440, 900));
     expect(find.text('Place minimum on Yes'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit5);

@@ -18,15 +18,18 @@
 //     outcome's colour) IS the panel's surface ([kuteSidePanelDecoration]).
 //
 // The ticket keeps its phone layout inside the panel. What the person
-// holds on the market (a position's row) sits in the panel too, on its
-// surface, right over the primary button ([SlipPanelFooter]): the slip
-// draws it there, under its own tinted palette, so the row reads on the
-// side colour as everything else on the slip does.
+// holds on the market sits in the panel too, right over the primary
+// button ([SlipPanelFooter]): one plain line in the slip's own tinted
+// palette ([SlipHeldLine]: "You hold Warriors · $4.96"), never the
+// Portfolio's card (founder, 7 December 2026).
 //
 // Phones and MEDIUM never build any of this.
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
+import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
+import 'package:kute/theme/app_theme.dart';
 
 /// The corner where the panel meets the page (its left corners); the
 /// window's edges keep it square.
@@ -90,6 +93,45 @@ class SlipPanelFooterSlot extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
         child: SingleChildScrollView(primary: false, child: footer),
+      ),
+    );
+  }
+}
+
+/// What the person holds on this market, said in one quiet line over the
+/// ticket's button, in the ticket's own colours (founder, 7 December 2026,
+/// on the Portfolio's card drawn there: "looking strange with the card
+/// there"; "just show the amount we have"). The type of the slips' plain
+/// lines over their button (`SlipFundingReadyNote`). [onTap] opens the
+/// position, where Sell / Close is; null: the line only reads.
+class SlipHeldLine extends StatelessWidget {
+  const SlipHeldLine({super.key, required this.text, this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Padding(
+      padding: EdgeInsets.symmetric(vertical: 4.h),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+            color: context.colors.textSecondary,
+            fontSize: 13.sp,
+            height: 1.35),
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) return line;
+    return KutePressable(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+            behavior: HitTestBehavior.opaque, onTap: tap, child: line),
       ),
     );
   }

@@ -10,7 +10,12 @@ import 'package:kute/screens/shared/kute_share_actions.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/screens/portfolio/components/position_rows.dart'
-    show HlPositionRow, HlSpotRow, PortfolioCardList;
+    show
+        HlPositionHeldLine,
+        HlPositionRow,
+        HlSpotHeldLine,
+        HlSpotRow,
+        PortfolioCardList;
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/kute_action_cards.dart';
 import 'package:kute/screens/shared/charts/kute_chart_core.dart'
@@ -1408,32 +1413,26 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
         if (b.coin == m.coin) holding = b;
       }
     }
+    // One plain line in the ticket's own tint, never the Portfolio's
+    // card (founder, 7 December 2026).
     final Widget? held = position != null
-        ? HlPositionRow(
+        ? HlPositionHeldLine(
             key: ValueKey('hl-pane-position-${position.coin}'),
             position: position)
         : holding != null
             // The holding's row opens this very market: here it only
             // reads.
-            ? IgnorePointer(
-                child: HlSpotRow(
-                    key: ValueKey('hl-pane-holding-${holding.coin}'),
-                    balance: holding),
-              )
+            ? HlSpotHeldLine(
+                key: ValueKey('hl-pane-holding-${holding.coin}'),
+                balance: holding)
             : null;
     // The ticket IS the side panel (its colour the panel's surface, top
-    // to bottom), the position in it over its button
+    // to bottom), what is held said in it over its button
     // (kute_side_panel.dart).
     return KeyedSubtree(
       key: const ValueKey('hl-ticket-pane'),
       child: SlipPanelFooter(
-        // In the app's palette (not the ticket's tint): the Portfolio's
-        // own card, reading on the side colour as the button does.
-        footer: held == null
-            ? null
-            : Theme(
-                data: Theme.of(context),
-                child: PortfolioCardList(rows: [held])),
+        footer: held,
         child: HlOrderSlipSheet.inPlace(
           key: ValueKey('hl-ticket-in-place-$_ticketGeneration'),
           market: m,
