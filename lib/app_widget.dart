@@ -378,6 +378,11 @@ class _AppWidgetState extends ConsumerState<AppWidget>
 
   bool _isPaused = false;
 
+  /// Web: the window lost focus but is still on screen, so the sync was
+  /// left running (didChangeAppLifecycleState); it stops if the tab is
+  /// then hidden.
+  bool _syncKeptOnWebBlur = false;
+
   @override
   void didChangePlatformBrightness() {
     super.didChangePlatformBrightness();
@@ -395,6 +400,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     switch (state) {
       case AppLifecycleState.resumed:
         _isPaused = false;
+        _syncKeptOnWebBlur = false;
         // Privacy cover down the moment we're active again.
         ref.read(appVisibleProvider.notifier).state = true;
         // Revive the live-price sockets: first re-stamp the per-tab
@@ -423,11 +429,21 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         // to paused/hidden, which still covers and still books.
         final selfPrompt = state == AppLifecycleState.inactive &&
             PrivacyCoverBridge.promptActive.value;
+        // Web: `inactive` is the window losing focus (another window or
+        // app in front, a click in the address bar) while it is still on
+        // screen. Stopping the sync there left a window you are looking
+        // at, but not typing in, showing nothing new: a payment arrived
+        // and its row never came (founder, 7 December 2026: "it truly
+        // does not update"). So a blur keeps the page live and the sync
+        // running; a tab that is really hidden (`hidden` / `paused`)
+        // still stops both. The pause is still stamped, so auto-lock
+        // counts the time away from the window exactly as before.
+        final webBlur = kIsWeb && state == AppLifecycleState.inactive;
         if (!selfPrompt) {
           // Privacy cover up on INACTIVE already (not just paused) so
           // the iOS app-switcher snapshot captures the cover, never the
           // balances underneath.
-          ref.read(appVisibleProvider.notifier).state = false;
+          if (!webBlur) ref.read(appVisibleProvider.notifier).state = false;
           // iOS fires inactive → paused → hidden in succession on
           // background. Only run pause-side cleanup once per cycle —
           // re-stopping a Spark stream that's already torn down has
@@ -435,6 +451,14 @@ class _AppWidgetState extends ConsumerState<AppWidget>
           if (!_isPaused) {
             _isPaused = true;
             _handleAppPause();
+            if (webBlur) {
+              _syncKeptOnWebBlur = true;
+            } else {
+              BackgroundSyncService().stop();
+            }
+          } else if (_syncKeptOnWebBlur && !webBlur) {
+            // The blurred window is now hidden too.
+            _syncKeptOnWebBlur = false;
             BackgroundSyncService().stop();
           }
         }
@@ -526,6 +550,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         // while a route is mid-transition, and replacing the stack then
         // crashed with a framework assertion.
         ref.read(appLockedProvider.notifier).state = true;
+        // Web: a window that was only out of focus kept its sync (see
+        // didChangeAppLifecycleState). Locked, it stops, as it always
+        // was by now; the unlock starts it again.
+        if (kIsWeb) BackgroundSyncService().stop();
       } else {
         // Short gap: stay where the user was. Just refresh.
         // Defer EVERY heavy boot step past the first post-resume
@@ -569,6 +597,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
           // Share links claimed while the app was away: ask to pay them.
           _shareLinksWhenBack('resume');
         });
+        // A window that only regains focus draws no frame by itself (web:
+        // blur then focus), and the callback above would wait for the
+        // next unrelated one. Ask for it.
+        WidgetsBinding.instance.ensureVisualUpdate();
       }
     }
     _pauseTime = null;
