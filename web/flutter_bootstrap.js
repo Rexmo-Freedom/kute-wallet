@@ -19,6 +19,28 @@
   // Inside a page that is not Kute's own site: nothing starts
   // (frame_guard.js).
   if (window.kuteFrameRefused) return;
+  // Flutter replaces the page's viewport tag with its own when it starts,
+  // and its own has no viewport-fit=cover. Without it iOS reports no safe
+  // area, so the app added to an iPhone's Home Screen drew its bar under
+  // the home indicator (founder, 7 December 2026). Put it back on whatever
+  // viewport tag is on the page, now and whenever one is added or changed;
+  // the app reads the insets through web_safe_area.dart.
+  const coverViewport = () => {
+    for (const meta of document.head.querySelectorAll('meta[name="viewport"]')) {
+      const content = meta.getAttribute("content") || "";
+      if (/viewport-fit\s*=/.test(content)) continue;
+      meta.setAttribute("content", content ? content + ", viewport-fit=cover" : "viewport-fit=cover");
+    }
+  };
+  try {
+    coverViewport();
+    new MutationObserver(coverViewport).observe(document.head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["content"],
+    });
+  } catch (_) {}
   const BUILD = "__KUTE_BUILD__";
   const STAMPED = !BUILD.startsWith("__");
   const RELOADS_KEY = "kute-sw-reloads";

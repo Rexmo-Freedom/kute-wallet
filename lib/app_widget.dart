@@ -119,9 +119,28 @@ class _AppWidgetState extends ConsumerState<AppWidget>
   // background) is also measured.
   DateTime _foregroundAt = DateTime.now();
 
+  // Web: iOS reports the safe-area insets a moment after the page asks
+  // for them (viewport-fit=cover, put back by flutter_bootstrap.js once
+  // Flutter has replaced the viewport tag), and nothing rebuilds the root
+  // when they arrive. Looked at again over the first seconds; a change
+  // rebuilds, and the builder below reads them (web_safe_area.dart).
+  EdgeInsets _webInsetsSeen = EdgeInsets.zero;
+
+  void _watchWebSafeArea() {
+    for (final ms in const [0, 300, 1000, 3000]) {
+      Future<void>.delayed(Duration(milliseconds: ms), () {
+        if (!mounted) return;
+        final now = webSafeAreaInsets();
+        if (now == _webInsetsSeen) return;
+        setState(() => _webInsetsSeen = now);
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) _watchWebSafeArea();
     // An order still being placed when the person leaves
     // (lib/services/platform/): the binder starts listening to today's
     // pending bet and trade now, and a tap on one of its notifications

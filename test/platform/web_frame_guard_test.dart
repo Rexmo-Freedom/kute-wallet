@@ -39,6 +39,21 @@ void main() {
     );
   });
 
+  // Flutter swaps the page's viewport tag for its own, without
+  // viewport-fit=cover; without it iOS reports no safe area and the
+  // installed app draws under the home indicator.
+  test('the bootstrap keeps viewport-fit=cover on the viewport tag', () {
+    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
+    expect(page, contains('viewport-fit=cover'));
+    expect(bootstrap, contains('meta[name="viewport"]'));
+    expect(bootstrap, contains('viewport-fit=cover'));
+    expect(bootstrap, contains('new MutationObserver(coverViewport)'));
+    expect(
+      bootstrap.indexOf('new MutationObserver(coverViewport)'),
+      lessThan(bootstrap.indexOf('_flutter.loader.load(')),
+    );
+  });
+
   test('install.js acts only on ?install=1, outside a frame', () {
     expect(page, contains('<script src="install.js" defer></script>'));
     expect(install, contains('if (window.top !== window.self) return;'));
