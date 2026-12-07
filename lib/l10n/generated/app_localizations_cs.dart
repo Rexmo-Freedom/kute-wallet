@@ -11088,6 +11088,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get barNeedPinAgain => 'Zadej PIN znovu';
 
   @override
+  String get barNeedPinCreate => 'Vytvoř';
+
+  @override
   String get barNeedName => 'Zadej jméno';
 
   @override

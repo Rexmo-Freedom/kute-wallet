@@ -3480,6 +3480,7 @@
   "barNeedTick": "Vink het vakje aan om door te gaan",
   "barNeedPin": "Voer je 6-cijferige PIN in",
   "barNeedPinAgain": "Voer de PIN opnieuw in",
+  "barNeedPinCreate": "Aanmaken",
   "barNeedName": "Voer een naam in",
   "barNeedCode": "Voer een code in",
   "barNeedPhrase": "Voer je 12 woorden in",

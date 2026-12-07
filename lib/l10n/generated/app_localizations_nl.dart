@@ -11131,6 +11131,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get barNeedPinAgain => 'Voer de PIN opnieuw in';
 
   @override
+  String get barNeedPinCreate => 'Aanmaken';
+
+  @override
   String get barNeedName => 'Voer een naam in';
 
   @override

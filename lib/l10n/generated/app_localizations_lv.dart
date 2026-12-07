@@ -11064,6 +11064,9 @@ class AppLocalizationsLv extends AppLocalizations {
   String get barNeedPinAgain => 'Ievadi PIN vēlreiz';
 
   @override
+  String get barNeedPinCreate => 'Izveido';
+
+  @override
   String get barNeedName => 'Ievadi nosaukumu';
 
   @override

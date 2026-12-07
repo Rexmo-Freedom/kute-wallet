@@ -3739,6 +3739,7 @@
   "barNeedTick": "Marcar a caixa para continuar",
   "barNeedPin": "Introduzir o PIN de 6 dígitos",
   "barNeedPinAgain": "Introduzir o PIN de novo",
+  "barNeedPinCreate": "Criar",
   "barNeedName": "Introduzir um nome",
   "barNeedCode": "Introduzir um código",
   "barNeedPhrase": "Introduzir as 12 palavras",

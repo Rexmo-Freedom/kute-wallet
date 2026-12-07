@@ -3480,6 +3480,7 @@
   "barNeedTick": "チェックを入れて続行",
   "barNeedPin": "6桁のPINを入力",
   "barNeedPinAgain": "PINをもう一度入力",
+  "barNeedPinCreate": "作成",
   "barNeedName": "名前を入力",
   "barNeedCode": "コードを入力",
   "barNeedPhrase": "12個の単語を入力",

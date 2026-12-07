@@ -3480,6 +3480,7 @@
   "barNeedTick": "Atzīmē rūtiņu, lai turpinātu",
   "barNeedPin": "Ievadi 6 ciparu PIN",
   "barNeedPinAgain": "Ievadi PIN vēlreiz",
+  "barNeedPinCreate": "Izveido",
   "barNeedName": "Ievadi nosaukumu",
   "barNeedCode": "Ievadi kodu",
   "barNeedPhrase": "Ievadi savus 12 vārdus",

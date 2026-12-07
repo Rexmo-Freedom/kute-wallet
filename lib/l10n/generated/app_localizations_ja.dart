@@ -10667,6 +10667,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get barNeedPinAgain => 'PINをもう一度入力';
 
   @override
+  String get barNeedPinCreate => '作成';
+
+  @override
   String get barNeedName => '名前を入力';
 
   @override

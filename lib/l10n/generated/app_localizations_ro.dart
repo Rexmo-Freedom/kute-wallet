@@ -11150,6 +11150,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get barNeedPinAgain => 'Introdu PIN-ul din nou';
 
   @override
+  String get barNeedPinCreate => 'Creează';
+
+  @override
   String get barNeedName => 'Introdu un nume';
 
   @override

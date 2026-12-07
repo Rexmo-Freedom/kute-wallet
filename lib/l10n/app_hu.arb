@@ -3480,6 +3480,7 @@
   "barNeedTick": "A folytatáshoz pipáld ki a négyzetet",
   "barNeedPin": "Add meg a 6 jegyű PIN-kódodat",
   "barNeedPinAgain": "Add meg újra a PIN-kódot",
+  "barNeedPinCreate": "Létrehozás",
   "barNeedName": "Adj meg egy nevet",
   "barNeedCode": "Adj meg egy kódot",
   "barNeedPhrase": "Add meg a 12 szavadat",

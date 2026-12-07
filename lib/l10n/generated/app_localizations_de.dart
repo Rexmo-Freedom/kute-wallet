@@ -11170,6 +11170,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get barNeedPinAgain => 'PIN erneut eingeben';
 
   @override
+  String get barNeedPinCreate => 'Erstellen';
+
+  @override
   String get barNeedName => 'Namen eingeben';
 
   @override

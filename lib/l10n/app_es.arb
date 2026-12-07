@@ -3480,6 +3480,7 @@
   "barNeedTick": "Marca la casilla para continuar",
   "barNeedPin": "Introduce tu PIN de 6 dígitos",
   "barNeedPinAgain": "Introduce el PIN otra vez",
+  "barNeedPinCreate": "Crea",
   "barNeedName": "Introduce un nombre",
   "barNeedCode": "Introduce un código",
   "barNeedPhrase": "Introduce tus 12 palabras",

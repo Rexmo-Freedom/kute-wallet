@@ -3480,6 +3480,7 @@
   "barNeedTick": "Pažymėkite langelį, kad tęstumėte",
   "barNeedPin": "Įveskite 6 skaitmenų PIN",
   "barNeedPinAgain": "Įveskite PIN dar kartą",
+  "barNeedPinCreate": "Sukurkite",
   "barNeedName": "Įveskite pavadinimą",
   "barNeedCode": "Įveskite kodą",
   "barNeedPhrase": "Įveskite savo 12 žodžių",

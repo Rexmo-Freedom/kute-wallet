@@ -11173,6 +11173,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get barNeedPinAgain => 'Βάλε ξανά το PIN';
 
   @override
+  String get barNeedPinCreate => 'Δημιούργησε';
+
+  @override
   String get barNeedName => 'Βάλε όνομα';
 
   @override

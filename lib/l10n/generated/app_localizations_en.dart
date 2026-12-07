@@ -11050,6 +11050,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get barNeedPinAgain => 'Enter the PIN again';
 
   @override
+  String get barNeedPinCreate => 'Create';
+
+  @override
   String get barNeedName => 'Enter a name';
 
   @override

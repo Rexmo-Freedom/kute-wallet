@@ -11102,6 +11102,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get barNeedPinAgain => 'Zadaj PIN znova';
 
   @override
+  String get barNeedPinCreate => 'Vytvor';
+
+  @override
   String get barNeedName => 'Zadaj meno';
 
   @override

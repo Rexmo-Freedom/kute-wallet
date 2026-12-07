@@ -7438,6 +7438,10 @@
   "@barNeedPinAgain": {
     "description": "Disabled primary button on the confirm-PIN step until the PIN is typed again."
   },
+  "barNeedPinCreate": "Create",
+  "@barNeedPinCreate": {
+    "description": "Disabled primary button on the create-PIN step until six digits are typed. One short word: the bar is narrow."
+  },
   "barNeedName": "Enter a name",
   "@barNeedName": {
     "description": "Disabled primary button until a name is typed."

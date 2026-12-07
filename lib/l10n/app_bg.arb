@@ -3480,6 +3480,7 @@
   "barNeedTick": "Отметни полето, за да продължиш",
   "barNeedPin": "Въведи 6-цифрения си PIN",
   "barNeedPinAgain": "Въведи PIN отново",
+  "barNeedPinCreate": "Създай",
   "barNeedName": "Въведи име",
   "barNeedCode": "Въведи код",
   "barNeedPhrase": "Въведи 12-те си думи",

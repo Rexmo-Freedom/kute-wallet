@@ -3480,6 +3480,7 @@
   "barNeedTick": "Kryssa i rutan för att fortsätta",
   "barNeedPin": "Ange din 6-siffriga PIN",
   "barNeedPinAgain": "Ange PIN igen",
+  "barNeedPinCreate": "Skapa",
   "barNeedName": "Ange ett namn",
   "barNeedCode": "Ange en kod",
   "barNeedPhrase": "Ange dina 12 ord",

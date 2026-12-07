@@ -11130,6 +11130,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get barNeedPinAgain => 'Znova vnesite PIN';
 
   @override
+  String get barNeedPinCreate => 'Ustvarite';
+
+  @override
   String get barNeedName => 'Vnesite ime';
 
   @override

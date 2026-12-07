@@ -11172,6 +11172,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get barNeedPinAgain => 'Saisissez à nouveau le PIN';
 
   @override
+  String get barNeedPinCreate => 'Créer';
+
+  @override
   String get barNeedName => 'Saisissez un nom';
 
   @override

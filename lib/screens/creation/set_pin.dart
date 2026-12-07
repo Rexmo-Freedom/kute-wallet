@@ -152,7 +152,7 @@ class _SetPinState extends ConsumerState<SetPin> with PinSalMoodMixin {
             enabled: ready,
             source: 'set_pin',
             onPrimary: _next,
-            disabledLabel: context.l10n.barNeedPin,
+            disabledLabel: context.l10n.barNeedPinCreate,
             ),
             child: KutePinScaffold.barRoom(context, form: false),
           ),

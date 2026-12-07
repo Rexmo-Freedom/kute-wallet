@@ -3480,6 +3480,7 @@
   "barNeedTick": "Jatka rastittamalla ruutu",
   "barNeedPin": "Anna 6-numeroinen PIN-koodisi",
   "barNeedPinAgain": "Anna PIN-koodi uudelleen",
+  "barNeedPinCreate": "Luo",
   "barNeedName": "Anna nimi",
   "barNeedCode": "Anna koodi",
   "barNeedPhrase": "Anna 12 sanaasi",

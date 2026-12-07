@@ -3480,6 +3480,7 @@
   "barNeedTick": "Sæt flueben for at fortsætte",
   "barNeedPin": "Indtast din 6-cifrede PIN-kode",
   "barNeedPinAgain": "Indtast PIN-koden igen",
+  "barNeedPinCreate": "Opret",
   "barNeedName": "Indtast et navn",
   "barNeedCode": "Indtast en kode",
   "barNeedPhrase": "Indtast dine 12 ord",

@@ -3480,6 +3480,7 @@
   "barNeedTick": "Kästchen ankreuzen, um fortzufahren",
   "barNeedPin": "Gib deine 6-stellige PIN ein",
   "barNeedPinAgain": "PIN erneut eingeben",
+  "barNeedPinCreate": "Erstellen",
   "barNeedName": "Namen eingeben",
   "barNeedCode": "Code eingeben",
   "barNeedPhrase": "Gib deine 12 Wörter ein",

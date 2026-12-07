@@ -3480,6 +3480,7 @@
   "barNeedTick": "Zaznacz pole, aby kontynuować",
   "barNeedPin": "Wpisz 6-cyfrowy PIN",
   "barNeedPinAgain": "Wpisz PIN ponownie",
+  "barNeedPinCreate": "Utwórz",
   "barNeedName": "Wpisz nazwę",
   "barNeedCode": "Wpisz kod",
   "barNeedPhrase": "Wpisz swoje 12 słów",

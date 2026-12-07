@@ -11090,6 +11090,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get barNeedPinAgain => 'Ange PIN igen';
 
   @override
+  String get barNeedPinCreate => 'Skapa';
+
+  @override
   String get barNeedName => 'Ange ett namn';
 
   @override

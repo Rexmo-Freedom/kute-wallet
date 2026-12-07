@@ -3480,6 +3480,7 @@
   "barNeedTick": "Τσέκαρε το κουτί για να συνεχίσεις",
   "barNeedPin": "Βάλε το 6ψήφιο PIN σου",
   "barNeedPinAgain": "Βάλε ξανά το PIN",
+  "barNeedPinCreate": "Δημιούργησε",
   "barNeedName": "Βάλε όνομα",
   "barNeedCode": "Βάλε κωδικό",
   "barNeedPhrase": "Βάλε τις 12 λέξεις σου",

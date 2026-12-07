@@ -11117,6 +11117,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get barNeedPinAgain => 'Add meg újra a PIN-kódot';
 
   @override
+  String get barNeedPinCreate => 'Létrehozás';
+
+  @override
   String get barNeedName => 'Adj meg egy nevet';
 
   @override

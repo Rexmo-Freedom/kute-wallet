@@ -11093,6 +11093,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get barNeedPinAgain => 'Indtast PIN-koden igen';
 
   @override
+  String get barNeedPinCreate => 'Opret';
+
+  @override
   String get barNeedName => 'Indtast et navn';
 
   @override

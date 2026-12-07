@@ -3480,6 +3480,7 @@
   "barNeedTick": "Za nadaljevanje označite polje",
   "barNeedPin": "Vnesite 6-mestni PIN",
   "barNeedPinAgain": "Znova vnesite PIN",
+  "barNeedPinCreate": "Ustvarite",
   "barNeedName": "Vnesite ime",
   "barNeedCode": "Vnesite kodo",
   "barNeedPhrase": "Vnesite svojih 12 besed",

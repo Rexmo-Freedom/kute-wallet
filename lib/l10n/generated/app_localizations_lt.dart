@@ -11145,6 +11145,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get barNeedPinAgain => 'Įveskite PIN dar kartą';
 
   @override
+  String get barNeedPinCreate => 'Sukurkite';
+
+  @override
   String get barNeedName => 'Įveskite pavadinimą';
 
   @override

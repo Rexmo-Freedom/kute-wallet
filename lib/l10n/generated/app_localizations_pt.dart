@@ -11138,6 +11138,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get barNeedPinAgain => 'Introduzir o PIN de novo';
 
   @override
+  String get barNeedPinCreate => 'Criar';
+
+  @override
   String get barNeedName => 'Introduzir um nome';
 
   @override

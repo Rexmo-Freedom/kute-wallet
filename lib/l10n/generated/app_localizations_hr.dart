@@ -11114,6 +11114,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get barNeedPinAgain => 'Ponovno unesi PIN';
 
   @override
+  String get barNeedPinCreate => 'Izradi';
+
+  @override
   String get barNeedName => 'Unesi ime';
 
   @override

@@ -3480,6 +3480,7 @@
   "barNeedTick": "Zaškrtni políčko a pokračuj",
   "barNeedPin": "Zadaj 6-miestny PIN",
   "barNeedPinAgain": "Zadaj PIN znova",
+  "barNeedPinCreate": "Vytvor",
   "barNeedName": "Zadaj meno",
   "barNeedCode": "Zadaj kód",
   "barNeedPhrase": "Zadaj svojich 12 slov",

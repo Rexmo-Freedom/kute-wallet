@@ -11103,6 +11103,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get barNeedPinAgain => 'Anna PIN-koodi uudelleen';
 
   @override
+  String get barNeedPinCreate => 'Luo';
+
+  @override
   String get barNeedName => 'Anna nimi';
 
   @override

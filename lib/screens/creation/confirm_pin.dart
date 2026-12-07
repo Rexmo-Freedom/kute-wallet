@@ -294,7 +294,7 @@ class _ConfirmPinState extends ConsumerState<ConfirmPin>
                 enabled: ready,
                 source: 'confirm_pin',
                 onPrimary: () => _submit(originalPin),
-                disabledLabel: context.l10n.barNeedPinAgain,
+                disabledLabel: context.l10n.confirm,
                 ),
                 child: KutePinScaffold.barRoom(context, form: false),
               ),

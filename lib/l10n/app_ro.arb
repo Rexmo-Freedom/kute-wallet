@@ -3480,6 +3480,7 @@
   "barNeedTick": "Bifează caseta ca să continui",
   "barNeedPin": "Introdu PIN-ul de 6 cifre",
   "barNeedPinAgain": "Introdu PIN-ul din nou",
+  "barNeedPinCreate": "Creează",
   "barNeedName": "Introdu un nume",
   "barNeedCode": "Introdu un cod",
   "barNeedPhrase": "Introdu cele 12 cuvinte",

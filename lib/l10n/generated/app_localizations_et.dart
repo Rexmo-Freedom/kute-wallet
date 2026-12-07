@@ -11080,6 +11080,9 @@ class AppLocalizationsEt extends AppLocalizations {
   String get barNeedPinAgain => 'Sisesta PIN uuesti';
 
   @override
+  String get barNeedPinCreate => 'Loo';
+
+  @override
   String get barNeedName => 'Sisesta nimi';
 
   @override

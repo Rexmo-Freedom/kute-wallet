@@ -11113,6 +11113,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get barNeedPinAgain => 'Въведи PIN отново';
 
   @override
+  String get barNeedPinCreate => 'Създай';
+
+  @override
   String get barNeedName => 'Въведи име';
 
   @override

@@ -3480,6 +3480,7 @@
   "barNeedTick": "Jätkamiseks märgi kast",
   "barNeedPin": "Sisesta oma 6-kohaline PIN",
   "barNeedPinAgain": "Sisesta PIN uuesti",
+  "barNeedPinCreate": "Loo",
   "barNeedName": "Sisesta nimi",
   "barNeedCode": "Sisesta kood",
   "barNeedPhrase": "Sisesta oma 12 sõna",

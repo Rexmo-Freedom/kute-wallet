@@ -18880,6 +18880,12 @@ abstract class AppLocalizations {
   /// **'Enter the PIN again'**
   String get barNeedPinAgain;
 
+  /// Disabled primary button on the create-PIN step until six digits are typed. One short word: the bar is narrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get barNeedPinCreate;
+
   /// Disabled primary button until a name is typed.
   ///
   /// In en, this message translates to:
