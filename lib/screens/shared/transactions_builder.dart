@@ -1256,6 +1256,22 @@ ReceiptFact _statusFact(BuildContext context, String text, Color? color) =>
 ReceiptFact _dateFact(BuildContext context, String date) =>
     ReceiptFact(label: context.l10n.date, value: date);
 
+/// Where a bitcoin payment of the spending wallet opens on a block explorer.
+/// A deposit that arrived on-chain opens its chain transaction on mempool,
+/// the same page its arriving row opened before the bitcoin was added (founder,
+/// 7 December 2026). Every other payment opens on Sparkscan.
+@visibleForTesting
+Uri sparkBitcoinExplorerUri(
+    {required String sparkPaymentId, String? depositTxId}) {
+  if (depositTxId != null && depositTxId.isNotEmpty) {
+    return Uri.parse('https://mempool.space/tx/$depositTxId');
+  }
+  final cleanId = sparkPaymentId.contains(':')
+      ? sparkPaymentId.split(':').first
+      : sparkPaymentId;
+  return Uri.parse('https://sparkscan.io/tx/$cleanId?network=mainnet');
+}
+
 /// Opens a block explorer the way every receipt does: the in-app browser,
 /// else the external one.
 Future<void> _openExplorer(Uri uri) async {
@@ -5875,13 +5891,9 @@ void _showSparkTxDetails(
                       // Sal button shares the card, unless it failed.
                       ReceiptBarAction(
                         label: context.l10n.activityViewOnBlockchain,
-                        onPrimary: () {
-                          final cleanId = sparkPaymentId.contains(':')
-                              ? sparkPaymentId.split(':').first
-                              : sparkPaymentId;
-                          _openExplorer(Uri.parse(
-                              'https://sparkscan.io/tx/$cleanId?network=mainnet'));
-                        },
+                        onPrimary: () => _openExplorer(sparkBitcoinExplorerUri(
+                            sparkPaymentId: sparkPaymentId,
+                            depositTxId: onChainTxId)),
                         share: payment?.status == breez.PaymentStatus.failed
                             ? null
                             : moneyReceiptShare(
