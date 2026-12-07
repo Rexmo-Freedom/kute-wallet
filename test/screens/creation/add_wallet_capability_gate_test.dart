@@ -7,10 +7,12 @@
 //
 // Add wallet offers the hardware wallets that pair natively over
 // Bluetooth (Ledger, Blockstream Jade), then names the other makers
-// (Bitkey, Trezor, Coldcard, BitBox02, Keystone, Foundation Passport),
-// each with its company's mark and the "Soon" pill, in place of the one
-// "Other wallet" card (founder, 7 December 2026). Every option is a card,
-// not a list row, as tall as what it holds.
+// (Bitkey, Trezor, BitBox02, OneKey, Keystone, Foundation Passport), each
+// with its company's mark, in place of the one "Other wallet" card
+// (founder, 7 December 2026). Each of those answers to its own backend
+// switch (`hardware.<maker>`), which the backend does not carry yet, so a
+// tap opens the unavailable sheet. Every option is a card, not a list
+// row, as tall as what it holds.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,9 +164,20 @@ void main() {
     expect(find.text(l10n.bitcoin), findsOneWidget);
   });
 
+  /// The makers named after Ledger and Jade, by id, in order.
+  const named = {
+    'bitkey': 'Bitkey',
+    'trezor': 'Trezor',
+    'bitbox': 'BitBox02',
+    'onekey': 'OneKey',
+    'keystone': 'Keystone',
+    'passport': 'Foundation Passport',
+  };
+
   testWidgets(
       'hardware: the devices that pair over Bluetooth, then the other makers '
-      'named with the Soon pill, in place of Other wallet', (tester) async {
+      'by name with their marks, no pill, in place of Other wallet',
+      (tester) async {
     final l10n = await _pump(tester, _Policy({}));
     for (final id in ['ledger', 'jade']) {
       final card = find.byKey(ValueKey('add-wallet-option-$id'));
@@ -174,26 +187,21 @@ void main() {
           findsOneWidget,
           reason: id);
     }
-    // No "Other wallet" card any more.
+    // No "Other wallet" card any more, and never Coldcard.
     expect(find.byKey(const ValueKey('add-wallet-option-generic')),
         findsNothing);
     expect(find.text(l10n.addWalletOther), findsNothing);
-    // The makers named, each with its own mark and the pill, in order,
+    expect(find.textContaining(RegExp('coldcard', caseSensitive: false)),
+        findsNothing);
+    expect(kNamedHardwareWalletIds, named.keys.toList());
+    // Each maker's card: its own mark and name, no "Soon" pill, in order,
     // under Hardware wallets and before Bitcoin.
-    const soon = {
-      'bitkey': 'Bitkey',
-      'trezor': 'Trezor',
-      'coldcard': 'Coldcard',
-      'bitbox': 'BitBox02',
-      'keystone': 'Keystone',
-      'passport': 'Foundation Passport',
-    };
     final ledger = tester
         .getRect(find.byKey(const ValueKey('add-wallet-option-ledger')));
     final bitcoinTop = tester.getTopLeft(find.text(l10n.bitcoin)).dy;
     Rect? before;
-    for (final MapEntry(key: id, value: title) in soon.entries) {
-      final card = find.byKey(ValueKey('add-wallet-soon-hardware_$id'));
+    for (final MapEntry(key: id, value: title) in named.entries) {
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
       expect(card, findsOneWidget, reason: id);
       expect(find.descendant(of: card, matching: find.text(title)),
           findsOneWidget,
@@ -201,7 +209,7 @@ void main() {
       expect(
           find.descendant(
               of: card, matching: find.text(l10n.walletsSoon.toUpperCase())),
-          findsOneWidget,
+          findsNothing,
           reason: id);
       final svg = tester.widget<SvgPicture>(
           find.descendant(of: card, matching: find.byType(SvgPicture)));
@@ -222,27 +230,54 @@ void main() {
     }
   });
 
-  testWidgets('a named maker is not offered yet: a tap says so, opens nothing',
-      (tester) async {
-    final router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (_, __) => const AddWallet()),
-      GoRoute(
-        path: '/import-xpub',
-        name: 'importXpub',
-        builder: (_, __) => const XPubImportScreen(),
-      ),
-    ]);
+  GoRouter importRouter() => GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const AddWallet()),
+        GoRoute(
+          path: '/import-xpub',
+          name: 'importXpub',
+          builder: (_, __) => const XPubImportScreen(),
+        ),
+      ]);
+
+  testWidgets(
+      'a named maker answers to its own backend switch: withheld, a tap '
+      'opens the unavailable sheet only', (tester) async {
+    final router = importRouter();
     addTearDown(router.dispose);
-    final l10n = await _pump(tester, _Policy({}), router: router);
-    final trezor =
-        find.byKey(const ValueKey('add-wallet-soon-hardware_trezor'));
-    await tester.ensureVisible(trezor);
-    await tester.tap(trezor);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(XPubImportScreen), findsNothing);
-    expect(find.text(l10n.comingSoon2), findsWidgets);
+    final l10n = await _pump(
+        tester,
+        _Policy({for (final id in named.keys) namedHardwareCapability(id)}),
+        router: router);
+    expect(namedHardwareCapability('trezor'), 'hardware.trezor');
+    for (final id in named.keys) {
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(kuteBarPrimaryWithText(l10n.gotIt), findsOneWidget, reason: id);
+      expect(find.byType(XPubImportScreen), findsNothing, reason: id);
+      await tester.tap(kuteBarPrimary);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddWallet), findsOneWidget);
+    }
   });
+
+  for (final (id, config) in [('keystone', 'keystone'), ('trezor', 'generic')]) {
+    testWidgets('$id, its switch on: the xpub import opens as $config',
+        (tester) async {
+      final router = importRouter();
+      addTearDown(router.dispose);
+      await _pump(tester, _Policy({}), router: router);
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byType(XPubImportScreen), findsOneWidget);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(XPubImportScreen)));
+      expect(container.read(addWalletProvider).selectedWalletConfigId, config);
+    });
+  }
 
   testWidgets('cards two side by side, as tall as their content',
       (tester) async {
@@ -254,9 +289,9 @@ void main() {
     final pairs = [
       [option('create_spark'), option('recover_spark')],
       [option('ledger'), option('jade')],
-      [soon('hardware_bitkey'), soon('hardware_trezor')],
-      [soon('hardware_coldcard'), soon('hardware_bitbox')],
-      [soon('hardware_keystone'), soon('hardware_passport')],
+      [option('bitkey'), option('trezor')],
+      [option('bitbox'), option('onekey')],
+      [option('keystone'), option('passport')],
       [option('bitcoin'), option('track_address')],
       [soon('open_banking'), soon('exchange_import')],
       [soon('wallet_connect'), soon('nostr_wallet_connect')],
@@ -272,9 +307,8 @@ void main() {
       // Sized to what they hold, never a 170 floor.
       expect(a.height, lessThan(170), reason: reason);
     }
-    // Coming soon cards carry the pill: the six makers and the four
-    // under Coming soon.
-    expect(find.text(l10n.walletsSoon.toUpperCase()), findsNWidgets(10));
+    // Only the four under Coming soon carry the pill.
+    expect(find.text(l10n.walletsSoon.toUpperCase()), findsNWidgets(4));
   });
 
   test('the catalog keeps every vendor; Add wallet offers the Bluetooth ones',
