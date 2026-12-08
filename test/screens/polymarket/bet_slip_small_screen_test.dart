@@ -27,6 +27,8 @@ import 'package:kute/providers/swap_orders_provider.dart';
 import 'package:kute/providers/usd_account_provider.dart'
     show usdBalanceProvider;
 import 'package:kute/screens/polymarket/components/bet_slip_sheet.dart';
+import 'package:kute/screens/polymarket/components/slip_chrome.dart'
+    show PolySlipCta;
 import 'package:kute/screens/shared/amount_keypad_panel.dart';
 import 'package:kute/services/polymarket/polymarket_fee_terms.dart';
 import 'package:kute/services/one_balance/predictions_venue_funder.dart';
@@ -34,6 +36,7 @@ import 'package:kute/services/one_balance/funded_orders.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart'
     show OneBalanceVenue;
 import 'package:kute/services/runtime_capabilities_service.dart';
+import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:money2/money2.dart';
 
@@ -73,6 +76,14 @@ class _Funded extends FundedOrdersNotifier {
   List<FundedOrderRecord> build() => records;
 }
 
+/// The standing orders on record, the test's own.
+class _Standing extends StandingOrdersNotifier {
+  _Standing(this.orders);
+  final List<StandingOrder> orders;
+  @override
+  List<StandingOrder> build() => orders;
+}
+
 const _outcomes = [
   PolymarketOutcome(name: 'Yes', price: 0.58, tokenId: 'yes-token'),
   PolymarketOutcome(name: 'No', price: 0.42, tokenId: 'no-token'),
@@ -109,7 +120,12 @@ List<FundedOrderRecord> _stop() => [_stopped()];
 
 /// The slip on an iPhone SE (375 x 667, 20 pt status bar), in the app's
 /// own ScreenUtil set-up, at text size [scale].
-Future<void> _pump(WidgetTester tester, _State s, {double scale = 1.0}) async {
+///
+/// [reopened]: the slip as its failed order's card on the Overview opens
+/// it again (StandingOrderSlips.reopenFailed): on [reopened], the order on
+/// record, looking past no other.
+Future<void> _pump(WidgetTester tester, _State s,
+    {double scale = 1.0, StandingOrder? reopened}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(750, 1334);
   tester.view.padding = const FakeViewPadding(top: 40);
@@ -138,6 +154,8 @@ Future<void> _pump(WidgetTester tester, _State s, {double scale = 1.0}) async {
       polymarketFeeTermsProvider
           .overrideWith((ref, _) async => PolymarketFeeTerms.worstCase),
       fundedOrdersProvider.overrideWith(() => _Funded(s.funded())),
+      if (reopened != null)
+        standingOrdersProvider.overrideWith(() => _Standing([reopened])),
     ],
     child: ScreenUtilInit(
       designSize: const Size(430, 932),
@@ -173,7 +191,8 @@ Future<void> _pump(WidgetTester tester, _State s, {double scale = 1.0}) async {
     builder: (_) => BetSlipSheet(
         marketQuestion: 'Will the Fed cut rates at the December meeting?',
         outcomes: _outcomes,
-        initialAmountUsd: s.amount),
+        initialAmountUsd: s.amount,
+        standingEndedBefore: reopened == null ? null : const {}),
   );
   for (var i = 0; i < 20; i++) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -333,4 +352,48 @@ void main() {
       });
     });
   }
+
+  // The Overview's card of a prediction that could not be placed opens
+  // this (founder, 8 December 2026: "tried to place and it failed. it
+  // should show in the overview the failed prediction";
+  // dollars_activity_tab.dart): the slip again on that order, not locked
+  // on it (it ended), on its notice and its "Try again".
+  testWidgets(
+      'reopened on an order that could not be placed: the notice "Could '
+      'not place prediction" and "Try again", the slip not locked',
+      (tester) async {
+    expect(await policy.refresh(), isTrue);
+    final now = DateTime.now();
+    await _pump(tester, const _State('stopped', amount: 12, funded: _stop),
+        reopened: StandingOrder(
+          id: 'so_failed',
+          walletId: 'w1',
+          venue: StandingOrderVenue.predictions,
+          marketKey: 'yes-token',
+          marketTitle: 'Will the Fed cut rates at the December meeting?',
+          sideLabel: 'Yes',
+          isBuy: true,
+          size: 20.68,
+          approvedPrice: 0.58,
+          amountUsd: 12,
+          orderKind: 'market',
+          state: StandingOrderState.failed,
+          createdAt: now,
+          updatedAt: now,
+          failureCode: StandingOrderFailure.notFunded,
+        ));
+    expect(tester.takeException(), isNull);
+    final notice = find.byKey(const ValueKey('bet-slip-funded-stop'));
+    expect(notice, findsOneWidget);
+    expect(
+        find.descendant(
+            of: notice, matching: find.text('Could not place prediction')),
+        findsOneWidget);
+    // The button is the same bet again, for the person to confirm: not
+    // the locked slip's "OK".
+    expect(tester.widget<PolySlipCta>(find.byType(PolySlipCta)).label,
+        r'Try again · Place $12.00 on Yes');
+    expect(find.byKey(const ValueKey('bet-slip-standing-ok')), findsNothing);
+    await release(tester);
+  });
 }

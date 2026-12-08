@@ -9,6 +9,8 @@
 // by Sal's result toast once it ends: placed (the one success haptic),
 // not placed, cancelled. Predictions and Investing alike.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -21,6 +23,8 @@ import 'package:kute/models/polymarket_model.dart' show PolymarketOutcome;
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/auth_provider.dart' show sessionUnlockedProvider;
 import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/polymarket/components/bet_slip_sheet.dart'
+    show BetSlipSheet;
 import 'package:kute/screens/shared/sal_reactions.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/shared/sal_toast.dart';
@@ -777,6 +781,59 @@ void main() {
         id: 'so_p');
     await tester.pump();
     expect(opened, 0);
+    await drain(tester);
+  });
+
+  // NOT PLACED, ITS CARD ON THE OVERVIEW (founder, 8 December 2026: "tried
+  // to place and it failed. it should show in the overview the failed
+  // prediction"): kept quietly, Sal says nothing new; the card's tap opens
+  // the order's ticket again from its record.
+  testWidgets(
+      'an order kept as not placed quietly (nothing moved): no "wasn\'t '
+      'placed" toast, its placing toast goes; its card\'s tap opens its '
+      'ticket again from its record, one slip at a time', (tester) async {
+    final c = await pump(tester);
+    final order = _prediction();
+    await running(tester, c, order);
+    await leave(tester, order);
+    expectPlacing(tester, 'Placing your prediction');
+    await c.read(standingOrdersProvider.notifier).advance(
+        'so_p', StandingOrderState.failed,
+        failureCode: StandingOrderFailure.notFunded, quiet: true);
+    await tester.pump();
+    await tester.pump(_arrive);
+    await tester.pump(const Duration(seconds: 1));
+    final kept = c.read(standingOrdersProvider).single;
+    expect(kept.state, StandingOrderState.failed);
+    expect(find.textContaining("wasn't placed"), findsNothing);
+    expect(find.text('Placing your prediction'), findsNothing);
+
+    // The Overview card's tap (dollars_activity_tab.dart): the ticket
+    // rebuilt from the record, looking past the market's other orders.
+    final earlier = StandingOrder.fromJson({
+      ...order.toJson(),
+      'id': 'so_before',
+      'state': StandingOrderState.cancelled.name,
+    })!;
+    c.read(standingOrdersProvider.notifier).debugReplace([earlier, kept]);
+    await tester.pump();
+    final opened = <String>[];
+    StandingOrderSlips.debugOpenRebuilt =
+        (o, follow) async => opened.add('${o.id} past $follow');
+    await StandingOrderSlips.reopenFailed(
+        kuteRootNavigatorKey.currentContext, kept);
+    expect(opened, ['so_p past {so_before}']);
+    // A slip already on screen: nothing opens over it.
+    unawaited(showModalBottomSheet<void>(
+        context: kuteRootNavigatorKey.currentContext!,
+        routeSettings: const RouteSettings(name: BetSlipSheet.routeName),
+        builder: (_) => const SizedBox(height: 100)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await StandingOrderSlips.reopenFailed(
+        kuteRootNavigatorKey.currentContext, kept);
+    expect(opened, hasLength(1));
+    kuteRootNavigatorKey.currentState!.pop();
     await drain(tester);
   });
 

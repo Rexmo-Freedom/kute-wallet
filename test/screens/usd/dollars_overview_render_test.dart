@@ -6,7 +6,10 @@
 // card, an Investing order on a listed position's row), light and dark;
 // and three predictions with long names, two squares and the full-width
 // card, every name whole (founder, 10 November 2026, on 2.2.0 (99): "on
-// the overview the text is cut"), light and dark.
+// the overview the text is cut"), light and dark; and the card of an order
+// that could not be placed (founder, 8 December 2026), a prediction, an
+// Investing order and one alone, on a phone and in a laptop's column of
+// desk cards (398 wide), light and dark.
 // Logos are not fetched, so the big tiles show their category glyph or
 // letter tile.
 //
@@ -26,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
+import 'package:kute/platform/kute_layout.dart' show KuteLayout;
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
 import 'package:kute/providers/hyperliquid_sparkline_provider.dart';
@@ -36,7 +40,12 @@ import 'package:kute/providers/polymarket_live_prices_provider.dart'
     show livePriceProvider;
 import 'package:kute/providers/open_pnl_history_provider.dart'
     show OpenPnlSources;
+import 'package:kute/screens/usd/components/dollars_activity_tab.dart'
+    show DollarsActivityTab;
 import 'package:kute/screens/usd/usd_account_screen.dart';
+import 'package:kute/services/one_balance/funded_orders.dart';
+import 'package:kute/services/one_balance/one_balance_state.dart'
+    show OneBalanceVenue;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -64,6 +73,32 @@ class _LivePrices extends HlLivePricesNotifier {
   @override
   void release() {}
 }
+
+/// The funded orders the tickets read their stop from.
+class _Funded extends FundedOrdersNotifier {
+  _Funded(this.records);
+  final List<FundedOrderRecord> records;
+  @override
+  List<FundedOrderRecord> build() => records;
+}
+
+/// The stop of a funded order on [marketKey], as its ticket shows it.
+FundedOrderRecord _stop(OneBalanceVenue venue, String marketKey) =>
+    FundedOrderRecord(
+      id: 'fo_$marketKey',
+      label: FundedOrderLabel(
+          venue: venue,
+          orderUsd: venue == OneBalanceVenue.predictions ? 10 : 20,
+          side: venue == OneBalanceVenue.predictions ? 'Yes' : 'Long',
+          market: marketKey,
+          marketKey: marketKey),
+      stage: FundedOrderStage.failed,
+      createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      updatedAt: DateTime.now(),
+      stoppedAt: FundedOrderStage.preparing,
+      moneyAt: FundedMoneyAt.investments,
+      reason: 'refused',
+    );
 
 HlPerpPosition _perp(String coin, double pnl) => HlPerpPosition(
     coin: coin,
@@ -102,25 +137,41 @@ Future<void> _render(WidgetTester tester, String name,
     bool scrolled = false,
     List<StandingOrder> standing = const [],
     List<Override> extra = const [],
+    double? column,
     Locale? locale}) async {
   final now = DateTime.now();
   const coins = ['BTC', 'ETH', 'SOL', 'HYPE'];
+  // The app's own theme and the Material the shell gives the page.
+  final theme = (dark ? buildDarkTheme() : buildLightTheme()).copyWith(
+      textTheme: (dark ? buildDarkTheme() : buildLightTheme())
+          .textTheme
+          .apply(fontFamily: 'Inter'));
+  Widget shot(Widget page) => RepaintBoundary(
+      key: _shotKey, child: Theme(data: theme, child: page));
   await pumpInvestments(tester,
       browseInvesting: !withheld,
       dark: dark,
       size: size,
+      // A laptop's own design size (the app's, kute_layout.dart).
+      designSize: column == null
+          ? const Size(375, 812)
+          : KuteLayout.designSizeFor(size),
       locale: locale,
-      // The app's own theme and the Material the shell gives the page.
-      child: RepaintBoundary(
-        key: _shotKey,
-        child: Theme(
-          data: (dark ? buildDarkTheme() : buildLightTheme()).copyWith(
-              textTheme: (dark ? buildDarkTheme() : buildLightTheme())
-                  .textTheme
-                  .apply(fontFamily: 'Inter')),
-          child: const Scaffold(body: UsdAccountScreen()),
-        ),
-      ),
+      // [column]: a laptop's column of desk cards alone, that wide.
+      child: column == null
+          ? shot(const Scaffold(body: UsdAccountScreen()))
+          : Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: column,
+                child: shot(const Scaffold(
+                  body: SingleChildScrollView(
+                    child: DollarsActivityTab(
+                        inPane: true, pnl: false, startInvesting: false),
+                  ),
+                )),
+              ),
+            ),
       openPnlSources: OpenPnlSources(
         activity: (_) async => const [],
         candles: (_, wire, interval, window) async => [
@@ -160,8 +211,7 @@ Future<void> _render(WidgetTester tester, String name,
     await tester.pump(const Duration(milliseconds: 100));
   }
   if (standing.isNotEmpty) {
-    ProviderScope.containerOf(
-            tester.element(find.byType(InvestmentsBody, skipOffstage: false)))
+    ProviderScope.containerOf(tester.element(find.byKey(_shotKey)))
         .read(standingOrdersProvider.notifier)
         .debugReplace(standing);
     for (var i = 0; i < 6; i++) {
@@ -314,6 +364,58 @@ void main() {
           size: size,
           dark: dark,
           standing: [prediction(state)]));
+    }
+  }
+  // The card of an order that could not be placed (founder, 8 December
+  // 2026): the same card, "Could not place prediction" / "Order not
+  // placed" in place of "Placing", while its ticket says so (its stop).
+  // Each shot with the stops of the orders it shows, no other.
+  List<Override> stops({bool prediction = false, bool investing = false}) => [
+        fundedOrdersProvider.overrideWith(() => _Funded([
+              if (prediction) _stop(OneBalanceVenue.predictions, 'tok-render'),
+              if (investing) _stop(OneBalanceVenue.investing, 'ETH'),
+            ])),
+      ];
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'light';
+    for (final (place, size, column) in [
+      ('phone', const Size(375, 812), null),
+      ('phone_320', const Size(320, 568), null),
+      ('laptop_column', const Size(1440, 900), 398.0),
+    ]) {
+      testWidgets('not placed prediction $place $mode', (tester) => _render(
+          tester, 'not_placed_prediction_${place}_$mode',
+          size: size,
+          dark: dark,
+          positions: true,
+          column: column,
+          standing: [prediction(StandingOrderState.failed)],
+          extra: stops(prediction: true)));
+      testWidgets('not placed investing $place $mode', (tester) => _render(
+          tester, 'not_placed_investing_${place}_$mode',
+          size: size,
+          dark: dark,
+          positions: true,
+          column: column,
+          standing: [investing(StandingOrderState.failed)],
+          extra: stops(investing: true)));
+      testWidgets('not placed alone $place $mode', (tester) => _render(
+          tester, 'not_placed_alone_${place}_$mode',
+          size: size,
+          dark: dark,
+          column: column,
+          standing: [prediction(StandingOrderState.failed)],
+          extra: stops(prediction: true)));
+      testWidgets('not placed both alone $place $mode', (tester) => _render(
+          tester, 'not_placed_both_alone_${place}_$mode',
+          size: size,
+          dark: dark,
+          column: column,
+          standing: [
+            prediction(StandingOrderState.failed),
+            investing(StandingOrderState.failed),
+          ],
+          extra: stops(prediction: true, investing: true)));
     }
   }
   for (final dark in [false, true]) {

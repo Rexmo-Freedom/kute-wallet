@@ -57,6 +57,20 @@ String? standingOrderStageLine(AppLocalizations l10n, StandingOrder order) =>
       _ => l10n.standingStagePlacing,
     };
 
+/// What a card says of an order that could not be placed, in place of
+/// "Placing" (the Dollars Overview, dollars_activity_tab.dart; founder, 8
+/// December 2026: "tried to place and it failed. it should show in the
+/// overview the failed prediction"): a prediction in its ticket's own
+/// words, the title of the notice the card's tap opens on ("Could not
+/// place prediction"); an Investing order, whose ticket's notice has no
+/// title, in its result notification's ("Order not placed"). Existing
+/// strings only.
+String standingOrderFailedLine(
+        AppLocalizations l10n, StandingOrderVenue venue) =>
+    venue == StandingOrderVenue.predictions
+        ? l10n.betCouldNotPlacePrediction
+        : l10n.orderNoticeOrderNotPlaced;
+
 /// The standing orders still in flight, newest first; nothing when there
 /// are none.
 class StandingOrdersSection extends ConsumerWidget {
@@ -94,13 +108,23 @@ class StandingOrdersSection extends ConsumerWidget {
 /// [StandingOrder.placedUsd]).
 class StandingOrderRow extends StatelessWidget {
   const StandingOrderRow(
-      {super.key, required this.order, required this.status, this.onTap});
+      {super.key,
+      required this.order,
+      required this.status,
+      this.sideWord,
+      this.onTap});
 
   final StandingOrder order;
 
   /// The order's word in place of the position's own line; null (filled)
   /// and the row reads as the listed position will.
   final String? status;
+
+  /// Investing: the side in the ticket's own word ("Long", "Buy"), for an
+  /// order known only by what its ticket recorded of it (a failed order's
+  /// card drawn from its stop, dollars_activity_tab.dart). Null: worked
+  /// out from the order, as ever.
+  final String? sideWord;
 
   /// Null: the row taps through nothing of its own (Activity wraps it).
   final VoidCallback? onTap;
@@ -120,7 +144,9 @@ class StandingOrderRow extends StatelessWidget {
             amount: order.placedUsd,
             shares: order.filledSize ?? order.size,
             avgPrice: order.approvedPrice,
-            status: order.state == StandingOrderState.failed
+            // A word given is the word shown (a failed order's card says
+            // its ticket's own, [standingOrderFailedLine]).
+            status: status == null && order.state == StandingOrderState.failed
                 ? PlacingBetStatus.failed
                 : PlacingBetStatus.placing,
             startedAt: order.createdAt,
@@ -132,11 +158,12 @@ class StandingOrderRow extends StatelessWidget {
       case StandingOrderVenue.investing:
         final l10n = context.l10n;
         // The side as the listed row says it (HlPositionRow, HlSpotRow).
-        final side = order.marketKind == 'spot'
-            ? l10n.investingSpot
-            : order.isBuy
-                ? l10n.longLabel
-                : l10n.shortLabel;
+        final side = sideWord ??
+            (order.marketKind == 'spot'
+                ? l10n.investingSpot
+                : order.isBuy
+                    ? l10n.longLabel
+                    : l10n.shortLabel);
         return PortfolioPositionRow(
           // Web: no logo to draw, no box and no gap (hlLogoOrNull).
           leading: hlLogoOrNull(

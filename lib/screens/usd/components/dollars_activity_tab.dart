@@ -128,8 +128,50 @@
 // where a read lists it, the order's own card from the fill's figures where
 // a lagging read leaves it out, never nothing. The tab rebuilds itself when
 // the next hold ends ([dollarsNextHoldEnd]), so nothing outlives its hold.
-// Failed or cancelled, the order goes (Sal says so,
-// standing_order_toasts.dart).
+// Cancelled, the order goes (Sal says so, standing_order_toasts.dart).
+//
+// NOT PLACED, THE CARD STAYS (founder, 8 December 2026, of a prediction he
+// confirmed whose funding failed with nothing moved; its ticket said
+// "Could not place prediction" over "Try again" and the Overview showed
+// nothing: "tried to place and it failed. it should show in the overview
+// the failed prediction"). Until then a failed order's card went with it.
+// Now a prediction or an Investing order that could not be placed keeps
+// its card, in the slot it held while placing, the same card with only
+// the word changed: "Could not place prediction" / "Order not placed" in
+// place of "Placing" ([standingOrderFailedLine], existing strings, the
+// plain status style: no colour, badge or banner). Where its position is
+// already listed (the order was adding to it) the listed card stays the
+// card and says it (PortfolioRowStatusScope), as it said Placing.
+//
+//   * ONE TRUTH WITH THE TICKET: the card is there exactly while the
+//     order's ticket would still say it could not be placed
+//     (StandingOrderSlips.stopsShown: the funded order's stop on that
+//     market, the record the bet slip and the order ticket draw their
+//     notice and their "Try again" from). So it leaves when the person
+//     tries again (that try's Placing card takes the slot), when another
+//     order on the market is accepted, when the ticket's own time for the
+//     notice is up (FundedOrdersNotifier.stopStepsFor), and never later
+//     than a day after (StandingOrderSlips.failedShownFor); after a
+//     restart it is there if the ticket still says so, gone otherwise. The
+//     tab rebuilds itself when that time ends ([dollarsNextHoldEnd]). An
+//     order the person cancelled, or one placed after all, shows nothing
+//     ([dollarsFailedOrders]);
+//   * WHAT IT SAYS comes from the order's own record, kept failed
+//     (standing_orders_provider.dart): the market, its picture, the side,
+//     the stake. A stop with no order on record (one from before this, or
+//     cut short by the app closing before it was queued) draws the card
+//     from what the ticket recorded of it (its short name, side and stake,
+//     [dollarsStopOrder]) and opens nothing;
+//   * A TAP opens the order's ticket again on that market, on its notice
+//     and its "Try again" (StandingOrderSlips.reopenFailed); nothing is
+//     retried or moved by the card, only by that button under its own
+//     Confirm;
+//   * it counts as something held for the empty state (no "No open
+//     positions", no "Start investing" while one is shown) and toward the
+//     four, and as a position nowhere else: not in the Open profits card,
+//     the totals or the Portfolio. A market page's column leaves out its
+//     own market's, as it does its position ([DollarsActivityTab.exclude]).
+//     Sal's toast for a failure is as it was.
 // A perp closed in full leaves the squares the moment the close fills, not
 // on the next account read (hlPositionsAfterCloses,
 // hyperliquid_trading_provider.dart; founder, 10 November 2026, on 2.2.0
@@ -161,7 +203,8 @@
 // 2026: "it's on the bottom button").
 //
 // Analytics: nothing new. A square's tap sends the Portfolio row's own
-// `open_investments_position_tapped`.
+// `open_investments_position_tapped`. A card on its way or not placed
+// sends none of its own (the ticket it opens sends its own, as ever).
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -236,7 +279,11 @@ import 'package:kute/screens/shared/rolling_number_text.dart';
 import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/screens/shared/standing_orders_section.dart'
-    show StandingOrderRow, standingOrderStageLine;
+    show StandingOrderRow, standingOrderFailedLine, standingOrderStageLine;
+import 'package:kute/services/one_balance/funded_orders.dart'
+    show FundedOrderRecord, FundedOrdersNotifier, fundedOrdersProvider;
+import 'package:kute/services/one_balance/one_balance_state.dart'
+    show OneBalanceVenue;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show
@@ -331,28 +378,102 @@ bool _dollarsStandingSold(StandingOrder order, Set<String> selling,
         dollarsStandingPlacesInto(order, e.key));
 
 /// One square of the Overview: the position row key it shows, and the
-/// standing order placing into it, if any (see the file header).
+/// standing order placing into it, or the one that could not be placed
+/// ([StandingOrderState.failed]), if any (see the file header).
 typedef DollarsOverviewSlot = ({String id, StandingOrder? order});
+
+/// What the id of an order drawn from its stop alone starts with
+/// ([dollarsStopOrder]): it is on no record, so its card opens nothing.
+const String kDollarsStopOrderId = 'stop:';
+
+/// The order a stop is of, from what the ticket recorded of it alone
+/// ([stop]'s label: the market's short name, the side in the ticket's
+/// word, the stake), for a card with no order on record to draw from (see
+/// the file header). Never placed, never kept: only drawn.
+StandingOrder dollarsStopOrder(FundedOrderRecord stop) => StandingOrder(
+      id: '$kDollarsStopOrderId${stop.id}',
+      walletId: '',
+      venue: stop.label.venue == OneBalanceVenue.predictions
+          ? StandingOrderVenue.predictions
+          : StandingOrderVenue.investing,
+      marketKey: stop.label.marketKey,
+      marketTitle: stop.label.market,
+      sideLabel: stop.label.side,
+      isBuy: true,
+      size: 0,
+      approvedPrice: 0,
+      amountUsd: stop.label.orderUsd,
+      orderKind: 'market',
+      state: StandingOrderState.failed,
+      createdAt: stop.createdAt,
+      updatedAt: stop.updatedAt,
+    );
+
+/// The orders that could not be placed and whose ticket still says so
+/// ([stops]: StandingOrderSlips.stopsShown, one per venue and market),
+/// each as the order to draw its card from (see the file header). The
+/// stop's own order is the newest on its market that changed since the
+/// stop's funding began: failed, it is the card; still on its way, its
+/// Placing card is; placed after all, or cancelled by the person,
+/// nothing. No order since then on record: the stop's own facts
+/// ([dollarsStopOrder]). Pure for the tests.
+List<StandingOrder> dollarsFailedOrders(
+    List<StandingOrder> all, List<FundedOrderRecord> stops) {
+  final failed = <StandingOrder>[];
+  for (final stop in stops) {
+    final venue = stop.label.venue == OneBalanceVenue.predictions
+        ? StandingOrderVenue.predictions
+        : StandingOrderVenue.investing;
+    StandingOrder? own;
+    for (final o in all) {
+      if (o.venue == venue &&
+          o.marketKey == stop.label.marketKey &&
+          !o.updatedAt.isBefore(stop.createdAt)) {
+        own = o;
+      }
+    }
+    if (own == null) {
+      failed.add(dollarsStopOrder(stop));
+    } else if (own.state == StandingOrderState.failed) {
+      failed.add(own);
+    }
+  }
+  return failed;
+}
 
 /// The Overview's slots in order (see the file header): first the
 /// standing orders, newest first, one slot per position: every open one
-/// on a venue shown, and one filled within [kDollarsFilledCardHold] that
+/// on a venue shown, one filled within [kDollarsFilledCardHold] that
 /// has not [ended], whether a read lists its position now or not (a read
-/// that lags never takes its card away); then the positions of [ranked]
-/// in [dollarsPinnedRanked]'s order, each once. Not cut to the four: a
-/// slot whose row is not there is skipped by the tab. Pure for the tests.
+/// that lags never takes its card away), and one that could not be
+/// placed while its ticket says so ([failed], [dollarsFailedOrders]: in
+/// the slot it held while placing; a newer order on its market takes it);
+/// then the positions of [ranked] in [dollarsPinnedRanked]'s order, each
+/// once. Not cut to the four: a slot whose row is not there is skipped by
+/// the tab. Pure for the tests.
 List<DollarsOverviewSlot> dollarsOverviewSlots(
   List<String> ranked,
   List<StandingOrder> all, {
   required Set<String> listed,
   required DateTime now,
   Set<String> ended = const {},
+  List<StandingOrder> failed = const [],
   bool predictions = true,
   bool investing = true,
 }) {
   final slots = <DollarsOverviewSlot>[];
   final taken = <String>{};
-  for (final o in all.reversed) {
+  // The failed ones on no record (drawn from their stop) stand among the
+  // rest where their time puts them.
+  final failedIds = {for (final f in failed) f.id};
+  var orders = all;
+  for (final f in failed) {
+    if (all.any((o) => o.id == f.id)) continue;
+    if (identical(orders, all)) orders = [...all];
+    final at = orders.indexWhere((o) => o.createdAt.isAfter(f.createdAt));
+    orders.insert(at < 0 ? orders.length : at, f);
+  }
+  for (final o in orders.reversed) {
     if (!(o.venue == StandingOrderVenue.predictions
         ? predictions
         : investing)) {
@@ -363,7 +484,7 @@ List<DollarsOverviewSlot> dollarsOverviewSlots(
     final placed = o.state == StandingOrderState.filled &&
         now.difference(o.updatedAt) < kDollarsFilledCardHold &&
         !ended.contains(o.id);
-    if (!o.isOpen && !placed) continue;
+    if (!o.isOpen && !placed && !failedIds.contains(o.id)) continue;
     taken.add(id);
     slots.add((id: id, order: o));
   }
@@ -410,18 +531,27 @@ Map<String, DateTime> dollarsHlCloses(List<HlFill> fills) {
 
 /// When the Overview next changes on its own: the earliest end, after
 /// [now], of a filled order's card hold ([kDollarsFilledCardHold]) or slot
-/// hold ([kDollarsFilledHold]); null when none is running. Pure for the
-/// tests.
-DateTime? dollarsNextHoldEnd(List<StandingOrder> all, {required DateTime now}) {
+/// hold ([kDollarsFilledHold]), or of the time a ticket still says an
+/// order could not be placed ([stops], StandingOrderSlips.stopsShown: the
+/// instant after its last, when its card leaves); null when none is
+/// running. Pure for the tests.
+DateTime? dollarsNextHoldEnd(List<StandingOrder> all,
+    {required DateTime now, List<FundedOrderRecord> stops = const []}) {
   DateTime? next;
+  void end(DateTime at) {
+    if (at.isAfter(now) && (next == null || at.isBefore(next!))) next = at;
+  }
+
   for (final o in all) {
     if (o.state != StandingOrderState.filled) continue;
     for (final hold in const [kDollarsFilledCardHold, kDollarsFilledHold]) {
-      final end = o.updatedAt.add(hold);
-      if (end.isAfter(now) && (next == null || end.isBefore(next))) {
-        next = end;
-      }
+      end(o.updatedAt.add(hold));
     }
+  }
+  for (final stop in stops) {
+    end(stop.updatedAt
+        .add(FundedOrdersNotifier.stopStepsFor)
+        .add(const Duration(milliseconds: 1)));
   }
   return next;
 }
@@ -786,12 +916,18 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
         });
       }
     }
-    _rebuildAt(dollarsNextHoldEnd(all, now: now), now);
+    // Not placed, the card stays while its ticket says so (see the file
+    // header): the tickets' own stops, read the way they read them.
+    final stops = venues.any
+        ? StandingOrderSlips.stopsShown(ref.watch(fundedOrdersProvider), now)
+        : const <FundedOrderRecord>[];
+    _rebuildAt(dollarsNextHoldEnd(all, now: now, stops: stops), now);
     final slots = venues.any
         ? dollarsOverviewSlots(ranked, all,
             listed: listed,
             now: now,
             ended: ended,
+            failed: dollarsFailedOrders(all, stops),
             predictions: venues.predictions,
             investing: venues.trading)
         : const <DollarsOverviewSlot>[];
@@ -807,6 +943,31 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
       final row = rows[slot.id];
       if (order == null) {
         if (row != null) squares.add(row);
+        continue;
+      }
+      // Not placed: the same card, the word changed; a tap opens its
+      // ticket again on that (see the file header). One drawn from its
+      // stop alone is on no record: nothing to open.
+      if (order.state == StandingOrderState.failed) {
+        // Left out by the page under whichever key its market's position
+        // lists by (one drawn from its stop knows the displayed coin only).
+        if (widget.exclude
+            .any((id) => dollarsStandingPlacesInto(order, id))) {
+          continue;
+        }
+        final onRecord = !order.id.startsWith(kDollarsStopOrderId);
+        final VoidCallback? again = onRecord
+            ? () => unawaited(StandingOrderSlips.reopenFailed(context, order))
+            : null;
+        final word = standingOrderFailedLine(l10n, order.venue);
+        squares.add(row != null
+            ? PortfolioRowStatusScope(status: word, onTap: again, child: row)
+            : StandingOrderRow(
+                key: ValueKey(slot.id),
+                order: order,
+                status: word,
+                sideWord: onRecord ? null : order.sideLabel,
+                onTap: again));
         continue;
       }
       // On its way, a tap opens its own slip again, locked (see the

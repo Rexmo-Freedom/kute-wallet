@@ -718,22 +718,33 @@ void main() {
       expect(outcomes.single.state, StandingOrderState.failed);
     });
 
+    // NOT PLACED, KEPT (founder, 8 December 2026: "tried to place and it
+    // failed. it should show in the overview the failed prediction"):
+    // until then it was taken off the list, and its card went with it.
     test(
         'refused before any money moved (the move refused, Dollars short): '
-        'removed quietly, the slip\'s own message is the only one', () async {
+        'kept as not placed, quietly: the slip\'s own message is the only '
+        'one', () async {
       final (c, id, outcomes) = await standHl(hlOrder(orderKind: 'market'));
       // fundAndQueue's refusal clears the queued order it set first.
       c.read(pendingHyperliquidOrderProvider.notifier).clear();
       await settle();
       expect(outcomes, isEmpty, reason: 'no "wasn\'t placed" toast');
-      expect(c.read(standingOrdersProvider), isEmpty);
-      expect(await store.hasSecret(id), isFalse);
-      expect(await store.load('w1'), isEmpty, reason: 'never resumed');
+      final o = c.read(standingOrdersProvider).single;
+      expect(o.id, id);
+      expect(o.state, StandingOrderState.failed);
+      expect(o.failureCode, StandingOrderFailure.notFunded);
+      expect(await store.hasSecret(id), isFalse,
+          reason: 'its approval gone: never resumed, never signed');
+      final kept = (await store.load('w1')).single;
+      expect(kept.state, StandingOrderState.failed);
+      expect(kept.isOpen, isFalse);
     });
 
     test(
         'a prediction whose funding stopped before any money reached '
-        'Predictions: removed quietly, the slip says where the money is',
+        'Predictions: kept as not placed, quietly, the slip says where the '
+        'money is',
         () async {
       final c = container();
       final runs = c.read(fundedOrdersProvider.notifier);
@@ -763,8 +774,118 @@ void main() {
       notifier.clear();
       await settle();
       expect(outcomes, isEmpty);
-      expect(c.read(standingOrdersProvider), isEmpty);
+      final o = c.read(standingOrdersProvider).single;
+      expect(o.id, id);
+      expect(o.state, StandingOrderState.failed);
+      expect(o.failureCode, StandingOrderFailure.notFunded);
       expect(await store.hasSecret(id), isFalse);
+      expect((await store.load('w1')).single.state, StandingOrderState.failed);
+    });
+
+    group('a prediction approved whose funding stopped before it was ever '
+        'queued behind its money (no record yet)', () {
+      // One clock for the run and the order (the order is the run's own
+      // when it changed since the run began).
+      setUp(() => FundedOrdersNotifier.clock = () => _now);
+      tearDown(() => FundedOrdersNotifier.clock = DateTime.now);
+
+      /// The slip's bet as its funding begins: approved, its run named,
+      /// not queued (never awaitingBalance).
+      Future<(ProviderContainer, String, List<StandingOrder>)>
+          begun() async {
+        final c = container();
+        final run = c.read(fundedOrdersProvider.notifier).start(
+            const FundedOrderLabel(
+                venue: OneBalanceVenue.predictions,
+                orderUsd: 10,
+                side: 'Yes',
+                market: 'Will it rain?',
+                marketKey: '111'),
+            stage: FundedOrderStage.preparing);
+        final intent = _bet(eventSlug: 'rain-tomorrow').copyWith(
+            status: PendingBetStatus.awaitingDeposit, fundedRunId: run);
+        c.read(pendingPolymarketBetProvider.notifier).setIntent(intent);
+        await settle();
+        expect(c.read(standingOrdersProvider), isEmpty,
+            reason: 'not accepted yet: no standing order');
+        final outcomes = <StandingOrder>[];
+        c.read(standingOrdersProvider.notifier).outcomes.listen(outcomes.add);
+        return (c, run, outcomes);
+      }
+
+      test('its run stopped (the move refused): given a record, not placed, '
+          'with what it was, quietly; once', () async {
+        final (c, run, outcomes) = await begun();
+        final bet = c.read(pendingPolymarketBetProvider)!;
+        // The slip's refusal: the bet cleared, then its run stopped, in
+        // the same turn (bet_slip_sheet.dart).
+        final notifier = c.read(pendingPolymarketBetProvider.notifier);
+        notifier.clear();
+        c.read(fundedOrdersProvider.notifier).stop(run,
+            stage: FundedOrderStage.failed,
+            reason: 'refused',
+            moneyAt: FundedMoneyAt.investments);
+        await settle();
+        final o = c.read(standingOrdersProvider).single;
+        expect(o.state, StandingOrderState.failed);
+        expect(o.failureCode, StandingOrderFailure.notFunded);
+        expect(o.venue, StandingOrderVenue.predictions);
+        expect(o.marketKey, '111');
+        expect(o.marketTitle, 'Will it rain?');
+        expect(o.sideLabel, 'Yes');
+        expect(o.amountUsd, 10);
+        expect(o.approvedPrice, 0.5);
+        expect(o.size, 20);
+        expect(o.eventSlug, 'rain-tomorrow');
+        expect(o.isOpen, isFalse);
+        expect(outcomes, isEmpty, reason: 'no toast: the slip said so');
+        expect(await store.hasSecret(o.id), isFalse,
+            reason: 'nothing signed, nothing to resume');
+        expect((await store.load('w1')).single.id, o.id);
+        expect(named('standing_order_created'), isEmpty,
+            reason: 'it was never accepted');
+        // The same bet cleared again (a late clear): still the one record.
+        notifier.setIntent(bet);
+        notifier.clear();
+        await settle();
+        expect(c.read(standingOrdersProvider), hasLength(1));
+      });
+
+      test('its run dropped (the person declined, the Add door opened), '
+          'still running, or placed: nothing', () async {
+        // Dropped: nothing on the ticket to say.
+        var (c, run, outcomes) = await begun();
+        c.read(pendingPolymarketBetProvider.notifier).clear();
+        c.read(fundedOrdersProvider.notifier).remove(run);
+        await settle();
+        expect(c.read(standingOrdersProvider), isEmpty);
+        expect(outcomes, isEmpty);
+        // Still on its way (the bet replaced by a newer try).
+        (c, run, outcomes) = await begun();
+        c.read(pendingPolymarketBetProvider.notifier).clear();
+        await settle();
+        expect(c.read(standingOrdersProvider), isEmpty);
+        // Placed.
+        (c, run, outcomes) = await begun();
+        c
+            .read(fundedOrdersProvider.notifier)
+            .setStage(run, FundedOrderStage.done);
+        c.read(pendingPolymarketBetProvider.notifier).clear();
+        await settle();
+        expect(c.read(standingOrdersProvider), isEmpty);
+        // Stopped, and tried again on the ticket since (its stop cleared).
+        (c, run, outcomes) = await begun();
+        final runs = c.read(fundedOrdersProvider.notifier);
+        runs.stop(run,
+            stage: FundedOrderStage.failed,
+            reason: 'refused',
+            moneyAt: FundedMoneyAt.investments);
+        runs.clearStop(run);
+        c.read(pendingPolymarketBetProvider.notifier).clear();
+        await settle();
+        expect(c.read(standingOrdersProvider), isEmpty);
+        expect(outcomes, isEmpty);
+      });
     });
 
     test('a failure is reported once, with its code', () async {

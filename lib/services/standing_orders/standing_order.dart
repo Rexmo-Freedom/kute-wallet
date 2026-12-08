@@ -109,6 +109,10 @@ abstract final class StandingOrderFailure {
   static const approvalMissing = 'approval_missing';
   static const notResumable = 'kind_not_resumable';
   static const notFilled = 'not_filled';
+
+  /// Its funding stopped before any of its money moved, or before it was
+  /// queued behind it: nothing was placed, the money where it was.
+  static const notFunded = 'not_funded';
 }
 
 class StandingOrder {
