@@ -4,11 +4,22 @@
 // an Investing short, a Predictions position), at 1000x700, 1100x760,
 // 1440x900, 1920x1080 and 2400x1200, the phone (430x932) and MEDIUM
 // (820x1180) as they were, and Investing / Predictions with the same
-// column, light and dark.
+// column, light and dark. Since 8 December 2026 the Overview on a laptop
+// is the dashboard (dollars_overview_desk.dart): also 1280x800, the
+// phone at 390x844, and the "flat" book (one Bitcoin short worth $15.21,
+// open profits $0.00). Every book has a dollar history (the Balance
+// chart) and, with something open, an activity (Latest).
 //
 //   flutter test test/render/desk_overview_render_test.dart \
 //     --dart-define=DESK_OVERVIEW_RENDER_OUT=<dir> \
-//     [--dart-define=DESK_OVERVIEW_ONLY=<regex>]
+//     [--dart-define=DESK_OVERVIEW_ONLY=<regex>] \
+//     [--dart-define=DESK_OVERVIEW_CHART=open] \
+//     [--dart-define=DESK_OVERVIEW_HIDDEN=true]
+//
+// DESK_OVERVIEW_CHART=open picks "Open profits" on the chart card's
+// switch first (the files end in `_open`), DESK_OVERVIEW_CHART=balance
+// picks "Balance" (`_balance`), on the dashboard's card and the phone's
+// alike; DESK_OVERVIEW_HIDDEN=true hides the balances (`_hidden`).
 //
 // Without the define the file does nothing.
 
@@ -21,12 +32,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/models/balance_history.dart' show BalanceHistory;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
+import 'package:kute/providers/hyperliquid_sats_pnl_provider.dart'
+    show hyperliquidUserFillsProvider;
 import 'package:kute/providers/hyperliquid_sparkline_provider.dart';
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/providers/open_pnl_history_provider.dart'
@@ -36,13 +50,17 @@ import 'package:kute/providers/polymarket_card_spark_provider.dart'
     show polyCardSparkStoreProvider;
 import 'package:kute/services/polymarket/poly_card_spark_store.dart';
 import 'package:kute/providers/polymarket_sports_provider.dart';
+import 'package:kute/providers/usd_account_provider.dart'
+    show usdBalanceStepsProvider;
 import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart'
     show HlIconAvailability;
 import 'package:kute/screens/usd/usd_account_screen.dart';
 import 'package:kute/providers/active_shell_tab_provider.dart'
     show ActiveNavTab;
 import 'package:kute/screens/home/components/kute_top_nav_bar.dart';
+import 'package:kute/models/transactions_model.dart';
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart';
+import 'package:kute/services/one_balance/one_balance_state.dart';
 import 'package:kute/theme/app_theme.dart';
 
 import '../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
@@ -50,6 +68,8 @@ import '../screens/hyperliquid/hl_market_map_fixture.dart';
 import '../screens/usd/investments_harness.dart';
 
 const _out = String.fromEnvironment('DESK_OVERVIEW_RENDER_OUT');
+const _chart = String.fromEnvironment('DESK_OVERVIEW_CHART');
+const _hidden = bool.fromEnvironment('DESK_OVERVIEW_HIDDEN');
 final _shotKey = GlobalKey();
 
 class _LivePrices extends HlLivePricesNotifier {
@@ -141,15 +161,17 @@ class _Feed extends PolyFeedNotifier {
 }
 
 
-HlPerpPosition _perp(String coin, double szi, double pnl) => HlPerpPosition(
+HlPerpPosition _perp(String coin, double szi, double pnl,
+        {double margin = 50}) =>
+    HlPerpPosition(
     coin: coin,
     szi: szi,
     entryPx: 100,
-    positionValue: 100 + pnl,
+    positionValue: margin * 2 + pnl,
     unrealizedPnl: pnl,
-    returnOnEquity: pnl / 50,
+    returnOnEquity: pnl / margin,
     liquidationPx: null,
-    marginUsed: 50,
+    marginUsed: margin,
     leverageType: 'cross',
     leverageValue: 2,
     maxLeverage: 40);
@@ -197,12 +219,20 @@ const _poly = PolymarketPosition(
   eventSlug: 'fed',
 );
 
+/// The "flat" book (the founder's own, 8 December 2026): one Bitcoin
+/// short worth $15.21, open profits $0.00.
+const int _flat = -1;
+
 /// The open book of [count]: none; an Investing short; a long and a
-/// short; a long, a short, a prediction and a long.
+/// short; a long, a short, a prediction and a long; [_flat].
 ({List<HlPerpPosition> perps, List<PolymarketPosition> polys}) _book(
         int count) =>
     switch (count) {
       0 => (perps: const [], polys: const []),
+      _flat => (
+          perps: [_perp('BTC', -0.0003, 0, margin: 15.21)],
+          polys: const []
+        ),
       1 => (perps: [_perp('BTC', -0.065, 0.66)], polys: const []),
       2 => (
           perps: [_perp('ETH', 0.4, 3.1), _perp('BTC', -0.065, -1.2)],
@@ -218,6 +248,86 @@ const _poly = PolymarketPosition(
         ),
     };
 
+/// The one balance of [count]'s book: $25.00 in Dollars and what the
+/// venues hold.
+OneBalanceState _balance(int count) {
+  final book = _book(count);
+  var investing = 0.0;
+  for (final p in book.perps) {
+    investing += p.marginUsed + p.unrealizedPnl;
+  }
+  var predictions = 0.0;
+  for (final p in book.polys) {
+    predictions += p.size * p.currentPrice;
+  }
+  return OneBalanceState(
+    dollarsUsd: 25,
+    investedUsd: investing + predictions,
+    investedByVenue: {
+      OneBalanceVenue.investing: investing,
+      OneBalanceVenue.predictions: predictions,
+    },
+    investingKnown: true,
+    predictionsKnown: true,
+  );
+}
+
+/// The dollars held over the past weeks, ending on $25.00.
+BalanceHistory _dollarSteps(DateTime now) => BalanceHistory(
+      opening: 0,
+      changes: [
+        (now.subtract(const Duration(days: 26)), 20),
+        (now.subtract(const Duration(days: 19)), 60),
+        (now.subtract(const Duration(days: 12)), 44.5),
+        (now.subtract(const Duration(days: 9)), 52),
+        (now.subtract(const Duration(days: 4)), 40.21),
+        (now.subtract(const Duration(days: 1)), 25),
+      ],
+      current: 25,
+    );
+
+PolymarketTransaction _bet(String id, DateTime at,
+        {required String title, String outcome = 'Yes', double usd = 5}) =>
+    PolymarketTransaction(
+      id: id,
+      timestamp: at,
+      activity: Activity(
+        proxyWallet: '0xself',
+        timestamp: at.millisecondsSinceEpoch ~/ 1000,
+        conditionId: '0x$id',
+        type: 'TRADE',
+        size: usd * 2,
+        usdcSize: usd,
+        transactionHash: '0x$id',
+        side: 'BUY',
+        asset: 'yes',
+        outcomeIndex: 0,
+        title: title,
+        outcome: outcome,
+        eventSlug: '',
+      ),
+    );
+
+/// What the account did lately: the bets (the opens are the book's own
+/// fills, [_opened]).
+Transaction _history(DateTime now) => Transaction(
+      bitcoinTransactions: const [],
+      sparkTransactions: const [],
+      sparkUnclaimedDeposits: const [],
+      usdbTokenTransactions: const [],
+      swapOrderTransactions: const [],
+      polymarketTransactions: [
+        _bet('fed', now.subtract(const Duration(hours: 5)),
+            title: 'Will the Fed cut rates in December?', usd: 9.6),
+        _bet('gold', now.subtract(const Duration(days: 2)),
+            title: 'Will gold close the year above \$4,500?',
+            outcome: 'No',
+            usd: 12),
+        _bet('rain', now.subtract(const Duration(days: 3)),
+            title: 'Will it rain in Lisbon on Christmas Day?', usd: 4),
+      ],
+    );
+
 Future<void> _render(WidgetTester tester, String name,
     {required Size size,
     required String section,
@@ -231,6 +341,9 @@ Future<void> _render(WidgetTester tester, String name,
       browsePredictions: true,
       dark: dark,
       size: size,
+      balance: _balance(positions),
+      balancePrivacy: _hidden ? 1 : 0,
+      history: positions == 0 ? null : _history(now),
       designSize: KuteLayout.designSizeFor(size),
       child: RepaintBoundary(
         key: _shotKey,
@@ -296,6 +409,10 @@ Future<void> _render(WidgetTester tester, String name,
         }),
         polyBrowseFeedProvider.overrideWith(_Feed.new),
         sportsLiveProvider.overrideWith(_Sports.new),
+        usdBalanceStepsProvider.overrideWithValue(_dollarSteps(now)),
+        if (book.perps.isNotEmpty)
+          hyperliquidUserFillsProvider.overrideWith(
+              (_) async => [for (final p in book.perps) _opened(p, now)]),
         if (book.perps.isNotEmpty)
           hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
               HyperliquidTradingState(
@@ -310,16 +427,36 @@ Future<void> _render(WidgetTester tester, String name,
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  if (section != 'activity') {
+  // With nothing open the page opens on Investing: the Overview is a
+  // pick.
+  if (section != 'activity' || positions == 0) {
     final navItem = find.byKey(ValueKey('dollars-desk-nav-$section'));
     if (navItem.evaluate().isNotEmpty) {
       await tester.tap(navItem);
     } else {
       await tapPill(
-          tester, section == 'investing' ? 'Investing' : 'Predictions');
+          tester,
+          switch (section) {
+            'investing' => 'Investing',
+            'predictions' => 'Predictions',
+            _ => 'Overview',
+          });
     }
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  if (_chart.isNotEmpty && section == 'activity') {
+    final pill = find.descendant(
+        of: find.byWidgetPredicate((w) =>
+            w.key == const ValueKey('dollars-desk-chart-switch') ||
+            w.key == const ValueKey('dollars-pnl-switch')),
+        matching: find.text(_chart == 'open' ? 'Open profits' : 'Balance'));
+    if (pill.evaluate().isNotEmpty) {
+      await tester.tap(pill);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
   }
   for (Object? e = tester.takeException();
@@ -380,15 +517,18 @@ void main() {
   const sizes = {
     '1000x700': Size(1000, 700),
     '1100x760': Size(1100, 760),
+    '1280x800': Size(1280, 800),
     '1440x900': Size(1440, 900),
     '1920x1080': Size(1920, 1080),
     '2400x1200': Size(2400, 1200),
     '910x700': Size(910, 700),
     '820x1180': Size(820, 1180),
     '430x932': Size(430, 932),
+    '390x844': Size(390, 844),
+    '375x812': Size(375, 812),
   };
   const sections = ['activity', 'investing', 'predictions'];
-  const counts = [0, 1, 2, 4];
+  const counts = [0, 1, 2, 4, _flat];
   final only = const String.fromEnvironment('DESK_OVERVIEW_ONLY');
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
@@ -396,7 +536,8 @@ void main() {
       for (final section in sections) {
         for (final n in counts) {
           final what = section == 'activity' ? 'overview' : section;
-          final name = '${tag}_${what}_${n}_$mode';
+          final name = '${tag}_${what}_${n == _flat ? 'flat' : n}_$mode'
+              '${_chart.isEmpty ? '' : '_$_chart'}${_hidden ? '_hidden' : ''}';
           if (only.isNotEmpty && !RegExp(only).hasMatch(name)) continue;
           testWidgets(
               name,

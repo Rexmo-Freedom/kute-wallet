@@ -37,6 +37,8 @@ import 'package:kute/screens/shared/kute_bar_context.dart'
     show kuteBarContextProvider, kuteBarTop;
 import 'package:kute/screens/shared/no_activity_state.dart';
 import 'package:kute/screens/shared/open_once.dart';
+import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
+    show DollarsChartSwitch, DollarsDeskChart;
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show RollingFigure;
 import 'package:kute/screens/usd/usd_account_screen.dart';
@@ -190,9 +192,20 @@ void main() {
     final pnl = find.byKey(const ValueKey('dollars-pnl-strip'));
     expect(pnl, findsOneWidget);
     expect(tester.getTopLeft(pnl).dy, greaterThan(tester.getBottomLeft(squares).dy));
+    // Its name is the switch's picked pill (8 December 2026: "Balance" |
+    // "Open profits" where the account has a dollars history, as here).
+    expect(find.byKey(const ValueKey('dollars-pnl-label')), findsNothing);
     expect(
-        tester.widget<Text>(find.byKey(const ValueKey('dollars-pnl-label'))).data,
-        'Open profits');
+        tester
+            .widget<DollarsChartSwitch>(
+                find.byKey(const ValueKey('dollars-pnl-switch')))
+            .shown,
+        DollarsDeskChart.openProfits);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('dollars-pnl-switch')),
+            matching: find.text('Open profits')),
+        findsOneWidget);
     expect(find.text('Profits'), findsNothing);
     expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
@@ -365,9 +378,20 @@ void main() {
     }
     final strip = find.byKey(const ValueKey('dollars-pnl-strip'));
     expect(strip, findsOneWidget);
+    // Its name is the switch's picked pill (8 December 2026: "Balance" |
+    // "Open profits" where the account has a dollars history, as here).
+    expect(find.byKey(const ValueKey('dollars-pnl-label')), findsNothing);
     expect(
-        tester.widget<Text>(find.byKey(const ValueKey('dollars-pnl-label'))).data,
-        'Open profits');
+        tester
+            .widget<DollarsChartSwitch>(
+                find.byKey(const ValueKey('dollars-pnl-switch')))
+            .shown,
+        DollarsDeskChart.openProfits);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('dollars-pnl-switch')),
+            matching: find.text('Open profits')),
+        findsOneWidget);
     expect(
         tester
             .widget<RollingNumberText>(

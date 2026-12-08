@@ -181,6 +181,19 @@
 // edges), nothing single stretched (a round page's card beside its rows,
 // polymarket_screen.dart); the balance and the money row on the right,
 // with the open positions under Investing and Predictions, always in view.
+//
+// THE OVERVIEW ON A LAPTOP IS A DASHBOARD (founder, 8 December 2026, of
+// one enormous Open profits chart beside one position card: "on desktop
+// we can for sure make the overview more interesting right?", then "do it
+// now"; dollars_overview_desk.dart). Where the Overview splits
+// (dollarsOverviewDesk) the left pane is figures, one chart card and the
+// two venues' short lists, and the right column is always drawn under
+// Overview ([_InvestmentsPanes.positionsAlways]): the open positions,
+// then Latest, or "No open positions" with its "Start investing" when
+// nothing is held. Under Investing and Predictions the column is as it
+// was (drawn only while something is held, Open profits under it). A
+// phone, MEDIUM and the stacked Overview of a narrow EXPANDED window are
+// untouched.
 
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
@@ -243,6 +256,8 @@ import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/stale_shimmer.dart';
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart'
     show DollarsActivityTab, dollarsOverviewSplits;
+import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
+    show dollarsOverviewDesk;
 import 'package:kute/screens/usd/dollars_desk_nav.dart' show DollarsDeskNav;
 import 'package:kute/screens/usd/investments_category_sheet.dart'
     show
@@ -442,6 +457,41 @@ void openInvestmentsOnDefaultTab(WidgetRef ref) {
   if (ref.read(investmentsTabProvider) == opening) return;
   ref.read(_investmentsQuietPillProvider.notifier).state = opening;
   ref.read(investmentsTabProvider.notifier).state = opening;
+}
+
+/// A pick of the pill [next], another than the one on screen: the page's
+/// own pills and its left navigation ([_InvestmentsBodyState._pick]),
+/// and the "See all" of the Overview's dashboard on a laptop
+/// (dollars_overview_desk.dart), which is a tap on that pill. The same
+/// events whichever asked.
+void pickInvestmentsPill(WidgetRef ref, InvestmentsTab next) {
+  final current = ref.read(investmentsTabProvider);
+  if (next == current) return;
+  // A pick is the person's: the opening no longer moves the page.
+  ref.read(_investmentsOpeningPillProvider.notifier).state = null;
+  // A pick switches in, as every switch does.
+  ref.read(_investmentsQuietPillProvider.notifier).state = null;
+  // The strip's own event, as the Home pills and the old Balance | Earn
+  // pair reported, so the existing tiles keep counting. The Portfolio
+  // carries the section it opens on as `sub`.
+  TrackingService.track('analytics_tab_selected', params: {
+    'tab': next.key,
+    'from_tab': current.key,
+    'surface': 'investments',
+    if (next == InvestmentsTab.positions)
+      'sub': ref.read(portfolioSectionProvider).eventName,
+  });
+  // The venue tabs' own open events, from the pills that open them now.
+  switch (next) {
+    case InvestmentsTab.investing:
+      TrackingService.hyperliquidTabOpened();
+    case InvestmentsTab.predictions:
+      TrackingService.polymarketTabOpened();
+    case InvestmentsTab.activity:
+    case InvestmentsTab.positions:
+      break;
+  }
+  ref.read(investmentsTabProvider.notifier).state = next;
 }
 
 /// The category picked on [left] goes back to its first one, Trending
@@ -724,31 +774,7 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
       return;
     }
     HapticFeedback.selectionClick();
-    // A pick is the person's: the opening no longer moves the page.
-    ref.read(_investmentsOpeningPillProvider.notifier).state = null;
-    // A pick switches in, as every switch does.
-    ref.read(_investmentsQuietPillProvider.notifier).state = null;
-    // The strip's own event, as the Home pills and the old Balance | Earn
-    // pair reported, so the existing tiles keep counting. The Portfolio
-    // carries the section it opens on as `sub`.
-    TrackingService.track('analytics_tab_selected', params: {
-      'tab': next.key,
-      'from_tab': current.key,
-      'surface': 'investments',
-      if (next == InvestmentsTab.positions)
-        'sub': ref.read(portfolioSectionProvider).eventName,
-    });
-    // The venue tabs' own open events, from the pills that open them now.
-    switch (next) {
-      case InvestmentsTab.investing:
-        TrackingService.hyperliquidTabOpened();
-      case InvestmentsTab.predictions:
-        TrackingService.polymarketTabOpened();
-      case InvestmentsTab.activity:
-      case InvestmentsTab.positions:
-        break;
-    }
-    ref.read(investmentsTabProvider.notifier).state = next;
+    pickInvestmentsPill(ref, next);
   }
 
   /// Whether [notification] comes from the pill on screen (or the page
@@ -986,6 +1012,11 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
               // under all three sections.
               positionsAtRight: selected != InvestmentsTab.activity ||
                   dollarsOverviewSplits(MediaQuery.sizeOf(context).width),
+              // The Overview's dashboard: the column is part of the page,
+              // drawn with nothing held too (its empty state), Latest
+              // under the positions (dollars_overview_desk.dart).
+              positionsAlways: selected == InvestmentsTab.activity &&
+                  dollarsOverviewDesk(MediaQuery.sizeOf(context).width),
               // Beside the Overview's hero, which is the Open profits card,
               // the column is the positions alone.
               positionsPnl: selected != InvestmentsTab.activity,
@@ -1110,6 +1141,7 @@ class _InvestmentsPanes extends ConsumerStatefulWidget {
     required this.chips,
     required this.onRefresh,
     required this.positionsAtRight,
+    this.positionsAlways = false,
     this.positionsPnl = true,
     required this.notificationPredicate,
     required this.body,
@@ -1127,6 +1159,12 @@ class _InvestmentsPanes extends ConsumerStatefulWidget {
   /// The open positions in a right column: under Investing and
   /// Predictions; never under Overview, which is them, on the left.
   final bool positionsAtRight;
+
+  /// The Overview's dashboard on a laptop (dollars_overview_desk.dart):
+  /// the column is drawn whatever it holds (nothing held: "No open
+  /// positions" and its "Start investing"), with Latest under the
+  /// positions.
+  final bool positionsAlways;
 
   /// Whether that column carries the Open profits card under them.
   final bool positionsPnl;
@@ -1149,7 +1187,7 @@ class _InvestmentsPanesState extends ConsumerState<_InvestmentsPanes> {
     // In a browser under [kutePositionsColumnFrom] the positions are in
     // Overview only (the navigation and the browse take the window).
     final column = widget.positionsAtRight &&
-        _held &&
+        (_held || widget.positionsAlways) &&
         kuteWindowWidth(context) >= kutePositionsColumnFrom;
     final nav = widget.nav;
     final left = Column(
@@ -1274,6 +1312,7 @@ class _InvestmentsPanesState extends ConsumerState<_InvestmentsPanes> {
               width: KuteLayout.paneWidth,
               child: _InvestmentsPositionsColumn(
                 pnl: widget.positionsPnl,
+                overview: widget.positionsAlways,
                 onHeld: (held) {
                   if (mounted && held != _held) {
                     setState(() => _held = held);
@@ -1326,10 +1365,15 @@ class _InFlightLines extends ConsumerWidget {
 /// open positions and Open profits, still; its own scroll only in a
 /// window too short for it.
 class _InvestmentsPositionsColumn extends StatelessWidget {
-  const _InvestmentsPositionsColumn({required this.onHeld, this.pnl = true});
+  const _InvestmentsPositionsColumn(
+      {required this.onHeld, this.pnl = true, this.overview = false});
 
   final ValueChanged<bool> onHeld;
   final bool pnl;
+
+  /// The Overview's own column on a laptop: Latest under the positions
+  /// ([DollarsActivityTab.latest]).
+  final bool overview;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -1338,7 +1382,8 @@ class _InvestmentsPositionsColumn extends StatelessWidget {
         padding: EdgeInsets.only(
             top: 8.h,
             bottom: MediaQuery.viewPaddingOf(context).bottom + 16.h),
-        child: DollarsActivityTab(inPane: true, onHeld: onHeld, pnl: pnl),
+        child: DollarsActivityTab(
+            inPane: true, onHeld: onHeld, pnl: pnl, latest: overview),
       );
 }
 

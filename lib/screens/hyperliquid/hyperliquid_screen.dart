@@ -262,16 +262,12 @@ class _HyperliquidScreenState extends ConsumerState<HyperliquidScreen> {
   /// they arrive, never the movers. The movers are for a full list that
   /// still has too few.
   List<HlMarket> _trendingStrip(
-      List<HlMarket> markets, List<HlMarket> universe,
-      {bool Function(HlMarket market)? keep}) {
-    final pending =
-        !_moversPerpsLanded && !universe.any((m) => m.isHip3);
-    if (!pending) return hlTrendingStrip(universe, markets, keep: keep);
-    final lastSeen = HlMarketsDiskCache.instance.perps ?? const <HlMarket>[];
-    final lent = [for (final m in lastSeen) if (m.isHip3) m];
-    return hlTrendingStrip([...universe, ...lent], markets,
-        fallback: false, keep: keep);
-  }
+          List<HlMarket> markets, List<HlMarket> universe,
+          {bool Function(HlMarket market)? keep}) =>
+      hlTrendingStripLending(universe, markets,
+          perpsLanded: _moversPerpsLanded,
+          lastSeen: HlMarketsDiskCache.instance.perps,
+          keep: keep);
 
   /// The list under the strip: [markets] less the strip's; on the
   /// default view (Trending at its default list) only its first
@@ -1247,6 +1243,24 @@ class HlBrowsePageHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _HlBoardHeading(label, page: true, seeAll: const SizedBox.shrink());
+}
+
+/// The wide board's quiet "See all ›" on a heading's row ([_HlFoldRow],
+/// inline) for the other blocks of the Dollars page on EXPANDED: the
+/// Overview's dashboard (dollars_overview_desk.dart), whose headings wear
+/// the same link. On its own sheet of ink: the Overview's pane has no
+/// Material of its own between it and the page's.
+class HlBoardSeeAll extends StatelessWidget {
+  const HlBoardSeeAll({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: _HlFoldRow(label: label, onTap: onTap, inline: true),
+      );
 }
 
 // ───────────────────────── empty state ─────────────────────────

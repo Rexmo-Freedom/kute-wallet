@@ -50,6 +50,18 @@
 //     was opened (the open P&L engine's series, its last point that
 //     figure; the split fill, the dashed line at zero, no scrub, no range
 //     row). A tap opens the Portfolio on Positions. Nothing open: no card.
+//     ONE SWITCH ON IT (founder, 8 December 2026, on the open profits
+//     line alone saying little while a position is new or flat: "Do it
+//     then"): on a phone and a tablet the card's name is the app's switch
+//     (DollarsChartSwitch, the laptop's chart card's own, one pick for
+//     both, kept for the session and never stored, as the Portfolio's
+//     section), "Balance" | "Open profits". It opens on Open profits, the
+//     card it always was. Balance is the Dollars balance now over its
+//     line on the range the Dollars balance chart is on (the past month
+//     to start), at the same plot height, still: no period picker on the
+//     compact card (the Portfolio's own is one tap away). No balance
+//     history: no switch, the card as before. Still no card with nothing
+//     open. Balances hidden: the figure is dots on either side.
 //     A prediction whose cost is not known yet (just filled, listed before
 //     its entry is priced: PolymarketPosition.costKnown) writes no P&L on
 //     its card and counts for none in the figure or on the line, never its
@@ -186,6 +198,19 @@
 // The newest actions no longer list here (the "Latest" card, gone 8
 // November 2026): the full activity is the Portfolio's, which the bar opens.
 //
+// ON A LAPTOP ONLY, both of the above are reversed (founder, 8 December
+// 2026, of one enormous Open profits chart beside one position card: "on
+// desktop we can for sure make the overview more interesting right?", then
+// "do it now"): where the Overview splits ([dollarsOverviewDesk]) it is a
+// dashboard (dollars_overview_desk.dart): figures, one chart card at a
+// sane height (Balance or Open profits), "Moving now" and "Trending
+// predictions" side by side on the left, and in the column at the right
+// the open positions as they were, then "Latest" (the newest actions,
+// [DollarsActivityTab.latest]) with its "See all". Nothing held: the same
+// dashboard, with "No open positions" and its "Start investing" in the
+// column. A phone, MEDIUM and the stacked Overview of a narrow EXPANDED
+// window keep the two decisions above, untouched.
+//
 // NOTHING OPEN: the app's empty state, Sal over "No open positions" (founder,
 // 8 November 2026: "when nothing on overview show Sal"). Not on a market
 // page's column whose own position is open and the only one: that position
@@ -285,6 +310,16 @@ import 'package:kute/services/one_balance/funded_orders.dart'
 import 'package:kute/services/one_balance/one_balance_state.dart'
     show OneBalanceVenue;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
+import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
+    show
+        DollarsChartSwitch,
+        DollarsDeskChart,
+        DollarsDeskLatest,
+        DollarsOverviewDesk,
+        dollarsBalanceLine,
+        dollarsChartShown,
+        dollarsDeskChartProvider,
+        dollarsOverviewDesk;
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show
         UsdAccountActionBar,
@@ -636,6 +671,7 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
       this.wide = false,
       this.onHeld,
       this.pnl = true,
+      this.latest = false,
       this.startInvesting = true,
       this.exclude = const {}});
 
@@ -660,6 +696,11 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
   /// [inPane] only: whether the column carries the Open profits card
   /// under the positions; not beside the Overview's hero, which is it.
   final bool pnl;
+
+  /// [inPane] only: "Latest" under the positions, the newest actions with
+  /// their "See all" ([DollarsDeskLatest]): the Overview's own column on a
+  /// laptop (founder, 8 December 2026; see the file header).
+  final bool latest;
 
   /// [inPane] only: whether the column holds anything, after each change.
   final ValueChanged<bool>? onHeld;
@@ -713,6 +754,11 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
       required bool loading,
       required Widget? empty,
       Widget? waiting}) {
+    // The dashboard (founder, 8 December 2026; see the file header): the
+    // positions, or their empty state, are the column at the right.
+    if (dollarsOverviewDesk(kuteWindowWidth(context))) {
+      return const DollarsOverviewDesk();
+    }
     final clearance = SizedBox(height: 24.h + kuteDockScrollClearance(context));
     const physics =
         AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
@@ -1074,7 +1120,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
         const PortfolioSquaresSkeleton(
             key: ValueKey('dollars-activity-loading')),
       if (waiting) waitingSection(desk: false),
-      const DollarsPnlStrip(),
+      const DollarsPnlStrip(switchable: true),
     ];
     // Nothing open: Sal (see the file header).
     final empty = held
@@ -1165,6 +1211,12 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           // "No open positions" only where none is: not under a market
           // page's own position.
           if (empty != null && !leftOut) empty,
+          // The Overview's own column on a laptop: the newest actions.
+          if (widget.latest)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: const DollarsDeskLatest(),
+            ),
         ],
       );
     }
@@ -1190,27 +1242,58 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
 /// ("Latest", all_activity.dart), on the page's 16 gutter plus the cards'
 /// 12 inset: every heading on one line, 12 inside the blocks' one edge.
 class _Heading extends StatelessWidget {
-  const _Heading(this.label, {super.key});
+  const _Heading(this.label, {super.key, this.trailing});
 
   final String label;
+
+  /// At the row's end, on the title's line (the dashboard's "See all ›",
+  /// [DollarsOverviewHeading]); the title keeps its place.
+  final Widget? trailing;
 
   /// Inside the blocks' edge: the cards' own 12.
   static const double inset = 12;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    // Wraps rather than cut (founder: no cut text on the Overview).
+    final title = Text(
+      label,
+      style: TextStyle(
+        color: context.colors.textSecondary,
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+      ),
+    );
+    final trailing = this.trailing;
+    if (trailing == null) {
+      return Padding(
         padding: EdgeInsets.fromLTRB(inset.w, 14.h, inset.w, 8.h),
-        // Wraps rather than cut (founder: no cut text on the Overview).
-        child: Text(
-          label,
-          style: TextStyle(
-            color: context.colors.textSecondary,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
+        child: title,
       );
+    }
+    // The link carries 4 above and below its word: the row gives them
+    // back, so the title stands where a plain heading's does.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset.w, 14.h - 4, inset.w, 8.h - 4),
+      child: Row(
+        children: [Expanded(child: title), trailing],
+      ),
+    );
+  }
+}
+
+/// The Overview's heading ([_Heading]) for the dashboard's blocks on a
+/// laptop (dollars_overview_desk.dart): the same title on the same edge,
+/// its "See all ›" ([trailing]) at the row's end.
+class DollarsOverviewHeading extends StatelessWidget {
+  const DollarsOverviewHeading(this.label, {super.key, this.trailing});
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => _Heading(label, trailing: trailing);
 }
 
 /// The OPEN P&L under the squares (see the file header; founder, 6
@@ -1229,7 +1312,15 @@ class _Heading extends StatelessWidget {
 /// figure alone.
 class DollarsPnlStrip extends ConsumerWidget {
   const DollarsPnlStrip(
-      {super.key, this.plotHeight = kDollarsPnlPlotHeight, this.fill = false});
+      {super.key,
+      this.plotHeight = kDollarsPnlPlotHeight,
+      this.fill = false,
+      this.switchable = false});
+
+  /// The phone's and the tablet's Overview card (see the file header,
+  /// 8 December 2026): its name is the "Balance" | "Open profits" switch
+  /// where there is a balance history to draw. Never the hero.
+  final bool switchable;
 
   /// The Overview's hero on EXPANDED ([dollarsOverviewSplits]): the card
   /// takes the height it is given, the figure with its % beside it, the
@@ -1267,16 +1358,36 @@ class DollarsPnlStrip extends ConsumerWidget {
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
     // Under a cent is no move.
     final usd = open.usd.abs() < kBalancesCentUsd ? 0.0 : open.usd;
-    final color = !visible ? c.textPrimary : pnlResultColor(c, usd);
+    // The switch (see the file header): Open profits until the person
+    // picks Balance.
+    final balance = switchable && !fill ? dollarsBalanceLine(ref) : null;
+    final offered = [
+      if (balance != null) DollarsDeskChart.balance,
+      DollarsDeskChart.openProfits,
+    ];
+    final shown = balance == null
+        ? DollarsDeskChart.openProfits
+        : dollarsChartShown(ref.watch(dollarsDeskChartProvider), offered,
+            opening: DollarsDeskChart.openProfits);
+    final onBalance = balance != null && shown == DollarsDeskChart.balance;
+    final color =
+        !visible || onBalance ? c.textPrimary : pnlResultColor(c, usd);
     final figure = !visible
         ? '••••••'
-        : '${kuteChangeSign(usd)}${formatDollars(usd.abs())}';
+        : onBalance
+            ? formatDollars(balance.now)
+            : '${kuteChangeSign(usd)}${formatDollars(usd.abs())}';
 
     // The open P&L engine's line on its range, its last point the open
-    // P&L of what it charts.
+    // P&L of what it charts; on Balance, the Dollars balance line.
     List<double>? values;
     List<DateTime>? times;
-    if (status == OpenPnlChartStatus.chart) {
+    if (onBalance) {
+      if (balance.values.isNotEmpty) {
+        values = balance.values;
+        times = balance.times;
+      }
+    } else if (status == OpenPnlChartStatus.chart) {
       final window = ref
           .watch(openPnlWindowProvider(ref.watch(openPnlShownRangeProvider)));
       if (window != null && window.values.isNotEmpty) {
@@ -1294,7 +1405,7 @@ class DollarsPnlStrip extends ConsumerWidget {
     // The hero's % beside the figure, where the cost is known.
     final percent = fill && visible && usd != 0 ? openPnlPercent(open) : null;
     final figureText = RollingNumberText(
-      key: const ValueKey('dollars-pnl-figure'),
+      key: ValueKey(onBalance ? 'dollars-balance-figure' : 'dollars-pnl-figure'),
       text: figure,
       style: TextStyle(
         color: color,
@@ -1307,32 +1418,55 @@ class DollarsPnlStrip extends ConsumerWidget {
       ),
     );
     Widget chart(double height) => IgnorePointer(
-          child: KuteTrendChart(
-            key: const ValueKey('dollars-pnl-chart'),
-            values: values!,
-            times: times,
-            // The figure's own colour, as on Positions.
-            lineColor:
-                !visible ? c.textPrimary : pnlResultColor(c, values.last),
-            zeroSplit: true,
-            baseline: 0,
-            live: false,
-            height: height,
-          ),
+          child: onBalance
+              // The Dollars balance chart's own line, still.
+              ? KuteTrendChart(
+                  key: const ValueKey('dollars-balance-chart'),
+                  values: values!,
+                  times: times,
+                  live: false,
+                  height: height,
+                )
+              : KuteTrendChart(
+                  key: const ValueKey('dollars-pnl-chart'),
+                  values: values!,
+                  times: times,
+                  // The figure's own colour, as on Positions.
+                  lineColor:
+                      !visible ? c.textPrimary : pnlResultColor(c, values.last),
+                  zeroSplit: true,
+                  baseline: 0,
+                  live: false,
+                  height: height,
+                ),
         );
+    final switched = offered.length > 1;
     final label = Row(
       children: [
-        Expanded(
-          child: Text(
-            l10n.portfolioStatOpenPnl,
-            key: const ValueKey('dollars-pnl-label'),
-            style: TextStyle(
-              color: c.textSecondary,
-              fontSize: (fill ? 15 : 13).sp,
-              fontWeight: fill ? FontWeight.w600 : FontWeight.w500,
+        if (switched)
+          // At most a phone's width of pills; all the row's on a narrow
+          // phone, never past the chevron.
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DollarsChartSwitch(
+                  key: const ValueKey('dollars-pnl-switch'),
+                  offered: offered,
+                  shown: shown),
+            ),
+          )
+        else
+          Expanded(
+            child: Text(
+              l10n.portfolioStatOpenPnl,
+              key: const ValueKey('dollars-pnl-label'),
+              style: TextStyle(
+                color: c.textSecondary,
+                fontSize: (fill ? 15 : 13).sp,
+                fontWeight: fill ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
-        ),
         Icon(Icons.chevron_right_rounded,
             size: (fill ? 22 : 18).sp, color: c.textTertiary),
       ],
@@ -1398,12 +1532,15 @@ class DollarsPnlStrip extends ConsumerWidget {
             ),
           )
         : Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 12.h),
+            // The switch is taller than the name it replaces: the card
+            // gives it its top margin's room, and stays about as tall.
+            padding:
+                EdgeInsets.fromLTRB(16.w, (switched ? 8 : 14).h, 16.w, 12.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 label,
-                SizedBox(height: 4.h),
+                SizedBox(height: (switched ? 2 : 4).h),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
@@ -1425,8 +1562,9 @@ class DollarsPnlStrip extends ConsumerWidget {
       padding: EdgeInsets.only(top: fill ? 0 : 12.h),
       child: Semantics(
         button: true,
-        label: '${l10n.portfolioStatOpenPnl} $figure',
-        excludeSemantics: true,
+        label: '${DollarsChartSwitch.nameOf(l10n, shown)} $figure',
+        // The switch's pills stay reachable.
+        excludeSemantics: !switched,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: KutePressable(

@@ -257,6 +257,31 @@ List<HlMarket> hlTrendingStrip(
   return picked;
 }
 
+/// [hlTrendingStrip] before the full perp list has landed
+/// ([perpsLanded] false, no builder-dex market in [universe] yet): the
+/// builder markets this device last saw ([lastSeen]) stand in, and with
+/// none there is no strip until they arrive, never the movers (see the
+/// Investing screen's `_trendingStrip`, whose rule this is). One rule for
+/// the Investing browser and for the Dollars Overview's "Moving now" on a
+/// laptop (dollars_overview_desk.dart), so the two always name the same
+/// markets.
+List<HlMarket> hlTrendingStripLending(
+  List<HlMarket> universe,
+  List<HlMarket> trending, {
+  required bool perpsLanded,
+  required List<HlMarket>? lastSeen,
+  bool Function(HlMarket market)? keep,
+}) {
+  final pending = !perpsLanded && !universe.any((m) => m.isHip3);
+  if (!pending) return hlTrendingStrip(universe, trending, keep: keep);
+  final lent = [
+    for (final m in lastSeen ?? const <HlMarket>[])
+      if (m.isHip3) m
+  ];
+  return hlTrendingStrip([...universe, ...lent], trending,
+      fallback: false, keep: keep);
+}
+
 /// The strip [choose] makes ([hlTrendingStrip] or [hlMovingNow], given
 /// its `keep`) with only markets that have a logo of their own
 /// ([HlIconAvailability.of]):

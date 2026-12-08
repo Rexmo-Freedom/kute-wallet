@@ -751,6 +751,28 @@ class ActivityRowStyle extends InheritedWidget {
   bool updateShouldNotify(ActivityRowStyle old) => old.compact != compact;
 }
 
+/// Rows under one mask their amounts WITH the balances, at the first
+/// privacy level already: the Dollars Overview's "Latest" on a laptop
+/// (dollars_overview_desk.dart), a list on a page of personal figures
+/// that are all dots by then. Every other list keeps the rule of the
+/// three levels (the deepest one masks the rows).
+class ActivityRowMask extends InheritedWidget {
+  const ActivityRowMask(
+      {super.key, this.withBalances = true, required super.child});
+
+  final bool withBalances;
+
+  static bool withBalancesOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ActivityRowMask>()
+          ?.withBalances ??
+      false;
+
+  @override
+  bool updateShouldNotify(ActivityRowMask old) =>
+      old.withBalances != withBalances;
+}
+
 /// A quiet note that leads a row's context line ("Paid from Bitcoin ·
 /// 14:21"): the home Activity folds the funding moves an action paid
 /// with into the action's row and says where the money came from here
@@ -858,8 +880,12 @@ class _TransactionRow extends ConsumerWidget {
     // At the deepest balance-privacy level the activity feed stays
     // visible but every row's monetary value is masked. The dim
     // bullet string mirrors the headline balance's mask.
+    // Under an [ActivityRowMask] the first level masks them already.
+    final withBalances = ActivityRowMask.withBalancesOf(context);
     final valuesVisible = !maskValues ||
-        ref.watch(settingsProvider.select((s) => s.transactionValuesVisible));
+        ref.watch(settingsProvider.select((s) => withBalances
+            ? s.balanceVisible
+            : s.transactionValuesVisible));
     final shownAmount = valuesVisible ? _signed(amount) : '••••';
     final shape = ActivityRowLayout.of(context);
     if (shape != ActivityRowShape.row) {

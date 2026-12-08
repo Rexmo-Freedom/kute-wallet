@@ -86,6 +86,12 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
   /// the figures are shown; null draws none.
   final KuteTrendGoal? goal;
 
+  /// The range row's widest ([KuteTrendChart.rangeMaxWidth]); null: the
+  /// row spans the chart. A wide card keeps the pills at their phone size
+  /// with it (the Dollars Overview on a laptop,
+  /// dollars_overview_desk.dart).
+  final double? rangeMaxWidth;
+
   const BalanceHistoryChart({
     super.key,
     required this.history,
@@ -95,6 +101,7 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
     this.rangeKey = 'bitcoin',
     this.now,
     this.goal,
+    this.rangeMaxWidth,
   });
 
   @override
@@ -267,6 +274,7 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
           chart: widget.trackingChart, view: 'line'),
       rangeLabels: [for (final r in BalanceRange.values) r.label],
       selectedRange: range.index,
+      rangeMaxWidth: widget.rangeMaxWidth,
       onRangeSelected: (i) {
         ref.read(balanceChartRangeProvider(widget.rangeKey).notifier).state =
             BalanceRange.values[i];
