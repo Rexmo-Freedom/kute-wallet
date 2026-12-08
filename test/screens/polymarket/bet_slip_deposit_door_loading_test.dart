@@ -1278,7 +1278,9 @@ void main() {
     });
   });
 
-  group('Available is the whole spendable Investments', () {
+  // Founder, 8 December 2026: "Available" is the figure Max writes, the
+  // whole spendable Investments after the fee and the move's cost.
+  group('Available is what Max writes', () {
     late RuntimeCapabilitiesService policy;
     setUp(() async {
       AffiliateService.debugSessionToken = 'test-session';
@@ -1300,8 +1302,15 @@ void main() {
           dollars: 8.10,
           initialAmountUsd: null);
       await _frames(tester);
-      // Available is the whole wallet: the venue's cash plus Dollars.
-      expect(find.textContaining(r'Available $8.59'), findsOneWidget);
+      // Available is the whole wallet as a stake: the venue's cash plus
+      // Dollars, less the fee and what the move costs. Never the $8.59
+      // sum, which no bet can be.
+      String? line() => tester
+          .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+          .trailingCaption;
+      final available = line()!;
+      expect(available, startsWith(r'Available $'));
+      expect(find.textContaining(r'Available $8.59'), findsNothing);
       expect(find.textContaining(r'Available $0.49'), findsNothing);
 
       await tester.tap(find.text('Max'));
@@ -1313,6 +1322,9 @@ void main() {
       final stake = double.parse(label.split(' ')[1].substring(1));
       expect(stake, greaterThan(5));
       expect(stake, lessThan(8.59));
+      // The line said exactly that stake, and still does.
+      expect(available, 'Available \$${stake.toStringAsFixed(2)}');
+      expect(line(), available);
       expect(_door, findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       policy.dispose();

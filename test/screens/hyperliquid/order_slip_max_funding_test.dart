@@ -6,6 +6,13 @@
 // reads the route first and the order goes through the one approval with
 // no sheet: with no Bitcoin, and with $3 of Bitcoin through each row of
 // the Max choice.
+//
+// Founder, 8 December 2026: the "Available" line is the figure Max writes;
+// the "Dollars" row is all the money already in dollars (the Predictions
+// cash too) and the order it fills swaps no Bitcoin; Bitcoin too small to
+// swap, and Dollars too small to move on, count for nothing.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +36,8 @@ import 'package:kute/providers/spark_address_provider.dart';
 import 'package:kute/providers/swap_orders_provider.dart';
 import 'package:kute/providers/usd_account_provider.dart';
 import 'package:kute/screens/hyperliquid/components/order_slip_sheet.dart';
+import 'package:kute/screens/shared/amount_keypad_panel.dart'
+    show BigAmountDisplay;
 import 'package:kute/screens/shared/slip_shortfall.dart';
 import 'package:kute/services/funding/settlement_runner.dart'
     show SettlementStepUpHook;
@@ -121,10 +130,14 @@ const _market = HlMarket(
 class _Rail extends FakeHyperliquidMoveRail {
   int estimates = 0;
   bool fail = false;
+
+  /// Held: the estimate does not answer until it completes.
+  Completer<void>? gate;
   @override
   Future<VenueMoveQuote> estimate(
       {required double usd, required bool deposit}) async {
     estimates++;
+    await gate?.future;
     if (fail) throw StateError('no estimate');
     return VenueMoveQuote(
         arrivingUsd: usd * 0.999 - 1,
@@ -180,6 +193,54 @@ class _Landed extends DollarsLandingWatcher {
 
 int _bitcoinSends = 0;
 
+/// What the wallet's own reading says Dollars hold (the tests that follow
+/// an order past its approval set it).
+double _envDollars = 0;
+
+/// Predictions cash the order can draw on: straight into Investing within
+/// the approval's caps, home to Dollars otherwise. Every pull recorded.
+class _Predictions implements VenueCashSource, DirectVenueCashSource {
+  _Predictions(this.cash);
+  final double cash;
+  final direct = <double>[];
+  final home = <double>[];
+
+  @override
+  OneBalanceVenue get venue => OneBalanceVenue.predictions;
+
+  @override
+  Duration get estimatedArrival => const Duration(minutes: 1);
+
+  @override
+  Future<double> availableUsd() async => cash;
+
+  @override
+  Future<VenueMoveResult> pull(double usd, {required String purpose}) async {
+    home.add(usd);
+    return VenueMoveResult(
+        quoteId: 'q_home', sentUsd: usd, arrivingUsdEstimate: usd);
+  }
+
+  @override
+  bool canPullTo(VenueCashDestination destination) =>
+      destination == VenueCashDestination.investing;
+
+  @override
+  Future<VenueMoveResult> pullTo(VenueCashDestination destination, double usd,
+      {required String purpose, required MoveAuthorization auth}) async {
+    final grant = (auth as ApprovedLegAuthorization).grant;
+    if (!DirectLegGrants.take(grant,
+        venue: venue.name,
+        destination: destination.code,
+        amount: IntentUnits.usd(usd))) {
+      throw const DirectRouteRefused('settlement_declined');
+    }
+    direct.add(usd);
+    return VenueMoveResult(
+        quoteId: 'q_direct', sentUsd: usd, arrivingUsdEstimate: usd);
+  }
+}
+
 BitcoinLegEnv _env() => BitcoinLegEnv(
       ownSpark: () async => _ownSpark,
       send: ({
@@ -197,8 +258,8 @@ BitcoinLegEnv _env() => BitcoinLegEnv(
             minOutUsd: plan.targetUsd);
       },
       watcher: ({required DateTime since}) => _Landed(),
-      dollarsNow: () => 0,
-      freshDollars: () async => 0,
+      dollarsNow: () => _envDollars,
+      freshDollars: () async => _envDollars,
       planDirect: ({
         required OneBalanceVenue venue,
         required double fundUsd,
@@ -224,7 +285,9 @@ BitcoinLegEnv _env() => BitcoinLegEnv(
 Future<void> _pumpSlip(WidgetTester tester, _Rail rail, _Funder funder,
     {required double venueUsd,
     required double dollarsUsd,
-    double bitcoinUsd = 0}) async {
+    double bitcoinUsd = 0,
+    // Predictions cash within reach (none unless the test holds some).
+    _Predictions? predictions}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -259,7 +322,7 @@ Future<void> _pumpSlip(WidgetTester tester, _Rail rail, _Funder funder,
       hyperliquidMoveRailProvider.overrideWithValue(rail),
       sparkSelfAddressProvider.overrideWith((_) async => _ownSpark),
       venueCashPullerProvider.overrideWith((_) => VenueCashPuller(
-          sources: const [],
+          sources: [if (predictions != null) predictions],
           readDollars: () => dollarsUsd,
           minimumUsd: (_) async => 1)),
       bitcoinLegEnvProvider.overrideWith((_) => _env()),
@@ -289,6 +352,29 @@ Future<void> _frames(WidgetTester tester, [int n = 10]) async {
 double _barMargin(WidgetTester tester) =>
     double.parse(barPrimaryLabel(tester).split(r'$').last);
 
+/// The dollars on the "Available $X" line under the amount.
+double _available(WidgetTester tester) {
+  final line = tester
+      .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+      .trailingCaption!;
+  expect(line, startsWith(r'Available $'));
+  return double.parse(
+      line.substring(r'Available $'.length).replaceAll(',', ''));
+}
+
+List<FundedOrderRecord> _orders(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(HlOrderSlipSheet)))
+        .read(fundedOrdersProvider);
+
+double _rowUsd(WidgetTester tester, String choice) {
+  final row = find.byKey(ValueKey('max-choice-$choice'));
+  final text = tester
+      .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
+      .map((t) => t.data ?? '')
+      .lastWhere((t) => t.startsWith(r'$'));
+  return double.parse(text.substring(1).replaceAll(',', ''));
+}
+
 void main() {
   late _Rail rail;
   late _Funder funder;
@@ -308,6 +394,7 @@ void main() {
     rail = _Rail();
     funder = _Funder();
     _bitcoinSends = 0;
+    _envDollars = 0;
     approvals = [];
     sheets = [];
     events = [];
@@ -363,6 +450,10 @@ void main() {
       'funds and Confirm places it, no Receive sheet', (tester) async {
     debugFreshSpendingBitcoin = () async => (sats: 0, usdPerBtc: 60000.0);
     await _pumpSlip(tester, rail, funder, venueUsd: 20, dollarsUsd: 5);
+    // The route was read as the ticket opened, so the line under the
+    // amount is already the figure Max writes.
+    expect(rail.estimates, greaterThanOrEqualTo(1));
+    final available = _available(tester);
     await tester.tap(find.text('Max'));
     await _frames(tester, 10);
     // No choice to make: no sheet.
@@ -371,12 +462,35 @@ void main() {
     expect(margin, greaterThan(20));
     // Never the fallback-sized $24.31.
     expect(margin, lessThan(24.31));
-    expect(rail.estimates, greaterThanOrEqualTo(1));
+    expect(available, margin);
+    expect(_available(tester), margin);
     await confirm(tester);
     expect(sheets, isEmpty);
     expect(approvals, hasLength(1));
     expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
     expect(_bitcoinSends, 0);
+    await release(tester);
+  });
+
+  testWidgets(
+      'while the route is first read the line says the balance is updating, '
+      'then it is the figure Max writes', (tester) async {
+    debugFreshSpendingBitcoin = () async => (sats: 0, usdPerBtc: 60000.0);
+    rail.gate = Completer<void>();
+    await _pumpSlip(tester, rail, funder, venueUsd: 20, dollarsUsd: 5);
+    expect(
+        tester
+            .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+            .trailingCaption,
+        'Updating balance…');
+    rail.gate!.complete();
+    await _frames(tester, 3);
+    final available = _available(tester);
+    expect(available, greaterThan(20));
+    await tester.tap(find.text('Max'));
+    await _frames(tester, 10);
+    expect(_barMargin(tester), available);
+    expect(_available(tester), available);
     await release(tester);
   });
 
@@ -401,11 +515,15 @@ void main() {
     debugFreshSpendingBitcoin = () async => (sats: 0, usdPerBtc: 60000.0);
     rail.fail = true;
     await _pumpSlip(tester, rail, funder, venueUsd: 20, dollarsUsd: 5);
+    // The line is the Investing cash's own figure meanwhile, never one
+    // sized on a route nobody read.
+    final available = _available(tester);
     await tester.tap(find.text('Max'));
     await _frames(tester, 10);
     final margin = _barMargin(tester);
     expect(margin, lessThanOrEqualTo(20));
     expect(margin, greaterThan(19));
+    expect(available, margin);
     final reads = rail.estimates;
     rail.fail = false;
     await tester.tap(find.text('Max'));
@@ -436,10 +554,144 @@ void main() {
       if (row == 'dollars') {
         expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
         expect(_bitcoinSends, 0);
+      } else {
+        expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
       }
       await release(tester);
     });
   }
+
+  group('Dollars is all the money already in dollars (founder, 8 December '
+      '2026)', () {
+    // $20 of Investing cash, $5 in Dollars, $10 of Predictions cash and
+    // plenty of Bitcoin ($60 of it; the tickets read $50 landing).
+    Future<({_Predictions predictions, double dollars, double wallet})>
+        openChoice(WidgetTester tester) async {
+      debugFreshSpendingBitcoin =
+          () async => (sats: 100000, usdPerBtc: 60000.0);
+      _envDollars = 5;
+      final predictions = _Predictions(10);
+      await _pumpSlip(tester, rail, funder,
+          venueUsd: 20,
+          dollarsUsd: 5,
+          bitcoinUsd: 50,
+          predictions: predictions);
+      final available = _available(tester);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsOneWidget);
+      final dollars = _rowUsd(tester, 'dollars');
+      final wallet = _rowUsd(tester, 'wallet');
+      // More than the Investing cash and Dollars alone fund ($24.31 at
+      // the very most): the Predictions cash is in it.
+      expect(dollars, greaterThan(26));
+      expect(dollars, lessThan(20 + 5 + 10));
+      expect(wallet, greaterThan(dollars + 40));
+      // The line under the amount is the whole-wallet figure Max writes.
+      expect(available, wallet);
+      return (predictions: predictions, dollars: dollars, wallet: wallet);
+    }
+
+    testWidgets(
+        'the row counts the Predictions cash, and its order is funded from '
+        'Dollars and that cash, no Bitcoin leg', (tester) async {
+      final choice = await openChoice(tester);
+      await tester.tap(find.byKey(const ValueKey('max-choice-dollars')));
+      await _frames(tester, 10);
+      expect(_barMargin(tester), choice.dollars);
+      await confirm(tester);
+      expect(sheets, isEmpty);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNotNull);
+      expect(_bitcoinSends, 0);
+      expect(choice.predictions.direct, hasLength(1));
+      expect(choice.predictions.direct.single, lessThanOrEqualTo(10));
+      expect(choice.predictions.home, isEmpty);
+      expect(funder.sent, hasLength(1));
+      expect(funder.sent.single, lessThanOrEqualTo(5));
+      expect(_orders(tester).single.stage, isNot(FundedOrderStage.failed));
+      await release(tester);
+    });
+
+    testWidgets(
+        'the same amount typed by hand keeps the usual order: Bitcoin '
+        'brings the rest, the Predictions cash is never touched',
+        (tester) async {
+      final choice = await openChoice(tester);
+      // Away from the sheet, nothing picked.
+      await tester.tapAt(const Offset(195, 40));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(events.where((e) => e == 'max_choice_selected'), isEmpty);
+      for (final k in choice.dollars.toStringAsFixed(2).split('')) {
+        await tester.tap(find.text(k).last);
+        await tester.pump();
+      }
+      await _frames(tester);
+      expect(_barMargin(tester), choice.dollars);
+      await confirm(tester);
+      expect(sheets, isEmpty);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNull);
+      expect(_bitcoinSends, 1);
+      expect(choice.predictions.direct, isEmpty);
+      expect(choice.predictions.home, isEmpty);
+      await release(tester);
+    });
+
+    testWidgets('Dollars and Bitcoin: its order swaps Bitcoin', (tester) async {
+      final choice = await openChoice(tester);
+      await tester.tap(find.byKey(const ValueKey('max-choice-wallet')));
+      await _frames(tester, 10);
+      expect(_barMargin(tester), choice.wallet);
+      await confirm(tester);
+      expect(sheets, isEmpty);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
+      await release(tester);
+    });
+
+    testWidgets(
+        'the founder\'s wallet on this ticket: Bitcoin too small to swap '
+        'opens no sheet, and Available is what Max writes', (tester) async {
+      // Investing $14.05, Predictions $6.01, Dollars $0.62 and 233 sats,
+      // about $0.10.
+      debugFreshSpendingBitcoin = () async => (sats: 233, usdPerBtc: 60000.0);
+      _envDollars = 0.62;
+      final predictions = _Predictions(6.01);
+      await _pumpSlip(tester, rail, funder,
+          venueUsd: 14.05,
+          dollarsUsd: 0.62,
+          bitcoinUsd: 0.10,
+          predictions: predictions);
+      final available = _available(tester);
+      // The Investing cash and what the Predictions cash lands, after the
+      // costs: never the $20.68 sum, the dust, or the $0.62 of Dollars
+      // (under the dollar a move on into Investing takes).
+      expect(available, greaterThan(14.05));
+      expect(available, lessThan(14.05 + 6.01));
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(events.where((e) => e.startsWith('max_choice_')), isEmpty);
+      expect(_barMargin(tester), available);
+      expect(_available(tester), available);
+      await confirm(tester);
+      expect(sheets, isEmpty);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNotNull);
+      expect(_bitcoinSends, 0);
+      // The Predictions cash covers the whole move, straight in; the
+      // $0.62 stay where they are, so no step is too small to go.
+      expect(predictions.direct, hasLength(1));
+      expect(funder.sent, isEmpty);
+      expect(_orders(tester).single.stage, isNot(FundedOrderStage.failed));
+      await release(tester);
+    });
+  });
 
   testWidgets('a double tap on Max opens one sheet', (tester) async {
     await _pumpSlip(tester, rail, funder,

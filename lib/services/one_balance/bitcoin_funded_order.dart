@@ -1286,6 +1286,33 @@ final spendingBitcoinLandingKnownUsdProvider =
   return ref.watch(spendingBitcoinLandingUsdProvider);
 });
 
+/// Bitcoin too small to swap counts for nothing (founder, 8 December
+/// 2026: 233 sats, about $0.10, were added into the ticket's Available and
+/// Max and opened the Max choice): [landingUsd] as it is when a Bitcoin leg
+/// can land it, zero when it is under the leg's own minimum
+/// ([BitcoinLegRules.routeMinimumUsd], the floor `planOrderSources` and
+/// `BitcoinLegRules.size` refuse a leg under). Pure.
+double swappableBitcoinLandingUsd(double landingUsd) =>
+    landingUsd.isFinite &&
+            landingUsd + 1e-9 >= BitcoinLegRules.routeMinimumUsd
+        ? landingUsd
+        : 0.0;
+
+/// What the spending Bitcoin can add to an order on a ticket
+/// ([spendingBitcoinLandingUsdProvider], zero while it is too small to
+/// swap: [swappableBitcoinLandingUsd]): what both order tickets count for
+/// Max, their "Available" line and the Max choice. Display only.
+final orderBitcoinLandingUsdProvider = Provider.autoDispose<double>((ref) =>
+    swappableBitcoinLandingUsd(ref.watch(spendingBitcoinLandingUsdProvider)));
+
+/// [orderBitcoinLandingUsdProvider] when it is known, null while it is not
+/// ([spendingBitcoinLandingKnownUsdProvider]). Display only.
+final orderBitcoinLandingKnownUsdProvider =
+    Provider.autoDispose<double?>((ref) {
+  final known = ref.watch(spendingBitcoinLandingKnownUsdProvider);
+  return known == null ? null : swappableBitcoinLandingUsd(known);
+});
+
 /// [wallet] less the sats accepted orders' Bitcoin legs are about to send
 /// (`committed_funds.dart`): what a NEW order's leg is sized on. Never
 /// what a leg's own send checks.
@@ -1625,8 +1652,12 @@ double bitcoinMaxLandingUsd(SpendingBitcoin wallet) {
 /// lacked) and the leg it sized for it ([sized]), reused when the leg is
 /// the same. [investmentsCover]: the slip's own word on whether Dollars
 /// and the other venue's cash cover the move (its funding engine's
-/// buffer), else read off the figures. Never throws, never moves
-/// anything.
+/// buffer), else read off the figures. [useBitcoin] false: the person
+/// picked the Max choice's "Dollars" row for this order (founder, 8
+/// December 2026: Dollars must really not swap Bitcoin), so no Bitcoin leg
+/// is sized or taken, exactly as for a wallet holding none: the other
+/// venue's cash covers what Dollars lack, or Investments are short. Never
+/// throws, never moves anything.
 Future<OrderSources> decideOrderSources(
   T Function<T>(ProviderListenable<T> provider) read, {
   required double fundUsd,
@@ -1635,6 +1666,7 @@ Future<OrderSources> decideOrderSources(
   double? shownAddUsd,
   BitcoinLegPlan? sized,
   bool? investmentsCover,
+  bool useBitcoin = true,
 }) async {
   double clean(double v) => v.isFinite && v > 0 ? v : 0;
   final fund = clean(fundUsd);
@@ -1652,6 +1684,13 @@ Future<OrderSources> decideOrderSources(
     return OrderSources(OrderSourceRoute.addChanged, missingUsd: missing);
   }
   final otherCovers = investmentsCover ?? missing <= 0;
+  if (!useBitcoin) {
+    // The answer a wallet with no Bitcoin gets below, nothing read.
+    return otherCovers
+        ? OrderSources(OrderSourceRoute.otherVenue,
+            otherVenueUsd: _ceilSourceCents(fund - dollars))
+        : OrderSources(OrderSourceRoute.insufficient, missingUsd: missing);
+  }
 
   Future<SlipFundingDecision> size(double x) async {
     final leg = sized;

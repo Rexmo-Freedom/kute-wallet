@@ -458,17 +458,21 @@ void main() {
       expect(chip.height, lessThan(figure.height));
       expect(chip.width, lessThan(390 / 4));
 
-      // Under it the whole wallet's balance, then the minimum on a line
-      // of its own.
+      // Under it what Max would write (founder, 8 December 2026: the
+      // line and Max are one figure, never the $500.00 of cash no order
+      // can be), then the minimum on a line of its own.
       final line = tester.widget<Text>(infoLine()).textSpan!.toPlainText();
       expect(line, matches(RegExp(r'^Minimum \$\d+\.\d{2}$')));
-      expect(find.text(r'Available $500.00'), findsOneWidget);
+      // Fees and the 1% market slippage reserved out of the same cash.
+      final written =
+          hypercoreMaxOrderUsd(availableUsd: 500).toStringAsFixed(2);
+      expect(find.text('Available \$$written'), findsOneWidget);
+      expect(find.text(r'Available $500.00'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Use maximum'));
       await tester.pumpAndSettle();
-      // Fees and the 1% market slippage reserved out of the same cash.
-      expect(typed(tester),
-          hypercoreMaxOrderUsd(availableUsd: 500).toStringAsFixed(2));
+      expect(typed(tester), written);
+      expect(find.text('Available \$$written'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

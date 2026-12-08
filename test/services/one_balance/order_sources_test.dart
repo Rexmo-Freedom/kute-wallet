@@ -241,6 +241,52 @@ void main() {
       expect(short.route, OrderSourceRoute.unavailable);
     });
 
+    // Founder, 8 December 2026: picking the Max choice's "Dollars" row
+    // must really not swap Bitcoin. The slips pass `useBitcoin: false` for
+    // that order: the decision a wallet with no Bitcoin gets.
+    test(
+        'a "Dollars" Max pick: \$5 Dollars + \$30 Bitcoin + \$6 Investing, a '
+        '\$10 bet: the Investing cash brings the rest, the Bitcoin is not '
+        'even read', () async {
+      wallet(30);
+      final s = await decideOrderSources(_container().read,
+          fundUsd: 10,
+          dollarsUsd: 5,
+          otherVenueUsd: 6,
+          investmentsCover: true,
+          useBitcoin: false);
+      expect(s.route, OrderSourceRoute.otherVenue);
+      expect(s.bitcoinUsd, 0);
+      expect(s.plan, isNull);
+      expect(s.otherVenueUsd, 5);
+      expect(estimates, 0);
+      // The same amount typed by hand keeps the founder's order.
+      final typed = await decideOrderSources(_container().read,
+          fundUsd: 10, dollarsUsd: 5, otherVenueUsd: 6, investmentsCover: true);
+      expect(typed.route, OrderSourceRoute.bitcoin);
+      expect(typed.bitcoinUsd, 5);
+      expect(typed.otherVenueUsed, isFalse);
+    });
+
+    test(
+        'a "Dollars" Max pick the dollars cannot cover is short, never a '
+        'Bitcoin leg', () async {
+      wallet(30);
+      final s = await decideOrderSources(_container().read,
+          fundUsd: 30, dollarsUsd: 5, otherVenueUsd: 5, useBitcoin: false);
+      expect(s.route, OrderSourceRoute.insufficient);
+      expect(s.missingUsd, 20);
+      expect(s.bitcoinUsd, 0);
+      expect(estimates, 0);
+    });
+
+    test('a "Dollars" Max pick Dollars cover alone: Dollars', () async {
+      wallet(30);
+      final s = await decideOrderSources(_container().read,
+          fundUsd: 4, dollarsUsd: 5, otherVenueUsd: 6, useBitcoin: false);
+      expect(s.route, OrderSourceRoute.dollars);
+    });
+
     test('an "Add" tap whose X no longer covers it moves nothing', () async {
       wallet(30);
       final s = await decideOrderSources(_container().read,

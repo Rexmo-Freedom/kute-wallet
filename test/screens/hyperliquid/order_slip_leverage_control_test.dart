@@ -35,6 +35,8 @@ import 'package:kute/helpers/venue_intents.dart'
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
     show HlHeldPosition;
+import 'package:kute/services/hyperliquid/hypercore_cash.dart'
+    show hypercoreMaxOrderUsd;
 import 'package:kute/services/hyperliquid/hyperliquid_rounding.dart'
     show sizeFromUsd;
 import 'package:kute/services/hyperliquid/liquidation_estimate.dart';
@@ -355,6 +357,31 @@ void main() {
     expect(find.text('Est. liquidation', skipOffstage: false), findsOneWidget);
     // Notional is the margin times the leverage.
     expect(find.text(formatHlUsd(500), skipOffstage: false), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Founder, 8 December 2026: "Available" is the figure Max writes. On
+  // this ticket that is a margin: at 5x the fees on five times the
+  // notional come out of the same cash, so it is a little less than at
+  // 1x, and never the notional it opens.
+  testWidgets(
+      'Available under leverage is the margin Max writes, never the '
+      'notional', (tester) async {
+    await _pump(tester, isLong: true, heldUsd: 0, advanced: true);
+    final at1 = hypercoreMaxOrderUsd(availableUsd: 1000);
+    expect(at1, lessThan(1000));
+    // The simple ticket, then the same figure on the Advanced page.
+    expect(find.text('Available ${formatHlUsd(at1)}'), findsOneWidget);
+    await _openAdvanced(tester);
+    expect(find.text('Available: ${formatHlUsd(at1)}'), findsOneWidget);
+
+    await _tapIn(tester, _chip('5×'));
+    final at5 = hypercoreMaxOrderUsd(availableUsd: 1000, leverage: 5);
+    expect(at5, lessThan(at1));
+    expect(at5, greaterThan(970));
+    expect(find.text('Available: ${formatHlUsd(at5)}'), findsOneWidget);
+    expect(find.text('Available: ${formatHlUsd(at1)}'), findsNothing);
+    expect(find.textContaining(formatHlUsd(at5 * 5)), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

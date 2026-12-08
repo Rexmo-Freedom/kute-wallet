@@ -2,14 +2,38 @@
 // clicking max a bottom modal sheet should say max amount in dollars or
 // all wallet max"). Two rows, each with its exact dollar figure:
 //
-//  * Dollars: the largest order the money already in dollars funds with
-//    no Bitcoin swapped (the venue's own cash, then the wallet's Dollars,
-//    every fee and reserve counted on the route's worst believed price);
-//  * Dollars and Bitcoin: the whole wallet, what Max filled before.
+//  * Dollars: the largest order all the money already in dollars funds
+//    with no Bitcoin swapped: the venue's own cash, the wallet's Dollars
+//    and the other venue's reachable cash, every fee and the cost of
+//    moving it counted;
+//  * Dollars and Bitcoin: that plus the Bitcoin that can really be
+//    swapped, the whole wallet. What Max fills when there is nothing to
+//    choose, and what the ticket's "Available" line reads.
 //
-// The sheet only writes the figure into the ticket, on the path Max
-// always took. Nothing is funded, swapped or placed until the order is
-// confirmed. No sheet when there is nothing to choose
+// Founder, 8 December 2026 (the slip read "Available $20.15" while the
+// rows read "Dollars $5.81" and "Dollars and Bitcoin $18.88", with 233
+// sats of Bitcoin): the venues are plumbing, so the Dollars row counts the
+// other venue's cash too (it used to stop at the wallet's Dollars, and the
+// second row's difference was Investing cash, not Bitcoin); Bitcoin too
+// small to swap counts for nothing and opens no sheet
+// (`swappableBitcoinLandingUsd`); and Available is the figure Max writes.
+// Both rows are one rule on two reaches (`slipMaxWithReachUsd`).
+//
+// Every figure is an order Confirm funds as it stands, so two more things
+// count for nothing: Dollars under the dollar a move on into a venue
+// takes, when no Bitcoin is swapped to join them (`slipDollarsReachUsd`),
+// and on the Investing ticket any amount its Confirm would turn away for
+// the funding engine's buffer on what the Predictions cash brings. Each
+// ticket reads the route's cost once as it opens (a read, nothing moves),
+// so the line and Max stand on the same estimate and do not shift when
+// the figure is written.
+//
+// The sheet writes the figure into the ticket, on the path Max always
+// took, and the ticket remembers a "Dollars" pick: while that figure (or
+// less) stands in the field, the order's funding takes no Bitcoin leg at
+// Confirm (`decideOrderSources`, `useBitcoin: false`), the other venue's
+// cash covering what Dollars lack. Nothing is funded, swapped or placed
+// until the order is confirmed. No sheet when there is nothing to choose
 // ([maxChoiceOffered]).
 
 import 'package:flutter/foundation.dart';
@@ -19,11 +43,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_skeleton.dart';
-import 'package:kute/screens/shared/slip_shortfall.dart';
 import 'package:kute/services/funding/venue_shortfall.dart';
-import 'package:kute/services/one_balance/bet_funding_plan.dart';
-import 'package:kute/services/one_balance/order_funding.dart';
-import 'package:kute/services/one_balance/predictions_venue_funder.dart';
 import 'package:kute/services/one_balance/venue_funder.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -52,11 +72,13 @@ class MaxChoiceAmounts {
 
 int _cents(double usd) => (usd * 100 + 1e-6).floor();
 
-/// Whether Max opens the choice: there is Bitcoin the order could use
-/// ([bitcoinUsd] above zero, or null while it is unknown) and the two
-/// figures differ by at least a cent (or one is still loading). A Dollars
-/// figure under [minimumUsd] leaves nothing to choose either: Max then
-/// fills the whole wallet directly, as it always did. Pure.
+/// Whether Max opens the choice: there is Bitcoin the order could really
+/// swap ([bitcoinUsd] above zero, the tickets pass
+/// `orderBitcoinLandingKnownUsdProvider`, zero under the Bitcoin leg's
+/// minimum; or null while it is unknown) and the two figures differ by at
+/// least a cent (or one is still loading). A Dollars figure under
+/// [minimumUsd] leaves nothing to choose either: Max then fills the whole
+/// wallet directly, as it always did. Pure.
 bool maxChoiceOffered({
   required double? bitcoinUsd,
   required double? dollarsUsd,
@@ -68,49 +90,6 @@ bool maxChoiceOffered({
   if (walletUsd != null && walletUsd + 1e-9 < minimumUsd) return false;
   if (dollarsUsd == null || walletUsd == null) return true;
   return _cents(walletUsd) > _cents(dollarsUsd);
-}
-
-/// The most a Predictions move of the venue cash a bet needs
-/// ([requiredUsd] with [readyUsd] there) can cost from Dollars, for every
-/// estimate the funding can read: [planBetFunding] at the largest fee
-/// share any estimate is believed at ([ShortfallRules.maxRouteFee]; a
-/// higher one falls back to [ShortfallRules.fallbackRouteFee]) and the
-/// route's fixed minimum. Zero when the venue's cash covers it. Pure.
-double predictionsDollarsFundBoundUsd({
-  required double requiredUsd,
-  required double readyUsd,
-}) =>
-    planBetFunding(
-      requiredUsd: requiredUsd,
-      readyUsd: readyUsd,
-      routeFee: ShortfallRules.maxRouteFee,
-      minUsd: kPredictionsMinMoveUsd,
-    ).fundUsd;
-
-/// The most an Investing move for [shortfallUsd] can send from Dollars
-/// when the route's whole cost is at most [flatCostUsd] plus
-/// [ShortfallRules.maxRouteFee] of what is sent (the quote guard refuses
-/// more): the engine's target ([OrderFundingEngine.targetUsd]) plus the
-/// flat cost, grossed up by that share, to the cent above, never under
-/// the rail's [minMoveUsd]. `HyperliquidVenueFunder.sizeFunding` never
-/// sends more for such a route, its top-ups included. Zero when nothing
-/// is short. Pure.
-double investingDollarsFundBoundUsd({
-  required double shortfallUsd,
-  required double flatCostUsd,
-  double minMoveUsd = 0,
-}) {
-  if (!shortfallUsd.isFinite || shortfallUsd <= 1e-6) return 0;
-  final target = OrderFundingEngine.targetUsd(shortfallUsd: shortfallUsd);
-  final flat = flatCostUsd.isFinite && flatCostUsd > 0 ? flatCostUsd : 0.0;
-  final bound = ((target + flat) / (1 - ShortfallRules.maxRouteFee) * 100 -
-              1e-9)
-          .ceilToDouble() /
-      100;
-  final min = minMoveUsd.isFinite && minMoveUsd > 0
-      ? (minMoveUsd * 100 - 1e-9).ceilToDouble() / 100
-      : 0.0;
-  return bound > min ? bound : min;
 }
 
 /// The Dollars → Investing route as one estimate prices it: a flat part
@@ -166,33 +145,6 @@ class RouteCostModel {
             100;
     return fund > minUsd ? fund : (minUsd * 100 - 1e-9).ceilToDouble() / 100;
   }
-}
-
-/// The Dollars row's figure: the largest amount, to the cent, in
-/// `[0, upperUsd]` whose move ([fundBoundFor]: zero when the venue's cash
-/// covers it, null when it cannot be bounded) fits in [dollarsUsd] with
-/// [kSlipMaxMoveHeadroom] to spare, and never less than [venueMaxUsd]
-/// (what the venue's cash alone funds, no move at all). Every amount up
-/// to it is funded from Dollars alone: the funding swaps Bitcoin only
-/// when Dollars are short of the move (`decideOrderSources`). Pure.
-double dollarsOnlyMaxUsd({
-  required double venueMaxUsd,
-  required double upperUsd,
-  required double dollarsUsd,
-  required double? Function(double amountUsd) fundBoundFor,
-}) {
-  final venue = venueMaxUsd.isFinite && venueMaxUsd > 0 ? venueMaxUsd : 0.0;
-  final dollars = dollarsUsd.isFinite && dollarsUsd > 0 ? dollarsUsd : 0.0;
-  final funded = slipMaxFundableUsd(
-    upperUsd: upperUsd,
-    fits: (amount) {
-      final bound = fundBoundFor(amount);
-      if (bound == null) return false;
-      if (bound <= 0) return true;
-      return bound * (1 + kSlipMaxMoveHeadroom) <= dollars + 1e-9;
-    },
-  );
-  return funded > venue ? funded : venue;
 }
 
 /// Test seam: stands in for the sheet, answering what the person picked

@@ -323,6 +323,14 @@ class _BetSlipDraft extends ChangeNotifier {
   bool ledgerBusy = false;
   bool ledgerPending = false;
 
+  /// The stake the Max choice's "Dollars" row wrote (max_choice_sheet
+  /// .dart). While the stake is that figure or less the bet's funding
+  /// takes no Bitcoin leg (founder, 8 December 2026: picking Dollars must
+  /// really not swap Bitcoin). Null: no such pick stands (a larger stake
+  /// typed since, the other row picked, or Max filled with nothing to
+  /// choose).
+  double? dollarsOnlyMaxUsd;
+
   /// A Ledger market buy stopped because the price moved past the signed
   /// maximum: the maximum a new review would name, for "Retry at 85¢".
   double? ledgerRetryPrice;
@@ -1171,12 +1179,28 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// read (null: the fallback spread), for the Bitcoin leg's fee line.
   double? _fundingBitcoinSpread;
 
+  /// The Dollars to Predictions route as Max sizes on it: the venue's
+  /// live estimate for a move of the whole reach ([_maxRouteForUsd]), read
+  /// once when the ticket first needs it ([_wantMaxRoute]) and again when
+  /// that reach changes. "Available" is the figure Max writes (founder, 8
+  /// December 2026), so it must not shift when the plan of the stake just
+  /// written is read. A read: it moves nothing.
+  OrderFundingPlan? _maxRoute;
+  double? _maxRouteForUsd;
+  bool _maxRouteReading = false;
+  DateTime? _maxRouteFailedAt;
+
+  /// A failed read of [_maxRoute] is not asked again for this long; the
+  /// figures stand on the stake's own plan, else the fallback share.
+  static const _kMaxRouteRetryAfter = Duration(seconds: 30);
+
   /// What funding the placed bet cost (every leg, estimated), held from
   /// its approval for the receipt's fee. Null when nothing moved.
   double? _placedFundingFeeUsd;
 
   /// What the spending Bitcoin lands, as the Max chip last counted it
-  /// (zero on a Ledger): `bet_slip_available_tapped`'s `bitcoin_usd`.
+  /// (zero on a Ledger, and while it is too small to swap):
+  /// `bet_slip_available_tapped`'s `bitcoin_usd`.
   double _maxBitcoinUsd = 0;
 
   /// Read once in initState: dispose must not touch `ref`.
@@ -1939,6 +1963,11 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       _draft.amountMethod = 'keypad';
       _spendAllBudgetUsd = null;
     }
+    // A stake above what the "Dollars" row wrote is no longer that pick.
+    final dollarsPick = _draft.dollarsOnlyMaxUsd;
+    if (dollarsPick != null && usdc > dollarsPick + 1e-9) {
+      _draft.dollarsOnlyMaxUsd = null;
+    }
     // The keypad writes the raw typed string, so a keystroke that leaves
     // the parsed value alone ('10' -> '10.' -> '10.0') still has to
     // repaint the big figure. Always rebuild, only assign when it moved.
@@ -1979,6 +2008,17 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// edited. It rides the pending bet so preparation re-sizes the stake
   /// against the executable best ask (see `PendingBetIntent`).
   double? _spendAllBudgetUsd;
+
+  /// The stake on the slip is the one the Max choice's "Dollars" row
+  /// wrote, or less ([_BetSlipDraft.dollarsOnlyMaxUsd]): this bet's
+  /// funding takes no Bitcoin leg, the Investing cash covers what Dollars
+  /// lack ([decideOrderSources], `useBitcoin: false`). A typed stake with
+  /// no such pick keeps the founder's order (Bitcoin before the other
+  /// venue).
+  bool get _fundDollarsOnly {
+    final pick = _draft.dollarsOnlyMaxUsd;
+    return !_isLedger && pick != null && _amount > 0 && _amount <= pick + 1e-9;
+  }
 
   /// The price Max sized its fee reserve at, which the Deposit-door check
   /// below uses too so a Max stake never reads as unaffordable.
@@ -3517,6 +3557,12 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       await _openDollarsDoor();
       return;
     }
+    // A "Dollars" Max pick swaps no Bitcoin: what Investments lack comes
+    // from outside, as for a wallet holding none.
+    if (_fundDollarsOnly) {
+      await _openInvestmentsReceive(shown);
+      return;
+    }
     final read = ProviderScope.containerOf(context, listen: false).read;
     _updateState(() {
       _buyInFlight = true;
@@ -3721,6 +3767,38 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     return plan;
   }
 
+  /// Asks for [_maxRoute] when Max reaches past the venue's cash by
+  /// [reachUsd] and no read stands for that reach. Called from build.
+  void _wantMaxRoute(double reachUsd) {
+    if (_maxRouteReading || !reachUsd.isFinite || reachUsd <= 0) return;
+    final readFor = _maxRouteForUsd;
+    if (readFor != null && (reachUsd - readFor).abs() < 0.005) return;
+    final failed = _maxRouteFailedAt;
+    if (failed != null &&
+        DateTime.now().difference(failed) < _kMaxRouteRetryAfter) {
+      return;
+    }
+    _maxRouteReading = true;
+    unawaited(() async {
+      try {
+        final plan = await readBetFunding(
+          ref.read(predictionsVenueFunderProvider),
+          requiredUsd: reachUsd,
+          readyUsd: 0,
+        );
+        if (!mounted) return;
+        _maxRoute = plan;
+        _maxRouteForUsd = reachUsd;
+        _maxRouteFailedAt = null;
+      } catch (_) {
+        _maxRouteFailedAt = DateTime.now();
+      } finally {
+        _maxRouteReading = false;
+        if (mounted) _updateState(() {});
+      }
+    }());
+  }
+
   /// Reads the venue's estimate for the stake on the slip while it is
   /// short of venue cash, so the ticket can show the move's fee and the
   /// button can say what Dollars are missing before any tap. One read per
@@ -3839,7 +3917,10 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     // Investing cash only for what those cannot cover (founder decision,
     // 15 October 2026: venue to venue is the slow way;
     // [decideOrderSources]). Only when even that falls short is it the
-    // Receive sheet, nothing queued.
+    // Receive sheet, nothing queued. A stake the Max choice's "Dollars"
+    // row wrote takes no Bitcoin leg ([_fundDollarsOnly]; founder, 8
+    // December 2026): the Investing cash covers what Dollars lack, under
+    // the same one approval, its legs bound as below.
     var pullFirst = false;
     OrderSources? sources;
     if (_dollarsUsd() + 1e-9 < plan.fundUsd) {
@@ -3862,6 +3943,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         shownAddUsd: fromAdd ? _bitcoinTapAddUsd : null,
         sized: fromAdd ? _bitcoinTapPlan : null,
         investmentsCover: reach + 1e-9 >= plan.fundUsd,
+        useBitcoin: !_fundDollarsOnly,
       );
       if (!mounted) return;
       pullFirst = sources.route == OrderSourceRoute.otherVenue;
@@ -5421,6 +5503,10 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     double? spendable;
     // Dollars plus the other venue's reachable cash (hot slip only).
     var otherSpendable = 0.0;
+    // A hot slip's "Available" reads the figure Max writes, put in once
+    // Max is worked out below (founder, 8 December 2026: the line read
+    // $20.15, everything added up before fees, while Max wrote $18.88).
+    var availableIsMax = false;
     String available;
     if (widget.ledgerWalletId case final walletId?) {
       final buyingPower = ref.watch(ledgerPmBuyingPowerProvider(walletId));
@@ -5460,25 +5546,29 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         }
         spendable = (cash - committed).clamp(0.0, double.infinity);
       }
-      // "Available" is the whole spendable Investments: this account's
-      // free cash plus Dollars and the other venue's reachable cash (the
-      // figure the one-balance planner draws on), never the Predictions
-      // cash alone. Max works on the same figure (below).
+      // The rest of Investments a bet draws on: Dollars and the other
+      // venue's reachable cash (the figure the one-balance planner draws
+      // on), never the Predictions cash alone. Max works on it (below),
+      // and "Available" is Max: the line's states stay as they were, its
+      // figure is written once Max is known.
       otherSpendable = ref
           .watch(investmentsSpendableExcludingProvider(
               OneBalanceVenue.predictions))
           .maxUsd;
       ref.watch(venueCashRefreshProvider);
+      availableIsMax = widget.sendPick == null &&
+          !trading.hasError &&
+          !orders.hasError &&
+          spendable != null;
       available = trading.hasError || orders.hasError
           ? context.l10n.feeUiBalanceUnavailable
-          : spendable == null
+          : spendable == null || availableIsMax
               ? context.l10n.betSlipBalanceUpdating
+              // Send mode before its gift's reach is known: as it was.
               : context.l10n.betSlipAvailableAmount(formatDollars(
                   slipAvailableUsd(
                       venueUsd: spendable,
                       otherSpendableUsd: otherSpendable,
-                      // Funded bets draw on the spending Bitcoin too; the
-                      // line only (Max and the minimum keep their figure).
                       bitcoinUsd:
                           ref.watch(spendingBitcoinLandingUsdProvider))));
     }
@@ -5531,11 +5621,15 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     // so it is not a spend-all of the venue's cash.
     var maxIsFunded = false;
     // The Max choice's Dollars figure (max_choice_sheet.dart): the largest
-    // stake the venue's cash and the wallet's Dollars fund with no Bitcoin
-    // swapped, the move sized on the route's worst believed fee. Null
-    // until the venue's cash is read.
+    // stake all the money already in dollars funds with no Bitcoin
+    // swapped: the venue's cash, the wallet's Dollars and the Investing
+    // cash within reach (founder, 8 December 2026; it used to stop at the
+    // wallet's Dollars). Null until the venue's cash is read.
     double? dollarsMaxStake;
     var dollarsMaxIsFunded = false;
+    // The first read of the route Max sizes on is in flight: the figure
+    // is not known yet ([_maxRoute]).
+    var maxRouteUnread = false;
     final maxFeePrice = _isLimitMode
         ? orderPrice
         : min(orderPrice, currentPrice.clamp(0.0001, 0.9999).toDouble());
@@ -5549,15 +5643,19 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       final reserve = !_isLedger && !_isLimitMode
           ? PolymarketMarketBuyQuote.roundingHeadroom
           : 0.0;
-      maxStake = terms.maxNotionalFor(budget, maxFeePrice, reserve: reserve);
+      final venueOnly =
+          terms.maxNotionalFor(budget, maxFeePrice, reserve: reserve);
+      maxStake = venueOnly;
+      dollarsMaxStake = venueOnly;
       // A hot slip's Max works on the whole wallet: the largest stake this
       // slip's own funding check passes (the venue's cash, else a move the
       // rest of Investments and what the spending Bitcoin lands cover, the
       // move's cost counted; founder, 28 October 2026). Past what
       // Investments hold, the tap converts the Bitcoin first, as for a
-      // typed stake.
+      // typed stake. Bitcoin too small to swap counts for nothing
+      // ([orderBitcoinLandingUsdProvider]; founder, 8 December 2026).
       final bitcoinUsd =
-          _isLedger ? 0.0 : ref.watch(spendingBitcoinLandingUsdProvider);
+          _isLedger ? 0.0 : ref.watch(orderBitcoinLandingUsdProvider);
       _maxBitcoinUsd = bitcoinUsd;
       if (!_isLedger &&
           otherSpendable + bitcoinUsd > 0 &&
@@ -5569,54 +5667,72 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
                     OneBalanceVenue.predictions))
                 .valueOrNull ??
             ref.watch(orderDollarsProvider);
-        final reach = min(otherSpendable, reachRead) + bitcoinUsd;
+        // Dollars and the Investing cash within reach.
+        final dollarsReach = min(otherSpendable, reachRead);
+        // With no Bitcoin swapped, Dollars too small to move on count
+        // for nothing ([slipDollarsReachUsd]).
+        final dollarsAloneReach = slipDollarsReachUsd(
+            reachUsd: dollarsReach,
+            dollarsUsd: ref.watch(orderDollarsProvider));
         final ready = _predictionsReady(venueCash);
-        final held = _fundingPlan;
-        final funded = slipMaxFundableUsd(
-          upperUsd: terms.maxNotionalFor(
-              budget + otherSpendable + bitcoinUsd, maxFeePrice,
-              reserve: reserve),
-          fits: (stake) {
-            final required = _predictionsRequired(terms, stakeUsd: stake);
-            if (required <= ready + 1e-9) return true;
-            final plan = held != null && held.fundUsd > 0
-                ? planBetFunding(
-                    requiredUsd: required,
-                    readyUsd: ready,
-                    routeFee: 1 - held.arrivingUsd / held.fundUsd,
-                    minUsd: held.minUsd)
-                : planBetFunding(requiredUsd: required, readyUsd: ready);
-            return plan.fundUsd * (1 + kSlipMaxMoveHeadroom) <=
-                reach + 1e-9;
-          },
-        );
-        if (funded > maxStake) {
-          maxStake = funded;
-          maxIsFunded = true;
+        // The route as read for the whole reach, so the figure does not
+        // move with the stake typed; until it is read, the stake's plan.
+        if (widget.sendPick == null) {
+          _wantMaxRoute(dollarsReach + bitcoinUsd);
+          // Only the first read keeps the figure back: after one that
+          // failed, the fallback's figure stands while it is tried again.
+          maxRouteUnread = _maxRoute == null &&
+              _maxRouteReading &&
+              _maxRouteFailedAt == null;
         }
-      }
-      final venueMax = maxStake;
-      dollarsMaxStake = maxIsFunded
-          ? terms.maxNotionalFor(budget, maxFeePrice, reserve: reserve)
-          : venueMax;
-      if (!_isLedger && cash != null && _depositBlock == null) {
-        final dollars = ref.watch(orderDollarsProvider);
-        final ready = _predictionsReady(cash);
-        final venueOnly = dollarsMaxStake;
-        final fromDollars = dollarsOnlyMaxUsd(
-          venueMaxUsd: venueOnly,
-          upperUsd: terms.maxNotionalFor(budget + dollars, maxFeePrice,
-              reserve: reserve),
-          dollarsUsd: dollars,
-          fundBoundFor: (stake) => predictionsDollarsFundBoundUsd(
-              requiredUsd: _predictionsRequired(terms, stakeUsd: stake),
-              readyUsd: ready),
-        );
+        final held = _maxRoute ?? _fundingPlan;
+        // What the bet's funding sends for a stake (zero: the venue's
+        // cash covers it).
+        double fundFor(double stake) {
+          final required = _predictionsRequired(terms, stakeUsd: stake);
+          if (required <= ready + 1e-9) return 0;
+          final plan = held != null && held.fundUsd > 0
+              ? planBetFunding(
+                  requiredUsd: required,
+                  readyUsd: ready,
+                  routeFee: 1 - held.arrivingUsd / held.fundUsd,
+                  minUsd: held.minUsd)
+              : planBetFunding(requiredUsd: required, readyUsd: ready);
+          return plan.fundUsd;
+        }
+
+        // One rule on two reaches ([slipMaxWithReachUsd]): the money
+        // already in dollars, then that plus the Bitcoin that can be
+        // swapped.
+        double maxWith(double bitcoin) => slipMaxWithReachUsd(
+              venueMaxUsd: venueOnly,
+              upperUsd: terms.maxNotionalFor(
+                  budget + otherSpendable + bitcoin, maxFeePrice,
+                  reserve: reserve),
+              reachUsd:
+                  bitcoin > 0 ? dollarsReach + bitcoin : dollarsAloneReach,
+              fundUsdFor: fundFor,
+            );
+        final fromDollars = maxWith(0);
         if (fromDollars > venueOnly) {
           dollarsMaxStake = fromDollars;
           dollarsMaxIsFunded = true;
         }
+        final funded = bitcoinUsd > 0 ? maxWith(bitcoinUsd) : fromDollars;
+        if (funded > venueOnly) {
+          maxStake = funded;
+          maxIsFunded = true;
+        }
       }
+    }
+
+    // "Available" is the figure Max writes for the whole wallet, to the
+    // cent it writes ([_filledAmountUsd]), so the two never disagree
+    // (founder, 8 December 2026). A Ledger keeps its own line; send mode
+    // its gift's reach (above).
+    if (availableIsMax && maxStake != null && !maxRouteUnread) {
+      available = context.l10n.betSlipAvailableAmount(
+          formatDollars(_filledAmountUsd(maxStake, 100)));
     }
 
     if (widget.sendPick != null) {
@@ -5629,10 +5745,10 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     // What the Max choice offers (max_choice_sheet.dart), on the figures
     // just worked out. A Ledger and send mode have no choice; the whole
     // wallet waits while the Bitcoin's value is not known yet, never a
-    // figure without it.
+    // figure without it. Bitcoin too small to swap is none: no sheet.
     final choiceBitcoin = _isLedger || widget.sendPick != null
         ? 0.0
-        : ref.watch(spendingBitcoinLandingKnownUsdProvider);
+        : ref.watch(orderBitcoinLandingKnownUsdProvider);
     _maxChoiceBitcoinUsd = choiceBitcoin;
     _maxChoiceDollarsBudget = dollarsMaxIsFunded ? null : spendable;
     _maxChoiceWalletBudget = maxIsFunded ? null : spendable;
@@ -6029,8 +6145,12 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
                                 ? () => _onMaxTapped(maxStake!,
                                     maxIsFunded ? null : spendable)
                                 : null,
-                            maxLocked:
-                                _buyInFlight || ledgerLocked || activelyPlacing,
+                            // Shut too while its figure is being read
+                            // (the line beside it says "Updating").
+                            maxLocked: _buyInFlight ||
+                                ledgerLocked ||
+                                activelyPlacing ||
+                                maxRouteUnread,
                             advancedModified:
                                 _advancedSummary(orderPrice, fundedMax: fundedMaxPrice) != null,
                           ),
@@ -6373,8 +6493,8 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// [advancedModified]), then one row under the figure: the market's
   /// minimum at the left until a stake is typed or while it is under it
   /// ([belowMinimum] paints it red), and [available] at the right (the
-  /// whole wallet: Dollars, both venues' cash and what the spending
-  /// Bitcoin lands). There is no
+  /// figure Max writes: the largest stake the whole wallet funds, Dollars,
+  /// both venues' cash and the Bitcoin that can be swapped). There is no
   /// TextField on this step, so the OS keyboard never opens over the
   /// ticket; the pinned [AmountKeypad] under the form is the only way in.
   /// [note] is one quiet line under them.
@@ -6387,7 +6507,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     return BigAmountDisplay(
       prefix: r'$',
       amountText: _amountController.text,
-      // The whole wallet's balance at the right of the minimum's row.
+      // What Max writes, at the right of the minimum's row.
       trailingCaption: available,
       minimumOnOwnLine: true,
       // The minimum until a stake is typed, then just the figure; it
@@ -6441,7 +6561,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null));
 
   /// The spending Bitcoin's landing value for the choice (null: not known
-  /// yet; zero: none, or a Ledger / send mode).
+  /// yet; zero: none, too small to swap, or a Ledger / send mode).
   double? _maxChoiceBitcoinUsd = 0;
 
   /// The venue's cash a Max of that figure spends all of (null: the
@@ -6457,10 +6577,12 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     });
   }
 
-  /// The Max chip: with Bitcoin the stake could use, the choice between
-  /// what Dollars fund and the whole wallet (founder, 1 December 2026);
-  /// otherwise the whole of [walletStake] at once, as always. Either way
-  /// the figure goes in through [_fillAmount], Max's own path.
+  /// The Max chip: with Bitcoin the stake could really swap, the choice
+  /// between what the money already in dollars funds and the whole wallet
+  /// (founder, 1 December 2026); otherwise the whole of [walletStake] at
+  /// once, as always. Either way the figure goes in through [_fillAmount],
+  /// Max's own path, and a "Dollars" pick is remembered so its bet swaps
+  /// no Bitcoin ([_fundDollarsOnly]).
   Future<void> _onMaxTapped(double walletStake, double? walletBudget) async {
     // A second tap while the sheet is up does nothing.
     if (_maxSheetOpen) return;
@@ -6472,6 +6594,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         walletUsd: latest.walletUsd,
         minimumUsd: minimum)) {
       _fillAmount(walletStake, 100, budget: walletBudget);
+      _draft.dollarsOnlyMaxUsd = null;
       return;
     }
     _maxSheetOpen = true;
@@ -6485,10 +6608,12 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         minimumUsd: minimum,
         onChosen: (choice, usd) {
           if (!mounted) return;
+          final dollars = choice == MaxChoice.dollars;
           _fillAmount(usd, 100,
-              budget: choice == MaxChoice.dollars
-                  ? _maxChoiceDollarsBudget
-                  : _maxChoiceWalletBudget);
+              budget:
+                  dollars ? _maxChoiceDollarsBudget : _maxChoiceWalletBudget,
+              countsBitcoin: !dollars);
+          _draft.dollarsOnlyMaxUsd = dollars ? _amount : null;
         },
       );
     } finally {
@@ -6502,12 +6627,25 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// Writes [pct] percent of [cash] into the figure. The quick-percent
   /// row this replaced is gone from every ticket (owner decision); the
   /// Max chip beside the number stakes all of it.
-  void _fillAmount(double cash, int pct, {double? budget}) {
-    final target = (cash * pct).floorToDouble() / 100;
+  ///
+  /// [countsBitcoin] false: the Max choice's "Dollars" row wrote it, so
+  /// none of it is the spending Bitcoin's (the event's `bitcoin_usd`).
+  void _fillAmount(double cash, int pct,
+      {double? budget, bool countsBitcoin = true}) {
+    final target = _filledAmountUsd(cash, pct);
     if (target <= 0) return;
     _spendAllBudgetUsd = pct >= 100 ? budget : null;
-    _writeFilledAmount(target, pct >= 100 ? 'max' : 'quick_$pct');
+    _writeFilledAmount(target, pct >= 100 ? 'max' : 'quick_$pct',
+        countsBitcoin: countsBitcoin);
   }
+
+  /// The figure [_fillAmount] writes for [pct] percent of [cash]: what
+  /// the "Available" line shows for Max, the very cent. A figure already
+  /// in cents is written as it is (601.56 times 100 is a hair under 60156
+  /// in a double, and must not lose its cent: the Max choice's row, this
+  /// line and the field are one figure).
+  static double _filledAmountUsd(double cash, int pct) =>
+      (cash * pct + 1e-6).floorToDouble() / 100;
 
   /// The primary button while the stake is under the market's floor: it
   /// reads the minimum and a tap stakes exactly that ([_effectiveMinBetUsd]),
@@ -6573,7 +6711,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
   /// no chip was tapped, so no chip haptic or event. [haptic] false keeps
   /// the event but leaves the haptic to the placement that follows.
   void _writeFilledAmount(double target, String method,
-      {bool fromChip = true, bool haptic = true}) {
+      {bool fromChip = true, bool haptic = true, bool countsBitcoin = true}) {
     _fillingAmount = true;
     _amountController.text = target == target.roundToDouble()
         ? target.toStringAsFixed(0)
@@ -6586,9 +6724,10 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
     TrackingService.track('bet_slip_available_tapped', params: {
       'chip': method == 'min' ? 'min' : 'max',
       // What the chip wrote, exact; on Max, what the spending Bitcoin
-      // lands of it (since kute-wallet d0f76b8 Max counts it too).
+      // lands of it (since kute-wallet d0f76b8 Max counts it too; none
+      // when it is too small to swap or the "Dollars" row wrote it).
       ...TrackingService.exactUsd('amount_usd', target),
-      if (method != 'min' && _maxBitcoinUsd > 0)
+      if (method != 'min' && countsBitcoin && _maxBitcoinUsd > 0)
         ...TrackingService.exactUsd('bitcoin_usd', _maxBitcoinUsd),
     });
   }
@@ -7354,7 +7493,10 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         arrivingUsd: plan.arrivingUsd,
         dollarsUsd: _dollarsUsd(),
         venue: OneBalanceVenue.predictions,
-        bitcoinMaxUsd: bitcoinMaxLandingUsd(cachedSpendingBitcoin(ref.read)),
+        // No Bitcoin leg to price on a "Dollars" Max pick.
+        bitcoinMaxUsd: _fundDollarsOnly
+            ? 0
+            : bitcoinMaxLandingUsd(cachedSpendingBitcoin(ref.read)),
         bitcoinSpread: _fundingBitcoinSpread ?? BitcoinLegRules.fallbackSpread,
         otherVenues: venueCashCandidatesNow(ref.read),
       );

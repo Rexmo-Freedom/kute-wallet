@@ -2007,8 +2007,35 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     if (parsed != _marginUsd) {
       _amountEdited = true;
       _amountMethod = 'keypad';
+      // An amount above what the "Dollars" row wrote is no longer that
+      // pick.
+      final dollarsPick = _dollarsOnlyMaxUsd;
+      if (dollarsPick != null && parsed > dollarsPick + 1e-9) {
+        _dollarsOnlyMaxUsd = null;
+      }
       _updateDraft(() => _marginUsd = parsed);
     }
+  }
+
+  /// The amount the Max choice's "Dollars" row wrote (max_choice_sheet
+  /// .dart). While the amount is that figure or less the order's funding
+  /// takes no Bitcoin leg (founder, 8 December 2026: picking Dollars must
+  /// really not swap Bitcoin). Null: no such pick stands (a larger amount
+  /// typed since, the other row picked, or Max filled with nothing to
+  /// choose).
+  double? _dollarsOnlyMaxUsd;
+
+  /// The amount on the ticket is the one the "Dollars" row wrote, or less:
+  /// this order's funding takes no Bitcoin leg, the Predictions cash
+  /// covers what Dollars lack ([decideOrderSources], `useBitcoin: false`).
+  /// A typed amount with no such pick keeps the founder's order (Bitcoin
+  /// before the other venue).
+  bool get _fundDollarsOnly {
+    final pick = _dollarsOnlyMaxUsd;
+    return !_isLedger &&
+        pick != null &&
+        _marginUsd > 0 &&
+        _marginUsd <= pick + 1e-9;
   }
 
   /// A key on the simple ticket's built-in keypad. The controller stays the
@@ -2028,8 +2055,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// [haptic] false when an order follows on the same tap and brings its
   /// own. Max and the minimum report `order_slip_available_tapped`, as the
   /// bet slip's chips do; the empty ticket's button ('min_direct') rides
-  /// on the order's own `amount_method`.
-  void _fillAmountChip(double usd, String method, {bool haptic = true}) {
+  /// on the order's own `amount_method`. [countsBitcoin] false: the Max
+  /// choice's "Dollars" row wrote it, so none of it is the spending
+  /// Bitcoin's (the event's `bitcoin_usd`).
+  void _fillAmountChip(double usd, String method,
+      {bool haptic = true, bool countsBitcoin = true}) {
     if (usd <= 0) return;
     if (haptic) HapticFeedback.selectionClick();
     _onKeypadAmount(usd.toStringAsFixed(2));
@@ -2040,9 +2070,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         'venue': 'hyperliquid',
         'kind': isSpot ? 'spot' : 'perp',
         // What the chip wrote, exact; on Max, what the spending Bitcoin
-        // lands of it (since kute-wallet d0f76b8 Max counts it too).
+        // lands of it (since kute-wallet d0f76b8 Max counts it too; none
+        // when it is too small to swap or the "Dollars" row wrote it).
         ...TrackingService.exactUsd('amount_usd', usd),
-        if (method == 'max' && _maxBitcoinUsd > 0)
+        if (method == 'max' && countsBitcoin && _maxBitcoinUsd > 0)
           ...TrackingService.exactUsd('bitcoin_usd', _maxBitcoinUsd),
       });
     }
@@ -2056,7 +2087,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       const MaxChoiceAmounts(dollarsUsd: null, walletUsd: null));
 
   /// The spending Bitcoin's landing value for the choice (null: not known
-  /// yet; zero: none, or a Ledger, a sell, send mode).
+  /// yet; zero: none, too small to swap, or a Ledger, a sell, send mode).
   double? _maxChoiceBitcoinUsd = 0;
 
   /// The smallest order the ticket takes now: a Max figure under it is
@@ -2069,8 +2100,21 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// sized without the route's flat cost could not be funded at Confirm
   /// (review of 1b59aac9). Read at the Max tap when there is none fresh (a
   /// read, nothing moves); a failed read is tried again on the next tap.
+  /// Since "Available" is the figure Max writes (founder, 8 December
+  /// 2026), it is also read once when the ticket first needs it
+  /// ([_wantMaxRoute]), and the line is sized on the last one read until a
+  /// Max tap reads it again.
   RouteCostModel? _maxRoute;
   DateTime? _maxRouteReadAt;
+
+  /// The read of [_maxRoute] under way: one at a time, the Max tap waits
+  /// on the one the ticket already started.
+  Future<void>? _maxRouteRead;
+
+  /// When the last read of the route failed: not read again by itself for
+  /// [_kMaxRouteRetryAfter] (a Max tap reads at once).
+  DateTime? _maxRouteFailedAt;
+  static const Duration _kMaxRouteRetryAfter = Duration(seconds: 30);
 
   /// The last build's answer to "does Max need the route": a move may be
   /// part of it (Dollars, the other venue or Bitcoin to reach).
@@ -2111,8 +2155,25 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     return null;
   }
 
-  /// Reads one estimate of the route for Max. Read, never moved.
-  Future<void> _readMaxRoute() async {
+  /// The ticket's figures need the route and none was read: reads it,
+  /// unless a read is under way or one just failed. Called from build; the
+  /// read answers after the frame. Read, never moved.
+  void _wantMaxRoute() {
+    if (_maxRouteRead != null) return;
+    final failed = _maxRouteFailedAt;
+    if (failed != null &&
+        DateTime.now().difference(failed) < _kMaxRouteRetryAfter) {
+      return;
+    }
+    unawaited(_readMaxRoute());
+  }
+
+  /// Reads one estimate of the route for Max, one read at a time. Read,
+  /// never moved.
+  Future<void> _readMaxRoute() => _maxRouteRead ??=
+      _readMaxRouteOnce().whenComplete(() => _maxRouteRead = null);
+
+  Future<void> _readMaxRouteOnce() async {
     RouteCostModel? model;
     try {
       final probe = _maxRouteProbeUsd;
@@ -2128,21 +2189,25 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _updateDraft(() {
       _maxRoute = model;
       _maxRouteReadAt = model == null ? null : DateTime.now();
+      _maxRouteFailedAt = model == null ? DateTime.now() : null;
     });
   }
 
   /// The Max chip. A Max that needs a move is sized on a real estimate of
   /// the route, read first while the chip waits (inert); when none can be
   /// read, Max is the Investing cash alone, which always places. Then,
-  /// with Bitcoin the order could use, the choice between what Dollars
-  /// fund and the whole wallet (founder, 1 December 2026); otherwise the
-  /// whole wallet at once. Either way the figure goes in through
-  /// [_fillAmountChip], Max's own path. [shownUsd] is the chip's own
-  /// figure, kept for send mode (the gift's reach).
+  /// with Bitcoin the order could really swap, the choice between what
+  /// the money already in dollars funds and the whole wallet (founder, 1
+  /// December 2026); otherwise the whole wallet at once. Either way the
+  /// figure goes in through [_fillAmountChip], Max's own path, and a
+  /// "Dollars" pick is remembered so its order swaps no Bitcoin
+  /// ([_fundDollarsOnly]). [shownUsd] is the chip's own figure, kept for
+  /// send mode (the gift's reach).
   Future<void> _onMaxTapped(double shownUsd) async {
     if (_maxBusy) return;
     if (widget.sendPick != null) {
       _fillAmountChip(shownUsd, 'max');
+      _dollarsOnlyMaxUsd = null;
       return;
     }
     setState(() => _maxBusy = true);
@@ -2159,6 +2224,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       if (!routed) {
         // No estimate to size a move on: the Investing cash alone.
         _fillAmountChip(_maxVenueUsd, 'max');
+        _dollarsOnlyMaxUsd = null;
         return;
       }
       final latest = _maxChoiceLatest;
@@ -2169,6 +2235,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
           minimumUsd: _maxChoiceMinimumUsd)) {
         final wallet = latest.walletUsd;
         _fillAmountChip(wallet ?? _maxVenueUsd, 'max');
+        _dollarsOnlyMaxUsd = null;
         return;
       }
       _maxChoiceAmounts.value = latest;
@@ -2180,7 +2247,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         minimumUsd: _maxChoiceMinimumUsd,
         onChosen: (choice, usd) {
           if (!mounted) return;
-          _fillAmountChip(usd, 'max');
+          final dollars = choice == MaxChoice.dollars;
+          _fillAmountChip(usd, 'max', countsBitcoin: !dollars);
+          _dollarsOnlyMaxUsd = dollars ? _marginUsd : null;
         },
       );
     } finally {
@@ -2189,8 +2258,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   }
 
   /// What the spending Bitcoin lands, as the Max chip last counted it
-  /// (zero on a Ledger or a sell): `order_slip_available_tapped`'s
-  /// `bitcoin_usd`.
+  /// (zero on a Ledger or a sell, and while it is too small to swap):
+  /// `order_slip_available_tapped`'s `bitcoin_usd`.
   double _maxBitcoinUsd = 0;
 
   /// The smallest amount the field can take (margin on a perp, dollars on
@@ -4110,7 +4179,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // The funding engine: Dollars first, then Bitcoin, and the other
     // venue's cash only for what those cannot cover (founder decision, 15
     // October 2026: venue to venue is the slow way; [decideOrderSources]).
-    // Only when even that falls short is it the Receive sheet.
+    // Only when even that falls short is it the Receive sheet. An amount
+    // the Max choice's "Dollars" row wrote takes no Bitcoin leg
+    // ([_fundDollarsOnly]; founder, 8 December 2026): the Predictions cash
+    // covers what Dollars lack, under the same one approval, its legs
+    // bound as below.
     var pullFirst = false;
     OrderSources? sources;
     if (dollars + 1e-9 < fundUsd) {
@@ -4138,6 +4211,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               investmentsUsd: reach - dollars,
             ).route ==
             OrderFundingRoute.move,
+        useBitcoin: !_fundDollarsOnly,
       );
       if (!mounted) return;
       pullFirst = sources.route == OrderSourceRoute.otherVenue;
@@ -5399,6 +5473,12 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       await _openDollarsDoor();
       return;
     }
+    // A "Dollars" Max pick swaps no Bitcoin: what Investments lack comes
+    // from outside, as for a wallet holding none.
+    if (_fundDollarsOnly) {
+      await _openInvestmentsReceive(shown);
+      return;
+    }
     final read = ProviderScope.containerOf(context, listen: false).read;
     setState(() {
       _depositDoorBusy = true;
@@ -6340,11 +6420,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     } else {
       available = withdrawable + (_isLedger ? 0 : spotUsdc);
     }
-    // What the hot ticket's "Available" and Max stand for: the whole
-    // spendable Investments (this account's cash plus Dollars and the
-    // other venue's reachable cash), the figure the one-balance planner
-    // draws on, never the Investing cash alone. A Ledger, and a spot sell
-    // (what is held), keep their own figure.
+    // What the hot ticket's Max stands on: the whole spendable Investments
+    // (this account's cash plus Dollars and the other venue's reachable
+    // cash), the figure the one-balance planner draws on, never the
+    // Investing cash alone. A Ledger, and a spot sell (what is held), keep
+    // their own figure.
     final buysFromInvestments = !_isLedger && !(isSpot && !_isLong);
     final otherSpendableUsd = buysFromInvestments
         ? ref
@@ -6357,24 +6437,14 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         ? slipAvailableUsd(
             venueUsd: available, otherSpendableUsd: otherSpendableUsd)
         : available;
-    // What the "Available" line reads: the same, plus what the spending
-    // Bitcoin can land, since funded orders draw on it too (founder,
-    // 27 October 2026). The line only: Max and the minimum keep
-    // [shownAvailable].
     // Send mode: an amount is judged against what the person can really
     // reach for a gift, whose destination is Dollars
-    // (one_balance/gift_funding.dart): this line, Max below, and the send's
-    // refusal.
+    // (one_balance/gift_funding.dart): the "Available" line, Max below, and
+    // the send's refusal. A hot buy's line is the figure Max writes
+    // ([availableLineUsd], once Max is worked out below).
     final giftReach = widget.sendPick != null && !(isSpot && !_isLong)
         ? ref.watch(giftSpendableProvider)
         : null;
-    final availableLineUsd = giftReach ??
-        (buysFromInvestments
-            ? slipAvailableUsd(
-                venueUsd: available,
-                otherSpendableUsd: otherSpendableUsd,
-                bitcoinUsd: ref.watch(spendingBitcoinLandingUsdProvider))
-            : available);
 
     // Spread guard from the order book (market orders only).
     final spreadPct = ref
@@ -6695,11 +6765,17 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // check passes (the Investing cash, else a move the rest of
     // Investments and what the spending Bitcoin lands cover, the move's
     // cost counted; founder, 28 October 2026). Past what Investments hold,
-    // the tap converts the Bitcoin first, as for a typed order.
+    // the tap converts the Bitcoin first, as for a typed order. Bitcoin
+    // too small to swap counts for nothing
+    // ([orderBitcoinLandingUsdProvider]; founder, 8 December 2026).
     final bitcoinUsd =
-        buysFromInvestments ? ref.watch(spendingBitcoinLandingUsdProvider) : 0.0;
+        buysFromInvestments ? ref.watch(orderBitcoinLandingUsdProvider) : 0.0;
     _maxBitcoinUsd = bitcoinUsd;
     double? fundedMaxUsd;
+    // The same on the money already in dollars alone (Dollars and the
+    // Predictions cash within reach, no Bitcoin): the Max choice's
+    // "Dollars" row.
+    double? fundedDollarsUsd;
     // Max is the whole wallet whatever is typed: it used to be worked out
     // only while the typed amount (or the empty ticket's minimum) was
     // short of the Investing cash ([canDeposit]), so with enough cash
@@ -6717,11 +6793,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         !_reduceOnly &&
         !exitPlan &&
         maxDepositBlock == null;
-    // Every move Max sizes is priced on a real estimate of the route
-    // ([_maxRouteNow]: the flat cost counted), never on the fallback share
-    // alone. Until one is read the chip keeps the figure below for its
-    // own presence only; the tap reads the route first ([_onMaxTapped]).
-    final route = _maxRouteNow();
+    // Every move Max sizes is priced on a real estimate of the route (the
+    // flat cost counted), never on the fallback share alone: a fresh one
+    // ([_maxRouteNow]), else the last one read, which the Max tap reads
+    // again before it writes anything ([_onMaxTapped]).
+    final route = _maxRouteNow() ?? _maxRoute;
     final needsRoute = maxFunds &&
         widget.sendPick == null &&
         otherSpendableUsd + bitcoinUsd > 0;
@@ -6739,61 +6815,90 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               .watch(venueCashReachExcludingProvider(OneBalanceVenue.investing))
               .valueOrNull ??
           dollarsUsd;
-      final reach = math.min(otherSpendableUsd, reachRead) + bitcoinUsd;
-      _maxRouteProbeUsd = math.max(1.0, reach);
+      // Dollars and the Predictions cash within reach.
+      final dollarsReach = math.min(otherSpendableUsd, reachRead);
+      // With no Bitcoin swapped, Dollars too small to move on count for
+      // nothing ([slipDollarsReachUsd]).
+      final dollarsAloneReach =
+          slipDollarsReachUsd(reachUsd: dollarsReach, dollarsUsd: dollarsUsd);
+      _maxRouteProbeUsd = math.max(1.0, dollarsReach + bitcoinUsd);
       final held = _fundPlan;
-      fundedMaxUsd = slipMaxFundableUsd(
-        upperUsd: hypercoreMaxOrderUsd(
-          availableUsd: shownAvailable + bitcoinUsd,
-          leverage: isSpot ? 1 : _leverage,
-          slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
-        ),
-        fits: (margin) {
-          final short = _shortfallNow(marginUsd: margin);
-          if (short <= 0) return true;
-          final target = OrderFundingEngine.targetUsd(shortfallUsd: short);
-          // The route's cost is near flat: the last estimate's cost stands
-          // for any size, never under the fallback share, and never under
-          // what the route read for Max sends for it.
-          final plan = _fundPlanFor(short);
-          final heldCost = held == null
-              ? 0.0
-              : math.max(0.0, held.fundUsd - held.arrivingUsd);
-          var fund = math.max(plan.fundUsd, target + heldCost);
-          if (route != null) fund = math.max(fund, route.fundFor(target));
-          return fund * (1 + kSlipMaxMoveHeadroom) <= reach + 1e-9;
-        },
-      );
-    }
-    // The Max choice (max_choice_sheet.dart): the largest order the
-    // Investing cash and the wallet's Dollars fund with no Bitcoin swapped
-    // (the move bounded on the route's cost as read, every fee share up to
-    // the quote guard's ceiling), beside the whole wallet. Not on a
-    // Ledger, a sell or in send mode; the whole wallet waits while the
-    // Bitcoin's value is not known yet, never a figure without it.
-    if (buysFromInvestments && widget.sendPick == null) {
-      final choiceBitcoin = ref.watch(spendingBitcoinLandingKnownUsdProvider);
-      var dollarsMaxUsd = venueMaxUsd;
-      if (maxFunds && dollarsUsd > 0 && route != null) {
-        dollarsMaxUsd = dollarsOnlyMaxUsd(
-          venueMaxUsd: venueMaxUsd,
-          upperUsd: hypercoreMaxOrderUsd(
-            availableUsd: available + dollarsUsd,
-            leverage: isSpot ? 1 : _leverage,
-            slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
-          ),
-          dollarsUsd: dollarsUsd,
-          fundBoundFor: (margin) => investingDollarsFundBoundUsd(
-              shortfallUsd: _shortfallNow(marginUsd: margin),
-              flatCostUsd: route.costAt(_maxRouteProbeUsd),
-              minMoveUsd: route.minUsd),
-        );
+      // What the order's funding sends for a margin (zero: the Investing
+      // cash covers it).
+      double fundFor(double margin) {
+        final short = _shortfallNow(marginUsd: margin);
+        if (short <= 0) return 0;
+        final target = OrderFundingEngine.targetUsd(shortfallUsd: short);
+        // The route's cost is near flat: the last estimate's cost stands
+        // for any size, never under the fallback share, and never under
+        // what the route read for Max sends for it.
+        final plan = _fundPlanFor(short);
+        final heldCost = held == null
+            ? 0.0
+            : math.max(0.0, held.fundUsd - held.arrivingUsd);
+        var fund = math.max(plan.fundUsd, target + heldCost);
+        if (route != null) fund = math.max(fund, route.fundFor(target));
+        return fund;
       }
+
+      // With no Bitcoin, Confirm's own word on a move Dollars cannot make
+      // alone ([_confirmFunded]): the Predictions cash covers what Dollars
+      // lack with the funding engine's buffer on it, or it is the Receive
+      // sheet. Max asks the same, so it never writes an amount Confirm
+      // turns away.
+      final predictionsReach = math.max(0.0, dollarsReach - dollarsUsd);
+      bool dollarsCover(double fund) =>
+          dollarsUsd + 1e-9 >= fund ||
+          OrderFundingEngine.decide(
+                needUsd: fund,
+                haveHereUsd: dollarsUsd,
+                investmentsUsd: predictionsReach,
+              ).route ==
+              OrderFundingRoute.move;
+
+      // One rule on two reaches ([slipMaxWithReachUsd]): the money already
+      // in dollars, then that plus the Bitcoin that can be swapped.
+      double maxWith(double bitcoin) => slipMaxWithReachUsd(
+            venueMaxUsd: venueMaxUsd,
+            upperUsd: hypercoreMaxOrderUsd(
+              availableUsd: shownAvailable + bitcoin,
+              leverage: isSpot ? 1 : _leverage,
+              slippagePct: _mode == _OrderMode.market ? _slippagePct : 0,
+            ),
+            reachUsd:
+                bitcoin > 0 ? dollarsReach + bitcoin : dollarsAloneReach,
+            fundUsdFor: fundFor,
+            covers: bitcoin > 0 ? null : dollarsCover,
+          );
+      fundedDollarsUsd = maxWith(0);
+      fundedMaxUsd = bitcoinUsd > 0 ? maxWith(bitcoinUsd) : fundedDollarsUsd;
+    }
+    // A figure that needs a move waits for the route: read once when the
+    // ticket first needs it (a read, nothing moves), the line saying the
+    // balance is updating meanwhile, never a figure Max would not write.
+    final routeUnread = needsRoute && route == null;
+    if (routeUnread) _wantMaxRoute();
+    // What Max writes for the whole wallet (null: a Ledger, a sell, send
+    // mode, which keep their own figure).
+    double? hotMaxUsd;
+    // The Max choice (max_choice_sheet.dart): the largest order all the
+    // money already in dollars funds with no Bitcoin swapped (the
+    // Investing cash, the wallet's Dollars and the Predictions cash within
+    // reach; founder, 8 December 2026), beside the whole wallet. Not on a
+    // Ledger, a sell or in send mode; the whole wallet waits while the
+    // Bitcoin's value is not known yet, never a figure without it. Bitcoin
+    // too small to swap is none: no sheet.
+    if (buysFromInvestments && widget.sendPick == null) {
+      final choiceBitcoin = ref.watch(orderBitcoinLandingKnownUsdProvider);
       // Without a route read, a figure that needs a move is not one Max
       // writes: the Investing cash alone stands for it.
-      final walletMaxUsd = needsRoute && route == null
+      final dollarsMaxUsd = routeUnread
+          ? venueMaxUsd
+          : math.max(venueMaxUsd, fundedDollarsUsd ?? 0);
+      final walletMaxUsd = routeUnread
           ? venueMaxUsd
           : math.max(venueMaxUsd, fundedMaxUsd ?? 0);
+      hotMaxUsd = walletMaxUsd;
       _maxChoiceBitcoinUsd = choiceBitcoin;
       _publishMaxChoice(MaxChoiceAmounts(
           dollarsUsd: dollarsMaxUsd,
@@ -6801,6 +6906,28 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     } else {
       _maxChoiceBitcoinUsd = 0;
     }
+    // What the "Available" line reads: on a hot buy the figure Max writes
+    // for the whole wallet, in the amount's own unit (the margin on a
+    // perp, at the ticket's leverage; dollars on spot), so the two never
+    // disagree (founder, 8 December 2026: the line used to add everything
+    // up before fees). The checks around it keep the money figures
+    // ([available], [shownAvailable]).
+    final availableLineUsd = giftReach ??
+        hotMaxUsd ??
+        // Send mode before its gift's reach is known: as it was.
+        (buysFromInvestments
+            ? slipAvailableUsd(
+                venueUsd: available,
+                otherSpendableUsd: otherSpendableUsd,
+                bitcoinUsd: ref.watch(spendingBitcoinLandingUsdProvider))
+            : available);
+    // The route Max needs is being read: the line waits for it (the
+    // first read, or a Max tap's; after one that failed, the Investing
+    // cash's own figure stands while it is tried again).
+    final availableUpdating = hotMaxUsd != null &&
+        routeUnread &&
+        _maxRouteRead != null &&
+        (_maxRouteFailedAt == null || _maxBusy);
     // Nothing is placed in send mode: Max is the gift's reach.
     if (giftReach != null) fundedMaxUsd = giftReach;
     _slipInvestmentsUsd = investmentsUsd;
@@ -7015,7 +7142,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                     )
                   : _buildAmountField(c, available,
                       shownAvailableUsd: availableLineUsd,
-                      balanceKnown: balanceKnown,
+                      balanceKnown: balanceKnown && !availableUpdating,
                       maxUsdOverride: fundedMaxUsd,
                       keypad: true,
                       // Against a held position only a flip has a minimum.
@@ -7031,7 +7158,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
           else
           _buildAmountField(c, available,
               shownAvailableUsd: availableLineUsd,
-              balanceKnown: balanceKnown,
+              balanceKnown: balanceKnown && !availableUpdating,
               maxUsdOverride: fundedMaxUsd,
               keypad: !advanced,
               // Against a held position only a flip has a minimum.
@@ -8937,10 +9064,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   }
 
   /// [available] is this account's own figure (what a spot sell holds);
-  /// [shownAvailableUsd] what "Available" reads for a buy (the whole
-  /// spendable Investments and the spending Bitcoin on a hot ticket; the
-  /// label only) and [maxUsdOverride] the Max, worked out without the
-  /// Bitcoin.
+  /// [shownAvailableUsd] what "Available" reads for a buy (on a hot
+  /// ticket the figure Max writes for the whole wallet; the label only)
+  /// and [maxUsdOverride] the Max chip's own figure. [balanceKnown] false:
+  /// the line says the balance is updating (the account, or the route Max
+  /// is sized on, not read yet).
   Widget _buildAmountField(AppColorsExtension c, double available,
       {double? shownAvailableUsd,
       bool balanceKnown = true,
@@ -8961,10 +9089,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // Simple ticket: the shared hero + the app's own keypad (pinned by the
     // ticket below the form), so the OS keyboard never covers the sheet.
     if (keypad) {
-      // The whole wallet a buy draws on (Dollars, both venues' cash and
-      // what the spending Bitcoin lands); a spot sell says what is held,
-      // the most it can sell. One row under the figure: the minimum at the
-      // left, this at the right.
+      // What Max writes for a buy (the largest order the whole wallet
+      // funds: Dollars, both venues' cash and the Bitcoin that can be
+      // swapped); a spot sell says what is held, the most it can sell. One
+      // row under the figure: the minimum at the left, this at the right.
       final compactAvailLabel = isSpot && !_isLong
           ? availLabel
           : !balanceKnown
@@ -9323,7 +9451,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       arrivingUsd: plan.arrivingUsd,
       dollarsUsd: _dollarsUsd(),
       venue: OneBalanceVenue.investing,
-      bitcoinMaxUsd: bitcoinMaxLandingUsd(cachedSpendingBitcoin(ref.read)),
+      // No Bitcoin leg to price on a "Dollars" Max pick.
+      bitcoinMaxUsd: _fundDollarsOnly
+          ? 0
+          : bitcoinMaxLandingUsd(cachedSpendingBitcoin(ref.read)),
       bitcoinSpread: plan.bitcoinSpread ?? BitcoinLegRules.fallbackSpread,
       otherVenues: venueCashCandidatesNow(ref.read),
     );

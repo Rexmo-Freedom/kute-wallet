@@ -79,11 +79,13 @@ class _Prices extends LivePriceNotifier {
   void addTokens(List<String> tokenIds, {bool pin = true}) {}
 }
 
-/// Predictions hold nothing.
+/// What Predictions hold: nothing, unless the test says otherwise.
+double _predictionsCash = 0;
+
 class _Trading extends PolymarketTradingNotifier {
   @override
   Future<PolymarketTradingState> build() async =>
-      const PolymarketTradingState(usdcBalance: 0);
+      PolymarketTradingState(usdcBalance: _predictionsCash);
 }
 
 class _Currency extends StateNotifier<CurrencyState>
@@ -193,6 +195,12 @@ class _Investing implements VenueCashSource, DirectVenueCashSource {
 class _Env {
   var sends = 0;
 
+  /// What the wallet's own reading says Dollars hold ($5, as the slip is
+  /// pumped unless the test says otherwise); a Bitcoin leg lands [lands]
+  /// more.
+  double dollars = 5;
+  double lands = 15;
+
   BitcoinLegEnv get env => BitcoinLegEnv(
         ownSpark: () async => _ownSpark,
         send: ({
@@ -209,9 +217,9 @@ class _Env {
               estimatedOutUsd: plan.targetUsd,
               minOutUsd: plan.targetUsd);
         },
-        watcher: ({required DateTime since}) => _Landed(),
-        dollarsNow: () => 5,
-        freshDollars: () async => 20,
+        watcher: ({required DateTime since}) => _Landed(dollars, lands),
+        dollarsNow: () => dollars,
+        freshDollars: () async => dollars + lands,
         planDirect: ({
           required OneBalanceVenue venue,
           required double fundUsd,
@@ -236,13 +244,16 @@ class _Env {
 }
 
 class _Landed extends DollarsLandingWatcher {
-  _Landed()
+  _Landed(this.dollars, this.lands)
       : super(
           statusOf: (_) async => null,
-          dollarsNow: () => 5,
+          dollarsNow: () => dollars,
           freshDollars: () async => null,
           kickSync: () {},
         );
+
+  final double dollars;
+  final double lands;
 
   @override
   Future<DollarsLandingOutcome> watch({
@@ -252,7 +263,7 @@ class _Landed extends DollarsLandingWatcher {
     required double enoughUsd,
     void Function()? onSlow,
   }) async =>
-      const DollarsLanded(byStatus: true, freshDollarsUsd: 20);
+      DollarsLanded(byStatus: true, freshDollarsUsd: dollars + lands);
 }
 
 const _outcomes = [
@@ -377,6 +388,7 @@ void main() {
     _env = _Env();
     _funder = _Funder();
     _investing = _Investing();
+    _predictionsCash = 0;
     approvals = [];
     sheets = [];
     events = [];
@@ -844,7 +856,10 @@ void main() {
   }
 
   // Founder, 1 December 2026: Max asks between what Dollars fund and the
-  // whole wallet; Dollars must never swap Bitcoin.
+  // whole wallet; Dollars must never swap Bitcoin. Founder, 8 December
+  // 2026: "Dollars" is all the money already in dollars (the other
+  // venue's cash too), Bitcoin too small to swap counts for nothing, and
+  // the Available line is the figure Max writes.
   group('Max choice', () {
     double rowUsd(WidgetTester tester, String choice) {
       final row = find.byKey(ValueKey('max-choice-$choice'));
@@ -856,43 +871,285 @@ void main() {
       return double.parse(text.substring(1).replaceAll(',', ''));
     }
 
-    testWidgets(
-        'Dollars: the bet it fills is funded from Dollars alone, no Bitcoin '
-        'leg, no Investing cash', (tester) async {
-      debugFreshSpendingBitcoin = () async => (sats: 1000000, usdPerBtc: 60000.0);
+    BigAmountDisplay hero(WidgetTester tester) =>
+        tester.widget<BigAmountDisplay>(find.byType(BigAmountDisplay));
+
+    /// The dollars on the "Available $X" line.
+    double availableUsd(WidgetTester tester) {
+      final line = hero(tester).trailingCaption!;
+      expect(line, startsWith(r'Available $'));
+      return double.parse(
+          line.substring(r'Available $'.length).replaceAll(',', ''));
+    }
+
+    double fieldUsd(WidgetTester tester) =>
+        double.parse(hero(tester).amountText.replaceAll(',', ''));
+
+    Future<void> type(WidgetTester tester, String amount) async {
+      final pad = find.byType(AmountKeypad);
+      for (final key in amount.split('')) {
+        await tester.tap(find.descendant(of: pad, matching: find.text(key)));
+        await tester.pump();
+      }
+      await _frames(tester, 3);
+    }
+
+    /// $50 of Dollars, $7 of Investing cash and plenty of Bitcoin: opens
+    /// the sheet and returns its two figures.
+    Future<({double dollars, double wallet})> openChoice(
+        WidgetTester tester) async {
+      debugFreshSpendingBitcoin =
+          () async => (sats: 1000000, usdPerBtc: 60000.0);
       expect(await policy.refresh(), isTrue);
+      _env.dollars = 50;
       await _pumpSlip(tester,
           initialAmountUsd: null, dollars: 50, bitcoinUsd: 590);
+      final available = availableUsd(tester);
       await tester.tap(find.text('Max'));
       await _frames(tester, 6);
       expect(find.text('Use maximum'), findsOneWidget);
-      final dollars = rowUsd(tester, 'dollars');
-      final wallet = rowUsd(tester, 'wallet');
-      expect(dollars, greaterThan(40));
-      expect(dollars, lessThan(50));
-      expect(wallet, greaterThan(600));
+      final rows =
+          (dollars: rowUsd(tester, 'dollars'), wallet: rowUsd(tester, 'wallet'));
+      // Dollars and the $7 of Investing cash, less what the move costs.
+      expect(rows.dollars, greaterThan(50));
+      expect(rows.dollars, lessThan(57));
+      expect(rows.wallet, greaterThan(600));
+      // The line under the amount is the whole-wallet figure Max writes.
+      expect(available, rows.wallet);
+      return rows;
+    }
+
+    testWidgets(
+        'Dollars: the row counts the Investing cash, and the bet it fills '
+        'is funded from Dollars and that cash, no Bitcoin leg',
+        (tester) async {
+      final rows = await openChoice(tester);
       await tester.tap(find.byKey(const ValueKey('max-choice-dollars')));
       await _frames(tester, 10);
       expect(find.text('Use maximum'), findsNothing);
+      expect(fieldUsd(tester), rows.dollars);
       final picked =
           events.singleWhere((e) => e.$1 == 'max_choice_selected').$2!;
       expect(picked['venue'], 'predictions');
       expect(picked['choice'], 'dollars');
-      expect(events.where((e) => e.$1 == 'bet_slip_available_tapped'),
-          hasLength(1));
+      final tapped =
+          events.where((e) => e.$1 == 'bet_slip_available_tapped').toList();
+      expect(tapped, hasLength(1));
+      expect(tapped.single.$2!.containsKey('bitcoin_usd'), isFalse);
 
       await _tapCta(tester);
       await _frames(tester, 10);
       expect(sheets, isEmpty);
       expect(approvals, hasLength(1));
-      // No Bitcoin leg and no Investing leg bound into the approval.
+      // No Bitcoin leg: the Investing cash, straight in, is the leg bound
+      // into the one approval.
       expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
-      expect(approvals.single.limits[VenueLimit.directLegs], isNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNotNull);
       expect(_env.sends, 0);
-      expect(_investing.direct, isEmpty);
+      expect(_investing.direct, hasLength(1));
+      expect(_investing.direct.single, lessThanOrEqualTo(7));
+      expect(_investing.home, isEmpty);
       expect(_funder.sent, hasLength(1));
       expect(_funder.sent.single, lessThanOrEqualTo(50));
+      final started =
+          events.where((e) => e.$1 == 'order_funding_started').first.$2!;
+      expect(started['funding_source'], isNot('bitcoin'));
+      expect(started['other_venue_used'], isTrue);
       await placeAndFinish(tester);
+      await release(tester);
+    });
+
+    testWidgets(
+        'the same amount typed by hand keeps the usual order: Bitcoin '
+        'brings the rest, the Investing cash is never touched',
+        (tester) async {
+      final rows = await openChoice(tester);
+      // Away from the sheet, nothing picked.
+      await tester.tapAt(const Offset(195, 40));
+      await _frames(tester, 10);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(events.where((e) => e.$1 == 'max_choice_selected'), isEmpty);
+      await type(tester, rows.dollars.toStringAsFixed(2));
+      expect(fieldUsd(tester), rows.dollars);
+
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNull);
+      expect(_env.sends, 1);
+      expect(_investing.direct, isEmpty);
+      expect(_investing.home, isEmpty);
+      await placeAndFinish(tester);
+      await release(tester);
+    });
+
+    testWidgets(
+        'Dollars, then a larger amount typed: the mark is gone and Bitcoin '
+        'is used again', (tester) async {
+      final rows = await openChoice(tester);
+      await tester.tap(find.byKey(const ValueKey('max-choice-dollars')));
+      await _frames(tester, 10);
+      // The figure cleared, then a dollar more than the row wrote.
+      final pad = find.byType(AmountKeypad);
+      final backspace = find.descendant(
+          of: pad, matching: find.byIcon(Icons.backspace_rounded));
+      while (hero(tester).amountText.isNotEmpty) {
+        await tester.tap(backspace);
+        await tester.pump();
+      }
+      await type(tester, (rows.dollars + 1).toStringAsFixed(2));
+      expect(fieldUsd(tester), closeTo(rows.dollars + 1, 1e-9));
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
+      expect(_env.sends, 1);
+      await placeAndFinish(tester);
+      await release(tester);
+    });
+
+    testWidgets(
+        'Dollars and Bitcoin: the bet it fills swaps Bitcoin under the one '
+        'approval', (tester) async {
+      final rows = await openChoice(tester);
+      await tester.tap(find.byKey(const ValueKey('max-choice-wallet')));
+      await _frames(tester, 10);
+      expect(fieldUsd(tester), rows.wallet);
+      final picked =
+          events.singleWhere((e) => e.$1 == 'max_choice_selected').$2!;
+      expect(picked['choice'], 'wallet');
+      final tapped =
+          events.singleWhere((e) => e.$1 == 'bet_slip_available_tapped').$2!;
+      expect(tapped['bitcoin_usd'], 590.0);
+
+      // The leg lands what it was sized for.
+      _env.lands = 595;
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNotNull);
+      expect(_env.sends, 1);
+      expect(_funder.sent, hasLength(1));
+      final record = _container(tester).read(fundedOrdersProvider).single;
+      expect(record.stage, isNot(FundedOrderStage.failed));
+      expect(record.reason, isNull);
+      await placeAndFinish(tester);
+      expect(_container(tester).read(fundedOrdersProvider).single.stage,
+          FundedOrderStage.done);
+      await release(tester);
+    });
+
+    testWidgets(
+        'the founder\'s case: Bitcoin too small to swap opens no sheet, and '
+        'Available is what Max writes', (tester) async {
+      // 8 December 2026: Predictions $6.01, Investing $14.05, Dollars
+      // $0.62 and 233 sats, about $0.10. The line said $20.15 and the
+      // sheet offered $5.81 against $18.88.
+      debugFreshSpendingBitcoin = () async => (sats: 233, usdPerBtc: 60000.0);
+      expect(await policy.refresh(), isTrue);
+      _predictionsCash = 6.01;
+      _investing.cash = 14.05;
+      _env.dollars = 0.62;
+      await _pumpSlip(tester,
+          initialAmountUsd: null, dollars: 0.62, bitcoinUsd: 0.10);
+      final available = availableUsd(tester);
+      // The Predictions cash and what the Investing cash lands, after
+      // fees and the move's cost: never the $20.15 sum, never the dust on
+      // top, and not the $0.62 of Dollars either (under the dollar a
+      // move on into Predictions takes, they cannot join the bet).
+      expect(available, greaterThan(17.9));
+      expect(available, lessThan(18.6));
+
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(events.where((e) => e.$1.startsWith('max_choice_')), isEmpty);
+      expect(fieldUsd(tester), available);
+      // The line does not move once the figure is written.
+      expect(availableUsd(tester), available);
+      final tapped =
+          events.singleWhere((e) => e.$1 == 'bet_slip_available_tapped').$2!;
+      expect(tapped.containsKey('bitcoin_usd'), isFalse);
+      // The bet is the button, not a door for more money.
+      expect(find.byKey(const ValueKey('bet-slip-deposit-door')), findsNothing);
+
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(sheets, isEmpty);
+      expect(approvals, hasLength(1));
+      expect(approvals.single.limits[VenueLimit.fundBtc], isNull);
+      expect(approvals.single.limits[VenueLimit.directLegs], isNotNull);
+      expect(_env.sends, 0);
+      // The Investing cash covers the whole move, straight in; the $0.62
+      // stay where they are, so no step is too small to go.
+      expect(_investing.direct, hasLength(1));
+      expect(_investing.direct.single, lessThanOrEqualTo(14.05));
+      expect(_investing.home, isEmpty);
+      expect(_funder.sent, isEmpty);
+      final record = _container(tester).read(fundedOrdersProvider).single;
+      expect(record.stage, isNot(FundedOrderStage.failed));
+      expect(record.reason, isNull);
+      await placeAndFinish(tester);
+      expect(_container(tester).read(fundedOrdersProvider).single.stage,
+          FundedOrderStage.done);
+      await release(tester);
+    });
+
+    testWidgets(
+        'Dollars under a dollar, counted, gave a Max the bet stopped on: '
+        'typed by hand it still does, so Max never writes it',
+        (tester) async {
+      // The same wallet. A stake past what the Investing cash lands alone
+      // needs the $0.62 too: the plan is approved, the Investing cash
+      // goes, and the Dollars step is refused (under the move's dollar).
+      // Max stays under that stake; the funding path itself is as it was.
+      debugFreshSpendingBitcoin = () async => (sats: 233, usdPerBtc: 60000.0);
+      expect(await policy.refresh(), isTrue);
+      _predictionsCash = 6.01;
+      _investing.cash = 14.05;
+      _env.dollars = 0.62;
+      await _pumpSlip(tester,
+          initialAmountUsd: null, dollars: 0.62, bitcoinUsd: 0.10);
+      final max = availableUsd(tester);
+      await type(tester, (max + 0.40).toStringAsFixed(2));
+      expect(find.byKey(const ValueKey('bet-slip-deposit-door')), findsNothing);
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(approvals, hasLength(1));
+      expect(_investing.direct, hasLength(1));
+      expect(_funder.sent, isEmpty);
+      final record = _container(tester).read(fundedOrdersProvider).single;
+      expect(record.stage, FundedOrderStage.failed);
+      expect(record.reason, 'venue_refused');
+      await release(tester);
+    });
+
+    testWidgets(
+        'while the route Max is sized on is first read, the line says the '
+        'balance is updating and Max waits; then both are one figure',
+        (tester) async {
+      _predictionsCash = 6.01;
+      // The ticket reads the route's share through the venue's own funder.
+      final gate = Completer<void>();
+      PredictionsVenueFunder.debugRouteShare = (_) async {
+        await gate.future;
+        return 0;
+      };
+      await _pumpSlip(tester, initialAmountUsd: null, dollars: 50);
+      expect(hero(tester).trailingCaption, 'Updating balance…');
+      await tester.tap(find.text('Max'), warnIfMissed: false);
+      await _frames(tester, 3);
+      expect(hero(tester).amountText, isEmpty);
+      expect(events.where((e) => e.$1 == 'bet_slip_available_tapped'), isEmpty);
+
+      gate.complete();
+      await _frames(tester, 3);
+      final available = availableUsd(tester);
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      expect(fieldUsd(tester), available);
+      expect(availableUsd(tester), available);
       await release(tester);
     });
 

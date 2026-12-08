@@ -1140,12 +1140,23 @@ void main() {
   });
 
   testWidgets(
-      'Available is the whole wallet, and Max fills an order the ticket '
-      'funds itself', (tester) async {
+      'Available is the whole wallet as Max writes it, and Max fills an '
+      'order the ticket funds itself', (tester) async {
+    String? line() => tester
+        .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+        .trailingCaption;
+    double available() {
+      expect(line(), startsWith(r'Available $'));
+      return double.parse(line()!.substring(r'Available $'.length));
+    }
+
     // $0.49 of Investing cash and $8.10 in Dollars (the founder's case:
-    // the ticket read "Available $0.49").
+    // the ticket read "Available $0.49"). The line is the order the whole
+    // wallet funds, after the move's and the order's costs (founder, 8
+    // December 2026): never the $8.59 sum, which no order can be.
     await _pumpSlip(tester, venueUsd: 0.49, dollarsUsd: 8.10, rail: rail);
-    expect(find.textContaining(r'Available $8.59'), findsOneWidget);
+    expect(available(), greaterThan(5));
+    expect(available(), lessThan(8.59));
     expect(find.textContaining(r'Available $0.49'), findsNothing);
     // The minimum stays, on its own line.
     expect(find.textContaining('Minimum'), findsWidgets);
@@ -1155,6 +1166,7 @@ void main() {
     // the $0.49 here that the move from Dollars covers, so the button is
     // the order, never "Add".
     await _pumpSlip(tester, venueUsd: 0.49, dollarsUsd: 30, rail: rail);
+    final shown = available();
     await tester.tap(find.text('Max'));
     await _frames(tester, 15);
     expect(barPrimaryLabel(tester), startsWith('Long '));
@@ -1164,6 +1176,9 @@ void main() {
     final margin = double.parse(barPrimaryLabel(tester).split(r'$').last);
     expect(margin, greaterThan(25));
     expect(margin, lessThan(30.49));
+    // The line said exactly that, and still does.
+    expect(shown, margin);
+    expect(available(), margin);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
