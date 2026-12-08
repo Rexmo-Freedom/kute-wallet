@@ -17,14 +17,21 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/venue_intents.dart';
+import 'package:kute/l10n/generated/app_localizations.dart';
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/models/currency_conversions.dart';
+import 'package:kute/models/hyperliquid_market.dart' show HlMarketKind;
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/advisor_provider.dart';
 import 'package:kute/providers/currency_conversions_provider.dart';
 import 'package:kute/providers/pending_bet_autofire.dart'
     show kPendingBetAutofireId;
+import 'package:kute/providers/pending_hyperliquid_order_provider.dart'
+    show
+        PendingHlOrderIntent,
+        PendingHlOrderStatus,
+        pendingHyperliquidOrderProvider;
 import 'package:kute/providers/pending_polymarket_bet_provider.dart';
 import 'package:kute/providers/polymarket_bet_controller.dart';
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
@@ -47,6 +54,8 @@ import 'package:kute/services/one_balance/bitcoin_to_venue_leg.dart';
 import 'package:kute/services/one_balance/funded_orders.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart'
     show OneBalanceVenue;
+import 'package:kute/services/one_balance/order_cash_holds.dart'
+    show heldForOrdersUsd;
 import 'package:kute/services/one_balance/order_funding.dart';
 import 'package:kute/services/one_balance/predictions_venue_funder.dart';
 import 'package:kute/services/one_balance/venue_cash_source.dart';
@@ -321,10 +330,13 @@ Future<void> _pumpSlip(WidgetTester tester,
           .overrideWithValue((_) async => window),
       sparkSelfAddressProvider.overrideWith((_) async => _ownSpark),
       // $7 of Investing cash.
-      venueCashPullerProvider.overrideWith((_) => VenueCashPuller(
+      venueCashPullerProvider.overrideWith((ref) => VenueCashPuller(
           sources: [_investing],
           readDollars: () => dollars,
-          minimumUsd: (_) async => 1)),
+          minimumUsd: (_) async => 1,
+          // What other accepted orders hold, as the app wires it.
+          committedUsd: (from, exceptOrderOn) =>
+              heldForOrdersUsd(ref.read, from, exceptOrderOn: exceptOrderOn))),
       bitcoinLegEnvProvider.overrideWith((_) => _env.env),
       orderFundingControllerProvider.overrideWithValue(OrderFundingController(
           funderFor: (_) => _funder, dollarsUsd: () => dollars)),
@@ -1097,13 +1109,15 @@ void main() {
     });
 
     testWidgets(
-        'Dollars under a dollar, counted, gave a Max the bet stopped on: '
-        'typed by hand it still does, so Max never writes it',
+        'Dollars under a dollar next to the Investing cash: a stake typed '
+        'past Max is short before Confirm, nothing approved, nothing moved',
         (tester) async {
       // The same wallet. A stake past what the Investing cash lands alone
-      // needs the $0.62 too: the plan is approved, the Investing cash
-      // goes, and the Dollars step is refused (under the move's dollar).
-      // Max stays under that stake; the funding path itself is as it was.
+      // would need the $0.62 too, and Dollars under the move's dollar
+      // cannot go on. It used to be approved all the same: the Investing
+      // cash went and the Dollars step was then refused. No leg under its
+      // own minimum is ever approved (8 December 2026): the slip is short
+      // here, its plain door, and the tap moves nothing.
       debugFreshSpendingBitcoin = () async => (sats: 233, usdPerBtc: 60000.0);
       expect(await policy.refresh(), isTrue);
       _predictionsCash = 6.01;
@@ -1113,15 +1127,143 @@ void main() {
           initialAmountUsd: null, dollars: 0.62, bitcoinUsd: 0.10);
       final max = availableUsd(tester);
       await type(tester, (max + 0.40).toStringAsFixed(2));
-      expect(find.byKey(const ValueKey('bet-slip-deposit-door')), findsNothing);
+      await _frames(tester, 3);
+      expect(
+          find.byKey(const ValueKey('bet-slip-deposit-door')), findsOneWidget);
       await _tapCta(tester);
       await _frames(tester, 10);
-      expect(approvals, hasLength(1));
-      expect(_investing.direct, hasLength(1));
+      expect(approvals, isEmpty);
+      expect(_investing.direct, isEmpty);
+      expect(_investing.home, isEmpty);
       expect(_funder.sent, isEmpty);
-      final record = _container(tester).read(fundedOrdersProvider).single;
-      expect(record.stage, FundedOrderStage.failed);
-      expect(record.reason, 'venue_refused');
+      expect(_env.sends, 0);
+      expect(_container(tester).read(fundedOrdersProvider), isEmpty);
+      // The way to add money, as on any slip that is short.
+      expect(sheets, ['receive']);
+      await release(tester);
+    });
+
+    // The founder's sequence of 8 December 2026 on the ticket itself: an
+    // Investing order of $10.53 on its way ($8.33 ready at Investing),
+    // Predictions $6.84, Dollars $0.62, Bitcoin too small to swap.
+    PendingHlOrderIntent investingOrder() => PendingHlOrderIntent(
+          coin: 'BTC',
+          kind: HlMarketKind.perp,
+          isLong: true,
+          marginUsd: 10.53,
+          leverage: 1,
+          slippagePct: 1,
+          expectedPx: 100000,
+          marketLabel: 'BTC',
+          status: PendingHlOrderStatus.awaitingBalance,
+          fundUsd: 2.63,
+          requiredUsd: 10.53,
+          readyAtQueueUsd: 8.33,
+          arrivingUsd: 2.41,
+        );
+
+    Future<void> foundersWallet(WidgetTester tester,
+        {double? initialAmountUsd}) async {
+      debugFreshSpendingBitcoin = () async => (sats: 233, usdPerBtc: 60000.0);
+      expect(await policy.refresh(), isTrue);
+      _predictionsCash = 6.84;
+      _investing.cash = 8.33;
+      _env.dollars = 0.62;
+      await _pumpSlip(tester,
+          initialAmountUsd: initialAmountUsd, dollars: 0.62, bitcoinUsd: 0.10);
+    }
+
+    testWidgets(
+        'an Investing order on its way holds its cash: Available and Max '
+        'leave it out, and count it again once the order is over',
+        (tester) async {
+      await foundersWallet(tester);
+      // Before the order: the Investing cash is the bet's to reach.
+      final free = availableUsd(tester);
+      expect(free, greaterThan(13.5));
+
+      final orders =
+          _container(tester).read(pendingHyperliquidOrderProvider.notifier);
+      orders.setIntent(investingOrder());
+      await _frames(tester, 6);
+      // The Predictions cash alone, fees off: never the $16.45 the report
+      // shows, and not the $0.62 either (under the dollar a move takes).
+      final held = availableUsd(tester);
+      expect(held, lessThan(6.84));
+      expect(held, greaterThan(6.2));
+      await tester.tap(find.text('Max'));
+      await _frames(tester, 6);
+      expect(find.text('Use maximum'), findsNothing);
+      expect(fieldUsd(tester), held);
+      expect(availableUsd(tester), held);
+
+      // The order ends unplaced: its cash is free again.
+      orders.updateStatus(PendingHlOrderStatus.failed, errorMessage: 'no');
+      await _frames(tester, 6);
+      expect(availableUsd(tester), free);
+      await release(tester);
+    });
+
+    testWidgets(
+        'the founder\'s \$8 bet while the order is on its way: short before '
+        'Confirm, nothing approved, nothing pulled from Investing',
+        (tester) async {
+      await foundersWallet(tester, initialAmountUsd: 8);
+      // With the Investing cash free the bet is the button.
+      expect(find.byKey(const ValueKey('bet-slip-deposit-door')), findsNothing);
+
+      final orders =
+          _container(tester).read(pendingHyperliquidOrderProvider.notifier);
+      orders.setIntent(investingOrder());
+      await _frames(tester, 6);
+      expect(
+          find.byKey(const ValueKey('bet-slip-deposit-door')), findsOneWidget);
+      await _tapCta(tester);
+      await _frames(tester, 10);
+      expect(approvals, isEmpty);
+      expect(_investing.direct, isEmpty);
+      expect(_investing.home, isEmpty);
+      expect(_funder.sent, isEmpty);
+      expect(_env.sends, 0);
+      expect(_container(tester).read(fundedOrdersProvider), isEmpty);
+      expect(sheets, ['receive']);
+
+      // The order fills or fails: the same bet is the button again.
+      orders.updateStatus(PendingHlOrderStatus.failed, errorMessage: 'no');
+      await _frames(tester, 6);
+      expect(find.byKey(const ValueKey('bet-slip-deposit-door')), findsNothing);
+      await release(tester);
+    });
+
+    testWidgets(
+        'a bet that stopped with nothing moved says so, and its button '
+        'promises no retry the same check would refuse', (tester) async {
+      await foundersWallet(tester, initialAmountUsd: 8);
+      final c = _container(tester);
+      c.read(pendingHyperliquidOrderProvider.notifier).setIntent(
+          investingOrder());
+      // The bet's funding stopped before anything moved (its one leg was
+      // refused): the record the chain leaves.
+      final runs = c.read(fundedOrdersProvider.notifier);
+      final id = runs.start(
+          const FundedOrderLabel(
+              venue: OneBalanceVenue.predictions,
+              orderUsd: 8,
+              side: 'Yes',
+              market: 'Will it rain?',
+              marketKey: 'yes-token'),
+          stage: FundedOrderStage.preparing);
+      runs.stop(id, stage: FundedOrderStage.failed, reason: 'not_sent');
+      await _frames(tester, 6);
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(BetSlipSheet)));
+      expect(find.text(l10n.betActionNotCompleted), findsOneWidget);
+      expect(find.textContaining('is in Dollars'), findsNothing);
+      expect(find.textContaining('Tap to place'), findsNothing);
+      // The plain door: the bet, no "Try again".
+      expect(
+          find.byKey(const ValueKey('bet-slip-deposit-door')), findsOneWidget);
+      expect(_cta(tester).label, isNot(contains(l10n.walletsTryAgain)));
       await release(tester);
     });
 

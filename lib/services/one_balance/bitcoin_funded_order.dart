@@ -127,6 +127,7 @@ import 'package:kute/services/one_balance/venue_cash_source.dart'
         VenueCashFor,
         VenueCashPullOutcome,
         VenueCashPuller,
+        kVenueCashOnwardMinimumUsd,
         venueCashWaitFor;
 import 'package:kute/services/one_balance/venue_funder.dart'
     show RouteUnavailable, VenueCashDestination, VenueMoveResult;
@@ -1676,19 +1677,33 @@ Future<OrderSources> decideOrderSources(
     return const OrderSources(OrderSourceRoute.dollars);
   }
   // What Investments lack as a whole: the X an "Add" tap showed.
-  final missing =
+  var missing =
       BitcoinLegRules.addUsd(fundUsd: fund, investmentsUsd: dollars + other);
   if (shownAddUsd != null &&
       shownAddUsd > 0 &&
       missing > shownAddUsd + 0.005) {
     return OrderSources(OrderSourceRoute.addChanged, missingUsd: missing);
   }
-  final otherCovers = investmentsCover ?? missing <= 0;
+  // Dollars under the dollar a move on into a venue takes cannot go next
+  // to the other venue's cash alone (no leg under its own minimum is ever
+  // approved, 8 December 2026; `VenueCashPuller.plan` leaves them out):
+  // without Bitcoin joining them the other venue has to cover the whole
+  // move, or Investments are short of it, by what they lack without those
+  // Dollars. Next to a Bitcoin leg they count as before (they go on with
+  // its dollars, or the direct leg covers them: `planDirectBitcoinLeg`).
+  final stuck = dollars > 0 && dollars < kVenueCashOnwardMinimumUsd;
+  final otherAlone = other + 1e-9 >= fund;
+  final otherCovers =
+      (investmentsCover ?? missing <= 0) && (!stuck || otherAlone);
+  // What the other venue gives on its own route.
+  final otherShare = _ceilSourceCents(stuck ? fund : fund - dollars);
+  if (stuck && !otherAlone && missing <= 0) {
+    missing = BitcoinLegRules.addUsd(fundUsd: fund, investmentsUsd: other);
+  }
   if (!useBitcoin) {
     // The answer a wallet with no Bitcoin gets below, nothing read.
     return otherCovers
-        ? OrderSources(OrderSourceRoute.otherVenue,
-            otherVenueUsd: _ceilSourceCents(fund - dollars))
+        ? OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare)
         : OrderSources(OrderSourceRoute.insufficient, missingUsd: missing);
   }
 
@@ -1710,8 +1725,7 @@ Future<OrderSources> decideOrderSources(
           bitcoinUsd: all, plan: first.plan);
     case SlipFundingRoute.unavailable:
       return otherCovers
-          ? OrderSources(OrderSourceRoute.otherVenue,
-              otherVenueUsd: _ceilSourceCents(fund - dollars))
+          ? OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare)
           : OrderSources(OrderSourceRoute.unavailable, missingUsd: missing);
     case SlipFundingRoute.insufficient:
       break;
@@ -1753,8 +1767,7 @@ Future<OrderSources> decideOrderSources(
     max = (split.bitcoinUsd * 0.95 * 100).floorToDouble() / 100;
   }
   if (otherCovers) {
-    return OrderSources(OrderSourceRoute.otherVenue,
-        otherVenueUsd: _ceilSourceCents(fund - dollars));
+    return OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare);
   }
   return OrderSources(OrderSourceRoute.insufficient, missingUsd: missing);
 }
@@ -1833,11 +1846,13 @@ Future<OtherVenuePlan> planOtherVenueCash(
   }
   final destination = venueCashDestinationOf(venue);
   // The puller counts Dollars itself: what it is asked for is the move
-  // less what the leg lands.
+  // less what the leg lands. The leg's dollars go on with the Dollars
+  // held, so Dollars under the move's own minimum still count next to it.
   final plan = await puller.plan(
     neededUsd: fundUsd - addUsd,
     exclude: venue,
     destination: destination,
+    onwardWithUsd: addUsd,
   );
   return OtherVenuePlan(
     otherUsd: ((other * 100) - 1e-9).ceilToDouble() / 100,
@@ -2836,6 +2851,14 @@ class _FundedChain {
         _landedAt = _now();
         journey.bitcoinLanded(venue);
         _landed(step, 'bitcoin');
+        // The Bitcoin's dollars are this order's until its move takes
+        // them on: no order accepted meanwhile counts them
+        // (committed_funds.dart).
+        try {
+          _ref
+              .read(committedFundsProvider.notifier)
+              .holdLandedDollars(venue, usd: r.plan.targetUsd, runId: id);
+        } catch (_) {}
         orders.update(
             id,
             (rec) =>

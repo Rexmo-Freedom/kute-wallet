@@ -509,6 +509,69 @@ void main() {
     await release(tester);
   });
 
+  // 8 December 2026: can a second ticket on the SAME venue spend the cash
+  // of an order already accepted? Queued or placing, no (it was already
+  // taken off the ready cash). Held behind its live funding chain, not
+  // queued yet, it could: an order small enough to need no funding sized
+  // on the first order's cash.
+  testWidgets(
+      'an order on another market held behind its funding chain owns its '
+      'Investing cash: this ticket cannot place from it', (tester) async {
+    debugFreshSpendingBitcoin = () async => (sats: 0, usdPerBtc: 60000.0);
+    await _pumpSlip(tester, rail, funder, venueUsd: 20, dollarsUsd: 0);
+    final c = ProviderScope.containerOf(
+        tester.element(find.byType(HlOrderSlipSheet)));
+    // An ETH order of $15 accepted a moment ago: $13 of it is the cash
+    // here, $2 on its way; its chain is live, the order not queued yet.
+    final run = c.read(fundedOrdersProvider.notifier).start(
+        const FundedOrderLabel(
+            venue: OneBalanceVenue.investing,
+            orderUsd: 15,
+            side: 'Long',
+            market: 'ETH',
+            marketKey: 'ETH'),
+        stage: FundedOrderStage.adding);
+    c.read(pendingHyperliquidOrderProvider.notifier).setIntent(
+        PendingHlOrderIntent(
+            coin: 'ETH',
+            kind: HlMarketKind.perp,
+            isLong: true,
+            marginUsd: 15,
+            leverage: 1,
+            slippagePct: 1,
+            expectedPx: 3000,
+            marketLabel: 'ETH',
+            fundUsd: 2,
+            requiredUsd: 15,
+            fundedRunId: run));
+    for (final k in ['1', '9']) {
+      await tester.tap(find.text(k).last);
+      await tester.pump();
+    }
+    await _frames(tester);
+    // $19 no longer fits the $5 that is free: it would need funding, and
+    // a second funded order waits for the first. Nothing to tap.
+    await confirm(tester);
+    // The tap is refused before anything is approved, sent or placed.
+    expect(events.where((e) => e == 'hyperliquid_order_blocked'), hasLength(1));
+    expect(approvals, isEmpty);
+    expect(funder.sent, isEmpty);
+    expect(sheets, isEmpty);
+
+    // The first order is over: the cash is this ticket's again, and the
+    // same tap goes through.
+    c.read(fundedOrdersProvider.notifier).stop(run,
+        stage: FundedOrderStage.failed, reason: 'not_sent');
+    c.read(pendingHyperliquidOrderProvider.notifier).clear();
+    await _frames(tester);
+    expect(barPrimaryLabel(tester), endsWith(r'$19.00'));
+    await confirm(tester);
+    expect(events.where((e) => e == 'hyperliquid_order_blocked'), hasLength(1),
+        reason: 'not blocked a second time');
+    expect(approvals, isEmpty, reason: 'placed from its own cash, no funding');
+    await release(tester);
+  });
+
   testWidgets(
       'no estimate to be had: Max is the Investing cash alone, which places; '
       'the next tap reads the route again', (tester) async {

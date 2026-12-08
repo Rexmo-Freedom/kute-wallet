@@ -5009,6 +5009,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// [_shownAddUsd] as it was at the Add tap: what the leg converts.
   double? _bitcoinTapAddUsd;
 
+  /// Whether the "Add" door's tap is the stopped order again (the Bitcoin
+  /// covers what is missing, [slipStoppedDoorIsRetry]): only then does it
+  /// read "Try again". Set by the build.
+  bool _doorIsRetry = false;
+
   /// The order an empty hot ticket's button stands for (the market's
   /// minimum), while nothing is typed. Set by the build.
   double? _emptyMinimumUsd;
@@ -5648,15 +5653,27 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     final held = ref
         .read(committedFundsProvider.notifier)
         .heldUsd(MoneyPlace.investing, exceptHeldOn: OneBalanceVenue.investing);
+    // An order accepted on ANOTHER market and still held behind its live
+    // funding chain (its Bitcoin or its legs on their way, not queued
+    // yet) owns its cash here just the same: this ticket could place from
+    // it without funding anything, and the first order then found its
+    // cash gone (8 December 2026; order_cash_holds.dart holds it against
+    // the other venue's tickets). Never this market's own order: its
+    // ticket shows that order's steps.
+    final otherHeld = queued != null &&
+        queued.coin != market.coin &&
+        PendingHyperliquidOrderNotifier.blocksNewOrder(
+            queued, ref.read(fundedOrdersProvider));
     return hlSlipReadyUsd(
       withdrawableUsd: ref.read(hyperliquidWithdrawableProvider),
       spotUsdc: spot,
       // A funded order still queued or placing owns the money it moved;
       // a bet's leg about to leave owns its share.
-      queuedRequiredUsd: (PendingHyperliquidOrderNotifier.isActive(queued)
-              ? PendingHlOrderAutoFire.requiredFor(queued!)
-              : 0) +
-          held,
+      queuedRequiredUsd:
+          (PendingHyperliquidOrderNotifier.isActive(queued) || otherHeld
+                  ? PendingHlOrderAutoFire.requiredFor(queued!)
+                  : 0) +
+              held,
       // A sweep carrying the venue's cash home right now: none of it is
       // this order's (the funding then covers the whole order).
       sweeping: ref.exists(venueSweeperProvider) &&
@@ -6751,12 +6768,21 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // The rest of Investments (Dollars plus the other venue's cash): the
     // order moves what it needs from there inside the same Confirm, and
     // only when even that is short does the button become "Add".
+    // Dollars under the dollar a move on takes cannot join the
+    // Predictions cash ([slipDollarsReachUsd]): an order that needs them
+    // is short here, before Confirm, never approved and then refused with
+    // the Predictions leg gone (8 December 2026). What a bet on its way
+    // at Predictions holds is not in this reach either
+    // (order_cash_holds.dart).
     final investmentsUsd = fundPlan == null || dollarsUsd + 1e-9 >= fundPlan.fundUsd
         ? dollarsUsd
-        : (ref
-                .watch(venueCashReachExcludingProvider(OneBalanceVenue.investing))
-                .valueOrNull ??
-            dollarsUsd);
+        : slipDollarsReachUsd(
+            reachUsd: ref
+                    .watch(venueCashReachExcludingProvider(
+                        OneBalanceVenue.investing))
+                    .valueOrNull ??
+                dollarsUsd,
+            dollarsUsd: dollarsUsd);
     final canFundFromDollars = fundPlan != null &&
         openBlock == null &&
         investmentsUsd + 1e-9 >= fundPlan.fundUsd;
@@ -6954,6 +6980,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       dollarsShort = _shownAddUsd!;
       _warmBitcoinLeg();
     }
+    // A stopped order's door reads "Try again" only while its tap is the
+    // same order again: the Bitcoin covers what is missing.
+    _doorIsRetry = !_isLedger &&
+        slipStoppedDoorIsRetry(bitcoinAddUsd: bitcoinAdd, bitcoinUsd: bitcoinUsd);
     // An earlier order on this market (from a ticket closed meanwhile) is
     // still being looked up after an unclear answer: this one waits, so it
     // is never a duplicate of an order the venue took. Not this ticket's
@@ -7683,7 +7713,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
                         funded.failed &&
                         !_advancedStopReset &&
                         !belowMin &&
-                        (primaryKind == 'trade' || primaryKind == 'deposit')
+                        (primaryKind == 'trade' ||
+                            (primaryKind == 'deposit' && _doorIsRetry))
                     ? '${_strings.walletsTryAgain} · $primaryLabel'
                     : primaryLabel,
                     onPrimary: primaryAction,

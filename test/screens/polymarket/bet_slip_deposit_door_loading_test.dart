@@ -985,9 +985,12 @@ void main() {
         'the journey under it; a stop mid second leg brings the typed slip '
         'back', (tester) async {
       expect(await policy.refresh(), isTrue);
+      // Dollars hold what the record's first leg brought: the stop below
+      // says the money is in Dollars, and the button promises the same
+      // bet again only while a tap can fund it (8 December 2026).
       await _pumpSlip(
           tester, Future.value(const PolymarketTradingState(usdcBalance: 8)),
-          dollars: 0, initialAmountUsd: 20, funded: const []);
+          dollars: 20.06, initialAmountUsd: 20, funded: const []);
       final funded = ProviderScope.containerOf(
               tester.element(find.byType(BetSlipSheet)))
           .read(fundedOrdersProvider.notifier) as _Funded;

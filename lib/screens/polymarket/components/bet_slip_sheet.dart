@@ -7263,14 +7263,22 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
           ? _fundingPlan!
           : planBetFunding(requiredUsd: required, readyUsd: ready);
       // Dollars plus Investing cash: the bet pulls what Dollars lack.
+      // Dollars under the dollar a move on takes cannot join the
+      // Investing cash ([slipDollarsReachUsd]): a stake that needs them
+      // is short here, before Confirm, never approved and then refused
+      // with the Investing leg gone (8 December 2026). What an order on
+      // its way at Investing holds is not in this reach either
+      // (order_cash_holds.dart).
       final dollarsOnly = ref.watch(orderDollarsProvider);
       final dollars = dollarsOnly + 1e-9 >= plan.fundUsd
           ? dollarsOnly
-          : (ref
-                  .watch(venueCashReachExcludingProvider(
-                      OneBalanceVenue.predictions))
-                  .valueOrNull ??
-              dollarsOnly);
+          : slipDollarsReachUsd(
+              reachUsd: ref
+                      .watch(venueCashReachExcludingProvider(
+                          OneBalanceVenue.predictions))
+                      .valueOrNull ??
+                  dollarsOnly,
+              dollarsUsd: dollarsOnly);
       var missing = slipDollarsShortfallUsd(
           topUpUsd: plan.fundUsd, dollarsUsd: dollars);
       // The button names exactly what the Bitcoin leg would add for the
@@ -7292,6 +7300,14 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
         _warmBitcoinLeg();
       }
       if (missing > 0) {
+        // "Try again" only while the tap is the same bet again (the
+        // Bitcoin covers what is missing); else the door is the plain
+        // one, as on any slip that is short.
+        final retry = !_isLedger &&
+            slipStoppedDoorIsRetry(
+                bitcoinAddUsd: bitcoinAdd,
+                bitcoinUsd: ref.watch(orderBitcoinLandingUsdProvider));
+        String doorLabel(String label) => retry ? again(label) : label;
         final door = _depositDoor(
           // Busy while the tap is worked out (the bitcoin read, the prefill)
           // and while it runs the bet; shut until the tap (and the Dollars
@@ -7303,7 +7319,7 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
           // Only the bet ("Place $12.00 on No"), never the top-up it
           // needs (owner decision): the tap draws on the whole wallet. An
           // empty slip (the tap places the minimum) says the minimum.
-          label: again(_emptyStake
+          label: doorLabel(_emptyStake
               ? _betCtaLabel(selected, stake, empty: true)
               : _betCtaLabel(selected, stake)),
         );

@@ -444,4 +444,82 @@ void main() {
       expect(again.forNewOrder, 10);
     });
   });
+
+  // 8 December 2026: money a leg brings into Dollars FOR an order (the
+  // other venue's cash come home, its Bitcoin swapped) is that order's
+  // from the landing until its move takes it on.
+  group('Dollars that landed for an order', () {
+    test(
+        'are held for it from the landing: an order on the other venue '
+        'accepted before the move on sees only the rest', () async {
+      // $2 of the person's own; the Investing order's own Dollars share
+      // has already left.
+      final w = _World(2);
+      addTearDown(w.c.dispose);
+      final run = w.runs.start(_order, stage: FundedOrderStage.preparing);
+      // $4.10 comes home from Predictions for it.
+      w.set(6.10);
+      w.ledger
+          .holdLandedDollars(OneBalanceVenue.investing, usd: 4.10, runId: run);
+      expect(w.forNewOrder, closeTo(2, 1e-9));
+      // A bet accepted now cannot take them.
+      expect(
+          w.ledger.commitDollars(OneBalanceVenue.predictions,
+              usd: 6, dollarsUsd: w.read),
+          isFalse);
+      expect(w.ledger.dollarsShortUsd(OneBalanceVenue.predictions, 6), 4);
+      // The order's own move sees all of them and takes them on.
+      expect(
+          w.ledger.availableFor(OneBalanceVenue.investing, dollarsUsd: w.read),
+          closeTo(6.10, 1e-9));
+      final funded = await w.fund(OneBalanceVenue.investing, 4.10);
+      expect(funded, isA<OrderFundingFunded>());
+      expect(w.investing.sent, [4.10]);
+      await _settle();
+      expect(w.forNewOrder, closeTo(2, 1e-9));
+    });
+
+    test('are added to the share the order still holds of Dollars', () {
+      final w = _World(5);
+      addTearDown(w.c.dispose);
+      final run = w.runs.start(_order, stage: FundedOrderStage.preparing);
+      expect(
+          w.ledger
+              .commitDollars(OneBalanceVenue.investing, usd: 3, runId: run),
+          isTrue);
+      w.set(9);
+      w.ledger.holdLandedDollars(OneBalanceVenue.investing, usd: 4);
+      expect(w.ledger.heldUsd(MoneyPlace.dollars), closeTo(7, 1e-9));
+      expect(w.forNewOrder, closeTo(2, 1e-9));
+      expect(w.ledger.heldOn(MoneyPlace.dollars, OneBalanceVenue.investing)!.runId,
+          run);
+    });
+
+    test('before the reading shows the landing, others see less, never more',
+        () {
+      final w = _World(2);
+      addTearDown(w.c.dispose);
+      final run = w.runs.start(_order, stage: FundedOrderStage.preparing);
+      w.ledger
+          .holdLandedDollars(OneBalanceVenue.investing, usd: 4.10, runId: run);
+      expect(w.forNewOrder, 0);
+      w.set(6.10);
+      expect(w.forNewOrder, closeTo(2, 1e-9));
+    });
+
+    test('are free again the moment the order is over', () {
+      final w = _World(6.10);
+      addTearDown(w.c.dispose);
+      final run = w.runs.start(_order, stage: FundedOrderStage.preparing);
+      w.ledger
+          .holdLandedDollars(OneBalanceVenue.investing, usd: 4.10, runId: run);
+      expect(w.forNewOrder, closeTo(2, 1e-9));
+      // Stopped with the money in Dollars ("Tap to place").
+      w.runs.stop(run,
+          stage: FundedOrderStage.ready,
+          reason: 'timeout',
+          moneyAt: FundedMoneyAt.investments);
+      expect(w.forNewOrder, closeTo(6.10, 1e-9));
+    });
+  });
 }

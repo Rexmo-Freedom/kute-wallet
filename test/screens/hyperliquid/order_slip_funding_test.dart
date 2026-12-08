@@ -800,8 +800,11 @@ void main() {
         'while the money moves: the order on top, the '
         'journey under it; a stop mid second leg brings the typed ticket '
         'back', (tester) async {
+      // Dollars hold what the record's first leg brought: the stop below
+      // says the money is in Dollars, and the button promises the same
+      // order again only while a tap can fund it (8 December 2026).
       await _pumpSlip(tester,
-          venueUsd: 8, dollarsUsd: 0, rail: rail, funded: const []);
+          venueUsd: 8, dollarsUsd: 20.06, rail: rail, funded: const []);
       await _typeOnKeypad(tester, '20');
       final funded = ProviderScope.containerOf(
               tester.element(find.byType(HlOrderSlipSheet)))
@@ -854,6 +857,25 @@ void main() {
       expect(find.byType(MarketSideToggle), findsOneWidget);
       // The button is the same order again, said so.
       expect(barPrimaryLabel(tester), startsWith('Try again · '));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets(
+        'a stopped order the wallet cannot fund again (no Dollars, no '
+        'Bitcoin): the button is the plain one, never "Try again"',
+        (tester) async {
+      await _pumpSlip(tester,
+          venueUsd: 8, dollarsUsd: 0, rail: rail, funded: const []);
+      await _typeOnKeypad(tester, '20');
+      final funded = ProviderScope.containerOf(
+              tester.element(find.byType(HlOrderSlipSheet)))
+          .read(fundedOrdersProvider.notifier) as _Funded;
+      funded.put([_secondLeg(stopped: true)]);
+      await _frames(tester);
+      expect(find.byKey(const ValueKey('order-slip-funded-stop')),
+          findsOneWidget);
+      expect(barPrimaryLabel(tester), r'Long $20.00');
+      expect(find.textContaining('Try again'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 

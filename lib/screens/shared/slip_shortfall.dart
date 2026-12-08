@@ -26,6 +26,14 @@
 // hero's arriving line reads), the button says "Deposit incoming" instead
 // of offering a second one, and the slip re-reads the venue's cash until
 // the money lands; the autofire places the queued order by itself.
+//
+// A stopped funding says only what is true (8 December 2026: a bet read
+// "Your $8.00 is in Dollars. Tap to place." with a "Try again" button
+// while nothing had moved and Dollars held $0.62). [fundedStopLine] names
+// a place only when the run put money there, with the amount that is
+// there, and reads "nothing moved" otherwise; the door under it says "Try
+// again" only when a tap would start a funding the same check accepts
+// ([slipStoppedDoorIsRetry]), and is the ticket's plain button otherwise.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -494,6 +502,23 @@ double slipDollarsReachUsd({
   return math.max(0.0, reach - dollars);
 }
 
+/// Whether the button of a ticket whose funding stopped, and which is
+/// now short of money (its door), may still read "Try again · ...": only
+/// when the tap IS the same order again, the Bitcoin that can be swapped
+/// ([bitcoinUsd], `orderBitcoinLandingUsdProvider`) covering what its leg
+/// would add ([bitcoinAddUsd], `BitcoinLegRules.addUsd`). Otherwise the
+/// tap opens the way to add money, and the button is the ticket's plain
+/// "not enough" one (founder, 8 December 2026: "Try again · Place $9.00
+/// on Yes" stood over $0.62 of Dollars, a retry the same check refused).
+bool slipStoppedDoorIsRetry({
+  required double bitcoinAddUsd,
+  required double bitcoinUsd,
+}) =>
+    bitcoinAddUsd.isFinite &&
+    bitcoinAddUsd > 0 &&
+    bitcoinUsd.isFinite &&
+    bitcoinUsd + 1e-9 >= bitcoinAddUsd;
+
 /// Test seam: stands in for the Investments Receive sheet [openSlipReceive]
 /// opens, with the X the slip's button named.
 @visibleForTesting
@@ -909,6 +934,15 @@ class SlipFundingSteps extends StatelessWidget {
 /// the venue stay there as its cash (available); funds still in Dollars
 /// are in Investments.
 ///
+/// The line is only ever what is true (founder, 8 December 2026: a bet
+/// whose one leg, from Investing, was refused with nothing moved read
+/// "Your $8.00 is in Dollars. Tap to place." over $0.62 of Dollars). A
+/// stop with nothing moved (`not_sent`) says the rail's own words, else
+/// that the action did not complete and to check the balance; a stop
+/// with part of the money landed names that place and that amount
+/// ([FundedOrderRecord.movedUsd]), as the Bitcoin path names what its leg
+/// added.
+///
 /// [ticketReset]: the ticket the order came from is back to a plain 1x
 /// order (an Advanced order that stopped), so the line never invites the
 /// same order again: it says where the money is and what the ticket is.
@@ -939,19 +973,28 @@ String fundedStopLine(
     'round_price_moved' => r.message ?? l10n.slipFundingPriceMoved,
     _ => r.message,
   };
+  // The amount the place is named with: what the chain knows landed there
+  // when it is not the whole order's ([FundedOrderRecord.movedUsd]), else
+  // what the Bitcoin leg added, else the order's own.
+  final moved = r.movedUsd;
+  final part = moved != null && moved.isFinite && moved > 0 ? moved : null;
+  final atVenue = part ?? r.label.orderUsd;
+  final inDollars =
+      part ?? (r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd);
   final where = switch (r.moneyAt) {
     FundedMoneyAt.venue => venue == OneBalanceVenue.predictions
-        ? l10n.slipFundingInPredictions(money(r.label.orderUsd))
+        ? l10n.slipFundingInPredictions(money(atVenue))
         : ticketReset
-            ? l10n.slipFundingInInvestingNormalTicket(money(r.label.orderUsd))
-            : l10n.slipFundingInInvesting(money(r.label.orderUsd)),
+            ? l10n.slipFundingInInvestingNormalTicket(money(atVenue))
+            : l10n.slipFundingInInvesting(money(atVenue)),
     FundedMoneyAt.investments => ticketReset
-        ? l10n.slipFundingInDollarsNormalTicket(money(
-            r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd))
-        : l10n.slipFundingReadyToPlace(money(
-            r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd)),
+        ? l10n.slipFundingInDollarsNormalTicket(money(inDollars))
+        : l10n.slipFundingReadyToPlace(money(inDollars)),
     FundedMoneyAt.bitcoin || null => null,
   };
+  // Nothing to say at all (a stop with no words and no place): the plain
+  // "this did not complete", never an empty line.
+  if (what == null && where == null) return l10n.betActionNotCompleted;
   return [if (what != null) what, if (where != null) where].join(' ');
 }
 
