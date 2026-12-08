@@ -64,6 +64,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 
+import 'package:kute/screens/shared/send/send_branta_payee.dart'
+    show SendVerifiedByBranta;
 import 'package:kute/screens/shared/send/send_destination_analytics.dart';
 import 'package:kute/models/advisor_context.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
@@ -2232,6 +2234,7 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
       _showSent(destination,
           amountUnits: settled.quote.amountIn,
           recipient: recipient,
+          verifiedPayee: confirmedPayee?.name,
           detail: detail);
     } catch (e) {
       // NOTHING IS RETRIED HERE, on any rail. A declined step-up is
@@ -2507,6 +2510,7 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
   void _showSent(UsdSendDestination destination,
       {required BigInt amountUnits,
       required String recipient,
+      String? verifiedPayee,
       String? detail}) {
     final navigator = Navigator.of(context);
     final l10n = context.l10n;
@@ -2518,10 +2522,17 @@ class _UsdSendScreenState extends ConsumerState<UsdSendScreen>
         message: l10n.confirmationSentToWallet(
             '${destination.displaySymbol} · ${destination.chainDisplayName}'),
         amount: '\$${_formatUsdUnits(amountUnits)}',
-        contextLine: recipient.isEmpty
-            ? null
-            : l10n.confirmationSentToRecipient(
-                PaymentTransactionOverlay.shortRecipient(recipient)),
+        // A payee Branta verified on the Review is named in place of the
+        // address, with the Review's line under it.
+        contextLine: verifiedPayee != null && verifiedPayee.isNotEmpty
+            ? l10n.confirmationSentToRecipient(verifiedPayee)
+            : recipient.isEmpty
+                ? null
+                : l10n.confirmationSentToRecipient(
+                    PaymentTransactionOverlay.shortRecipient(recipient)),
+        verified: verifiedPayee != null && verifiedPayee.isNotEmpty
+            ? const SendVerifiedByBranta()
+            : null,
         detail: detail,
         onDone: navigator.pop,
       ),

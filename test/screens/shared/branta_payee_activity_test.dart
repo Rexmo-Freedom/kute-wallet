@@ -187,7 +187,13 @@ void main() {
         find.descendant(
             of: grid, matching: find.byKey(const ValueKey('send-branta-logo'))),
         findsOneWidget);
-    // The unverified send next to it: "Sent", its own mark.
+    // The verified square wears Send's tick after its title; the
+    // unverified send next to it: "Sent", its own mark, no tick.
+    expect(
+        find.descendant(
+            of: grid,
+            matching: find.byKey(const ValueKey('activity-branta-verified'))),
+        findsOneWidget);
     expect(find.descendant(of: grid, matching: find.text('Sent')),
         findsOneWidget);
     // The list asked Branta nothing.
@@ -221,6 +227,9 @@ void main() {
     await pumpRows(tester, [receiptLightningSend(), _dollarSend(), _plainSend()]);
     expect(find.text('Sent to Strike'), findsNWidgets(2));
     expect(find.byKey(const ValueKey('send-branta-logo')), findsNWidgets(2));
+    // Each verified row wears the tick after its title; the plain one none.
+    expect(find.byKey(const ValueKey('activity-branta-verified')),
+        findsNWidgets(2));
     // The amounts are the rows' own: ₿2,100 out, $25.00 out.
     expect(find.textContaining('2,100'), findsWidgets);
     expect(find.textContaining('25.00'), findsWidgets);

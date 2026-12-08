@@ -850,8 +850,10 @@ class _TransactionRow extends ConsumerWidget {
   final bool maskValues;
 
   /// The payee Branta verified when this send was confirmed, stored with
-  /// the payment (branta_payee_records.dart): the receipt adds "Verified
-  /// by Branta" under the title. Null for every other row.
+  /// the payment (branta_payee_records.dart): the row, the home square
+  /// and the Earlier line wear Send's verified tick after the title, and
+  /// the receipt adds "Verified by Branta" under it. Null for every other
+  /// row.
   final BrantaPayeeRecord? payee;
 
   const _TransactionRow({
@@ -900,7 +902,7 @@ class _TransactionRow extends ConsumerWidget {
           horizontal: 16.w, vertical: compact ? 13.h : 14.h),
       child: TransactionRowContent(
         leading: leading == null ? null : _RowIconTile(child: leading!),
-        title: title,
+        title: _checkedTitle(context),
         subtitle: Text.rich(
           TextSpan(children: [
             if (status != null) ...[
@@ -951,6 +953,26 @@ class _TransactionRow extends ConsumerWidget {
     );
     if (onTap == null) return row;
     return BouncyTouch(onTap: onTap!, child: row);
+  }
+
+  /// The title, with the tick "Verified by Branta" wears on Send after it
+  /// when the payee was verified ([payee]); the title alone otherwise.
+  Widget _checkedTitle(BuildContext context) {
+    if (payee == null) return title;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: title),
+        SizedBox(width: 4.w),
+        Icon(
+          Icons.verified_rounded,
+          key: const ValueKey('activity-branta-verified'),
+          size: 14.sp,
+          color: context.colors.success,
+          semanticLabel: context.l10n.sendVerifiedByBranta,
+        ),
+      ],
+    );
   }
 
   /// The home's square tile or plain row ([ActivityRowShape]). The amount
@@ -1009,7 +1031,7 @@ class _TransactionRow extends ConsumerWidget {
             if (leading != null) _RowIconTile(child: leading!),
             const Spacer(),
             if (statusText != null) statusText,
-            title,
+            _checkedTitle(context),
             SizedBox(height: 4.h),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -1039,7 +1061,7 @@ class _TransactionRow extends ConsumerWidget {
                           style: TextStyle(
                               color: c.textSecondary, fontSize: 13.sp)),
                     ],
-                    Flexible(flex: 2, child: title),
+                    Flexible(flex: 2, child: _checkedTitle(context)),
                   ],
                 ),
               ),

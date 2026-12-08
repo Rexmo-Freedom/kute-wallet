@@ -3548,7 +3548,8 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
       ref
           .read(walletTransactionCacheProvider.notifier)
           .mergeSwapOrder(exchange);
-      _storeConfirmedPayee(ref, [orderId, settled.operation.operationId]);
+      final verifiedPayee =
+          _storeConfirmedPayee(ref, [orderId, settled.operation.operationId]);
 
       // Backend provider_events row for revenue attribution. Only the
       // REAL order (ord_…) — never the quote (q_…), which would create
@@ -3594,6 +3595,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
           swapIconSvg: asset.svgAsset,
           swapIconColor: asset.color,
           swapCoinCode: asset.code,
+          verifiedPayee: verifiedPayee,
         );
         ref.read(sendTxProvider.notifier).resetToDefault();
       }
@@ -4653,7 +4655,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         },
       );
       TrackingService.moneyFlowFinished('send');
-      _storeConfirmedPayee(ref, [sentPaymentId]);
+      final verifiedPayee = _storeConfirmedPayee(ref, [sentPaymentId]);
 
       if (context.mounted) await _letSendBandSnap(context);
       if (mounted && context.mounted) {
@@ -4721,6 +4723,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
                   label: context.l10n.fee,
                   value: '${exactFeeSats.toFormattedString(btcFormat)} $btcFormat'),
           ],
+          verifiedPayee: verifiedPayee,
         );
 
         final network = sendNetwork;
@@ -4923,7 +4926,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         },
       );
       TrackingService.moneyFlowFinished('send');
-      _storeConfirmedPayee(ref, [result.txid]);
+      final verifiedPayee = _storeConfirmedPayee(ref, [result.txid]);
       unawaited(BackgroundSyncService()
           .scanBdkScope(source: 'bitcoin_send')
           .catchError((_) {}));
@@ -4944,6 +4947,7 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
               label: context.l10n.networkFee2,
               value: '${result.feeSats.toFormattedString(btcFormat)} $btcFormat'),
         ],
+        verifiedPayee: verifiedPayee,
       );
       ref.read(sendTxProvider.notifier).resetToDefault();
     } catch (error) {
@@ -6426,10 +6430,6 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
         payee == null || rail == null ? null : (payee: payee, rail: rail);
   }
 
-  /// The send went out as [paymentIds]: its verified payee is stored with
-  /// it (services/branta/branta_payee_records.dart), once, so the activity
-  /// rows and the receipt show the logo and name without asking Branta
-  /// again. Best effort, never part of the send.
   /// Completed sends to the coin address [address] on [network] (this
   /// one included) from the activity rows; null when they cannot say.
   int? _coinSendCount(
@@ -6459,16 +6459,24 @@ class _ConfirmSendState extends ConsumerState<ConfirmSend>
     }
   }
 
-  void _storeConfirmedPayee(WidgetRef ref, Iterable<String?> paymentIds) {
+  /// The send went out as [paymentIds]: its verified payee is stored with
+  /// it (services/branta/branta_payee_records.dart), once, so the activity
+  /// rows and the receipt show the logo and name without asking Branta
+  /// again. Best effort, never part of the send.
+  ///
+  /// Returns that payee's name for the result sheet ("To Strike",
+  /// "Verified by Branta"); null when Review showed none.
+  String? _storeConfirmedPayee(WidgetRef ref, Iterable<String?> paymentIds) {
     final kept = _confirmedPayee;
     _confirmedPayee = null;
-    if (kept == null) return;
+    if (kept == null) return null;
     try {
       unawaited(ref
           .read(brantaPayeeRecordsProvider.notifier)
           .record(paymentIds: paymentIds, payee: kept.payee, rail: kept.rail)
           .then((_) {}, onError: (_) {}));
     } catch (_) {}
+    return kept.payee.name;
   }
 
   /// The rail's mark inside a recipient's avatar [avatar] across, the Who

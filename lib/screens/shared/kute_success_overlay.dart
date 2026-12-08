@@ -137,6 +137,10 @@ class KuteConfirmation extends StatefulWidget {
   /// Bitcoin".
   final String? contextLine;
 
+  /// One quiet line under the context line: "Verified by Branta" when the
+  /// payee of a send was verified on its Review (the line Send showed).
+  final Widget? verified;
+
   /// Label/value rows under the context, in order. Keep it to four.
   final Map<String, String> rows;
 
@@ -177,6 +181,7 @@ class KuteConfirmation extends StatefulWidget {
     required this.message,
     this.amount,
     this.contextLine,
+    this.verified,
     this.rows = const {},
     this.transaction,
     this.receipt,
@@ -700,6 +705,10 @@ class _KuteConfirmationState extends State<KuteConfirmation>
               height: 1.35,
             ),
           ),
+        ],
+        if (widget.verified != null) ...[
+          SizedBox(height: 4.h),
+          widget.verified!,
         ],
         if (!hasRows) animatedDetail,
         if (hasRows) ...[

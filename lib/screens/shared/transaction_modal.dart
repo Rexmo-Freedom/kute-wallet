@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/kute_success_overlay.dart';
+import 'package:kute/screens/shared/send/send_branta_payee.dart'
+    show SendVerifiedByBranta;
 import 'package:kute/screens/shared/trade_receipt.dart';
 
 /// Data class for fee line items passed to the send confirmation.
@@ -31,6 +33,9 @@ void showFullscreenTransactionSendModal({
   Color? swapIconColor,
   String? swapCoinCode,
   List<SendFeeDetail> fees = const [],
+  // The payee Branta verified on this send's Review, by name; null for
+  // every other send.
+  String? verifiedPayee,
 }) {
   // Capture both before anything is popped: this context's route is
   // about to go.
@@ -65,13 +70,16 @@ void showFullscreenTransactionSendModal({
       receiveAddress: receiveAddress,
       confirmationBlocks: confirmationBlocks,
       fees: fees,
+      verifiedPayee: verifiedPayee,
     ),
   );
 }
 
 /// Send and conversion result sheet: the amount, who it went to (and its
 /// fiat value), the network, the fees the caller knows exactly, and the
-/// transaction when it is an on-chain Bitcoin one.
+/// transaction when it is an on-chain Bitcoin one. A payee Branta
+/// verified on the Review ([verifiedPayee]) is named in place of the
+/// address, with the Review's "Verified by Branta" line under it.
 class PaymentTransactionOverlay extends StatelessWidget {
   final String amount;
   final bool fiat;
@@ -87,6 +95,9 @@ class PaymentTransactionOverlay extends StatelessWidget {
   final String receiveAddress;
   final int? confirmationBlocks;
   final List<SendFeeDetail> fees;
+
+  /// The name of the payee Branta verified on the Review ("Strike").
+  final String? verifiedPayee;
 
   const PaymentTransactionOverlay({
     super.key,
@@ -104,6 +115,7 @@ class PaymentTransactionOverlay extends StatelessWidget {
     this.swapCoinCode,
     this.confirmationBlocks,
     this.fees = const [],
+    this.verifiedPayee,
   });
 
   /// A raw address or invoice as head…tail; a Lightning address or a
@@ -119,8 +131,12 @@ class PaymentTransactionOverlay extends StatelessWidget {
     final l10n = context.l10n;
     final recipient = receiveAddress.trim();
     final fiatValue = fiatAmount?.trim();
+    final payee = verifiedPayee?.trim();
+    final verified = payee != null && payee.isNotEmpty;
     final contextLine = [
-      if (recipient.isNotEmpty)
+      if (verified)
+        l10n.confirmationSentToRecipient(payee)
+      else if (recipient.isNotEmpty)
         l10n.confirmationSentToRecipient(shortRecipient(recipient)),
       if (fiatValue != null && fiatValue.isNotEmpty) fiatValue,
     ].join(' · ');
@@ -131,6 +147,7 @@ class PaymentTransactionOverlay extends StatelessWidget {
           : l10n.confirmationBitcoinSent,
       amount: amount.trim().isEmpty ? null : amount,
       contextLine: contextLine.isEmpty ? null : contextLine,
+      verified: verified ? const SendVerifiedByBranta() : null,
       rows: {
         if (!isSwap && network != null && network.isNotEmpty)
           l10n.network: network,
