@@ -1547,4 +1547,224 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   });
+
+  group('the long name (founder, 8 December 2026: "when the text is big '
+      'please make the card look better")', () {
+    const across = ValueKey('portfolio-card-across');
+    const spark = ValueKey('test-spark');
+    const fact = ValueKey('test-fact');
+    // The test font is a square a letter: these stand five lines tall in
+    // the column a desk card's line and figures leave, two across the card.
+    const long = 'Tesla SpaceX merger by 2027';
+    const longLine = 'Yes · Tesla SpaceX merger by 2027';
+
+    PortfolioPositionRow row(String title,
+            {String subtitle = 'Yes',
+            String value = r'$9.56',
+            bool facts = false,
+            bool pnl = true}) =>
+        PortfolioPositionRow(
+          leading: const SizedBox(),
+          title: title,
+          subtitle: subtitle,
+          value: value,
+          pnl: pnl ? const (text: '−4.4%', tone: PortfolioPnlTone.down) : null,
+          pnlAmount: pnl ? r'$0.44' : null,
+          detail: pnl ? null : 'Waiting',
+          holdingChance: pnl ? 0.478 : null,
+          entry: 0.5,
+          onTap: () {},
+          spark: (w, h) => SizedBox(key: spark, width: w, height: h),
+          loneLine: (w) => SizedBox(
+              key: const ValueKey('portfolio-lone-line'), width: w, height: 56),
+          facts: facts
+              ? (w) => SizedBox(key: fact, width: w, height: 20)
+              : null,
+        );
+
+    Widget desk(PortfolioPositionRow row) =>
+        PortfolioPositionDeskCards(rows: [row]);
+    Widget lone(PortfolioPositionRow row) =>
+        PortfolioPositionSquares(holdings: true, rows: [row]);
+    Rect at(WidgetTester tester, String key) =>
+        tester.getRect(find.byKey(ValueKey(key)));
+    int lines(WidgetTester tester) =>
+        (at(tester, 'portfolio-row-title').height / (15.sp * 1.25)).round();
+
+    testWidgets('the laptop\'s Open positions column (a 398 desk card): a '
+        'name more than two lines tall beside the line and the figures is '
+        'written across the card over them, whole, the rest where it was',
+        (tester) async {
+      await _pump(tester, width: 430, desk(row(long)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final title =
+          tester.widget<Text>(find.byKey(const ValueKey('portfolio-row-title')));
+      expect(title.data, long);
+      expect(title.maxLines, isNull);
+      expect(title.overflow, isNull);
+      expect(lines(tester), 2);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      final bar = at(tester, 'portfolio-row-chance');
+      final value = at(tester, 'portfolio-row-value');
+      final change = at(tester, 'portfolio-row-pnl');
+      final line = tester.getRect(find.byKey(spark));
+      final card = at(tester, 'portfolio-desk');
+      // Over the side, the bar, the market's line and the figures.
+      for (final under in [side, bar, value, change, line]) {
+        expect(under.top, greaterThanOrEqualTo(name.bottom - 0.5));
+        expect(under.bottom, lessThanOrEqualTo(card.bottom - 16.h + 0.5));
+      }
+      // The side under the name's first letter, the bar under the side,
+      // then the line, then the figures at the card's edge.
+      expect(side.left, moreOrLessEquals(name.left, epsilon: 0.5));
+      expect(bar.top, greaterThanOrEqualTo(side.bottom));
+      expect(line.left, greaterThanOrEqualTo(bar.right));
+      expect(value.left, greaterThanOrEqualTo(line.right));
+      expect(change.right, moreOrLessEquals(card.right - 18.w, epsilon: 1.5));
+      expect(_figure(tester, 'portfolio-row-value').text, r'$9.56');
+      expect(_figure(tester, 'portfolio-row-pnl').text, r'▼ $0.44 · 4.4%');
+    });
+
+    testWidgets('a name that stands two lines or fewer there is drawn as '
+        'before, beside the figures', (tester) async {
+      for (final name in ['Nvidia', 'Fed cut']) {
+        await _pump(tester, width: 430, desk(row(name)));
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(across), findsNothing, reason: name);
+        final title = at(tester, 'portfolio-row-title');
+        final value = at(tester, 'portfolio-row-value');
+        expect(title.top, lessThan(value.bottom), reason: name);
+        expect(value.left, greaterThan(title.right), reason: name);
+        await _pump(tester, width: 375, lone(row(name)));
+        expect(find.byKey(across), findsNothing, reason: name);
+      }
+    });
+
+    testWidgets('written across, a name breaks into lines of about the same '
+        'length, never a last word alone', (tester) async {
+      await _pump(tester, width: 430, desk(row(long)));
+      final name = at(tester, 'portfolio-row-title');
+      // "Tesla SpaceX" over "merger by 2027", not "Tesla SpaceX merger"
+      // over "by 2027".
+      final letter = 15.sp - 0.2;
+      expect(name.width, moreOrLessEquals(14 * letter, epsilon: 2));
+      final card = at(tester, 'portfolio-desk');
+      expect(name.width, lessThan(card.width - 36.w - 52.w));
+    });
+
+    testWidgets('a long line under a short name goes across with it; the '
+        'bar, the facts, the line and the figures are the row under them',
+        (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, desk(row('Bitcoin', subtitle: longLine, facts: true)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      expect(side.top, greaterThanOrEqualTo(name.bottom));
+      expect(side.height, lessThanOrEqualTo(2 * 13.sp * 1.3 + 0.5));
+      for (final under in [
+        at(tester, 'portfolio-row-chance'),
+        tester.getRect(find.byKey(fact)),
+        tester.getRect(find.byKey(spark)),
+        at(tester, 'portfolio-row-value'),
+      ]) {
+        expect(under.top, greaterThanOrEqualTo(side.bottom - 0.5));
+      }
+      expect(tester.getRect(find.byKey(fact)).top,
+          greaterThan(at(tester, 'portfolio-row-chance').bottom));
+    });
+
+    testWidgets('the lone card on a 375 pt phone: the name across the card, '
+        'the side and the figures under it, then the line and the bar as '
+        'before', (tester) async {
+      await _pump(tester, width: 375, height: 600, lone(row(long)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      final figures = at(tester, 'portfolio-row-figures');
+      final line = at(tester, 'portfolio-lone-line');
+      final bar = at(tester, 'portfolio-row-chance');
+      final card = at(tester, 'portfolio-lone');
+      expect(side.top, greaterThanOrEqualTo(name.bottom));
+      expect(side.left, moreOrLessEquals(name.left, epsilon: 0.5));
+      expect(figures.top, greaterThanOrEqualTo(name.bottom));
+      // The card's hairline border is inside its width.
+      expect(figures.right, moreOrLessEquals(card.right - 14.w, epsilon: 1.5));
+      expect(line.top, greaterThanOrEqualTo(figures.bottom));
+      expect(line.width, moreOrLessEquals(card.width - 28.w, epsilon: 2.5));
+      expect(bar.top, greaterThanOrEqualTo(line.bottom));
+    });
+
+    testWidgets('a waiting order\'s card (the amount over "Waiting", its bar '
+        'and line as the facts): the same rule', (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, desk(row(long, pnl: false, facts: true)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      expect(_figure(tester, 'portfolio-row-detail').text, 'Waiting');
+      expect(tester.getRect(find.byKey(fact)).top,
+          greaterThanOrEqualTo(at(tester, 'portfolio-row-subtitle').bottom));
+    });
+
+    testWidgets('balances hidden: the same rule, the figures masked, no '
+        'entry tick', (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, balancePrivacy: 1, desk(row(long)));
+      expect(find.byKey(across), findsOneWidget);
+      expect(_figure(tester, 'portfolio-row-value').text, '••••••');
+      expect(find.byKey(const ValueKey('portfolio-row-entry-tick')),
+          findsNothing);
+    });
+
+    for (final (shape, width) in [
+      ('desk', 372.0),
+      ('desk', 430.0),
+      ('desk', 552.0),
+      ('desk', 832.0),
+      ('lone', 375.0),
+      ('lone', 430.0),
+      ('lone', 552.0),
+      ('lone', 832.0),
+    ]) {
+      for (final scale in [1.0, 1.5, 2.0]) {
+        testWidgets(
+            'the $shape card ${(width - 32).round()} wide at '
+            '${(scale * 100).round()} % text: the founder\'s market whole, '
+            'everything inside the card', (tester) async {
+          const market = 'Tesla and SpaceX merger officially announced by '
+              'December 31, 2027';
+          final card = row(market, value: r'$123,456.00', facts: true);
+          await _pump(tester,
+              width: width,
+              height: 2400,
+              textScale: scale,
+              shape == 'desk' ? desk(card) : lone(card));
+          expect(tester.takeException(), isNull);
+          final title = tester
+              .widget<Text>(find.byKey(const ValueKey('portfolio-row-title')));
+          expect(title.data, market);
+          expect(title.maxLines, isNull);
+          expect(title.overflow, isNull);
+          final box = at(tester, 'portfolio-$shape');
+          for (final key in [
+            'portfolio-row-title',
+            'portfolio-row-subtitle',
+            'portfolio-row-value',
+            'portfolio-row-pnl',
+            'portfolio-row-chance',
+          ]) {
+            final r = at(tester, key);
+            expect(r.left, greaterThanOrEqualTo(box.left - 0.5), reason: key);
+            expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: key);
+            expect(r.top, greaterThanOrEqualTo(box.top - 0.5), reason: key);
+            expect(r.bottom, lessThanOrEqualTo(box.bottom + 0.5), reason: key);
+          }
+        });
+      }
+    }
+  });
 }

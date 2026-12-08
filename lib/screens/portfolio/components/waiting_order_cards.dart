@@ -9,7 +9,8 @@
 // of the lone card's family (position_rows.dart: the same surface, radius,
 // press spring, header, line and bar), through the position row itself
 // ([PortfolioPositionRow] under the lone or desk layout), so it reads, masks
-// and taps as the position cards do:
+// and taps as the position cards do, a long market name written across the
+// card as theirs is (position_rows.dart, THE LONG NAME):
 //
 //   * a Predictions limit order ([PolyWaitingOrder]): the market's picture,
 //     its name as the position cards name a market ([polyPositionRowNames]),

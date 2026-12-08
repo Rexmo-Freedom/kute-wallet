@@ -104,6 +104,33 @@
 // before); with holdings the compact wide card ([PortfolioRowLayout.wide])
 // is no longer drawn, kept only for a caller without holdings (none in the
 // app today).
+// THE LONG NAME (founder, 8 December 2026, with a screenshot of the "Open
+// positions" column on a laptop, one 398 px desk card of "Tesla and SpaceX
+// merger officially announced by December 31, 2027" whose name stood six
+// lines tall, three words a line, in the column the market's line and the
+// figures left it: "when the text is big please make the card look better
+// this is awful this text like this"). Nothing is cut (10 November 2026),
+// so the name is given room instead. On the lone and desk cards
+// ([kPortfolioCardTextLines]):
+//   * the name and the line under it stand at most two lines tall beside
+//     the figures. One that would need more there (measured as it will be
+//     drawn, at the card's own width and the phone's text size, never by
+//     its length) is written across the card, from the picture to the
+//     card's edge, and the rest of the header sits under it;
+//   * a long name: the picture and the name on top; under the name the
+//     line ("Yes") level with the value, a desk card's chance bar and facts
+//     under the line, its market line and the figures where they were. The
+//     lone card's line, bar and facts follow across the card as before;
+//   * a long line under the name (an event's whole name after the side):
+//     it goes across too, under the name; the bar and the facts, the
+//     market's line and the figures are the row under it;
+//   * a text written across breaks into lines of about the same length,
+//     never a last word alone.
+//   A card whose texts fit (every short name) is drawn exactly as before.
+//   The same styles, picture, bar, line and figures either way, the same
+//   masking with balances hidden; a waiting order's card and a standing
+//   order's row are these cards and follow the same rule. Squares and list
+//   rows are unchanged.
 // LEVERAGE AND PROTECTION (founder, 1 December 2026: "how does when
 // leverage is enabled the open bet [look]? how is when it is a stop limit
 // set ... we have to design the open predictions and hyperliquid"). The
@@ -2162,6 +2189,8 @@ class _PositionWide extends StatelessWidget {
 /// its P&L in money and %, in the result's colour. At least
 /// [kPortfolioDeskCardHeight] tall, so one card alone reads as meant; the
 /// row's own tap, its hover and the pointer. Masked as the holdings are.
+/// A name or a line too long for its column is written across the card
+/// over the rest (THE LONG NAME, [kPortfolioCardTextLines]).
 const double kPortfolioDeskCardHeight = 104;
 
 /// The gap between two desk cards.
@@ -2261,6 +2290,7 @@ class _PositionDesk extends StatelessWidget {
       height: 1.25,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final valueStyle = _cardValueStyle(context);
     return MouseRegion(
       cursor:
           onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
@@ -2284,13 +2314,94 @@ class _PositionDesk extends StatelessWidget {
                   child: LayoutBuilder(builder: (context, box) {
                     final withSpark =
                         spark != null && box.maxWidth >= _kDeskSparkMinWidth;
-                    return Row(
-                      children: [
-                        if (leading != null) ...[
-                          SizedBox.square(
+                    final under = amount == null || corner == null
+                        ? corner
+                        : '$amount · $corner';
+                    final picture = leading == null
+                        ? null
+                        : SizedBox.square(
                             dimension: kPortfolioSquareIcon.w,
                             child: FittedBox(child: leading),
-                          ),
+                          );
+                    final marketLine = withSpark
+                        ? ExcludeSemantics(
+                            child: spark(_kDeskSpark.width, _kDeskSpark.height),
+                          )
+                        : null;
+                    Widget barOf(BuildContext context, BoxConstraints column) =>
+                        bar!(math.min(column.maxWidth, 160.w));
+                    final figures = ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * kPortfolioLoneFiguresShare),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RollingFigure(
+                              key: const ValueKey('portfolio-row-value'),
+                              text: value,
+                              style: valueStyle,
+                            ),
+                            if (under != null) ...[
+                              SizedBox(height: 4.h),
+                              RollingFigure(
+                                key: ValueKey(change != null
+                                    ? 'portfolio-row-pnl'
+                                    : 'portfolio-row-detail'),
+                                text: under,
+                                style: cornerStyle,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                    // THE LONG NAME: a name or a line that would stand more
+                    // than two lines tall in the column the line and the
+                    // figures leave is written across the card over them.
+                    final pictureRoom =
+                        picture == null ? 0.0 : kPortfolioSquareIcon.w + 12.w;
+                    final across = _cardTextsAcross(context,
+                        name: name,
+                        line: subtitle,
+                        column: box.maxWidth -
+                            pictureRoom -
+                            (withSpark ? 12.w + _kDeskSpark.width.w : 0) -
+                            14.w -
+                            _cardFiguresWidth(context,
+                                value: value,
+                                valueStyle: valueStyle,
+                                under: under,
+                                underStyle: cornerStyle,
+                                most: box.maxWidth *
+                                    kPortfolioLoneFiguresShare));
+                    if (across.name) {
+                      return _CardTextsAcross(
+                        picture: picture,
+                        name: name,
+                        line: subtitle,
+                        lineAcross: across.line,
+                        width: box.maxWidth - pictureRoom,
+                        under: [
+                          if (bar != null) LayoutBuilder(builder: barOf),
+                          if (facts case final facts?)
+                            LayoutBuilder(
+                              builder: (context, column) =>
+                                  facts(column.maxWidth),
+                            ),
+                        ],
+                        spark: marketLine,
+                        figuresGap: 14.w,
+                        figures: figures,
+                      );
+                    }
+                    return Row(
+                      children: [
+                        if (picture != null) ...[
+                          picture,
                           SizedBox(width: 12.w),
                         ],
                         Expanded(
@@ -2301,8 +2412,7 @@ class _PositionDesk extends StatelessWidget {
                               // Whole, as the holdings: nothing cut.
                               Text(name,
                                   key: const ValueKey('portfolio-row-title'),
-                                  style: portfolioRowTitleStyle(context)
-                                      .copyWith(fontWeight: FontWeight.w600)),
+                                  style: _cardNameStyle(context)),
                               SizedBox(height: 3.h),
                               Text(subtitle,
                                   key: const ValueKey(
@@ -2310,10 +2420,7 @@ class _PositionDesk extends StatelessWidget {
                                   style: portfolioRowSubStyle(context)),
                               if (bar != null) ...[
                                 SizedBox(height: 8.h),
-                                LayoutBuilder(
-                                  builder: (context, column) =>
-                                      bar(math.min(column.maxWidth, 160.w)),
-                                ),
+                                LayoutBuilder(builder: barOf),
                               ],
                               if (facts case final facts?) ...[
                                 SizedBox(height: 8.h),
@@ -2325,53 +2432,12 @@ class _PositionDesk extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (withSpark) ...[
+                        if (marketLine != null) ...[
                           SizedBox(width: 12.w),
-                          ExcludeSemantics(
-                            child: spark(_kDeskSpark.width, _kDeskSpark.height),
-                          ),
+                          marketLine,
                         ],
                         SizedBox(width: 14.w),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                              maxWidth: box.maxWidth * 0.36),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                RollingFigure(
-                                  key: const ValueKey('portfolio-row-value'),
-                                  text: value,
-                                  style: TextStyle(
-                                    color: c.textPrimary,
-                                    fontSize: 17.sp,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.4,
-                                    height: 1.2,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures()
-                                    ],
-                                  ),
-                                ),
-                                if (corner != null) ...[
-                                  SizedBox(height: 4.h),
-                                  RollingFigure(
-                                    key: ValueKey(change != null
-                                        ? 'portfolio-row-pnl'
-                                        : 'portfolio-row-detail'),
-                                    text: amount == null
-                                        ? corner
-                                        : '$amount · $corner',
-                                    style: cornerStyle,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
+                        figures,
                       ],
                     );
                   }),
@@ -2436,6 +2502,8 @@ Widget _hlDeskSpark(String? wire, double? live, double width, double height,
 ///     inner width under that.
 /// With balances hidden the figures are masked as the holdings' are and
 /// the bar has no entry tick; the market's line stays (market data).
+/// A name or a line too long beside the figures is written across the
+/// card over them (THE LONG NAME, [kPortfolioCardTextLines]).
 const double kPortfolioLoneLineHeight = 56;
 
 /// The most of the lone card's header its figures take before they scale
@@ -2486,6 +2554,7 @@ class _PositionLone extends StatelessWidget {
       height: 1.25,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final valueStyle = _cardValueStyle(context);
     return MouseRegion(
       cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
       child: KutePressable(
@@ -2502,77 +2571,102 @@ class _PositionLone extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.all(_kSquarePad.w),
                 child: LayoutBuilder(builder: (context, box) {
-                  final header = Row(
-                    children: [
-                      if (leading != null) ...[
-                        SizedBox.square(
+                  final under = amount == null || corner == null
+                      ? corner
+                      : '$amount · $corner';
+                  final picture = leading == null
+                      ? null
+                      : SizedBox.square(
                           dimension: kPortfolioSquareIcon.w,
                           child: FittedBox(child: leading),
-                        ),
-                        SizedBox(width: kPortfolioRowGap.w),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Whole, as the holdings: nothing cut.
-                            Text(name,
-                                key: const ValueKey('portfolio-row-title'),
-                                style: portfolioRowTitleStyle(context)
-                                    .copyWith(fontWeight: FontWeight.w600)),
-                            SizedBox(height: 3.h),
-                            Text(subtitle,
-                                key: const ValueKey('portfolio-row-subtitle'),
-                                style: portfolioRowSubStyle(context)),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                      ConstrainedBox(
-                        key: const ValueKey('portfolio-row-figures'),
-                        constraints: BoxConstraints(
-                            maxWidth:
-                                box.maxWidth * kPortfolioLoneFiguresShare),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              RollingFigure(
-                                key: const ValueKey('portfolio-row-value'),
-                                text: value,
-                                style: TextStyle(
-                                  color: c.textPrimary,
-                                  fontSize: 17.sp,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.4,
-                                  height: 1.2,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                              if (corner != null) ...[
-                                SizedBox(height: 4.h),
-                                RollingFigure(
-                                  key: ValueKey(change != null
-                                      ? 'portfolio-row-pnl'
-                                      : 'portfolio-row-detail'),
-                                  text: amount == null
-                                      ? corner
-                                      : '$amount · $corner',
-                                  style: cornerStyle,
-                                ),
-                              ],
-                            ],
+                        );
+                  final figures = ConstrainedBox(
+                    key: const ValueKey('portfolio-row-figures'),
+                    constraints: BoxConstraints(
+                        maxWidth: box.maxWidth * kPortfolioLoneFiguresShare),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RollingFigure(
+                            key: const ValueKey('portfolio-row-value'),
+                            text: value,
+                            style: valueStyle,
                           ),
-                        ),
+                          if (under != null) ...[
+                            SizedBox(height: 4.h),
+                            RollingFigure(
+                              key: ValueKey(change != null
+                                  ? 'portfolio-row-pnl'
+                                  : 'portfolio-row-detail'),
+                              text: under,
+                              style: cornerStyle,
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   );
+                  // THE LONG NAME: a name or a line that would stand more
+                  // than two lines tall beside the figures is written
+                  // across the card over them.
+                  final pictureRoom = picture == null
+                      ? 0.0
+                      : kPortfolioSquareIcon.w + kPortfolioRowGap.w;
+                  final across = _cardTextsAcross(context,
+                      name: name,
+                      line: subtitle,
+                      column: box.maxWidth -
+                          pictureRoom -
+                          12.w -
+                          _cardFiguresWidth(context,
+                              value: value,
+                              valueStyle: valueStyle,
+                              under: under,
+                              underStyle: cornerStyle,
+                              most:
+                                  box.maxWidth * kPortfolioLoneFiguresShare));
+                  final header = across.name
+                      ? _CardTextsAcross(
+                          picture: picture,
+                          name: name,
+                          line: subtitle,
+                          lineAcross: across.line,
+                          width: box.maxWidth - pictureRoom,
+                          figuresGap: 12.w,
+                          figures: figures,
+                        )
+                      : Row(
+                          children: [
+                            if (picture != null) ...[
+                              picture,
+                              SizedBox(width: kPortfolioRowGap.w),
+                            ],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Whole, as the holdings: nothing cut.
+                                  Text(name,
+                                      key: const ValueKey(
+                                          'portfolio-row-title'),
+                                      style: _cardNameStyle(context)),
+                                  SizedBox(height: 3.h),
+                                  Text(subtitle,
+                                      key: const ValueKey(
+                                          'portfolio-row-subtitle'),
+                                      style: portfolioRowSubStyle(context)),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            figures,
+                          ],
+                        );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
@@ -2594,6 +2688,253 @@ class _PositionLone extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// THE LONG NAME (founder, 8 December 2026, of the "Open positions" column
+/// on a laptop, a 398 px desk card of "Tesla and SpaceX merger officially
+/// announced by December 31, 2027" whose name stood six lines tall, three
+/// words a line, in the column the market's line and the figures left it:
+/// "when the text is big please make the card look better this is awful
+/// this text like this"). Nothing is cut (10 November 2026), so the name is
+/// given room: on the lone and desk cards the name and the line under it
+/// stand at most [kPortfolioCardTextLines] lines tall beside the figures.
+/// One that would need more there ([_cardTextsAcross], measured as it will
+/// be drawn, never by its length) is written across the card instead, from
+/// the picture to the card's edge, and the rest of the header sits under
+/// it as it was ([_CardTextsAcross]):
+///   * a long name: the picture and the name on top, then the line under
+///     the name (a desk card's chance bar and facts under that), the desk
+///     card's market line and the figures, in the places they had;
+///   * a long line under the name (an event's whole name after the side):
+///     the line goes across too, under the name, and what is left (the bar
+///     and the facts, the market's line, the figures) is the row under it.
+/// A text written across breaks into lines of about the same length, never
+/// a last word alone ([_cardBalancedWidth]). A card whose texts fit is
+/// drawn exactly as before; the same styles, picture, bar, line and
+/// figures either way, masked the same with balances hidden.
+const int kPortfolioCardTextLines = 2;
+
+/// The lone and desk cards' name: the row title at w600.
+TextStyle _cardNameStyle(BuildContext context) =>
+    portfolioRowTitleStyle(context).copyWith(fontWeight: FontWeight.w600);
+
+/// The lone and desk cards' value: 17 w700, tabular.
+TextStyle _cardValueStyle(BuildContext context) => TextStyle(
+      color: context.colors.textPrimary,
+      fontSize: 17.sp,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
+      height: 1.2,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+/// [text] as a Text under [context] lays it out at [style]: the ambient
+/// style, text size and language. The caller disposes it.
+TextPainter _cardTextPainter(
+    BuildContext context, String text, TextStyle style) {
+  var effective = DefaultTextStyle.of(context).style.merge(style);
+  if (MediaQuery.boldTextOf(context)) {
+    effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+  }
+  return TextPainter(
+    text: TextSpan(text: text, style: effective),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+    textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+  );
+}
+
+/// The lines [text] stands tall at [style] across [width] logical pixels.
+int _cardTextLines(
+    BuildContext context, String text, TextStyle style, double width) {
+  if (text.isEmpty) return 0;
+  final painter = _cardTextPainter(context, text, style)
+    ..layout(maxWidth: math.max(0.0, width));
+  final lines = painter.computeLineMetrics().length;
+  painter.dispose();
+  return lines;
+}
+
+/// How wide a lone or desk card's figures are drawn: the wider of [value]
+/// and what is [under] it, at most [most] (past that they scale down).
+double _cardFiguresWidth(BuildContext context,
+    {required String value,
+    required TextStyle valueStyle,
+    required String? under,
+    required TextStyle underStyle,
+    required double most}) {
+  var width = 0.0;
+  for (final (text, style) in [
+    (value, valueStyle),
+    if (under != null) (under, underStyle),
+  ]) {
+    final painter = _cardTextPainter(context, text, style)..layout();
+    width = math.max(width, painter.width);
+    painter.dispose();
+  }
+  return math.min(width, most);
+}
+
+/// Which of a lone or desk card's texts are written across the card (THE
+/// LONG NAME): the [line] under the name when it would stand more than
+/// [kPortfolioCardTextLines] lines tall in a [column] that wide, the [name]
+/// when it would, or when the line under it goes across (the name is over
+/// it).
+({bool name, bool line}) _cardTextsAcross(BuildContext context,
+    {required String name, required String line, required double column}) {
+  final long = _cardTextLines(
+          context, line, portfolioRowSubStyle(context), column) >
+      kPortfolioCardTextLines;
+  return (
+    name: long ||
+        _cardTextLines(context, name, _cardNameStyle(context), column) >
+            kPortfolioCardTextLines,
+    line: long,
+  );
+}
+
+/// The narrowest [text] can be written at [style] and still stand as few
+/// lines tall as it does across [width]: its lines then end about
+/// together, no last word alone on its own.
+double _cardBalancedWidth(
+    BuildContext context, String text, TextStyle style, double width) {
+  if (text.isEmpty || width <= 0) return math.max(0.0, width);
+  final painter = _cardTextPainter(context, text, style)
+    ..layout(maxWidth: width);
+  final lines = painter.computeLineMetrics().length;
+  var most = width;
+  if (lines > 1) {
+    painter.layout();
+    var least = math.min(width, painter.width / lines);
+    while (most - least > 1) {
+      final mid = (least + most) / 2;
+      painter.layout(maxWidth: mid);
+      if (painter.computeLineMetrics().length > lines) {
+        least = mid;
+      } else {
+        most = mid;
+      }
+    }
+  }
+  painter.dispose();
+  return math.min(width, most.ceilToDouble());
+}
+
+/// A lone or desk card's header with its name written across the card
+/// (THE LONG NAME): the [picture] beside the [name], which runs to the
+/// card's edge ([width] logical pixels), the [line] under it; then one row
+/// under the name: what goes [under] the line (a desk card's chance bar and
+/// facts), the desk card's market line ([spark]) and the [figures], each
+/// where the header has it. [lineAcross]: the line is long too and is
+/// written across with the name, the row under them the rest.
+class _CardTextsAcross extends StatelessWidget {
+  const _CardTextsAcross({
+    required this.picture,
+    required this.name,
+    required this.line,
+    required this.lineAcross,
+    required this.width,
+    this.under = const [],
+    this.spark,
+    required this.figuresGap,
+    required this.figures,
+  });
+
+  final Widget? picture;
+  final String name;
+  final String line;
+  final bool lineAcross;
+
+  /// What the texts have across the card, logical pixels.
+  final double width;
+  final List<Widget> under;
+  final Widget? spark;
+  final double figuresGap;
+  final Widget figures;
+
+  @override
+  Widget build(BuildContext context) {
+    final nameStyle = _cardNameStyle(context);
+    final lineStyle = portfolioRowSubStyle(context);
+    final picture = this.picture;
+    final spark = this.spark;
+    Widget across(String text, TextStyle style, Key key) => ConstrainedBox(
+          constraints: BoxConstraints(
+              maxWidth: _cardBalancedWidth(context, text, style, width)),
+          child: Text(text, key: key, style: style),
+        );
+    // At the middle of a card taller than it (the desk card's least height).
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        key: const ValueKey('portfolio-card-across'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (picture != null) ...[
+            picture,
+            SizedBox(width: kPortfolioRowGap.w),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Whole, as the holdings: nothing cut.
+                across(name, nameStyle, const ValueKey('portfolio-row-title')),
+                if (lineAcross) ...[
+                  SizedBox(height: 3.h),
+                  across(line, lineStyle,
+                      const ValueKey('portfolio-row-subtitle')),
+                ],
+                SizedBox(height: lineAcross ? 8.h : 4.h),
+                Row(
+                  // The line starts level with the value; a bar alone
+                  // stands at the figures' middle.
+                  crossAxisAlignment: lineAcross
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // On the value's baseline.
+                          if (!lineAcross)
+                            Padding(
+                              padding: EdgeInsets.only(top: 3.h),
+                              child: Text(line,
+                                  key: const ValueKey(
+                                      'portfolio-row-subtitle'),
+                                  style: lineStyle),
+                            ),
+                          for (final (i, block) in under.indexed) ...[
+                            if (i > 0 || !lineAcross) SizedBox(height: 8.h),
+                            block,
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (spark != null) ...[
+                      SizedBox(width: 12.w),
+                      Padding(
+                        padding:
+                            EdgeInsets.only(top: lineAcross ? 0 : 5.h),
+                        child: spark,
+                      ),
+                    ],
+                    SizedBox(width: figuresGap),
+                    figures,
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
