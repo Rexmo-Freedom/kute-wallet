@@ -1149,7 +1149,13 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
   }
 
   /// The approved worst price on the market's increment (rounded down),
-  /// so the venue takes the signed order as is.
+  /// so the venue takes the signed order as is. Never above [price]: the
+  /// approval's price bound is exact, and a multiple of the increment in
+  /// floating point can land a hair over the very price it stands for
+  /// (57 × 0.01 is 0.5700000000000001). An order priced there was outside
+  /// its own approval, so none was kept and the Overview had no Placing
+  /// card while the bet funded (founder, 8 December 2026). The price is
+  /// written the way the quote writes its cap (market_buy_quote.dart).
   double _onTick(double price, PendingBetIntent intent) {
     final quote = intent.marketQuote;
     final raw = quote != null && quote.tokenId == intent.tokenId
@@ -1158,8 +1164,13 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
             referencePrice: price);
     final tick = double.tryParse(raw ?? '') ?? 0.01;
     if (tick <= 0) return price.clamp(0.01, 0.99).toDouble();
-    final steps = (price / tick + 1e-9).floor();
-    return (steps * tick).clamp(tick, 1 - tick).toDouble();
+    double at(int steps) => double.parse((steps * tick).toStringAsFixed(6));
+    final top = math.max(1, (1 / tick).round() - 1);
+    var steps = (price / tick + 1e-9).floor().clamp(1, top);
+    // The line above takes a price a hair under a multiple as on it: the
+    // order then goes one increment down, never over the approval.
+    if (steps > 1 && at(steps) > price) steps--;
+    return at(steps);
   }
 
   static bool _sameBet(PendingBetIntent a, PendingBetIntent b) =>

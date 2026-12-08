@@ -53,14 +53,19 @@ Settings _settings() => Settings(
 
 final _now = DateTime.utc(2026, 11, 9, 12);
 
-PendingBetIntent _bet({DateTime? queuedAt, String? eventSlug, String? window}) =>
+PendingBetIntent _bet(
+        {DateTime? queuedAt,
+        String? eventSlug,
+        String? window,
+        double expectedPrice = 0.5,
+        double slippagePct = 5}) =>
     PendingBetIntent(
       tokenId: '111',
       amount: 10,
-      slippagePct: 5,
+      slippagePct: slippagePct,
       marketQuestion: 'Will it rain?',
       outcomeName: 'Yes',
-      expectedPrice: 0.5,
+      expectedPrice: expectedPrice,
       status: PendingBetStatus.awaitingBalance,
       fundUsd: 10.3,
       fundArrivingUsd: 10.1,
@@ -321,6 +326,53 @@ void main() {
       expect(created.single.$2!['waits_for_round'], false);
       expect(c.read(standingOrderProgressProvider).stage, StandingOrderState.funding);
       expect(c.read(standingOrderProgressProvider).amountUsd, 10);
+    });
+
+    test('a worst price already on the increment is kept at it, never above',
+        () async {
+      // Founder, 8 December 2026: a prediction funded while Sal said
+      // "Placing your prediction" had no Placing card on the Overview. Its
+      // approved worst price was already on the market's increment, and
+      // 57 × 0.01 is 0.5700000000000001: a hair above the approval, so no
+      // order was kept. One in ten prices of a 1¢ market do this.
+      for (final cents in [35, 41, 47, 57, 69, 70, 82, 83, 94, 95]) {
+        final approved = cents / 100;
+        expect(cents * 0.01, greaterThan(approved), reason: '$cents¢');
+        signer = _Signer();
+        final c = container();
+        // No slippage: the approval's worst price is the price shown.
+        final intent = _bet(expectedPrice: approved, slippagePct: 0);
+        expect(polymarketFundedWorstPrice(intent), approved);
+        final parent = approve(intent);
+        c.read(pendingPolymarketBetProvider.notifier).setIntent(intent);
+        await settle();
+        final orders = c.read(standingOrdersProvider);
+        expect(orders, hasLength(1), reason: '$cents¢');
+        expect(orders.single.approvedPrice, approved);
+        expect(signer.lastPrice, approved);
+        expect(signer.lastGrant!.consumed, isTrue);
+        expect(parent.consumed, isFalse);
+        expect(c.read(pendingPolymarketBetProvider)!.standingOrderId,
+            orders.single.id);
+        // The next price starts clean.
+        AuthGrantRegistry.instance.cancelAutofire(kPendingBetAutofireId);
+        await (await Hive.openBox<String>('standing_prov')).clear();
+      }
+    });
+
+    test('a worst price a hair under the increment goes one step down',
+        () async {
+      // The approval is exact: 57¢ would be over a bound of
+      // 0.5699999999999998, so the order kept is at 56¢.
+      const approved = 0.5699999999999998;
+      expect(approved, lessThan(0.57));
+      final c = container();
+      final intent = _bet(expectedPrice: approved, slippagePct: 0);
+      approve(intent);
+      c.read(pendingPolymarketBetProvider.notifier).setIntent(intent);
+      await settle();
+      expect(c.read(standingOrdersProvider), hasLength(1));
+      expect(signer.lastPrice, 0.56);
     });
 
     test('never a second signature for the same queued bet', () async {
