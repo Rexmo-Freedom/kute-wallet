@@ -394,6 +394,93 @@ Widget kutePanelTransition(Animation<double> curved, Widget child) =>
       ),
     );
 
+// THE ATTACHED PANEL (founder, 9 December 2026, of the search on a laptop:
+// the card in the middle of the window "does not feel natural" there, and
+// of the top bar's field: "the button itself seems like I'm going to
+// write and I don't actually"; "so we must fix, while still showing the
+// options"). A panel opened FROM a control in the top bar (the search
+// field, or its icon button on a narrow window) is that control's
+// DROPDOWN, as under a browser's address bar ([kuteAttachedPanelFrames]):
+// the control's own place becomes the field that is typed in (the icon
+// button opens into a field at its spot), and the panel hangs
+// [kuteAttachedPanelGap] under it, centred on the field, hugging its
+// content down to the window's bottom less [kutePanelMargin] (or to just
+// above the on-screen keyboard). The page behind it is NOT dimmed: the
+// panel keeps apart from it with the sheet's surface, the app's hairline
+// and the floating card's shadow ([kuteAttachedPanelDecoration]). Only
+// the search panel is one (unified_search_screen.dart); THE PANEL above
+// is untouched.
+
+/// An attached panel's width while the window has the room: two result
+/// columns side by side. A field wider than this gives the panel its own
+/// width (the same left and right edges).
+const double kuteAttachedPanelWidth = 720;
+
+/// The least room between an attached panel and the window's sides.
+const double kuteAttachedPanelGutter = 24;
+
+/// The air between the field and the panel under it.
+const double kuteAttachedPanelGap = 8;
+
+/// The air between an attached panel's foot and the on-screen keyboard.
+const double kuteAttachedPanelKeyboardGap = 12;
+
+/// The field an icon button opens into, at its widest and its narrowest.
+const double kuteAttachedFieldWidth = 420;
+const double kuteAttachedFieldMinWidth = 240;
+
+/// Where the typed-in field and the panel under it stand in a window of
+/// [window], opened from a control at [anchor] (the window's coordinates).
+///
+///   * `field`: [anchor] itself; with [expand] (the icon button) a field
+///     from the button's left edge, [kuteAttachedFieldWidth] wide or as
+///     far as the window's right gutter, never under
+///     [kuteAttachedFieldMinWidth] (it moves left for that).
+///   * `panel`: [kuteAttachedPanelGap] under the field, at least
+///     [kuteAttachedPanelWidth] and the field's own width, never past the
+///     window less [kuteAttachedPanelGutter] each side. CENTRED under
+///     the field (the founder, 9 Dec 2026: "this is not centralized");
+///     near a side of the window it stops at that gutter, and in a window
+///     too narrow it runs from gutter to gutter. Its height is the
+///     panel's TALLEST: down to
+///     the window's bottom less [kutePanelMargin], or with the keyboard
+///     [keyboard] up to [kuteAttachedPanelKeyboardGap] above it. The
+///     panel hugs its content within it.
+({Rect field, Rect panel}) kuteAttachedPanelFrames(Size window, Rect anchor,
+    {bool expand = false, double keyboard = 0}) {
+  const gutter = kuteAttachedPanelGutter;
+  final room = math.max(0.0, window.width - 2 * gutter);
+  final edge = window.width - gutter;
+  var field = anchor;
+  if (expand) {
+    final width = math.min(
+        room,
+        math.max(kuteAttachedFieldMinWidth,
+            math.min(kuteAttachedFieldWidth, edge - anchor.left)));
+    final left = math.max(gutter, math.min(anchor.left, edge - width));
+    field = Rect.fromLTWH(left, anchor.top, width, anchor.height);
+  }
+  final width =
+      math.min(room, math.max(kuteAttachedPanelWidth, field.width));
+  final left = math.max(
+      gutter, math.min(field.center.dx - width / 2, edge - width));
+  final top = field.bottom + kuteAttachedPanelGap;
+  final foot = keyboard > 0
+      ? keyboard + kuteAttachedPanelKeyboardGap
+      : kutePanelMargin;
+  final tallest = math.max(0.0, window.height - foot - top);
+  return (field: field, panel: Rect.fromLTWH(left, top, width, tallest));
+}
+
+/// An attached panel's surface: the panel's own ([kutePanelDecoration]),
+/// with the app's hairline round it and the floating card's shadow under
+/// it (AppDecorations.fintechCard) in place of the dim.
+BoxDecoration kuteAttachedPanelDecoration(BuildContext context) =>
+    kutePanelDecoration(context).copyWith(
+      border: Border.all(color: context.colors.border),
+      boxShadow: AppDecorations.fintechCard(context).boxShadow,
+    );
+
 /// Whether the WINDOW (the view, never a pane's narrowed MediaQuery) is
 /// EXPANDED.
 bool kuteWindowIsExpanded(BuildContext context) =>

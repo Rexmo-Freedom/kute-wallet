@@ -107,6 +107,8 @@ import 'package:kute/providers/advisor_provider.dart';
 import 'package:kute/screens/home/components/kute_bar_trade_row.dart';
 import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
     show KuteSalPill, KuteTopBarActions;
+import 'package:kute/screens/search/components/search_composer.dart'
+    show KuteSearchFieldLine;
 import 'package:kute/screens/search/components/search_morph.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
@@ -115,7 +117,6 @@ import 'package:kute/screens/shared/kute_motion.dart'
 import 'package:kute/screens/shared/kute_morph_label.dart';
 import 'package:kute/screens/shared/sal_moments.dart';
 import 'package:kute/screens/shared/sal_reactions.dart';
-import 'package:kute/screens/shared/sal_sprite.dart' show SalSprite;
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
 import 'package:kute/theme/kute_motion.dart';
@@ -682,10 +683,15 @@ List<Widget> _outgoingOnce(List<Widget> previous) {
 /// button) and motion on, the control travels to the sheet's composer and
 /// back (search_morph.dart); [travelling] is told when the control should
 /// draw itself transparent (true) and when it is itself again (false).
+/// With [anchor] (the desktop top bar's search field, [KuteTopSearchField])
+/// on EXPANDED that control becomes the field that is typed in and the
+/// panel opens as its dropdown (unified_search_screen.dart, THE TOP BAR'S
+/// FIELD).
 Future<void> openKuteBarSheet(
   KuteBarContext ctx, {
   BuildContext? source,
   ValueChanged<bool>? travelling,
+  KuteSearchAnchor? anchor,
 }) async {
   final navContext = AppRouter.rootNavigatorKey.currentContext;
   if (navContext == null) return;
@@ -720,6 +726,7 @@ Future<void> openKuteBarSheet(
       barContext: ctx,
       initialQuestion: ctx.question,
       morph: morph,
+      anchor: anchor,
     );
   } finally {
     if (morph != null) travelling?.call(false);
@@ -1501,11 +1508,16 @@ class _Shimmer extends StatelessWidget {
 /// 2026, on a laptop: "it is better to look more searchable ... put it on
 /// the top on desktop"). It reads as the app's text field (AppTextField's
 /// fill, border and radius), with the pill's own words as its
-/// placeholder and Sal's mark at its end. For this pass it is a button
-/// styled as an input: a click, or "/" with no field focused, opens the
-/// same search sheet the pill opens (its composer takes the typing); the
-/// sheet's Escape closes it as before. Built only through
-/// [KuteBarPane.top]; the phones keep the pill.
+/// placeholder and Sal's mark at its end ([KuteSearchFieldLine], the one
+/// look of this field). IT IS TYPED IN WHERE IT STANDS (founder, 9
+/// December 2026: "the button itself seems like I'm going to write and I
+/// don't actually"; "so we must fix, while still showing the options"): a
+/// click, or "/" or Cmd/Ctrl+K with no field focused, opens the search
+/// the pill opens as this field's own dropdown ([_anchor];
+/// unified_search_screen.dart, THE TOP BAR'S FIELD): the same field, with
+/// the caret in it, is laid exactly over this one and the options (then
+/// the results) hang under it; a click outside or Escape closes it. Built
+/// only for the web's wide layout; the phones keep the pill.
 class KuteTopSearchField extends ConsumerStatefulWidget {
   const KuteTopSearchField(
       {super.key, this.inTopBar = false, this.button = false});
@@ -1560,7 +1572,25 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
       direct();
       return;
     }
-    openKuteBarSheet(ctx, source: source);
+    openKuteBarSheet(ctx, source: source, anchor: _anchor());
+  }
+
+  /// Where this control stands on the root navigator's overlay now, with
+  /// its words and Sal's clip: the search opens on it (see the class).
+  KuteSearchAnchor? _anchor() {
+    if (!mounted) return null;
+    final overlay = AppRouter.rootNavigatorKey.currentState?.overlay;
+    if (overlay == null) return null;
+    final rect = KuteSearchMorph.rectOf(context.findRenderObject(), overlay);
+    if (rect == null) return null;
+    return KuteSearchAnchor(
+      rect: rect,
+      // The words and Sal's clip this control is drawn with.
+      label: _label ?? context.l10n.searchOrManageAi,
+      clip: _clip,
+      button: widget.button,
+      now: _anchor,
+    );
   }
 
   bool _onKey(KeyEvent event) {
@@ -1591,41 +1621,38 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
 
   bool _focused = false;
 
+  /// The words and Sal's clip the field last wore under a context that
+  /// says something (see [build]).
+  String? _label;
+  String _clip = 'idle';
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    // The tab's words, as the pill shows them.
+    // The tab's words, as the pill shows them. A hidden context (a sheet
+    // is up; the search itself, which is typed in over this field) says
+    // nothing: the field keeps the words and the face it wore, so it never
+    // blanks under what opens over it.
     final stack = ref.watch(kuteBarContextProvider);
     final top = kuteBarTop(stack);
-    final label = top != null && top.current && top.kind == KuteBarKind.search
-        ? top.label
-        : context.l10n.searchOrManageAi;
+    if (top == null || !top.hidden) {
+      _label = top != null && top.current && top.kind == KuteBarKind.search
+          ? top.label
+          : context.l10n.searchOrManageAi;
+      _clip = top?.clip ?? 'idle';
+    }
+    final label = _label ?? context.l10n.searchOrManageAi;
     // The bar's own outlined buttons (KuteTopBarActions): their height,
     // pill radius, surface and thin border; the app's focused border when
     // the keyboard is on it (founder, 27 November 2026: the search "a
-    // large grey slab"; it belongs to the bar).
+    // large grey slab"; it belongs to the bar). The look is
+    // [KuteSearchFieldLine]'s, shared with the field typed in over this
+    // one.
     const height = KuteTopBarActions.height;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    final radius = BorderRadius.circular(height / 2);
-    final side = _focused
-        ? BorderSide(color: c.borderFocused, width: 1.5)
-        : BorderSide(
-            color: isLight ? c.border : c.borderSubtle,
-            width: isLight ? 1.0 : 0.5);
-    Widget surface(BuildContext fieldContext, Widget child, {Key? key}) =>
-        Material(
-          key: key,
-          color: isLight ? Colors.white : c.surface,
-          shape: RoundedRectangleBorder(borderRadius: radius, side: side),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _open(fieldContext),
-            onFocusChange: (on) {
-              if (on != _focused) setState(() => _focused = on);
-            },
-            child: SizedBox(height: height, child: child),
-          ),
-        );
+    void focus(bool on) {
+      if (on != _focused) setState(() => _focused = on);
+    }
+
     if (widget.button) {
       return Builder(
         builder: (fieldContext) => Tooltip(
@@ -1634,13 +1661,21 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
             button: true,
             label: label,
             excludeSemantics: true,
-            child: surface(
-              fieldContext,
+            child: Material(
               key: const ValueKey('kute-top-search-button'),
-              SizedBox(
-                width: height,
-                child: Icon(Icons.search_rounded,
-                    size: 18, color: c.textPrimary),
+              color: KuteSearchFieldLine.fill(context),
+              shape: KuteSearchFieldLine.shape(context, height,
+                  focused: _focused),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _open(fieldContext),
+                onFocusChange: focus,
+                child: SizedBox(
+                  width: height,
+                  height: height,
+                  child: Icon(Icons.search_rounded,
+                      size: 18, color: c.textPrimary),
+                ),
               ),
             ),
           ),
@@ -1652,36 +1687,14 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
         button: true,
         textField: true,
         label: label,
-        child: surface(
-          fieldContext,
-          key: const ValueKey('kute-top-search-field'),
-          Row(
-            children: [
-              const SizedBox(width: 14),
-              Icon(Icons.search_rounded, size: 18, color: c.textSecondary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.textSecondary, fontSize: 13.5),
-                ),
-              ),
-              // Sal's mark: the way into the AI, at the buttons' icon
-              // size.
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: SalSprite(
-                  key: const ValueKey('kute-top-search-sal'),
-                  clip: top?.clip ?? 'idle',
-                  size: 20,
-                  fallback: Icon(Icons.auto_awesome_rounded,
-                      size: 16, color: c.textSecondary),
-                ),
-              ),
-            ],
-          ),
+        child: KuteSearchFieldLine(
+          surfaceKey: const ValueKey('kute-top-search-field'),
+          label: label,
+          height: height,
+          clip: _clip,
+          focused: _focused,
+          onTap: () => _open(fieldContext),
+          onFocusChange: focus,
         ),
       ),
     );
