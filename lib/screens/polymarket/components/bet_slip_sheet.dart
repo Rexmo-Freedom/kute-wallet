@@ -6339,15 +6339,15 @@ class _BetSlipSheetState extends ConsumerState<BetSlipSheet>
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _onLeave();
       },
-      // Reopened on its order on a laptop (Sal's placing toast's tap: the
-      // centred panel, kute_dialog.dart): the panel wears the slip's
-      // colour to its foot, so the "OK" sits on the colour as it does in
-      // the side panel, never on a band of the sheet's own (founder, 7
-      // December 2026). A phone's sheet has no panel around it: unchanged.
+      // On a laptop the sheet is the side panel every sheet is
+      // (kute_dialog.dart): the panel wears the slip's colour to its
+      // foot, so its button (and, reopened on its order from Sal's
+      // placing toast, its "OK") sits on the colour as it does in the
+      // market page's panel, never on a band of the sheet's own (founder,
+      // 7 December 2026). A phone's sheet has no panel around it:
+      // unchanged.
       child: KuteDialogSurfaceMark(
-        color: null,
-        card: widget.standingEndedBefore != null,
-        cardColor: selectedColor,
+        color: selectedColor,
         child: KeyboardDismissOnTap(
         child: tinted(
           AnimatedContainer(

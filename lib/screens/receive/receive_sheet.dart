@@ -147,8 +147,8 @@ class ReceiveSheetPage extends Page<void> {
 
   @override
   Route<void> createRoute(BuildContext context) {
-    // EXPANDED: the same receive as a centred dialog card over the page it
-    // came from (kute_dialog.dart; wide_design_2.md, C).
+    // EXPANDED: the same receive as the side panel over the page it came
+    // from (kute_dialog.dart; wide_design_2.md, C).
     if (kuteWindowIsExpanded(context)) {
       return KuteDialogRoute<void>(
         settings: this,

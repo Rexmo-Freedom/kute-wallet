@@ -72,7 +72,7 @@ Future<void> showMoneyMovementSheet(
             initialTargetUsd: initialTargetUsd));
     return;
   }
-  // A dialog card on EXPANDED (founder, 25 November 2026, of the full
+  // The side panel on EXPANDED (founder, 25 November 2026, of the full
   // blank Swap page with its giant keypad: "this is also kinda strange for
   // desktop"), a centred column on MEDIUM, the page on a phone.
   await Navigator.of(context, rootNavigator: true).push<void>(

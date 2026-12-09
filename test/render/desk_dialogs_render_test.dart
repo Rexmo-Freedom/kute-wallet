@@ -8,8 +8,15 @@
 // `KuteLayout.columnMaxWidth` wide. The search panel and the two-pane
 // pages are not opened here (they are wide by design).
 //
-// Also a look by eye, light and dark, at 1440x900, 1180x820, 820x1180
-// (MEDIUM) and 430x932 (a phone, as before),
+// And where each stands on a laptop (founder, 9 December 2026: "every
+// form opens as a right side panel", "never a centred floating card";
+// kute_dialog.dart): a sheet, the result sheet and a detail sheet are the
+// side panel at the window's right edge, full height; an alert stays the
+// small centred panel; MEDIUM draws no panel at all.
+//
+// Also a look by eye, light and dark, at 1440x900, 1180x820, 1920x1080,
+// 2400x1350, 820x1180 (MEDIUM), a browser's 820x1180, 768x1024 and
+// 620x900 (EXPANDED there: an iPad) and 430x932 (a phone, as before),
 // written only when asked:
 //   DESK_DIALOGS_RENDER=<dir> flutter test test/render/desk_dialogs_render_test.dart
 
@@ -331,6 +338,50 @@ bool _painted(Decoration d) {
   return d is ShapeDecoration;
 }
 
+/// Where an opener's surface stands on EXPANDED: the side panel, an
+/// alert's small centred panel, or no panel (a toast, a pushed page).
+const Map<String, String> _stands = {
+  'forgot_pin': 'centred',
+  'alert_raw_actions': 'centred',
+  'alert_form': 'centred',
+  'confirmation': 'side',
+  'sheet_with_button': 'side',
+  'unavailable_sheet': 'side',
+  'toast': 'none',
+  'pushed_page': 'none',
+  'full_page': 'none',
+  'panel_sheet': 'side',
+  'detail_sheet': 'side',
+};
+
+/// [name]'s panel stands where [_stands] says in a window of [window]
+/// (EXPANDED), and nowhere on MEDIUM.
+void _expectStands(WidgetTester tester, String name, Size window) {
+  final cards = find.byKey(const ValueKey('kute-dialog-card'));
+  final expanded =
+      KuteLayout.forWidth(window.width) == KuteFormFactor.expanded;
+  final stands = expanded ? _stands[name]! : 'none';
+  if (stands == 'none') {
+    expect(cards, findsNothing, reason: '$name: no panel');
+    return;
+  }
+  expect(cards, findsOneWidget, reason: name);
+  final rect = tester.getRect(cards);
+  if (stands == 'side') {
+    expect(rect.right, window.width, reason: '$name: at the right edge');
+    expect(rect.top, 0, reason: name);
+    expect(rect.height, window.height, reason: '$name: full height');
+    expect(rect.width, kuteSidePanelWidth, reason: name);
+  } else {
+    expect(rect.center.dx, window.width / 2, reason: '$name: centred');
+    expect(rect.top, kutePanelTop(window), reason: name);
+    expect(rect.width, lessThanOrEqualTo(KuteLayout.sheetMaxWidth),
+        reason: name);
+    expect(rect.height, lessThan(window.height * 0.6),
+        reason: '$name: small');
+  }
+}
+
 /// Every button on screen and every painted surface the overlay added
 /// (not on screen before it opened) is at most a column wide.
 void _expectNothingStretched(
@@ -388,7 +439,10 @@ void main() {
     StorageUnavailableScreen.debugReset();
   });
 
-  tearDown(SecretStores.debugReset);
+  tearDown(() {
+    SecretStores.debugReset();
+    KuteLayout.debugWeb = false;
+  });
 
   Future<void> pumpApp(WidgetTester tester,
       {required Size size, required bool dark, required bool pin}) async {
@@ -453,22 +507,30 @@ void main() {
         await settle(tester);
         expect(tester.takeException(), isNull);
         _expectNothingStretched(tester, '${entry.key} at $label', before);
+        _expectStands(tester, entry.key, size);
         // Unmount while the overlay is up: nothing left running.
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       });
     }
 
-    for (final (label, size) in [
-      ('1440x900', const Size(1440, 900)),
-      ('1180x820', const Size(1180, 820)),
-      ('820x1180', const Size(820, 1180)),
-      ('430x932', const Size(430, 932)),
+    for (final (label, size, web) in [
+      ('1440x900', const Size(1440, 900), false),
+      ('1180x820', const Size(1180, 820), false),
+      ('1920x1080', const Size(1920, 1080), false),
+      ('2400x1350', const Size(2400, 1350), false),
+      ('820x1180', const Size(820, 1180), false),
+      // A browser (an iPad's): EXPANDED from 600.
+      ('web_820x1180', const Size(820, 1180), true),
+      ('web_768x1024', const Size(768, 1024), true),
+      ('web_620x900', const Size(620, 900), true),
+      ('430x932', const Size(430, 932), false),
     ]) {
       for (final dark in [false, true]) {
         final mode = dark ? 'dark' : 'light';
         testWidgets('render: ${entry.key} $label $mode', skip: _dir == null,
             (tester) async {
+          KuteLayout.debugWeb = web;
           await _fonts(tester);
           await pumpApp(tester, size: size, dark: dark, pin: pin);
           await open(tester);

@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/helpers/root_navigator.dart';
 import 'package:kute/platform/kute_layout.dart' show KuteLayout;
+import 'package:kute/screens/shared/app_bottom_sheet.dart' show showKuteModalSheet;
+import 'package:kute/platform/kute_wide_frames.dart' show kuteSidePanelWidth;
 import 'package:kute/screens/polymarket/components/bet_slip_in_place.dart';
 import 'package:kute/screens/shared/kute_side_panel.dart' show kuteDeskPanes;
 import 'package:kute/screens/shared/money_steps_view.dart' show MoneyStepsView;
@@ -1184,7 +1186,8 @@ void main() {
     // toast's tap opening the slip as a centred panel with its OK on a
     // dark band under the blue. "just have the getting prediction ready
     // on desktop. If user closes it show this. clicking show the last one
-    // without the bar".
+    // without the bar". Since 9 December 2026 the slip reopened is the
+    // side panel every sheet is there, still in its colour to its foot.
     group('on a laptop', () {
       const card = ValueKey('kute-dialog-card');
 
@@ -1226,7 +1229,7 @@ void main() {
             'OK in the side panel: the panel stays on the market, still '
             'showing the money on its way, and no placing toast beside it; '
             'closing the panel puts the toast up; its tap opens the slip as '
-            'the centred panel, in the slip\'s colour to its foot, the OK '
+            'the side panel, in the slip\'s colour to its foot, the OK '
             'on it ($at)', (tester) async {
           await tester.runAsync(loadRenderFonts);
           SalSpriteCache.debugSetManifest(null);
@@ -1278,15 +1281,16 @@ void main() {
           }
 
           // The toast's tap: the slip again, locked on its order, as the
-          // centred panel; the toast goes while it is up.
+          // side panel every sheet is; the toast goes while it is up.
           await tester.tap(find.text('Placing your prediction'));
           await _frames(tester, 12);
           expect(find.byKey(card), findsOneWidget);
           expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
           final rect = tester.getRect(find.byKey(card));
-          expect(rect.center.dx, closeTo(window.width / 2, 1),
-              reason: 'centred, not at the side');
-          expect(rect.width, KuteLayout.sheetMaxWidth);
+          expect(rect.right, window.width, reason: 'at the side');
+          expect(rect.top, 0);
+          expect(rect.height, window.height);
+          expect(rect.width, kuteSidePanelWidth);
           // The whole panel wears the slip's green, foot included: no
           // band of the sheet's own under it.
           final surface = tester.widget<Container>(find.byKey(card));
@@ -1304,7 +1308,7 @@ void main() {
           expect(find.text('Cancel'), findsNothing);
           if (_renderOut.isNotEmpty) {
             await writeRenderPng(tester, _shot,
-                '$_renderOut/desk_${at}_4_card_no_band.png');
+                '$_renderOut/desk_${at}_4_panel_no_band.png');
           }
 
           // Its OK leaves it: the toast is back, the order still going.
@@ -1317,6 +1321,49 @@ void main() {
           await done(tester);
         });
       }
+
+      testWidgets(
+          'a slip opened as a sheet on a laptop (no market page under it '
+          'to take it in place) is the side panel in the slip\'s colour '
+          'to its foot, its button on the colour', (tester) async {
+        await tester.runAsync(loadRenderFonts);
+        SalSpriteCache.debugSetManifest(null);
+        addTearDown(SalSpriteCache.debugReset);
+        expect(await policy.refresh(), isTrue);
+        const window = Size(1440, 900);
+        await _pumpSlip(tester,
+            standingStore: store('desk_sheet'), desk: window);
+        // ignore: unawaited_futures
+        showKuteModalSheet<void>(
+          context: kuteRootNavigatorKey.currentContext!,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => const BetSlipSheet(
+              marketQuestion: 'Will it snow?',
+              outcomes: _otherOutcomes,
+              initialAmountUsd: null),
+        );
+        await _frames(tester, 20);
+        final rect = tester.getRect(find.byKey(card));
+        expect(rect.right, window.width, reason: 'at the side');
+        expect(rect.top, 0);
+        expect(rect.height, window.height);
+        expect(rect.width, kuteSidePanelWidth);
+        final surface = tester.widget<Container>(find.byKey(card));
+        expect((surface.decoration! as BoxDecoration).color,
+            AppColors.marketUp,
+            reason: 'no band of the sheet\'s own under the slip');
+        expect(
+            find.descendant(
+                of: find.byKey(card),
+                matching: find.byKey(const ValueKey('kute-dialog-primary'))),
+            findsOneWidget);
+        if (_renderOut.isNotEmpty) {
+          await writeRenderPng(
+              tester, _shot, '$_renderOut/desk_1440x900_sheet_no_band.png');
+        }
+        await done(tester);
+      });
 
       testWidgets(
           'the page left with the panel still on the order: the placing '

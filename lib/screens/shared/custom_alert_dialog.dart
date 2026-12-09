@@ -2,6 +2,7 @@ import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart'
     show showKuteModalSheet;
 import 'package:kute/screens/shared/custom_button.dart';
+import 'package:kute/screens/shared/kute_dialog.dart' show showKuteDialog;
 import 'package:kute/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -64,10 +65,13 @@ Future<void> showCustomAlertDialog({
 /// centred over the dimmed screen. From MEDIUM up a Material [Dialog]
 /// stretches to the window less 40 a side (founder, 25 November 2026, the
 /// "Forgot your PIN?" card edge to edge on a laptop with a 1900 px red
-/// button: "this still wrong"), so there the alert is a sheet like every
-/// other one ([showKuteModalSheet]): the bottom-anchored
-/// `KuteLayout.sheetMaxWidth` sheet on MEDIUM, the search panel's shape on
-/// EXPANDED. The content is the same; [KuteAlertShell] draws it on the
+/// button: "this still wrong"), so there the alert is drawn on a sheet's
+/// surface: the bottom-anchored `KuteLayout.sheetMaxWidth` sheet on
+/// MEDIUM ([showKuteModalSheet]); on EXPANDED the small centred panel in
+/// the search panel's shape ([showKuteDialog], `centred`), which an alert
+/// keeps while every other sheet there is the side panel
+/// (kute_dialog.dart): a yes / no is never a panel as tall as the window.
+/// The content is the same; [KuteAlertShell] draws it on the
 /// sheet's surface instead of the card. Always on the root navigator, as
 /// [showDialog] is, so the callers' `Navigator.of(context, rootNavigator:
 /// true).pop()` still closes it. [barrierDismissible] false: nothing but
@@ -84,6 +88,15 @@ Future<T?> showKuteAlert<T>({
       barrierDismissible: barrierDismissible,
       barrierColor: barrierColor ?? context.colors.modalBarrier,
       builder: builder,
+    );
+  }
+  // EXPANDED: small and centred, never the side panel a sheet is there.
+  if (kuteWindowIsExpanded(context)) {
+    return showKuteDialog<T>(
+      context: context,
+      centred: true,
+      dismissible: barrierDismissible,
+      builder: (ctx) => _KuteAlertAsSheet(child: builder(ctx)),
     );
   }
   return showKuteModalSheet<T>(

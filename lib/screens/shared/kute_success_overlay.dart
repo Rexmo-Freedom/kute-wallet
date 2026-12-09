@@ -7,7 +7,12 @@
 //
 // Presentation: a bottom sheet over a dimmed scrim, as tall as its
 // content. Swiping it down, tapping the scrim or the system back gesture
-// all do exactly what Done does. There is no close X.
+// all do exactly what Done does. There is no close X. On a laptop
+// (EXPANDED) it is the side panel every sheet is there (kute_dialog.dart):
+// at the window's right edge, full height, in from the right over the
+// light dim, the same content at its top, Done pinned in the panel's
+// foot with the quiet second button right above it; a click outside and
+// Escape do what Done does.
 //
 // Layout, left aligned: a header row with the status mark, the title and
 // Sal on the right; the amount as the hero; one context line; up to four
@@ -275,6 +280,10 @@ class _KuteConfirmationState extends State<KuteConfirmation>
   bool _started = false;
   bool _closing = false;
 
+  /// EXPANDED: a side panel was already up as this one opened (a flow's
+  /// panel it confirms), so it brings no second dim.
+  late final bool _stacked = KuteSideFlow.anyOpen;
+
   /// The route's entrance animation while it is still running. The mark
   /// waits for it so the pop is not hidden under the slide.
   Animation<double>? _routeEntrance;
@@ -286,6 +295,8 @@ class _KuteConfirmationState extends State<KuteConfirmation>
   @override
   void initState() {
     super.initState();
+    // Read before this sheet's own panel counts itself.
+    _stacked;
     // One Sal at a time: the sheet's performs, the bar's keeps still.
     SalSpotlight.hold(this);
     _controller = AnimationController(
@@ -412,6 +423,10 @@ class _KuteConfirmationState extends State<KuteConfirmation>
     final c = context.colors;
     final slide = _slide ?? kAlwaysCompleteAnimation;
     final route = ModalRoute.of(context);
+    // EXPANDED (a laptop): the side panel, as every sheet there
+    // (kute_dialog.dart). Never a sheet as wide as the window, never a
+    // card in its middle.
+    final side = kuteWindowIsExpanded(context) && route != null;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -428,25 +443,27 @@ class _KuteConfirmationState extends State<KuteConfirmation>
                 onTap: () => _finish(widget.onDone),
                 child: FadeTransition(
                   opacity: _entrance,
-                  child: ColoredBox(color: c.modalBarrier),
+                  // The side panel's light dim, and none over a panel
+                  // that already dims the page.
+                  child: ColoredBox(
+                      color: !side
+                          ? c.modalBarrier
+                          : _stacked
+                              ? Colors.transparent
+                              : kuteSidePanelBarrier),
                 ),
               ),
             ),
-            // EXPANDED (a laptop): the search panel's shape, as every
-            // sheet there (kute_dialog.dart), Done drawn in its foot; it
-            // fades and rises in on the route's slide. Never a sheet as
-            // wide as the window.
-            if (kuteWindowIsExpanded(context) && route != null)
+            // The panel slides in from the right by itself, on the
+            // route's animation, Done pinned in its foot.
+            if (side)
               Positioned.fill(
-                child: kutePanelTransition(
-                  slide,
-                  KuteDialogCard(
-                    route: route,
-                    // Escape is one more way out, as the scrim is; the
-                    // sheet still draws no X (the content's close mark).
-                    onDismiss: () => _finish(widget.onDone),
-                    child: _buildPanel(context, c),
-                  ),
+                child: KuteDialogCard(
+                  route: route,
+                  // Escape is one more way out, as the scrim is; the
+                  // sheet still draws no X (the content's close mark).
+                  onDismiss: () => _finish(widget.onDone),
+                  child: _buildPanel(context, c),
                 ),
               )
             else
@@ -472,9 +489,10 @@ class _KuteConfirmationState extends State<KuteConfirmation>
     );
   }
 
-  /// The sheet's content inside the EXPANDED panel: the same parts, no
-  /// drag, the surface and Done the panel's (KuteDialogCard draws Done
-  /// in its foot from the bar context below).
+  /// The sheet's content inside the EXPANDED side panel: the same parts
+  /// from the panel's top, no drag, the surface and Done the panel's
+  /// (KuteDialogCard pins Done in its foot from the bar context below),
+  /// the quiet second button right above it.
   Widget _buildPanel(BuildContext context, AppColorsExtension c) {
     final parts = _SheetParts.of(widget);
     final secondary = widget.secondaryButtonText;
@@ -482,13 +500,14 @@ class _KuteConfirmationState extends State<KuteConfirmation>
       key: _sheetKey,
       padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The sheet's own close is the scrim and Done: no X.
           const KuteDialogCloseMark(child: SizedBox.shrink()),
           SizedBox(height: 28.h),
-          Flexible(
+          // The panel's height between the top and the buttons: the
+          // content scrolls inside it, the buttons stay at the foot.
+          Expanded(
             child: SingleChildScrollView(
               child: _buildContent(context, c, parts),
             ),

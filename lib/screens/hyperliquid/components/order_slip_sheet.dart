@@ -7868,12 +7868,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         // A side panel on EXPANDED (the position page's editor opens the
         // ticket there) wears the side's colour to its foot, the primary
         // on it (kute_dialog.dart). Reopened on its order (Sal's placing
-        // toast's tap) the centred panel wears it too: the "OK" on the
+        // toast's tap) it is that side panel too: the "OK" on the
         // side's colour, never on a band of the sheet's own (founder, 7
         // December 2026).
         child: KuteDialogSurfaceMark(
         color: widget.embedded ? null : sideColor,
-        card: widget.standingEndedBefore != null,
         child: Container(
           padding: widget.embedded
               ? EdgeInsets.zero

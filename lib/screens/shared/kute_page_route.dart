@@ -27,11 +27,14 @@
 // kute_wide_frames.dart; round three, founder 25 November 2026: "it must
 // be all occupying full screen when we can"): `full` spans the window and
 // lays itself out, `split` is the onboarding split screen
-// (kute_split_screen.dart), `panel` the shared panel over the dimmed page
+// (kute_split_screen.dart), `panel` the side panel over the dimmed page
 // (a detail sheet that is truly short; kute_dialog.dart), `column` the
-// centred column still, `own` a page with panes of its own from MEDIUM up
-// (`form: false`, a market). [KutePageFrame] does the framing for the
-// router and the routes here. A phone: no difference.
+// centred column still for a pushed page, `own` a page with panes of its
+// own from MEDIUM up (`form: false`, a market). A detail SHEET that would
+// be a column ([KuteSheetPageRoute], `column`) is the side panel too on
+// EXPANDED, never a column rising in the middle of the window (founder, 9
+// December 2026: "never a centred floating card"). [KutePageFrame] does
+// the framing for the router and the routes here. A phone: no difference.
 //
 // Reduce Motion: a 150 ms fade, no scale, no slide ([KuteMotion.reduce]).
 
@@ -144,30 +147,50 @@ class KutePageRoute<T> extends PageRoute<T> {
 
 /// A full-height detail sheet rising over a dimmed page (see the file
 /// header). [barrierColor] dims the page under it; the sheet keeps its
-/// own close.
+/// own close. On EXPANDED a sheet that is a column or a panel
+/// ([KuteWideMode.column], [KuteWideMode.panel]) is the side panel
+/// instead ([side]): in from the right over the light dim.
 class KuteSheetPageRoute<T> extends PageRoute<T> {
   KuteSheetPageRoute({
     required this.builder,
     super.settings,
-    this.barrierColor = const Color(0x66000000),
+    Color? barrierColor = const Color(0x66000000),
     this.maintainState = true,
     this.form = true,
     KuteWideMode? wide,
   })  : wide = wide ?? (form ? KuteWideMode.column : KuteWideMode.own),
-        super(fullscreenDialog: true);
+        _barrierColor = barrierColor,
+        super(fullscreenDialog: true) {
+    // Decided as it opens (kute_wide_frames.dart, KuteSideFlow), before
+    // its own panel counts itself.
+    side = (this.wide == KuteWideMode.column ||
+            this.wide == KuteWideMode.panel) &&
+        KuteSideFlow.decide(this);
+    stacked = side && KuteSideFlow.anyOpen;
+  }
 
   final WidgetBuilder builder;
 
-  /// A centred column over the dimmed page from MEDIUM up (see the file
-  /// header); false for a page with two panes of its own (a market).
-  /// [wide] overrides it.
+  /// A centred column over the dimmed page on MEDIUM, the side panel on
+  /// EXPANDED (see the file header); false for a page with two panes of
+  /// its own (a market). [wide] overrides it.
   final bool form;
 
   /// How the sheet sits on EXPANDED (see the file header).
   final KuteWideMode wide;
 
+  /// The side panel on EXPANDED ([KuteDialogCard]).
+  late final bool side;
+
+  /// A side panel over a side panel: no second dim.
+  late final bool stacked;
+
+  final Color? _barrierColor;
+
   @override
-  final Color? barrierColor;
+  Color? get barrierColor => side
+      ? (stacked ? Colors.transparent : kuteSidePanelBarrier)
+      : _barrierColor;
 
   @override
   final bool maintainState;
@@ -190,7 +213,9 @@ class KuteSheetPageRoute<T> extends PageRoute<T> {
   @override
   void install() {
     super.install();
-    if (kIsWeb) animation?.addStatusListener(_webCover);
+    // A side panel leaves the page in view: its own surface makes the
+    // pictures under it step aside (KuteDialogCard, WebPanelCover).
+    if (kIsWeb && !side) animation?.addStatusListener(_webCover);
   }
 
   void _webCover(AnimationStatus status) =>
@@ -208,7 +233,7 @@ class KuteSheetPageRoute<T> extends PageRoute<T> {
       Semantics(
           scopesRoute: true,
           explicitChildNodes: true,
-          child: wide == KuteWideMode.panel
+          child: wide == KuteWideMode.panel || wide == KuteWideMode.column
               ? _KuteSheetPanel(route: this, builder: builder)
               : KutePageFrame(
                   mode: wide, background: false, child: builder(context)));
@@ -223,6 +248,8 @@ class KuteSheetPageRoute<T> extends PageRoute<T> {
       reverseCurve: reduce ? Curves.linear : KuteMotion.sheetOut,
     );
     if (reduce) return FadeTransition(opacity: curved, child: child);
+    // A side panel slides in from the right by itself (KuteDialogCard).
+    if (side && kuteWindowIsExpanded(context)) return child;
     return SlideTransition(
       position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
           .animate(curved),
@@ -268,10 +295,11 @@ class KutePageFrame extends StatelessWidget {
   }
 }
 
-/// A detail sheet that is truly short ([KuteWideMode.panel]): the shared
-/// panel over the dimmed page on EXPANDED, at a page's height, its
-/// primary inside it (kute_dialog.dart); a click outside, Escape or its
-/// own close takes it down. Elsewhere the sheet's column as before.
+/// A detail sheet that is a column or truly short ([KuteWideMode.column],
+/// [KuteWideMode.panel]): the side panel over the dimmed page on
+/// EXPANDED, its primary pinned in its foot (kute_dialog.dart); a click
+/// outside, Escape or its own close takes it down. Elsewhere the sheet's
+/// column (MEDIUM) or the sheet itself (a phone) as before.
 class _KuteSheetPanel extends StatelessWidget {
   const _KuteSheetPanel({required this.route, required this.builder});
 
@@ -297,7 +325,6 @@ class _KuteSheetPanel extends StatelessWidget {
         ),
         KuteDialogCard(
           route: route,
-          fill: true,
           color: context.colors.background,
           onDismiss: dismiss,
           child: Builder(builder: builder),

@@ -211,6 +211,7 @@ import 'package:kute/providers/wallet_scope_provider.dart';
 import 'package:kute/services/background_sync_service.dart';
 import 'package:kute/screens/shared/amount_keypad_panel.dart';
 import 'package:kute/screens/shared/kute_dialog.dart' show kuteMoneyFlowRoute;
+import 'package:kute/platform/kute_wide_frames.dart' show KuteDialogScope;
 import 'package:kute/services/api/orchestra_api.dart';
 import 'package:kute/services/polymarket_spark_txs_service.dart';
 import 'package:kute/services/success_feedback.dart'
@@ -501,7 +502,7 @@ Future<void> showDepositSheet(
   // bottom-sheet version had.
   // ignore: discarded_futures
   Navigator.of(context, rootNavigator: true).push(
-    // A dialog card on EXPANDED, a centred column on MEDIUM, the page on
+    // The side panel on EXPANDED, a centred column on MEDIUM, the page on
     // a phone (kute_dialog.dart, kuteMoneyFlowRoute).
     kuteMoneyFlowRoute<void>(
       context,
@@ -9246,16 +9247,21 @@ Future<T?> _showMovePickerSheet<T>(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 40.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: pc.dragHandle,
-                        borderRadius: BorderRadius.circular(2.r),
+                  // Nothing to drag in a laptop's side panel
+                  // (kute_dialog.dart): the handle's room only.
+                  if (KuteDialogScope.inDialog(sheetCtx))
+                    SizedBox(height: 4.h)
+                  else
+                    Center(
+                      child: Container(
+                        width: 40.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: pc.dragHandle,
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
                       ),
                     ),
-                  ),
                   SizedBox(height: 20.h),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20.w),

@@ -19,11 +19,9 @@
 // a widget that sizes itself from the screen (and [KuteLayout.of])
 // sees the phone column it is drawn in, never the window around it.
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show BoxParentData;
-import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:kute/platform/kute_layout.dart';
@@ -349,13 +347,15 @@ const double kuteTopBarHeight = 64;
 
 // THE PANEL (founder, 25 November 2026, the hub beside the search panel:
 // "this on desktop instead of a card, maybe show like this search, much
-// better"). On EXPANDED the search panel is the model for every sheet:
-// top-anchored at [kutePanelTop], centred, rounded all round on the
-// sheet's surface ([kutePanelDecoration]), the page dimmed behind it, its
-// height hugging its content down to [kutePanelTallest], in and out on
+// better"). The search panel's shape on EXPANDED: top-anchored at
+// [kutePanelTop], centred, rounded all round on the sheet's surface
+// ([kutePanelDecoration]), the page dimmed behind it, its height hugging
+// its content down to [kutePanelTallest], in and out on
 // [kutePanelTransition]. The search panel (unified_search_screen.dart)
-// and every sheet's dialog (kute_dialog.dart) read these, so the two
-// never drift apart.
+// and a real alert (custom_alert_dialog.dart, showKuteAlert; drawn by
+// kute_dialog.dart) read these, so the two never drift apart. A sheet is
+// no longer this shape: every sheet is the side panel (EVERY SHEET AT
+// THE SIDE, below).
 
 /// The room under a panel's foot, and the least above its top.
 const double kutePanelMargin = 48;
@@ -444,7 +444,6 @@ class KuteDialogScope extends InheritedWidget {
     required this.route,
     required this.closeMarks,
     this.surface,
-    this.cardSurface,
     required super.child,
   });
 
@@ -455,13 +454,9 @@ class KuteDialogScope extends InheritedWidget {
   final ValueNotifier<int> closeMarks;
 
   /// The surface colour the content paints itself ([KuteDialogSurfaceMark]),
-  /// for a side panel to wear from its top to its foot. Null: not asked.
+  /// for a side panel to wear from its top to its foot. Null: not a side
+  /// panel (an alert's centred panel, a page's in-place bar).
   final ValueNotifier<Color?>? surface;
-
-  /// The same for the centred panel, which only a content that asks for
-  /// it colours ([KuteDialogSurfaceMark.card]: a slip reopened on its
-  /// order). Null in a side panel.
-  final ValueNotifier<Color?>? cardSurface;
 
   static KuteDialogScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<KuteDialogScope>();
@@ -478,34 +473,21 @@ class KuteDialogScope extends InheritedWidget {
   bool updateShouldNotify(KuteDialogScope old) =>
       old.route != route ||
       old.closeMarks != closeMarks ||
-      old.surface != surface ||
-      old.cardSurface != cardSurface;
+      old.surface != surface;
 }
 
 /// Tells the enclosing side panel's [KuteDialogScope.surface] that the
-/// content paints itself [color] (a receive sheet's pure white), so the
-/// panel's foot under it wears the same colour rather than a band of
-/// another. Outside a side panel it is only its child, unless [card]:
-/// then the centred panel wears [cardColor] the same way (founder, 7
-/// December 2026, of a prediction's progress slip reopened from Sal's
-/// placing toast, its "OK" on a dark band under the blue: "what we need
-/// is not to have that bottom bar there").
+/// content paints itself [color] (a receive sheet's pure white, a slip's
+/// side colour), so the panel's foot under it wears the same colour
+/// rather than a band of another (founder, 7 December 2026, of a
+/// prediction's progress slip reopened from Sal's placing toast, its "OK"
+/// on a dark band under the blue: "what we need is not to have that
+/// bottom bar there"). Outside a side panel it is only its child.
 class KuteDialogSurfaceMark extends StatefulWidget {
   const KuteDialogSurfaceMark(
-      {super.key,
-      required this.color,
-      this.card = false,
-      this.cardColor,
-      required this.child});
+      {super.key, required this.color, required this.child});
 
   final Color? color;
-
-  /// The centred panel wears the colour too ([cardColor], else [color]).
-  final bool card;
-
-  /// The centred panel's colour when it is not [color] (a content that
-  /// reports no side panel colour).
-  final Color? cardColor;
   final Widget child;
 
   @override
@@ -514,12 +496,8 @@ class KuteDialogSurfaceMark extends StatefulWidget {
 
 class _KuteDialogSurfaceMarkState extends State<KuteDialogSurfaceMark> {
   void _report() {
-    final scope = KuteDialogScope.peek(context);
-    _tell(scope?.surface, widget.color);
-    if (widget.card) _tell(scope?.cardSurface, widget.cardColor ?? widget.color);
-  }
-
-  void _tell(ValueNotifier<Color?>? surface, Color? color) {
+    final surface = KuteDialogScope.peek(context)?.surface;
+    final color = widget.color;
     if (surface == null || color == null || surface.value == color) return;
     // After the frame: the panel listens and repaints.
     WidgetsBinding.instance.addPostFrameCallback((_) => surface.value = color);
@@ -587,165 +565,59 @@ class _KuteDialogCloseMarkState extends State<KuteDialogCloseMark> {
 /// The side panel of a market page and of the Advanced chart editor on
 /// EXPANDED: the order ticket or the bet slip, attached to the window's
 /// right edge from its top to its bottom, its side colour the panel's
-/// surface. The left side takes the rest of the window, uncapped.
+/// surface. The left side takes the rest of the window, uncapped. Every
+/// sheet's side panel is this wide too (EVERY SHEET AT THE SIDE, below).
 const double kuteSidePanelWidth = 448;
 
-// THE MONEY FLOWS AT THE SIDE (founder, 24 November 2026, of Receive and
-// the Bitcoin receive opened from the top bar as centred panels: "these
-// ones should open to the side like on fullscreen mode"). On EXPANDED a
-// flow opened from the top bar's money actions (Purchase, Scan, Receive,
-// Send; Buy dollars, Move) and every step it leads to is a SIDE PANEL:
-// the shared panel (kute_dialog.dart, KuteDialogCard) attached to the
+// EVERY SHEET AT THE SIDE (founder, 24 November 2026, of Receive and the
+// Bitcoin receive opened from the top bar as centred panels: "these ones
+// should open to the side like on fullscreen mode"; then, 9 December
+// 2026, of every other sheet, which still "appear up" in the middle of a
+// laptop window and do not look natural there; his desktop rules: "every
+// form opens as a right side panel", "never a centred floating card").
+// On EXPANDED every sheet is a SIDE PANEL, whatever opened it: the
+// shared panel (kute_dialog.dart, KuteDialogCard) attached to the
 // window's right edge from its top to its bottom, [kuteSidePanelWidth]
 // wide, sliding in from the right over a light dim, its primary pinned
-// in its foot. Everything else keeps the centred panel.
+// in its foot. The Financial hub, a picker, a menu, a receipt, a settings
+// sheet, a money flow, a ticket's Advanced page, the send, the result
+// sheet and a detail sheet are all it; a sheet opened from one stacks
+// over it with no second dim. Only a real alert
+// (custom_alert_dialog.dart) and the search panel keep THE PANEL's
+// centred shape, above. A phone and MEDIUM never see any of it.
 //
-// [KuteSideFlow] is the one switch, and it is CAUSAL: a panel is a side
-// panel only when
-//   * a top bar money action caused it: the action runs in
-//     [KuteSideFlow.run], a zone carrying the action's token through every
-//     await (Purchase asks the policy first), so a panel route created by
-//     the action's own code is a side panel; a route the action asked the
-//     router for is built in the frame after, so the token also holds
-//     until the end of the frame that follows the action's last turn (the
-//     one short fallback, a frame, not a clock);
-//   * or it was opened from inside a side panel: one is up and not
-//     closing ([KuteSideFlow.opened], [KuteSideFlow.closing]);
-//   * or it is a HAND-OFF: the last side panel began closing in this
-//     frame or the one before (the scanner closes, then Send opens
-//     through the router, built in the next frame).
-// Anything else, an action that opened nothing included, keeps the
-// centred panel. A flow's token is spent once the side panels it opened
-// have all closed. Nothing else arms it, so a phone and MEDIUM never see
-// it.
+// It was causal once: only a flow a top bar money action started was at
+// the side, carried there by a zone ([KuteSideFlow.run]) and a one-frame
+// arm ([KuteSideFlow.arm]). The window alone decides now; the two are
+// kept for their callers and only run what they are given.
 
 /// The light dim behind a side panel: the page stays readable.
 const Color kuteSidePanelBarrier = Color(0x33000000);
 
-/// One top bar action's claim on the side ([KuteSideFlow.run]).
-class _KuteSideToken {
-  /// A side panel it caused came up.
-  bool used = false;
-
-  /// Its side panels have all closed: it causes nothing more.
-  bool spent = false;
-}
-
+/// The side panels that are up, and whether a route that opens now is one
+/// (see EVERY SHEET AT THE SIDE above).
 abstract final class KuteSideFlow {
   static int _open = 0;
   static final Expando<bool> _side = Expando<bool>('kuteSide');
-  static final Object _zoneKey = Object();
 
-  /// The token whose action ran last, live until the end of the frame
-  /// after that turn (the router builds a pushed route then).
-  static _KuteSideToken? _pending;
+  /// Runs [action], and nothing more: what it opens on EXPANDED is a side
+  /// panel as every sheet is (see the header above).
+  static T run<T>(T Function() action) => action();
 
-  /// The last side panel began closing; live until the end of the next
-  /// frame (a hand-off).
-  static bool _handOff = false;
+  /// Nothing: the next panel is a side panel on EXPANDED as every sheet
+  /// is (see the header above).
+  static void arm() {}
 
-  /// Tokens that opened a side panel, spent when the last one closes.
-  static final List<_KuteSideToken> _used = [];
+  /// Whether a sheet opened now is a side panel: the window is EXPANDED.
+  static bool get active =>
+      KuteLayout.forWidth(kutePlatformWindowWidth()) ==
+      KuteFormFactor.expanded;
 
-  /// The next panel opened in this turn, or built by the frame after it,
-  /// opens at the side: for a caller that opens its panel right after,
-  /// outside a closure it could hand to [run] (a page's Close or Sell, a
-  /// slip's Advanced). The same one-frame link as an action that awaits
-  /// nothing; no timer.
-  static void arm() => run<void>(() {});
-
-  /// Runs a top bar money action: what it opens, now or after its awaits,
-  /// opens at the side (see the header above).
-  static T run<T>(T Function() action) {
-    final token = _KuteSideToken();
-    return runZoned(
-      () {
-        _touch(token);
-        return action();
-      },
-      zoneValues: {_zoneKey: token},
-      zoneSpecification: ZoneSpecification(
-        run: <R>(self, parent, zone, f) {
-          _touch(token);
-          return parent.run(zone, f);
-        },
-        runUnary: <R, A>(self, parent, zone, f, A a) {
-          _touch(token);
-          return parent.runUnary(zone, f, a);
-        },
-        runBinary: <R, A1, A2>(self, parent, zone, f, A1 a1, A2 a2) {
-          _touch(token);
-          return parent.runBinary(zone, f, a1, a2);
-        },
-      ),
-    );
-  }
-
-  /// Bumped by every turn of an action's zone.
-  static int _turn = 0;
-  static bool _queued = false;
-
-  /// [token]'s action ran: it stays pending through the next frame.
-  static void _touch(_KuteSideToken token) {
-    if (token.spent) return;
-    _pending = token;
-    _turn++;
-    if (!_queued) _queuePendingClear();
-  }
-
-  /// One clear queued at a time: a turn after it was queued queues it
-  /// again, for the frame after that turn.
-  static void _queuePendingClear() {
-    _queued = true;
-    final turn = _turn;
-    _untilNextFrameEnds(() {
-      _queued = false;
-      if (_turn != turn) return _queuePendingClear();
-      _pending = null;
-    });
-  }
-
-  /// Runs [clear] at the end of the first frame that STARTS after now (a
-  /// frame already under way does not count: the router builds a pushed
-  /// route in the frame after the push), and makes sure that frame comes.
-  static void _untilNextFrameEnds(VoidCallback clear) {
-    final binding = WidgetsBinding.instance;
-    final inFrame = binding.schedulerPhase == SchedulerPhase.persistentCallbacks ||
-        binding.schedulerPhase == SchedulerPhase.postFrameCallbacks ||
-        binding.schedulerPhase == SchedulerPhase.midFrameMicrotasks ||
-        binding.schedulerPhase == SchedulerPhase.transientCallbacks;
-    binding.addPostFrameCallback((_) {
-      if (!inFrame) return clear();
-      binding.addPostFrameCallback((_) => clear());
-      binding.ensureVisualUpdate();
-    });
-    binding.ensureVisualUpdate();
-  }
-
-  static _KuteSideToken? get _token {
-    final zoned = Zone.current[_zoneKey];
-    if (zoned is _KuteSideToken && !zoned.spent) return zoned;
-    final pending = _pending;
-    return pending != null && !pending.spent ? pending : null;
-  }
-
-  /// Whether a panel opened now opens at the side.
-  static bool get active => _open > 0 || _handOff || _token != null;
-
-  /// Whether [route] is a side panel: decided the first time it is asked
-  /// (as the route is created), the same for the rest of its life.
-  static bool decide(Route<dynamic> route) {
-    final known = _side[route];
-    if (known != null) return known;
-    final side = active;
-    _side[route] = side;
-    final token = _token;
-    if (side && token != null && !token.used) {
-      token.used = true;
-      _used.add(token);
-    }
-    return side;
-  }
+  /// Whether [route], a sheet that lives on every form factor (the send
+  /// sheet, a detail sheet), is a side panel: decided the first time it
+  /// is asked (as the route is created), the same for the rest of its
+  /// life.
+  static bool decide(Route<dynamic> route) => _side[route] ??= active;
 
   /// Whether [route] was decided a side panel (false if never asked).
   static bool isSide(Route<dynamic>? route) =>
@@ -760,29 +632,14 @@ abstract final class KuteSideFlow {
   }
 
   /// A side panel began closing (its route popped) or went away
-  /// unannounced: it no longer holds the switch on. The last one hands
-  /// off for a frame and spends the tokens that opened the flow.
+  /// unannounced: it no longer counts.
   static void closing() {
     _open = math.max(0, _open - 1);
-    if (_open > 0) return;
-    for (final token in _used) {
-      token.spent = true;
-    }
-    _used.clear();
-    _pending = null;
-    _handOff = true;
-    _untilNextFrameEnds(() {
-      if (_open == 0) _handOff = false;
-    });
   }
 
   /// Off, for tests.
   @visibleForTesting
   static void reset() {
-    _pending = null;
-    _queued = false;
-    _handOff = false;
-    _used.clear();
     _open = 0;
   }
 }
@@ -836,8 +693,8 @@ enum KuteWideMode {
   /// under it.
   split,
 
-  /// The shared panel (kute_dialog.dart) over the dimmed page: a page
-  /// that is truly short.
+  /// The side panel every sheet is (kute_dialog.dart) over the dimmed
+  /// page: a page that is truly short.
   panel,
 
   /// The page lays itself out from MEDIUM up (its own panes: a market,

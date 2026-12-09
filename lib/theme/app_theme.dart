@@ -498,9 +498,9 @@ class AppDecorations {
 
   static Widget dragHandle(BuildContext context) {
     final c = context.colors;
-    // A sheet drawn as a centred dialog or a popover on EXPANDED
-    // (kute_dialog.dart) has no drag: the handle's room stays, unpainted,
-    // so the heading keeps its place.
+    // A sheet drawn as a side panel (or an alert as its centred panel)
+    // on EXPANDED (kute_dialog.dart) has no drag: the handle's room
+    // stays, unpainted, so the heading keeps its place.
     if (KuteDialogScope.inDialog(context)) {
       return SizedBox(height: 4.h);
     }

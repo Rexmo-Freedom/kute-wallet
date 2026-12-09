@@ -29,8 +29,9 @@ import 'package:kute/platform/web_image.dart' show WebPanelCover;
 /// work as on a phone; its content sees the sheet's width as the screen's
 /// ([KuteSheetMedia]). A phone: unchanged.
 ///
-/// EXPANDED (round two, kute_dialog.dart): the search panel's shape,
-/// top-anchored and centred, with the sheet's primary drawn inside it.
+/// EXPANDED (kute_dialog.dart): the side panel at the window's right
+/// edge, full height, with the sheet's primary pinned in its foot,
+/// whatever opened the sheet.
 Future<T?> showKuteModalSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -44,9 +45,9 @@ Future<T?> showKuteModalSheet<T>({
   bool useRootNavigator = false,
   RouteSettings? routeSettings,
 }) {
-  // EXPANDED (a laptop): a panel shaped as the search panel, with the
-  // sheet's primary drawn inside it (kute_dialog.dart). Always over the
-  // root navigator there, so it covers the top bar too.
+  // EXPANDED (a laptop): the side panel, with the sheet's primary pinned
+  // in its foot (kute_dialog.dart). Always over the root navigator there,
+  // so it covers the top bar too.
   if (kuteWindowIsExpanded(context)) {
     return showKuteDialog<T>(
       context: context,

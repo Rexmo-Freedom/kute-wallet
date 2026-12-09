@@ -19,6 +19,7 @@ import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/root_navigator.dart' show kuteRootNavigatorKey;
 import 'package:kute/platform/kute_layout.dart' show KuteLayout;
+import 'package:kute/platform/kute_wide_frames.dart' show kuteSidePanelWidth;
 import 'package:kute/helpers/venue_intents.dart';
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/models/currency_conversions.dart';
@@ -1178,8 +1179,8 @@ void main() {
     for (final window in const [Size(1440, 900), Size(1920, 1080)]) {
       final at = '${window.width.toInt()}x${window.height.toInt()}';
       testWidgets(
-          'a tap on the placing toast opens the ticket as the centred '
-          'panel, in the side\'s colour to its foot, the OK on it ($at)',
+          'a tap on the placing toast opens the ticket as the side panel, '
+          'in the side\'s colour to its foot, the OK on it ($at)',
           (tester) async {
         await tester.runAsync(loadRenderFonts);
         SalSpriteCache.debugSetManifest(null);
@@ -1206,8 +1207,12 @@ void main() {
         await _frames(tester, 12);
         expect(find.byType(HlOrderSlipSheet), findsOneWidget);
         expect(find.byKey(card), findsOneWidget);
+        // The side panel every sheet is on a laptop (kute_dialog.dart).
         final rect = tester.getRect(find.byKey(card));
-        expect(rect.center.dx, closeTo(window.width / 2, 1));
+        expect(rect.right, window.width);
+        expect(rect.top, 0);
+        expect(rect.height, window.height);
+        expect(rect.width, kuteSidePanelWidth);
         // The whole panel wears the ticket's side colour, foot included.
         final surface = tester.widget<Container>(find.byKey(card));
         expect(side.color, isNotNull);
@@ -1220,7 +1225,7 @@ void main() {
         expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
         if (_renderOut.isNotEmpty) {
           await writeRenderPng(tester, _shot,
-              '$_renderOut/desk_${at}_investing_card_no_band.png');
+              '$_renderOut/desk_${at}_investing_panel_no_band.png');
         }
         await done(tester);
       });

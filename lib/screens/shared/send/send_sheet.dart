@@ -142,9 +142,8 @@ class SendSheetPage<T> extends Page<T> {
 /// named), while the screen it opened from stays visible behind it.
 class SendSheetRoute<T> extends PageRoute<T> {
   SendSheetRoute({required this.builder, super.settings}) {
-    // Opened from the top bar's Send (or from a step of a flow it
-    // started): a side panel on EXPANDED (kute_wide_frames.dart,
-    // KuteSideFlow).
+    // Opened on EXPANDED: the side panel every sheet is there
+    // (kute_wide_frames.dart, KuteSideFlow).
     side = KuteSideFlow.decide(this);
     stacked = side && KuteSideFlow.anyOpen;
   }
@@ -329,8 +328,8 @@ class _SendSheetFrameState extends State<_SendSheetFrame>
       // The keyboard would cover a half-height sheet: it stays full.
       WidgetsBinding.instance.addPostFrameCallback((_) => controller.expand());
     }
-    // EXPANDED (a laptop): the send is a centred dialog card at a page's
-    // height over the dimmed screen it came from, its primary inside it
+    // EXPANDED (a laptop): the send is the side panel over the dimmed
+    // screen it came from, its primary pinned in the panel's foot
     // (kute_dialog.dart; wide_design_2.md, C). The flow decides as on a
     // phone whether a click outside or Escape may close it.
     if (kuteWindowIsExpanded(context)) {
@@ -347,7 +346,6 @@ class _SendSheetFrameState extends State<_SendSheetFrame>
             child: KuteDialogCard(
               key: const ValueKey('send-sheet'),
               route: widget.route,
-              fill: true,
               color: context.colors.background,
               onDismiss: controller.dismissible ? _dismiss : null,
               child: widget.child,

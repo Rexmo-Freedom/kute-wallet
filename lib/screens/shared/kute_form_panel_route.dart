@@ -4,10 +4,10 @@
 // 2026: "it must be all occupying full screen when we can"). The Advanced
 // pages of the tickets (the order ticket, the close, the trailing stop,
 // the bet slip, the sell, the Ledger sell) are one phone column of fields
-// with nothing beside them to show: on EXPANDED they open as the shared
-// panel at a page's height (kute_dialog.dart, [KuteDialogRoute.fill])
-// over the dimmed page they came from, the market and its chart still in
-// view, their primary button drawn inside the panel's foot, exactly as
+// with nothing beside them to show: on EXPANDED they open as the side
+// panel every sheet is there (kute_dialog.dart, [KuteDialogRoute]) over
+// the dimmed page they came from, the market and its chart still in
+// view, their primary button pinned in the panel's foot, exactly as
 // the money flows do ([kuteMoneyFlowRoute]). Escape and a click outside
 // go through the page's own PopScope, as its back button does; the page's
 // back button is its close, so the panel draws no second X.
@@ -30,7 +30,6 @@ Route<T> kuteFormPanelRoute<T>(
   if (kuteWindowIsExpanded(context)) {
     return KuteDialogRoute<T>(
       settings: settings,
-      fill: true,
       color: context.colors.background,
       builder: (ctx) => Stack(
         fit: StackFit.passthrough,
