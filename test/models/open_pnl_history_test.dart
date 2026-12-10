@@ -3,6 +3,8 @@
 // opened, a short's sign, the sum laid on the Balance charts' grid ending
 // on the sum now, the ranges clipping it and the range it opens on.
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/models/balance_history.dart';
 import 'package:kute/models/hyperliquid_market.dart' show HlFill;
@@ -532,8 +534,8 @@ void main() {
 
     test(
         'a prediction the venue\'s last figure already counted, realised '
-        'since: the line counts it twice until the venue publishes again, '
-        'and that is told apart', () {
+        'since, that its trades do NOT chart: the line counts it twice '
+        'until the venue publishes again, and that is told apart', () {
       PredictionRecord rec(String token,
               {double realised = 0, Duration? first, Duration? last}) =>
           PredictionRecord(
@@ -558,6 +560,11 @@ void main() {
           first: const Duration(days: 10),
           last: const Duration(hours: 2));
       expect(polyRealisedOverVenue([sold], snapshot), isTrue);
+      // Charted from its own trades: counted once, nothing to tell apart,
+      // and no realised step of its own.
+      expect(polyRealisedOverVenue([sold], snapshot, charted: {'sold'}),
+          isFalse);
+      expect(polyRealisedLegs([sold], except: {'sold'}), isEmpty);
       final legs = polyRealisedLegs([sold]);
       final venue = openPnlVenueLeg(
           'venue:predictions',
@@ -606,6 +613,408 @@ void main() {
               [rec('unknown', realised: 3, last: const Duration(hours: 2))],
               snapshot),
           isTrue);
+    });
+
+    group('a prediction charted from its own trades', () {
+      PredictionRecord rec(String token,
+              {bool open = false,
+              bool redeemable = false,
+              double size = 0,
+              double avg = 0.4,
+              double price = 0,
+              double realised = 0,
+              Duration first = const Duration(days: 10),
+              Duration last = const Duration(hours: 2)}) =>
+          PredictionRecord(
+              tokenId: token,
+              open: open,
+              redeemable: redeemable,
+              size: size,
+              totalSize: 100,
+              avgPrice: avg,
+              entryCostUsd: size * avg,
+              currentPrice: price,
+              realizedPnlUsd: realised,
+              unrealizedPnlUsd: size * (price - avg),
+              firstEntryAt: _ago(first),
+              lastEventAt: _ago(last));
+      Activity claim(String token, Duration ago,
+              {required double size, required double paid}) =>
+          Activity(
+            proxyWallet: '0xself',
+            timestamp: _ago(ago).millisecondsSinceEpoch ~/ 1000,
+            conditionId: '0xc',
+            type: 'REDEEM',
+            size: size,
+            usdcSize: paid,
+            transactionHash: '0x${ago.inMinutes}',
+            price: 0,
+            asset: token,
+          );
+      DateTime sec(Duration ago) => DateTime.fromMillisecondsSinceEpoch(
+          _ago(ago).millisecondsSinceEpoch ~/ 1000 * 1000);
+      // Polymarket's figures: nothing ten days back, then one 32 hours
+      // back and one 8 hours back.
+      List<PortfolioPnlPoint> points(double day, double last) => [
+            PortfolioPnlPoint(
+                timestamp: _ago(const Duration(days: 12)), pnlUsd: 0),
+            PortfolioPnlPoint(
+                timestamp: _ago(const Duration(hours: 32)), pnlUsd: day),
+            PortfolioPnlPoint(
+                timestamp: _ago(const Duration(hours: 8)), pnlUsd: last),
+          ];
+      // 100 shares bought at 40 cents ten days back: 55 cents 32 hours
+      // back, 60 cents from 8 hours back, 61 cents from 3 hours back.
+      final prices = _hourly(
+          11,
+          (t) => t.isBefore(_ago(const Duration(hours: 32)))
+              ? 0.5
+              : t.isBefore(_ago(const Duration(hours: 8)))
+                  ? 0.55
+                  : t.isBefore(_ago(const Duration(hours: 3)))
+                      ? 0.6
+                      : 0.61);
+
+      test(
+          'sold since the venue\'s last figure (+\$20.00 then, sold at '
+          '+\$22.00): its shares at each moment\'s price, then what the '
+          'sale realised. Counted once at every point: no step at the sale '
+          'beyond what the price moved, and the end is the P&L now',
+          () {
+        final record = rec('gone', realised: 22);
+        final figures = points(15, 20);
+        expect(polyHeldOverObservation(record, figures), isTrue);
+        final h = polyTokenHistory(
+            tokenId: 'gone',
+            size: 0,
+            avgPrice: 0.4,
+            realisedUsd: 22,
+            activities: [
+              _trade('gone', const Duration(hours: 2),
+                  side: 'SELL', size: 100, price: 0.62),
+              _trade('gone', const Duration(days: 10),
+                  side: 'BUY', size: 100, price: 0.4),
+            ])!;
+        expect(h.steps, [
+          OpenPnlStep(sec(const Duration(days: 10)), 100, 0.4),
+          OpenPnlStep(sec(const Duration(hours: 2)), 0, 0),
+        ]);
+        expect(h.realised, [(sec(const Duration(hours: 2)), 22.0)]);
+        final leg = OpenPnlLeg(
+            key: openPnlKeyTraded('gone'),
+            steps: h.steps,
+            prices: prices,
+            realised: h.realised);
+        expect(openPnlTradedToken(leg.key), 'gone');
+        final own = [leg, ...polyRealisedLegs([record], except: {'gone'})];
+        expect(own, hasLength(1));
+        // The venue's own leg holds nothing of it: its figures are the
+        // leg's own at both moments.
+        expect(openPnlVenueLeg('venue:predictions', figures, own), isNull);
+        double at(Duration ago) => openPnlValueAt(own, _ago(ago));
+        expect(at(const Duration(hours: 30)), closeTo(15, 1e-9));
+        expect(at(const Duration(hours: 5)), closeTo(20, 1e-9));
+        expect(at(const Duration(hours: 2, minutes: 30)), closeTo(21, 1e-9));
+        // The sale: the one more cent a share it fetched, nothing else.
+        expect(at(const Duration(hours: 1, minutes: 59)), closeTo(22, 1e-9));
+        expect(at(const Duration(hours: 1)), closeTo(22, 1e-9));
+        expect(at(Duration.zero), closeTo(22, 1e-9));
+        // Every moment it moved, in order: never above what it made.
+        final line = openPnlChanges(own, _ago(Duration.zero));
+        expect(line.map((p) => p.$2).reduce(math.max), closeTo(22, 1e-9));
+      });
+
+      test(
+          'the venue\'s figure a little off the prices read (its own mark '
+          'at that moment): the difference is held as the venue\'s, the '
+          'prediction still once', () {
+        final h = polyTokenHistory(
+            tokenId: 'gone',
+            size: 0,
+            avgPrice: 0.4,
+            realisedUsd: 22,
+            activities: [
+              _trade('gone', const Duration(hours: 2),
+                  side: 'SELL', size: 100, price: 0.62),
+              _trade('gone', const Duration(days: 10),
+                  side: 'BUY', size: 100, price: 0.4),
+            ])!;
+        final own = [
+          OpenPnlLeg(
+              key: openPnlKeyTraded('gone'),
+              steps: h.steps,
+              prices: prices,
+              realised: h.realised),
+        ];
+        // The venue marked it +$20.30 where the prices read say +$20.00.
+        final venue =
+            openPnlVenueLeg('venue:predictions', points(15, 20.3), own)!;
+        expect(venue.realised.last.$2, closeTo(0.3, 1e-9));
+        expect(openPnlValueAt([...own, venue], _ago(const Duration(hours: 1))),
+            closeTo(22.3, 1e-9));
+      });
+
+      test(
+          'claimed: the market decided at \$1.00 six hours back (after the '
+          'venue\'s figure), claimed two hours back. The line moves when it '
+          'was decided and not at the claim', () {
+        final decided = [
+          for (final p in prices)
+            (p.$1, p.$1.isBefore(_ago(const Duration(hours: 6))) ? p.$2 : 1.0),
+        ];
+        final h = polyTokenHistory(
+            tokenId: 'won',
+            size: 0,
+            avgPrice: 0.4,
+            realisedUsd: 60,
+            activities: [
+              claim('won', const Duration(hours: 2), size: 100, paid: 100),
+              _trade('won', const Duration(days: 10),
+                  side: 'BUY', size: 100, price: 0.4),
+            ])!;
+        expect(h.realised, [(sec(const Duration(hours: 2)), 60.0)]);
+        final own = [
+          OpenPnlLeg(
+              key: openPnlKeyTraded('won'),
+              steps: h.steps,
+              prices: decided,
+              realised: h.realised),
+        ];
+        final venue = openPnlVenueLeg('venue:predictions', points(15, 20), own);
+        expect(venue, isNull);
+        double at(Duration ago) => openPnlValueAt(own, _ago(ago));
+        expect(at(const Duration(hours: 7)), closeTo(20, 1e-9));
+        expect(at(const Duration(hours: 5)), closeTo(60, 1e-9));
+        expect(at(const Duration(hours: 2, minutes: 1)), closeTo(60, 1e-9));
+        expect(at(const Duration(hours: 1)), closeTo(60, 1e-9));
+        expect(at(Duration.zero), closeTo(60, 1e-9));
+      });
+
+      test(
+          'decided and waiting to be claimed: its shares held to now, at '
+          'the venue\'s average price, nothing realised', () {
+        final h = polyTokenHistory(
+            tokenId: 'won',
+            size: 100,
+            avgPrice: 0.4,
+            realisedUsd: 0,
+            activities: [
+              _trade('won', const Duration(hours: 4),
+                  side: 'BUY', size: 40, price: 0.7),
+              _trade('won', const Duration(days: 10),
+                  side: 'BUY', size: 60, price: 0.2),
+            ])!;
+        expect(h.realised, isEmpty);
+        expect(h.steps.last, OpenPnlStep(sec(const Duration(hours: 4)), 100, 0.4));
+        expect(polyStepsBeforeHolding(h.steps), isEmpty);
+      });
+
+      test(
+          'a prediction held now, partly sold before the venue\'s last '
+          'figure and again since: each sale realises where it happened, '
+          'the rest stays held. With the holding\'s own leg the position is '
+          'once in the line; its one step at the last event counted the '
+          'first sale twice', () {
+        final activities = [
+          _trade('part', const Duration(hours: 2),
+              side: 'SELL', size: 40, price: 0.61),
+          _trade('part', const Duration(days: 3),
+              side: 'SELL', size: 20, price: 0.5),
+          _trade('part', const Duration(days: 10),
+              side: 'BUY', size: 100, price: 0.4),
+        ];
+        // The venue's account of it now: 40 shares, +$2.00 and +$8.40
+        // realised. Its figures: 80 shares at 55 and at 60 cents over the
+        // +$2.00.
+        final record =
+            rec('part', open: true, size: 40, price: 0.61, realised: 10.4);
+        final figures = points(14, 18);
+        expect(polyHeldOverObservation(record, figures), isTrue);
+        final h = polyTokenHistory(
+            tokenId: 'part',
+            size: 40,
+            avgPrice: 0.4,
+            realisedUsd: 10.4,
+            activities: activities)!;
+        expect(h.steps, [
+          OpenPnlStep(sec(const Duration(days: 10)), 100, 0.4),
+          OpenPnlStep(sec(const Duration(days: 3)), 80, 0.4),
+          OpenPnlStep(sec(const Duration(hours: 2)), 40, 0.4),
+        ]);
+        expect(h.realised.first.$1, sec(const Duration(days: 3)));
+        expect(h.realised.first.$2, closeTo(2, 1e-9));
+        expect(h.realised.last, (sec(const Duration(hours: 2)), 10.4));
+        // Never sold out: the holding is the Positions chart's leg, this
+        // one carries what was realised alone.
+        expect(polyStepsBeforeHolding(h.steps), isEmpty);
+        final holding = OpenPnlLeg(
+            key: 'pm:part',
+            steps: polyOpenSteps(
+                tokenId: 'part',
+                size: 40,
+                avgPrice: 0.4,
+                activities: activities)!,
+            prices: prices);
+        final own = [
+          holding,
+          OpenPnlLeg(
+              key: openPnlKeyTraded('part'),
+              steps: const [],
+              prices: const [],
+              realised: h.realised),
+        ];
+        expect(openPnlVenueLeg('venue:predictions', figures, own), isNull);
+        double at(Duration ago) => openPnlValueAt(own, _ago(ago));
+        expect(at(const Duration(hours: 5)), closeTo(18, 1e-9));
+        expect(at(const Duration(hours: 2, minutes: 30)), closeTo(18.8, 1e-9));
+        // 40 shares at 61 cents (+$8.40) and the +$10.40 realised: the
+        // sale itself moved nothing.
+        expect(at(const Duration(hours: 1)), closeTo(18.8, 1e-9));
+        expect(at(Duration.zero), closeTo(18.8, 1e-9));
+        // As it was: the whole +$10.40 at the last sale, over a venue
+        // figure that already held the first sale's +$2.00.
+        final before = [holding, ...polyRealisedLegs([record])];
+        final rest = openPnlVenueLeg('venue:predictions', figures, before)!;
+        expect(
+            openPnlValueAt([...before, rest], _ago(const Duration(hours: 1))),
+            closeTo(20.8, 1e-9));
+      });
+
+      test(
+          'sold out once and bought again: the holding before is charted '
+          'here to the moment it was sold out, the one held now is not', () {
+        final h = polyTokenHistory(
+            tokenId: 'again',
+            size: 50,
+            avgPrice: 0.6,
+            realisedUsd: 10,
+            activities: [
+              _trade('again', const Duration(hours: 1),
+                  side: 'BUY', size: 50, price: 0.6),
+              _trade('again', const Duration(hours: 5),
+                  side: 'SELL', size: 100, price: 0.5),
+              _trade('again', const Duration(days: 10),
+                  side: 'BUY', size: 100, price: 0.4),
+            ])!;
+        expect(polyStepsBeforeHolding(h.steps), [
+          OpenPnlStep(sec(const Duration(days: 10)), 100, 0.4),
+          OpenPnlStep(sec(const Duration(hours: 5)), 0, 0),
+        ]);
+        expect(h.realised, [(sec(const Duration(hours: 5)), 10.0)]);
+      });
+
+      test(
+          'never guessed: trades that do not add up to the venue\'s own '
+          'account of the prediction chart nothing', () {
+        PolyTokenHistory? of(List<Activity> activities,
+                {double size = 0, double realised = 22}) =>
+            polyTokenHistory(
+                tokenId: 'gone',
+                size: size,
+                avgPrice: 0.4,
+                realisedUsd: realised,
+                activities: activities);
+        final buy = _trade('gone', const Duration(days: 10),
+            side: 'BUY', size: 100, price: 0.4);
+        final sell = _trade('gone', const Duration(hours: 2),
+            side: 'SELL', size: 100, price: 0.62);
+        expect(of([sell, buy]), isNotNull);
+        // No trade of it at all, or its buy older than the history kept.
+        expect(of(const []), isNull);
+        expect(of([sell]), isNull);
+        // The sale not in the history yet: shares left the venue says are
+        // gone.
+        expect(of([buy]), isNull);
+        // The venue realised something else than the trades say.
+        expect(of([sell, buy], realised: 30), isNull);
+        // A cent of rounding is the venue's.
+        expect(of([sell, buy], realised: 22.004)!.realised.last.$2, 22.004);
+        // A row that is neither a buy, a sale nor a claim.
+        expect(
+            of([
+              sell,
+              Activity(
+                  proxyWallet: '0xself',
+                  timestamp: _ago(const Duration(days: 3))
+                          .millisecondsSinceEpoch ~/
+                      1000,
+                  conditionId: '0xc',
+                  type: 'CONVERSION',
+                  size: 10,
+                  usdcSize: 0,
+                  transactionHash: '0xconv',
+                  asset: 'gone'),
+              buy,
+            ]),
+            isNull);
+      });
+
+      test(
+          'a market with fees: the dollars each trade moved, so the average '
+          'price and the realised P&L are the venue\'s own (a public '
+          'account\'s five minute market, 10 December 2026)', () {
+        Activity row(Duration ago, String side, double size, double price,
+                double usdc) =>
+            Activity(
+                proxyWallet: '0xself',
+                timestamp: _ago(ago).millisecondsSinceEpoch ~/ 1000,
+                conditionId: '0xc',
+                type: 'TRADE',
+                size: size,
+                usdcSize: usdc,
+                transactionHash: '0x${ago.inMinutes}',
+                price: price,
+                asset: 'fee',
+                side: side);
+        // Bought at 90 cents for $30.15, sold at 58 cents for $18.93; the
+        // venue: average 90.44 cents, −$11.2211 realised.
+        final h = polyTokenHistory(
+            tokenId: 'fee',
+            size: 0,
+            avgPrice: 0.9044,
+            realisedUsd: -11.2211,
+            activities: [
+              row(const Duration(hours: 2), 'SELL', 33.33, 0.58, 18.92545),
+              row(const Duration(hours: 3), 'BUY', 33.33333, 0.9, 30.149987),
+            ])!;
+        expect(h.steps.first.entry, closeTo(0.9045, 1e-4));
+        expect(h.steps.last.qty, 0);
+        expect(h.realised.single.$2, -11.2211);
+        // At the quoted prices it would be −$10.67: not the venue's.
+        expect(
+            polyTokenHistory(
+                tokenId: 'fee',
+                size: 0,
+                avgPrice: 0.9,
+                realisedUsd: -10.6656,
+                activities: [
+                  row(const Duration(hours: 2), 'SELL', 33.33, 0.58, 18.92545),
+                  row(const Duration(hours: 3), 'BUY', 33.33333, 0.9,
+                      30.149987),
+                ]),
+            isNull);
+      });
+
+      test(
+          'which predictions: held when the venue published a figure, with '
+          'an event after it', () {
+        final figures = points(15, 20);
+        // Bought and sold between two figures: never in one.
+        expect(
+            polyHeldOverObservation(
+                rec('round',
+                    first: const Duration(hours: 5),
+                    last: const Duration(hours: 2)),
+                figures),
+            isFalse);
+        // Sold between the two figures: the first one counted it.
+        expect(
+            polyHeldOverObservation(
+                rec('mid', last: const Duration(hours: 20)), figures),
+            isTrue);
+        // No figure at all.
+        expect(polyHeldOverObservation(rec('gone'), const []), isFalse);
+      });
     });
 
     test(

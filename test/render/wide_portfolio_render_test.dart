@@ -8,7 +8,9 @@
 //
 // <case>_<w>x<h>_<section>_<theme>.png. With WIDE_PORTFOLIO_RANGE=<a range
 // pill's label, e.g. 1D> the hero's chart is on that range and the files
-// end in the label ("…_light_1d.png").
+// end in the label ("…_light_1d.png"). With WIDE_PORTFOLIO_CLAIMED=1 the
+// closed prediction was claimed three hours back, after Polymarket's last
+// figure, and its trades are there to read (it is charted from them).
 
 import 'dart:convert';
 import 'dart:io';
@@ -63,6 +65,9 @@ final _dir = Platform.environment['WIDE_PORTFOLIO_RENDER'];
 final BalanceRange? _range = BalanceRange.values
     .where((r) => r.label == Platform.environment['WIDE_PORTFOLIO_RANGE'])
     .firstOrNull;
+
+/// The closed prediction claimed since Polymarket's last figure.
+final _claimed = Platform.environment['WIDE_PORTFOLIO_CLAIMED'] == '1';
 
 /// The files' ending for [_range] ("_1d"); none without one.
 final _rangeTag = _range == null ? '' : '_${_range!.label.toLowerCase()}';
@@ -139,7 +144,39 @@ PolymarketPosition _poly(String token, String q, String outcome, double size,
 /// ANTH short 0.5 from 240), so a line ends where the live figures do.
 OpenPnlSources _sources(DateTime now, {required bool falling}) =>
     OpenPnlSources(
-      activity: (_) async => const [],
+      // "rain-yes": 10 shares at 50 cents twelve days back, claimed at
+      // $1.00 a share three hours back.
+      activity: (_) async => !_claimed
+          ? const []
+          : [
+              Activity(
+                  proxyWallet: '0xself',
+                  timestamp: now
+                          .subtract(const Duration(hours: 3))
+                          .millisecondsSinceEpoch ~/
+                      1000,
+                  conditionId: '0xrain',
+                  type: 'REDEEM',
+                  size: 10,
+                  usdcSize: falling ? 0 : 10,
+                  transactionHash: '0xrain-claim',
+                  price: 0,
+                  asset: 'rain-yes'),
+              Activity(
+                  proxyWallet: '0xself',
+                  timestamp: now
+                          .subtract(const Duration(days: 12))
+                          .millisecondsSinceEpoch ~/
+                      1000,
+                  conditionId: '0xrain',
+                  type: 'TRADE',
+                  size: 10,
+                  usdcSize: 5,
+                  transactionHash: '0xrain-buy',
+                  price: 0.5,
+                  side: 'BUY',
+                  asset: 'rain-yes'),
+            ],
       candles: (_, wire, interval, window) async {
         final step = switch (interval) {
           '15m' => const Duration(minutes: 15),
@@ -178,10 +215,20 @@ OpenPnlSources _sources(DateTime now, {required bool falling}) =>
         for (var t = now.subtract(const Duration(days: 40));
             t.isBefore(now);
             t = t.add(const Duration(hours: 6))) {
+          // "rain-yes" as Polymarket's figures had it: 12 cents its way
+          // ten days back, decided three days back.
+          final days = now.difference(t).inMinutes / 1440;
+          final rain = days > 10
+              ? 0.5
+              : days > 3
+                  ? (falling ? 0.38 : 0.62)
+                  : (falling ? 0.0 : 1.0);
           out.add(PolymarketPricePoint(
               timestamp: t,
-              price: (falling ? 0.5 - i * 0.0007 : 0.3 + i * 0.0005)
-                  .clamp(0.05, 0.95)));
+              price: token == 'rain-yes'
+                  ? rain
+                  : (falling ? 0.5 - i * 0.0007 : 0.3 + i * 0.0005)
+                      .clamp(0.05, 0.95)));
           i++;
         }
         return out;
@@ -298,7 +345,8 @@ List<Override> _caseOverrides(_Case c, DateTime now) {
       realizedPnlUsd: gain ? 5 : -5,
       unrealizedPnlUsd: 0,
       firstEntryAt: utc.subtract(const Duration(days: 12)),
-      lastEventAt: utc.subtract(const Duration(days: 3)),
+      lastEventAt: utc.subtract(
+          _claimed ? const Duration(hours: 3) : const Duration(days: 3)),
       title: 'Will it rain in London tomorrow?',
       outcome: 'Yes',
     ),

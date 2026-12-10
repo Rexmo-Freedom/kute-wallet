@@ -52,10 +52,17 @@
 // then the change of what is charted, and the note says what is not. The
 // uncharted position's move comes in at the venue's next published
 // figure, as it does on every hourly point. A venue with everything
-// charted, and every other range, end on the P&L now as before. So does a
-// venue whose own line counts a prediction twice since its last snapshot
-// (one sold, claimed or decided since: polyRealisedOverVenue): there the
-// line's own end is not a figure to write, and the P&L now is.
+// charted, and every other range, end on the P&L now as before.
+//
+// A PREDICTION SOLD, CLAIMED OR DECIDED SINCE THE VENUE'S LAST FIGURE is
+// charted from its own trades (models/open_pnl_history.dart,
+// polyTokenHistory): counted once at every point of the line, so the
+// line's own end is right with it and nothing here treats it apart. Only
+// one the engine could NOT chart that way (its trades not all in the
+// history the API keeps, its prices unread) is still counted twice by the
+// line between that figure and the next (polyRealisedOverVenue); a venue
+// with such a prediction keeps the P&L now as its last point on the past
+// day too, since there the line's own end is not a figure to write.
 //
 // THE PERCENT ([portfolioPnlPercent]): the change over what the account
 // held at the range's start, taken as what it holds now less the change
@@ -257,7 +264,11 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
             for (final key in leftOut)
               if (pnlLegVenue(key) == v) key,
           ];
-          if (mine.isEmpty || _countedTwice(published[v])) continue;
+          if (mine.isEmpty ||
+              _countedTwice(published[v],
+                  ref.watch(pnlTradedPredictionsProvider(engineVenue)))) {
+            continue;
+          }
           final line =
               ref.watch(pnlLineEndProvider((scope: engineVenue, venue: v)));
           if (line == null) continue;
@@ -307,14 +318,17 @@ double _liveOf(PortfolioPerformance data) =>
     data.totalPnlUsd ?? (data.points.isEmpty ? 0.0 : data.points.last.pnlUsd);
 
 /// Whether the venue's own line counts a prediction twice since the
-/// figure it last published ([polyRealisedOverVenue]); never on Investing
-/// (no book: Hyperliquid's figure is as fresh as its read).
-bool _countedTwice(PortfolioPerformance? published) {
+/// figure it last published ([polyRealisedOverVenue]: one sold, claimed
+/// or decided since that the engine could not chart from its own trades,
+/// [charted] being those it did); never on Investing (no book:
+/// Hyperliquid's figure is as fresh as its read).
+bool _countedTwice(PortfolioPerformance? published, Set<String> charted) {
   final book = published?.predictions;
   if (published == null || book == null || published.points.isEmpty) {
     return false;
   }
-  return polyRealisedOverVenue(book.records, published.points.last.timestamp);
+  return polyRealisedOverVenue(book.records, published.points.last.timestamp,
+      charted: charted);
 }
 
 /// One venue's scope of the account's [venues].

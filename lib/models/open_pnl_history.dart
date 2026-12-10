@@ -372,7 +372,12 @@ DateTime _local(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
 //   * a prediction: its realised P&L as Polymarket books it (sells and
 //     claims, fees included; a resolved one at its payout) at its last
 //     event ([polyRealisedLegs]), and the position held now as on the
-//     Positions chart;
+//     Positions chart. One the venue published a figure on while it was
+//     held, with an event since ([polyHeldOverObservation]: sold, claimed,
+//     decided or partly sold after that figure), is charted from its own
+//     trades instead ([polyTokenHistory]): its shares at each moment's
+//     price and each sale's realised step where it happened, so the
+//     venue's own leg never holds it a second time;
 //   * under them all, each venue's own published P&L ([openPnlVenueLeg]):
 //     at every moment the venue published its figure the line is that
 //     figure, what the positions charted do not carry held from there.
@@ -520,39 +525,208 @@ Map<String, List<OpenPnlRealised>> hlSpotRealised(Iterable<HlFill> fills) {
 /// realised P&L.
 String openPnlKeyRealised(String id) => 'realised:$id';
 
+/// The key of a prediction charted from its own trades
+/// ([polyTokenHistory]).
+String openPnlKeyTraded(String tokenId) => '$_kTradedKey$tokenId';
+
+const String _kTradedKey = 'traded:pm:';
+
+/// The outcome token of a leg charted from its own trades
+/// ([openPnlKeyTraded]); null for any other leg.
+String? openPnlTradedToken(String key) =>
+    key.startsWith(_kTradedKey) ? key.substring(_kTradedKey.length) : null;
+
+/// One outcome token's whole history from the account's trades: every
+/// stretch it was held in (a stretch of 0 once it is sold out or claimed)
+/// and what it had realised after each sale or claim.
+typedef PolyTokenHistory = ({
+  List<OpenPnlStep> steps,
+  List<OpenPnlRealised> realised,
+});
+
+/// A PREDICTION FROM ITS OWN TRADES (founder, 10 December 2026: a
+/// prediction sold at +$22 that stood at +$20 on Polymarket's last figure
+/// read +$42 on the line from its sale on, and the line fell $20 at its
+/// end). The whole history of the outcome token [tokenId] from the
+/// account's trade history ([activities]: buys, sells and claims), walked
+/// oldest first as Polymarket keeps its books: a buy moves the average
+/// price, a sale or a claim keeps it and realises its shares at their
+/// price less that average. Each price is the dollars the trade moved over
+/// its shares, the venue's fee inside (a buy on a market with fees costs
+/// more than its quoted price, a sale brings less; a claim's price is what
+/// it paid a share): Polymarket's own average price and realised P&L are
+/// kept that way, to the cent on the public accounts checked on 10
+/// December 2026.
+///
+/// So the prediction is in the line ONCE at every moment: its shares at
+/// the price of that moment while it was held, what it realised from each
+/// sale on, and never again inside the venue's own leg
+/// ([openPnlVenueLeg], which is the venue's figure less the positions
+/// charted). Nothing is drawn between two readings: each stretch is the
+/// trades' own, each realised step a trade's own.
+///
+/// Held against the venue's own account of the token, so nothing is
+/// guessed: the shares left must be the [size] held now (0 once closed)
+/// and the realised total the venue's [realisedUsd], each within what
+/// rounding moves (a cent, or 2% of the shares, half a percent of what
+/// was paid). Null when they are not, when a row is not a buy, a sale or
+/// a claim, when a trade moved no dollars and has no price, or when more
+/// is sold than the history ever bought (bought before the trades the API
+/// keeps, moved in, merged):
+/// that prediction keeps its one realised step ([polyRealisedLegs]). The
+/// last stretch is the position as the venue reports it now ([size] at
+/// [avgPrice]); the last realised step is the venue's own total.
+PolyTokenHistory? polyTokenHistory({
+  required String tokenId,
+  required double size,
+  required double avgPrice,
+  required double realisedUsd,
+  required Iterable<Activity> activities,
+}) {
+  if (tokenId.isEmpty) return null;
+  final rows = <(int, Activity)>[];
+  var n = 0;
+  for (final a in activities) {
+    n++;
+    if (a.asset == tokenId) rows.add((n, a));
+  }
+  // Oldest first. The API lists the newest first, so of two rows in one
+  // second the one listed later is the older.
+  rows.sort((a, b) {
+    final c = a.$2.timestamp.compareTo(b.$2.timestamp);
+    return c != 0 ? c : b.$1.compareTo(a.$1);
+  });
+  var shares = 0.0;
+  var cost = 0.0;
+  var done = 0.0;
+  var paid = 0.0;
+  final steps = <OpenPnlStep>[];
+  final realised = <OpenPnlRealised>[];
+  for (final (_, t) in rows) {
+    final side = (t.side ?? '').toUpperCase();
+    final claim = t.type.toUpperCase() == 'REDEEM';
+    final buy = !claim && side == 'BUY';
+    if (!claim && !buy && side != 'SELL') return null;
+    if (!(t.size > 0) || !t.size.isFinite) return null;
+    final double price;
+    if (claim || t.usdcSize > 0) {
+      price = t.usdcSize / t.size;
+    } else if (t.price != null && t.price! > 0) {
+      price = t.price!;
+    } else {
+      return null;
+    }
+    if (!price.isFinite || price < 0) return null;
+    final at = t.timestampDate.toLocal();
+    if (buy) {
+      shares += t.size;
+      cost += t.size * price;
+      paid += t.size * price;
+      steps.add(OpenPnlStep(at, shares, cost / shares));
+      continue;
+    }
+    if (t.size > shares + math.max(0.01, shares * 0.02)) return null;
+    if (shares <= 0) continue;
+    final entry = cost / shares;
+    final sold = math.min(t.size, shares);
+    done += sold * (price - entry);
+    shares -= sold;
+    if (shares <= 1e-6) {
+      shares = 0;
+      cost = 0;
+    } else {
+      cost = entry * shares;
+    }
+    steps.add(OpenPnlStep(at, shares, shares > 0 ? entry : 0));
+    realised.add((at, done));
+  }
+  if (steps.isEmpty) return null;
+  final held = size > kOpenPnlFlat ? size : 0.0;
+  if ((shares - held).abs() > math.max(0.01, held * 0.02)) return null;
+  if (!realisedUsd.isFinite ||
+      (done - realisedUsd).abs() > math.max(0.01, paid * 0.005)) {
+    return null;
+  }
+  if (realised.isEmpty) {
+    if (realisedUsd.abs() >= 0.005) return null;
+  } else {
+    realised[realised.length - 1] = (realised.last.$1, realisedUsd);
+  }
+  final last = steps.removeLast();
+  steps.add(OpenPnlStep(last.at, held, held > 0 ? avgPrice : 0));
+  return (steps: _merged(steps), realised: _mergedRealised(realised));
+}
+
+/// [steps] ([polyTokenHistory]) up to the last moment the token was sold
+/// out: the holdings before the one held now, which the Positions chart's
+/// own leg carries. Empty when it was never sold out.
+List<OpenPnlStep> polyStepsBeforeHolding(List<OpenPnlStep> steps) {
+  final flat = steps.lastIndexWhere((s) => s.qty == 0);
+  return flat < 0 ? const [] : steps.sublist(0, flat + 1);
+}
+
+/// Whether Polymarket published a figure ([points], oldest first) while
+/// [r] was held and before its last event: that figure counted the
+/// prediction as it stood then, so a realised step landing after it
+/// ([polyRealisedLegs]) would count it a second time until the venue
+/// publishes again. Such a prediction is charted from its own trades
+/// instead ([polyTokenHistory]). One with no first entry on record is
+/// taken as held; one opened and closed between two figures was never in
+/// one, and its one step is right.
+bool polyHeldOverObservation(
+    PredictionRecord r, List<PortfolioPnlPoint> points) {
+  final at = r.lastEventAt ?? r.firstEntryAt;
+  if (at == null) return false;
+  final entered = r.firstEntryAt;
+  for (var i = points.length - 1; i >= 0; i--) {
+    final t = points[i].timestamp;
+    if (!t.isBefore(at)) continue;
+    return entered == null || !entered.isAfter(t);
+  }
+  return false;
+}
+
 /// Every prediction's realised P&L as Polymarket books it ([records], the
 /// Data API's positions): a closed one's result, a resolved one waiting
 /// to be claimed at its payout, an open one's sells so far; each as one
 /// step at its last event (its first entry when the venue gives no last
 /// event). A prediction with nothing realised, or no moment at all, is
-/// left out (the live figure the line ends on still counts it).
-List<OpenPnlLeg> polyRealisedLegs(List<PredictionRecord> records) => [
+/// left out (the live figure the line ends on still counts it), and so is
+/// one charted from its own trades ([except], outcome tokens: its realised
+/// steps are that leg's, [polyTokenHistory]).
+List<OpenPnlLeg> polyRealisedLegs(List<PredictionRecord> records,
+        {Set<String> except = const {}}) =>
+    [
       for (final r in distinctPredictionRecords(records))
-        if ((r.decidedPnlUsd ?? r.realizedPnlUsd) case final v
-            when v != 0 && v.isFinite)
-          if ((r.lastEventAt ?? r.firstEntryAt)?.toLocal() case final at?)
-            OpenPnlLeg(
-              key: openPnlKeyRealised('pm:${r.tokenId}'),
-              steps: const [],
-              prices: const [],
-              realised: [(at, v)],
-            ),
+        if (!except.contains(r.tokenId))
+          if ((r.decidedPnlUsd ?? r.realizedPnlUsd) case final v
+              when v != 0 && v.isFinite)
+            if ((r.lastEventAt ?? r.firstEntryAt)?.toLocal() case final at?)
+              OpenPnlLeg(
+                key: openPnlKeyRealised('pm:${r.tokenId}'),
+                steps: const [],
+                prices: const [],
+                realised: [(at, v)],
+              ),
     ];
 
 /// Whether the line counts one of [records] TWICE after [last], the
 /// moment Polymarket last published its P&L: a prediction that figure
 /// already counted (entered at or before it; with no first entry on
-/// record, taken so) whose realised step ([polyRealisedLegs]: its whole
-/// realised P&L at its last event) lands after it. The venue's own leg
-/// ([openPnlVenueLeg]) holds what the prediction had made by [last] until
-/// the venue publishes again, and the step adds its whole result on top:
-/// sold at +$22 two hours ago, +$20 at the snapshot, the line reads +$42
-/// from the sale until the next snapshot (the hero's last point, the P&L
-/// now, is right: +$22). A known limit of the line between two daily
-/// snapshots, on every range; the past day's last point never takes the
-/// line's own end while it holds (portfolio_pnl_period.dart).
-bool polyRealisedOverVenue(List<PredictionRecord> records, DateTime last) {
+/// record, taken so) whose one realised step ([polyRealisedLegs]: its
+/// whole realised P&L at its last event) lands after it. The venue's own
+/// leg ([openPnlVenueLeg]) holds what the prediction had made by [last]
+/// until the venue publishes again, and the step adds its whole result on
+/// top: sold at +$22 two hours ago, +$20 at that figure, the line would
+/// read +$42 from the sale. Only a prediction the engine could NOT chart
+/// from its own trades is left in that state ([charted]: the outcome
+/// tokens it did, [polyTokenHistory], counted once at every point); for
+/// the others the past day's last point never takes the line's own end
+/// (portfolio_pnl_period.dart).
+bool polyRealisedOverVenue(List<PredictionRecord> records, DateTime last,
+    {Set<String> charted = const {}}) {
   for (final r in distinctPredictionRecords(records)) {
+    if (charted.contains(r.tokenId)) continue;
     final v = r.decidedPnlUsd ?? r.realizedPnlUsd;
     if (v == 0 || !v.isFinite) continue;
     final at = r.lastEventAt ?? r.firstEntryAt;
@@ -571,7 +745,7 @@ bool polyRealisedOverVenue(List<PredictionRecord> records, DateTime last) {
 /// every moment it published one, and the positions' detail between them:
 /// what no fill or trade carries (funding, rewards, fees booked apart, a
 /// position closed before the fills read, the predictions a cut book does
-/// not hold, a closed prediction's swings before it was decided) is in
+/// not hold, the swings of a closed prediction its trades do not chart) is in
 /// the line at the venue's own moments, never piled onto its last point;
 /// before the first fill or trade read the line is the venue's own; with
 /// nothing charted at all it IS the venue's line. Observations before the
