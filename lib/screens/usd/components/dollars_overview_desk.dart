@@ -31,8 +31,9 @@
 //     one venue only, "Amount at stake" (the Portfolio statistics' tile)
 //     in their place, since the venue's figure would be Invested again.
 //     Nothing invested: no tiles (all of them would read $0.00).
-//   * ONE CHART CARD ([DollarsDeskChartCard]) at a sane height (never the
-//     window's): the app's switch (KutePillTabs) between "Balance" (the
+//   * ONE CHART CARD ([DollarsDeskChartCard]), its plot as tall as the
+//     window leaves and with the laptop's scale (THE CHART'S HEIGHT AND
+//     SCALE, below): the app's switch (KutePillTabs) between "Balance" (the
 //     Dollars balance chart, BalanceHistoryChart on usdBalanceStepsProvider,
 //     with its own figure, change and 1W to ALL row) and "Open profits"
 //     (the open P&L engine's line the phone's card draws, DollarsPnlStrip,
@@ -58,6 +59,17 @@
 //     carries the board's "See all ›" (HlBoardSeeAll), which is a tap on
 //     that venue's pill (pickInvestmentsPill; Investing on Trending, as
 //     search's "See all" lands).
+//
+// THE CHART'S HEIGHT AND SCALE (founder, 10 December 2026, of a 2000 x
+// 1260 window with half the page empty: "maybe these graphs should have
+// scales, and the second one be bigger"). The plot is what the window
+// leaves once the rest of the page is laid ([dollarsDeskPlotHeight]: the
+// window's height less 844, never under 152 nor over 520), so at 1440 x
+// 900 the two lists under the card are still on screen and a tall window
+// is filled. Both charts wear the chart's scale (kute_trend_chart.dart,
+// [KuteTrendAxes]): round dollar levels in a column at the right, zero
+// one of them on Open profits, and the dates under the plot; with
+// balances hidden the dates alone.
 //
 // RIGHT, the positions column (usd_account_screen.dart), always drawn
 // under Overview here: the open positions as they were (the same desk
@@ -111,6 +123,7 @@ import 'package:kute/platform/kute_wide_frames.dart'
         kuteBrowseColumnMin,
         kuteDeskNavFrom,
         kutePositionsColumnFrom,
+        kuteWindowIsExpanded,
         kuteWindowWidth;
 import 'package:kute/providers/hyperliquid_markets_provider.dart'
     show
@@ -222,10 +235,25 @@ int dollarsDeskMarketRows(BuildContext context) =>
 /// The rows of "Latest".
 const int kDollarsDeskLatestRows = 4;
 
-/// The chart card's plot, design units: with the card's switch, figure,
-/// range row and padding the card stands about 330 tall, whatever the
-/// window's height.
+/// The chart card's plot at its shortest: with the card's switch, figure,
+/// dates, range row and padding the card then stands about 355 tall.
 const double kDollarsDeskPlotHeight = 152;
+
+/// The chart card's plot at its tallest.
+const double kDollarsDeskPlotHeightMax = 520;
+
+/// What the dashboard holds around the plot on a tall window: the top
+/// bar, the tiles, the card's own rows, the two lists at five rows and
+/// the floating bar's room under them.
+const double kDollarsDeskPlotChrome = 844;
+
+/// The chart card's plot in a window [windowHeight] tall (see the file
+/// header): what the window leaves after [kDollarsDeskPlotChrome],
+/// between [kDollarsDeskPlotHeight] and [kDollarsDeskPlotHeightMax].
+double dollarsDeskPlotHeight(double windowHeight) =>
+    (windowHeight - kDollarsDeskPlotChrome)
+        .clamp(kDollarsDeskPlotHeight, kDollarsDeskPlotHeightMax)
+        .toDouble();
 
 /// What a market's page and the Activity screen are told they were opened
 /// from, here.
@@ -484,7 +512,8 @@ class DollarsDeskFigures extends ConsumerWidget {
 
 /// The one chart card (see the file header): Balance or Open profits on
 /// the app's switch, each with its own figure and range row, the plot
-/// [kDollarsDeskPlotHeight] tall. A tap opens the Portfolio on Balances.
+/// [dollarsDeskPlotHeight] tall with the laptop's scale. A tap opens the
+/// Portfolio on Balances.
 class DollarsDeskChartCard extends ConsumerWidget {
   const DollarsDeskChartCard({super.key});
 
@@ -534,7 +563,8 @@ class DollarsDeskChartCard extends ConsumerWidget {
 
     final Widget body = switch (shown) {
       DollarsDeskChart.balance => BalanceChartPlotHeight(
-          height: kDollarsDeskPlotHeight.h,
+          height: dollarsDeskPlotHeight(MediaQuery.sizeOf(context).height),
+          scale: true,
           child: BalanceHistoryChart(
             key: const ValueKey('dollars-desk-balance-chart'),
             history: history,
@@ -544,6 +574,8 @@ class DollarsDeskChartCard extends ConsumerWidget {
             rangeKey: 'dollars',
             trackingChart: 'valuation',
             rangeMaxWidth: KuteLayout.paneWidth,
+            scaleFormat: formatDollarsLevel,
+            scaleMinStep: 0.01,
           ),
         ),
       DollarsDeskChart.openProfits =>
@@ -635,7 +667,11 @@ class _OpenProfitsChart extends ConsumerWidget {
       fontWeight: FontWeight.w500,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final plot = kDollarsDeskPlotHeight.h;
+    final plot = dollarsDeskPlotHeight(MediaQuery.sizeOf(context).height);
+    // The laptop's scale: dollar levels (none over hidden figures) and the
+    // dates under the plot.
+    final scaled = kuteWindowIsExpanded(context);
+    final datesRoom = scaled ? kKuteTrendTimeAxisHeight : 0.0;
     // The range row where a period applies: two ranges or more.
     final rows = ranges.length > 1;
     // What the range row takes under the plot (kute_trend_chart.dart).
@@ -678,6 +714,11 @@ class _OpenProfitsChart extends ConsumerWidget {
             // The figure's own colour, as on the phone's card.
             lineColor:
                 !visible ? c.textPrimary : pnlResultColor(c, values.last),
+            axes: scaled
+                ? KuteTrendAxes(
+                    valueLabel: visible ? formatDollarsLevel : null,
+                    minStep: 0.01)
+                : null,
             zeroSplit: true,
             baseline: 0,
             live: false,
@@ -691,7 +732,9 @@ class _OpenProfitsChart extends ConsumerWidget {
         else
           KuteSkeleton(
             key: const ValueKey('dollars-pnl-loading'),
-            child: SkeletonBar(double.infinity, plot, radius: 12),
+            // The dates' room with the plot's, so the card keeps its
+            // height when the line lands.
+            child: SkeletonBar(double.infinity, plot + datesRoom, radius: 12),
           ),
         // No range row: its room, so the card keeps its height.
         if (values == null || !rows) SizedBox(height: rowRoom),

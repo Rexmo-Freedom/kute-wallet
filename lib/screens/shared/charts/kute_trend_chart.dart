@@ -8,10 +8,31 @@
 //     2 px round stroke in the RESULT colour of the period on screen
 //     (marketUp when it ended higher than it started, marketDown lower,
 //     textPrimary when flat), a vertical fill from 18% of that colour to
-//     nothing. No axes, no grid, no labels inside the plot, no dotted
-//     baselines; the one reference is a 1 px dashed hairline at the
-//     period's first value, in the border colour. The plot bleeds edge to
-//     edge inside the page gutters, 200 tall (160 compact);
+//     nothing. On a phone and a tablet no axes, no grid, no labels inside
+//     the plot, no dotted baselines; the one reference is a 1 px dashed
+//     hairline at the period's first value, in the border colour. The plot
+//     bleeds edge to edge inside the page gutters, 200 tall (160 compact);
+//   * A SCALE ON A LAPTOP ([KuteTrendChart.axes], founder, 10 December
+//     2026, of the Portfolio, the Dollars Overview and the Bitcoin home on
+//     a laptop: "maybe these graphs should have scales", "have the same
+//     scale as the bitcoin"): off unless the host asks, and the hosts ask
+//     on EXPANDED windows only, so a phone and a tablet are as they were.
+//     It is the Investing market chart's scale at the desk (hl_charts
+//     .dart): VALUES in a column of their own at the right, past the end
+//     of the line (12 px, semibold, tabular, textTertiary), so no label is
+//     ever over the line, its last point, the goal's tag or the scrub;
+//     each at a round level (1, 2 or 5 times a power of ten apart, three
+//     to five of them on a plot with the room, zero one of them when it
+//     is on screen) with a 1 px hairline across the plot in the border
+//     colour; DATES under the plot (12 px, textTertiary), one about every
+//     170 px, each naming the point over it: the time of day when the
+//     window on screen is under two days (the first with its day), the
+//     month past a year, else the day.
+//     A level is drawn where the chart's own scale puts its value
+//     ([kuteTrendLevels] through [KuteTrendScale]); with a far goal (the
+//     gap squeezed) only the line's own band is labelled, the goal keeps
+//     its tag. A host hiding its figures gives no value writer: no
+//     values, no hairlines, the plot at its full width, the dates alone;
 //   * SCRUB: a horizontal drag (or a long press, then slide) shows a 1 px
 //     hairline and an 8 px dot on the line at the nearest point and hands
 //     the point to the host ([KuteTrendChart.onScrub]), which writes the
@@ -66,11 +87,14 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import 'package:kute/screens/shared/charts/kute_chart_core.dart';
+import 'package:kute/screens/shared/charts/kute_chart_format.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_motion.dart';
 import 'package:kute/platform/platform_caps.dart';
@@ -207,6 +231,199 @@ class KuteTrendScale {
     if (v <= hi) return (v - lo) / span * (1 - gapShare);
     return (1 - gapShare) + (v - hi) / gap * gapShare;
   }
+
+  /// The value [unit] puts at [u]: its inverse.
+  double valueAt(double u) {
+    final span = hi - lo;
+    if (gap <= 0) return lo + u * span;
+    final band = 1 - gapShare;
+    if (u <= band) return band <= 0 ? hi : lo + u / band * span;
+    return hi + (u - band) / gapShare * gap;
+  }
+}
+
+/// The scale the plot draws [values] on: the band of the start, the
+/// values and the extra lines, and the gap up to [goal] ([KuteTrendScale]).
+/// The painter's and the value scale's one fit, so a level is never
+/// written on another scale than the line's.
+KuteTrendScale kuteTrendScaleOf({
+  required List<double> values,
+  required double startValue,
+  List<KuteTrendLine> lines = const [],
+  double? goal,
+}) =>
+    KuteTrendScale.fit(
+      [startValue, ...values, for (final l in lines) ...l.values],
+      goal: goal,
+    );
+
+/// Where [value] stands in a plot [height] tall, in px from its top, on
+/// [scale]: 6 px kept at the top and the bottom, a tenth of the
+/// band-and-gap free above and below.
+double kuteTrendPlotY(KuteTrendScale scale, double value, double height) {
+  const top = 6.0;
+  final bottom = height - 6.0;
+  return bottom - (scale.unit(value) + 0.1) / 1.2 * (bottom - top);
+}
+
+/// The scale a host asks for on a laptop ([KuteTrendChart.axes], see the
+/// file header): the dates under the plot and, with [valueLabel], the
+/// values in their column at the right with their hairlines.
+@immutable
+class KuteTrendAxes {
+  const KuteTrendAxes({this.valueLabel, this.unitPerValue = 1, this.minStep});
+
+  /// Writes a level: [value] in the chart's own unit, [step] the room
+  /// between two levels in the unit written (so a whole step can drop the
+  /// cents). Null (the host hides its figures): no values, no hairlines.
+  final String Function(double value, double step)? valueLabel;
+
+  /// What one of the chart's values is in the unit [valueLabel] writes: 1
+  /// when they are the same, a sat's worth for a line in sats labelled in
+  /// a currency. The levels are round in the unit written.
+  final double unitPerValue;
+
+  /// The finest step, in the unit written (a cent, a sat); null: any.
+  final double? minStep;
+}
+
+/// The scale's text size (the Investing market chart's at the desk).
+const double kKuteTrendAxisFontSize = 12;
+
+/// The dates' row under the plot: 6 px of air, then the text.
+const double kKuteTrendTimeAxisHeight = 24;
+
+/// The room between the plot and the values' column.
+const double kKuteTrendScaleLead = 8;
+
+/// One level for about every this much of the plot's height (five at
+/// most), and one date for about every this much of its width (the
+/// market chart's own).
+const double kKuteTrendLevelSpacing = 40;
+const double kKuteTrendTimeSpacing = 170;
+
+/// A level of the value scale: its [value] in the chart's unit, where it
+/// stands in the plot ([y], px from the top) and the [step] between two
+/// levels in the unit written.
+typedef KuteTrendLevel = ({double value, double y, double step});
+
+/// The value scale's levels on [scale] in a plot [height] tall, lowest
+/// first: round values (1, 2 or 5 times a power of ten apart in the unit
+/// written, [unitPerValue] of it to one of the chart's; never finer than
+/// [minStep]), at most five and one for about every
+/// [kKuteTrendLevelSpacing] of height, six rather than two. Zero is a
+/// level whenever it is on screen. Each stands where [kuteTrendPlotY]
+/// puts its value, and only where a label [labelHeight] tall fits whole
+/// around it, so no label is ever moved off its line. A squeezed goal gap
+/// ([KuteTrendScale.compressed]) is not linear with the line's band: the
+/// levels stop at the band's top. Without [underZero] (nothing drawn is
+/// under zero) no level is.
+List<KuteTrendLevel> kuteTrendLevels(
+  KuteTrendScale scale, {
+  required double height,
+  double unitPerValue = 1,
+  double? minStep,
+  bool underZero = true,
+  double labelHeight = 16,
+}) {
+  final k = unitPerValue;
+  if (!(k > 0) || !k.isFinite || !(height > labelHeight * 2 + 12)) {
+    return const [];
+  }
+  double valueAtY(double y) =>
+      scale.valueAt((height - 6.0 - y) / (height - 12.0) * 1.2 - 0.1);
+  var loV = valueAtY(height - labelHeight / 2);
+  var hiV = valueAtY(labelHeight / 2);
+  if (scale.compressed) hiV = math.min(hiV, scale.hi);
+  if (!underZero) loV = math.max(loV, 0.0);
+  if (!(hiV > loV) || !loV.isFinite || !hiV.isFinite) return const [];
+  final px =
+      kuteTrendPlotY(scale, loV, height) - kuteTrendPlotY(scale, hiV, height);
+  final most = (px / kKuteTrendLevelSpacing).floor().clamp(2, 5).toInt();
+  final lo = loV * k, hi = hiV * k;
+  var mag = math
+      .pow(10.0, (math.log((hi - lo) / most) / math.ln10).floor())
+      .toDouble();
+  if (!(mag > 0) || !mag.isFinite) return const [];
+  List<KuteTrendLevel> at(double step) {
+    final first = (lo / step - 1e-9).ceil();
+    final last = (hi / step + 1e-9).floor();
+    return [
+      for (var i = first; i <= last; i++)
+        (
+          value: i == 0 ? 0.0 : i * step / k,
+          y: kuteTrendPlotY(scale, i == 0 ? 0.0 : i * step / k, height),
+          step: step,
+        ),
+    ];
+  }
+
+  // Up the ladder until the levels on screen fit.
+  List<KuteTrendLevel>? finer;
+  for (var decade = 0; decade < 24; decade++) {
+    for (final m in const [1.0, 2.0, 5.0]) {
+      final step = mag * m;
+      if (minStep != null && step < minStep * (1 - 1e-9)) continue;
+      final levels = at(step);
+      if (levels.length > most) {
+        finer = levels;
+        continue;
+      }
+      // One level too many reads better than one or two alone.
+      if (levels.length < math.min(3, most) &&
+          finer != null &&
+          finer.length <= most + 1) {
+        return finer;
+      }
+      return levels;
+    }
+    mag *= 10;
+  }
+  return const [];
+}
+
+/// The dates under a plot [width] wide whose points stand at [times],
+/// spread evenly edge to edge: one about every [kKuteTrendTimeSpacing]
+/// (four at least where they fit), each [x] the place of the point it
+/// names. As the Investing market chart writes them at the desk: the time
+/// of day when the window is under two days (the first with its day), the
+/// month past a year, else the day; with more dates than days on screen,
+/// the day where it changes and the time of day between.
+List<({double x, String text})> kuteTrendTimeLabels(
+    List<DateTime> times, double width, String? locale) {
+  final n = times.length;
+  if (n < 2 || !(width > 0)) return const [];
+  final span = times.last.difference(times.first).abs();
+  final intraday = span < const Duration(days: 2);
+  final multiYear = span > const Duration(days: 365);
+  final count = (width / kKuteTrendTimeSpacing)
+      .floor()
+      .clamp(width >= 320 ? 4 : 2, 10)
+      .toInt();
+  final byDay = !intraday && !multiYear && span.inHours < 24 * count;
+  final out = <({double x, String text})>[];
+  int? lastIndex;
+  DateTime? lastDay;
+  for (var i = 0; i < count; i++) {
+    final index = ((i + 0.5) / count * (n - 1)).round().clamp(0, n - 1).toInt();
+    if (index == lastIndex) continue;
+    lastIndex = index;
+    final t = times[index].toLocal();
+    final day = DateTime(t.year, t.month, t.day);
+    final newDay = day != lastDay;
+    lastDay = day;
+    final text = byDay
+        ? (newDay ? DateFormat.MMMd(locale).format(t) : kuteChartClock(t, locale))
+        : intraday
+            ? (out.isEmpty
+                ? kuteChartDayTime(t, locale)
+                : kuteChartClock(t, locale))
+            : multiYear
+                ? DateFormat.yMMM(locale).format(t)
+                : DateFormat.MMMd(locale).format(t);
+    out.add((x: index / (n - 1) * width, text: text));
+  }
+  return out;
 }
 
 /// The tint on each side of zero under a [KuteTrendChart.zeroSplit] line.
@@ -301,6 +518,13 @@ class KuteTrendChart extends StatefulWidget {
   /// pills at their phone size with it (the Portfolio on EXPANDED).
   final double? rangeMaxWidth;
 
+  /// The laptop's scale ([KuteTrendAxes], see the file header): the dates
+  /// in a row of [kKuteTrendTimeAxisHeight] under the plot (with [times]),
+  /// the values in a column at the plot's right, which ends before it.
+  /// Null (the default, a phone and a tablet): none, the chart as it
+  /// always was.
+  final KuteTrendAxes? axes;
+
   /// Whether the live dot breathes. Never under `flutter test` (the loop
   /// would keep every pumpAndSettle waiting); a test that wants the
   /// breath sets this true.
@@ -329,6 +553,7 @@ class KuteTrendChart extends StatefulWidget {
     this.selectedRange = 0,
     this.onRangeSelected,
     this.rangeMaxWidth,
+    this.axes,
   }) : assert(times == null || times.length == values.length);
 
   @override
@@ -498,8 +723,65 @@ class _KuteTrendChartState extends State<KuteTrendChart>
       );
     }
 
+    // The laptop's scale (see the file header): the values' column is as
+    // wide as the widest level of the series on screen and its lead.
+    final axes = widget.axes;
+    final valueLabel = axes?.valueLabel;
+    final startValue = widget.baseline ?? values.first;
+    final axisStyle = TextStyle(
+      fontFamily: kuteChartFontFamily,
+      color: c.textTertiary,
+      fontSize: kKuteTrendAxisFontSize,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+      height: 1.25,
+    );
+    // The levels of what is drawn (a morph's own frame included), on the
+    // painter's own scale.
+    List<KuteTrendLevel> levelsOf(
+        List<double> series, List<KuteTrendLine> lines) {
+      if (axes == null || valueLabel == null) return const [];
+      var underZero = startValue < 0;
+      for (final v in series) {
+        if (v < 0) underZero = true;
+      }
+      for (final l in lines) {
+        for (final v in l.values) {
+          if (v < 0) underZero = true;
+        }
+      }
+      return kuteTrendLevels(
+        kuteTrendScaleOf(
+            values: series,
+            startValue: startValue,
+            lines: lines,
+            goal: widget.goal?.value),
+        height: widget.height,
+        unitPerValue: axes.unitPerValue,
+        minStep: axes.minStep,
+        underZero: underZero,
+      );
+    }
+
+    var column = 0.0;
+    if (valueLabel != null) {
+      for (final l in levelsOf(values, widget.lines)) {
+        final tp = TextPainter(
+          text: TextSpan(text: valueLabel(l.value, l.step), style: axisStyle),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        column = math.max(column, tp.width);
+        tp.dispose();
+      }
+      if (column > 0) column = (column + kKuteTrendScaleLead).ceilToDouble();
+    }
+    // Never most of a narrow chart.
+    double columnIn(double full) => column > full * 0.4 ? 0 : column;
+
     final plot = LayoutBuilder(builder: (context, constraints) {
-      final width = constraints.maxWidth;
+      final gutter = columnIn(constraints.maxWidth);
+      final width = constraints.maxWidth - gutter;
       final ti = _touchIndex;
       final scrubbing = interactive && ti != null && ti < values.length;
       Widget canvas = AnimatedBuilder(
@@ -508,12 +790,18 @@ class _KuteTrendChartState extends State<KuteTrendChart>
           final morphed = _morphActive
               ? kuteLerpSeries(_morphFrom!, _morphTo!, _morphCurve.value)
               : null;
-          return CustomPaint(
+          final levels = gutter > 0
+              ? levelsOf(morphed ?? values,
+                  morphed == null ? widget.lines : const [])
+              : const <KuteTrendLevel>[];
+          final line = CustomPaint(
             size: Size(width, widget.height),
             painter: _KuteTrendPainter(
               values: morphed ?? values,
-              startValue: widget.baseline ?? values.first,
+              startValue: startValue,
               lines: morphed == null ? widget.lines : const [],
+              levels: [for (final l in levels) l.y],
+              levelColor: c.border,
               lineColor: lineColor,
               hairlineColor: c.border,
               surfaceColor: c.surface,
@@ -539,6 +827,43 @@ class _KuteTrendChartState extends State<KuteTrendChart>
               ),
             ),
           );
+          if (gutter <= 0 || valueLabel == null) return line;
+          // The values, each centred on its hairline, their digits ending
+          // at the chart's right edge.
+          const box = 20.0;
+          return Row(
+            textDirection: TextDirection.ltr,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              line,
+              SizedBox(
+                key: const ValueKey('trend-chart-scale'),
+                width: gutter,
+                height: widget.height,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (final l in levels)
+                      Positioned(
+                        top: l.y - box / 2,
+                        right: 0,
+                        height: box,
+                        child: Center(
+                          child: Text(
+                            valueLabel(l.value, l.step),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
+                            textScaler: TextScaler.noScaling,
+                            style: axisStyle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
         },
       );
       if (interactive) {
@@ -559,6 +884,7 @@ class _KuteTrendChartState extends State<KuteTrendChart>
     });
 
     final labels = widget.rangeLabels;
+    final times = widget.times;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -568,6 +894,13 @@ class _KuteTrendChartState extends State<KuteTrendChart>
           height: widget.height,
           child: RepaintBoundary(child: plot),
         ),
+        if (axes != null && times != null && times.length >= 2)
+          _KuteTrendTimeAxis(
+            times: times,
+            column: columnIn,
+            locale: kuteChartLocale(context),
+            color: c.textTertiary,
+          ),
         if (labels != null) ...[
           SizedBox(height: kKuteTrendRangeGap.h),
           _rangeRow(KuteChartRangeRow(
@@ -597,6 +930,65 @@ class _KuteTrendChartState extends State<KuteTrendChart>
 /// Inset on the right so the end dot (breathing) stays whole.
 const double _kRightInset = 6;
 
+/// The dates under the plot ([kuteTrendTimeLabels]), each centred under
+/// the point it names and kept inside the chart; [column] is the values'
+/// column for a chart that wide, which the points stop before. Time runs
+/// left to right in every language.
+class _KuteTrendTimeAxis extends StatelessWidget {
+  const _KuteTrendTimeAxis({
+    required this.times,
+    required this.column,
+    required this.locale,
+    required this.color,
+  });
+
+  final List<DateTime> times;
+  final double Function(double full) column;
+  final String? locale;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      color: color,
+      fontSize: kKuteTrendAxisFontSize,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return SizedBox(
+      key: const ValueKey('trend-chart-times'),
+      height: kKuteTrendTimeAxisHeight,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final full = constraints.maxWidth;
+        const labelW = 96.0;
+        final maxLeft = math.max(0.0, full - labelW);
+        final labels = kuteTrendTimeLabels(
+            times, full - column(full) - _kRightInset, locale);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final l in labels)
+              Positioned(
+                left: (l.x - labelW / 2).clamp(0.0, maxLeft).toDouble(),
+                width: labelW,
+                top: 6,
+                child: Text(
+                  l.text,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.ltr,
+                  textScaler: TextScaler.noScaling,
+                  style: style,
+                ),
+              ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
 /// Whether [b] is [a] with only its last point moved (a live tick).
 bool _onlyLastMoved(List<double> a, List<double> b) {
   if (a.length != b.length || a.length < 2) return false;
@@ -610,6 +1002,11 @@ class _KuteTrendPainter extends CustomPainter {
   final List<double> values;
   final double startValue;
   final List<KuteTrendLine> lines;
+
+  /// The value scale's levels, px from the top ([kuteTrendLevels]): a
+  /// hairline across the plot at each, under everything. Empty: none.
+  final List<double> levels;
+  final Color levelColor;
   final Color lineColor;
   final Color hairlineColor;
   final Color surfaceColor;
@@ -628,6 +1025,8 @@ class _KuteTrendPainter extends CustomPainter {
     required this.values,
     required this.startValue,
     required this.lines,
+    this.levels = const [],
+    this.levelColor = const Color(0x00000000),
     required this.lineColor,
     required this.hairlineColor,
     required this.surfaceColor,
@@ -653,18 +1052,40 @@ class _KuteTrendPainter extends CustomPainter {
     // goal over it, to scale or squeezed to half; a tenth free above and
     // below.
     final g = goal;
-    final scale = KuteTrendScale.fit(
-      [startValue, ...values, for (final l in lines) ...l.values],
-      goal: g?.value,
-    );
-    final top = 6.0, bottom = size.height - 6.0;
-    double yOf(double v) =>
-        bottom - (scale.unit(v) + 0.1) / 1.2 * (bottom - top);
+    final scale = kuteTrendScaleOf(
+        values: values, startValue: startValue, lines: lines, goal: g?.value);
+    const top = 6.0;
+    double yOf(double v) => kuteTrendPlotY(scale, v, size.height);
     double xOf(int i, int count) =>
         count <= 1 ? plotW : i / (count - 1) * plotW;
 
-    // The reference: a dashed hairline at the period's first value.
     final yStart = yOf(startValue);
+    var vMin = values.first, vMax = values.first;
+    for (final v in values) {
+      if (v < vMin) vMin = v;
+      if (v > vMax) vMax = v;
+    }
+    final yZero = yOf(0).clamp(0.0, size.height);
+    final crossesZero = zeroSplit && zeroLine && vMin < 0 && vMax > 0;
+
+    // The value scale's levels: a hairline across the plot at each, on
+    // the pixel grid, under everything; not where the start's dashed
+    // line, the goal's or the zero line already stands.
+    if (levels.isNotEmpty) {
+      final level = Paint()
+        ..color = levelColor
+        ..strokeWidth = 1;
+      final yGoal = g != null && g.value.isFinite ? yOf(g.value) : null;
+      for (final y in levels) {
+        if ((y - yStart).abs() < 1.5) continue;
+        if (yGoal != null && (y - yGoal).abs() < 1.5) continue;
+        if (crossesZero && (y - yZero).abs() < 1.5) continue;
+        final py = y.floorToDouble() + 0.5;
+        canvas.drawLine(Offset(0, py), Offset(size.width, py), level);
+      }
+    }
+
+    // The reference: a dashed hairline at the period's first value.
     final hair = Paint()
       ..color = hairlineColor
       ..strokeWidth = 1
@@ -712,13 +1133,7 @@ class _KuteTrendPainter extends CustomPainter {
     }
 
     // The split chart's zero line, when the series crosses zero.
-    var vMin = values.first, vMax = values.first;
-    for (final v in values) {
-      if (v < vMin) vMin = v;
-      if (v > vMax) vMax = v;
-    }
-    final yZero = yOf(0).clamp(0.0, size.height);
-    if (zeroSplit && zeroLine && vMin < 0 && vMax > 0) {
+    if (crossesZero) {
       canvas.drawLine(
           Offset(0, yZero),
           Offset(size.width, yZero),
@@ -840,6 +1255,8 @@ class _KuteTrendPainter extends CustomPainter {
       !identical(old.values, values) ||
       old.startValue != startValue ||
       old.lines != lines ||
+      !listEquals(old.levels, levels) ||
+      old.levelColor != levelColor ||
       old.lineColor != lineColor ||
       old.hairlineColor != hairlineColor ||
       old.drawIn != drawIn ||

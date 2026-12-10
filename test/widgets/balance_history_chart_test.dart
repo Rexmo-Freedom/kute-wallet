@@ -20,6 +20,8 @@ import 'package:kute/providers/usd_account_provider.dart';
 import 'package:kute/providers/viewed_wallet_provider.dart';
 import 'package:kute/screens/analytics/components/balance_history_chart.dart';
 import 'package:kute/screens/analytics/components/home_analytics_widget.dart';
+import 'package:kute/screens/home/bitcoin_home_panes.dart'
+    show BitcoinSideColumn, bitcoinSidePlotHeight;
 import 'package:kute/screens/shared/charts/kute_line_chart.dart';
 import 'package:kute/screens/shared/charts/kute_trend_chart.dart';
 import 'package:kute/screens/shared/charts/kute_trend_window.dart';
@@ -216,8 +218,9 @@ void main() {
           wallets: [WalletConfig(id: 'spending', name: 'Spending')],
         );
 
-    Widget app(Widget child) => ScreenUtilInit(
-          designSize: const Size(430, 932),
+    Widget app(Widget child, {Size design = const Size(430, 932)}) =>
+        ScreenUtilInit(
+          designSize: design,
           builder: (_, __) => MaterialApp(
             locale: const Locale('en'),
             theme: buildLightTheme(),
@@ -465,6 +468,126 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets(
+        'the laptop\'s scale: only where a host asks for it AND the window '
+        'is EXPANDED; round levels written as the figure is, each level with '
+        'where the plot draws it, the dates under the plot; balances hidden: '
+        'the dates alone', (tester) async {
+      final scale = find.byKey(const ValueKey('trend-chart-scale'));
+      final dates = find.byKey(const ValueKey('trend-chart-times'));
+      Widget asked(Widget chart) =>
+          BalanceChartPlotHeight(height: 240, scale: true, child: chart);
+      Future<void> laptop(Widget child, List<Override> overrides) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(ProviderScope(
+            overrides: overrides,
+            child: app(child, design: const Size(1440, 900))));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      // Nobody asked: the chart as it always was, on a laptop too.
+      await laptop(bare(rising), plain());
+      expect(chartOf(tester).axes, isNull);
+      expect(scale, findsNothing);
+      expect(dates, findsNothing);
+      await settle(tester);
+
+      // Asked on a phone: still none.
+      await pump(tester, asked(bare(rising)), plain());
+      expect(chartOf(tester).axes, isNull);
+      expect(scale, findsNothing);
+      expect(dates, findsNothing);
+      await settle(tester);
+
+      // Asked on a laptop: the month's 100 then 150, as the figure is
+      // written.
+      await laptop(asked(bare(rising)), plain());
+      final chart = chartOf(tester);
+      expect(chart.axes?.valueLabel, isNotNull);
+      final labels = [
+        for (final t in tester.widgetList<Text>(
+            find.descendant(of: scale, matching: find.byType(Text))))
+          t.data!
+      ];
+      expect(labels, [r'$100.00', r'$120.00', r'$140.00']);
+      final s = kuteTrendScaleOf(
+          values: chart.values, startValue: chart.values.first);
+      final top = tester.getRect(plot()).top;
+      for (final text in labels) {
+        final box = tester
+            .getRect(find.descendant(of: scale, matching: find.text(text)));
+        expect(
+            box.center.dy - top,
+            closeTo(
+                kuteTrendPlotY(s, double.parse(text.substring(1)), chart.height),
+                0.6));
+      }
+      expect(dates, findsOneWidget);
+      expect(tester.getRect(dates).top, tester.getRect(plot()).bottom);
+      await settle(tester);
+
+      // Hidden: no figure on the scale, the dates stay.
+      await laptop(asked(bare(rising)), plain(privacy: 1));
+      expect(chartOf(tester).axes, isNotNull);
+      expect(chartOf(tester).axes!.valueLabel, isNull);
+      expect(scale, findsNothing);
+      expect(find.textContaining(r'$'), findsNothing);
+      expect(dates, findsOneWidget);
+      await settle(tester);
+    });
+
+    testWidgets(
+        'the laptop\'s scale takes the host\'s own writer and unit: a line '
+        'in sats labelled in dollars has round dollar levels',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      // 400,000 sats, then 620,000: $280 then $434 at $70,000 a bitcoin.
+      const perSat = 70000 / 1e8;
+      final sats = BalanceHistory(
+        opening: 0,
+        changes: [
+          (now.subtract(const Duration(days: 200)), 400000),
+          (now.subtract(const Duration(days: 3)), 620000),
+        ],
+        current: 620000,
+      );
+      await tester.pumpWidget(ProviderScope(
+          overrides: plain(),
+          child: app(BalanceChartPlotHeight(
+            height: 240,
+            scale: true,
+            child: BalanceHistoryChart(
+              history: sats,
+              format: (v) => '\$${(v * perSat).toStringAsFixed(2)}',
+              trackingChart: 'valuation',
+              now: now,
+              scaleFormat: (v, step) =>
+                  '\$${(v * perSat).toStringAsFixed(step >= 1 ? 0 : 2)}',
+              scalePerValue: perSat,
+              scaleMinStep: 0.01,
+            ),
+          ), design: const Size(1440, 900))));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final labels = [
+        for (final t in tester.widgetList<Text>(find.descendant(
+            of: find.byKey(const ValueKey('trend-chart-scale')),
+            matching: find.byType(Text))))
+          t.data!
+      ];
+      expect(labels, [r'$300', r'$350', r'$400']);
+      await settle(tester);
+    });
+
     List<Override> bitcoin({double current = 17520}) {
       final history = BalanceHistory(
         opening: 0,
@@ -537,6 +660,107 @@ void main() {
       }
       expect(find.text('3M'), findsOneWidget);
       expect(find.text('LIVE'), findsOneWidget);
+      await settle(tester);
+    });
+
+    testWidgets(
+        'Bitcoin home on a laptop (the right column): the Balance chart '
+        'wears the scale in the figure\'s unit, round sats, and the dates; '
+        'on a phone the same widget has none', (tester) async {
+      final scale = find.byKey(const ValueKey('trend-chart-scale'));
+      final dates = find.byKey(const ValueKey('trend-chart-times'));
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(ProviderScope(
+          overrides: bitcoin(),
+          child: app(
+              const Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 430,
+                  height: 800,
+                  child: BitcoinSideColumn(
+                      child: HomeAnalyticsWidget(
+                          surface: 'home', showPrice: false)),
+                ),
+              ),
+              design: const Size(1440, 900))));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(headline(tester), '₿17,520');
+      final chart = chartOf(tester);
+      expect(chart.height, bitcoinSidePlotHeight(900));
+      expect(chart.axes?.valueLabel, isNotNull);
+      expect(chart.axes!.minStep, 1);
+      final labels = [
+        for (final t in tester.widgetList<Text>(
+            find.descendant(of: scale, matching: find.byType(Text))))
+          t.data!
+      ];
+      // Nothing, then 17,520 sats: round sats, written as the figure.
+      expect(labels, ['₿0', '₿5,000', '₿10,000', '₿15,000']);
+      final s = kuteTrendScaleOf(
+          values: chart.values, startValue: chart.values.first);
+      final top = tester.getRect(plot()).top;
+      for (final (i, text) in labels.indexed) {
+        final box = tester
+            .getRect(find.descendant(of: scale, matching: find.text(text)));
+        expect(box.center.dy - top,
+            closeTo(kuteTrendPlotY(s, i * 5000.0, chart.height), 0.6));
+      }
+      expect(dates, findsOneWidget);
+      await settle(tester);
+
+      // The figure in the currency first: round amounts of it, whole ones
+      // without the cents, each at the sats worth it today.
+      await tester.pumpWidget(ProviderScope(
+          overrides: [
+            ...bitcoin(),
+            settingsProvider.overrideWith((_) => SettingsModel(
+                settings().copyWith(mainDenomination: 'fiat'))),
+          ],
+          child: app(
+              const Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 430,
+                  height: 800,
+                  child: BitcoinSideColumn(
+                      child: HomeAnalyticsWidget(
+                          surface: 'home', showPrice: false)),
+                ),
+              ),
+              design: const Size(1440, 900))));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(headline(tester), r'$12.26');
+      final fiat = chartOf(tester);
+      final fiatLabels = [
+        for (final t in tester.widgetList<Text>(
+            find.descendant(of: scale, matching: find.byType(Text))))
+          t.data!
+      ];
+      expect(fiatLabels, [r'$0', r'$5', r'$10']);
+      final fs = kuteTrendScaleOf(
+          values: fiat.values, startValue: fiat.values.first);
+      for (final (i, text) in fiatLabels.indexed) {
+        final box = tester
+            .getRect(find.descendant(of: scale, matching: find.text(text)));
+        // $5 is 5 / 70,000 of a bitcoin.
+        expect(
+            box.center.dy - tester.getRect(plot()).top,
+            closeTo(kuteTrendPlotY(fs, i * 5 / 70000 * 1e8, fiat.height), 0.6));
+      }
+      await settle(tester);
+
+      await pump(tester, const HomeAnalyticsWidget(surface: 'home'), bitcoin());
+      expect(chartOf(tester).axes, isNull);
+      expect(scale, findsNothing);
+      expect(dates, findsNothing);
       await settle(tester);
     });
 

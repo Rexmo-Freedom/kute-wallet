@@ -371,7 +371,9 @@ class BitcoinHomeDesktop extends ConsumerWidget {
 /// The right column of a Bitcoin surface on EXPANDED: [child] (the Goals
 /// card, a wallet's charts), still while it fits, its own scroll when the
 /// window is too short; it never takes the floating bar
-/// ([BalanceGoalsNoBar]).
+/// ([BalanceGoalsNoBar]). Its Balance chart is at the laptop's height
+/// with the laptop's scale (round levels of the balance at the right, the
+/// dates under the plot: [BalanceChartPlotHeight.scale]).
 class BitcoinSideColumn extends StatelessWidget {
   const BitcoinSideColumn({super.key, required this.child});
 
@@ -381,6 +383,7 @@ class BitcoinSideColumn extends StatelessWidget {
   Widget build(BuildContext context) => BalanceGoalsNoBar(
         child: BalanceChartPlotHeight(
           height: bitcoinSidePlotHeight(MediaQuery.sizeOf(context).height),
+          scale: true,
           child: SingleChildScrollView(
             key: kBitcoinActionPaneKey,
             physics: const ClampingScrollPhysics(),

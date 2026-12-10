@@ -1305,6 +1305,16 @@ class _BitcoinBalanceHistory extends ConsumerWidget {
       rangeKey: 'bitcoin',
       trackingChart: 'valuation',
       goal: goal,
+      // The laptop's scale (the right column, bitcoin_home_panes.dart) in
+      // the figure's unit: round sats, or round amounts of the currency
+      // (whole ones without the cents) at today's price, as the figure.
+      scaleFormat: fiatFirst
+          ? (sats, step) => NumberFormat.simpleCurrency(
+                  name: currency, decimalDigits: step >= 1 ? 0 : 2)
+              .format(sats / 1e8 * fiatPerBtc)
+          : null,
+      scalePerValue: fiatFirst ? fiatPerBtc / 1e8 : 1,
+      scaleMinStep: fiatFirst ? 0.01 : 1,
     );
   }
 }

@@ -44,6 +44,14 @@
 //   * one quiet line: "Invested $X · Available $Y", the two adding up to
 //     the total above.
 //
+// ON A LAPTOP (the wide plot on an EXPANDED window; founder, 10 December
+// 2026: "maybe these graphs should have scales") the chart wears the
+// chart's scale ([KuteTrendAxes], kute_trend_chart.dart): the P&L's
+// levels in dollars in a column at the right, zero one of them, and the
+// dates under the plot, their row taken from the plot's height so the
+// hero keeps its own; no levels with balances hidden. A phone and a
+// tablet: no scale.
+//
 // THE P&L TAB'S DRILL ([PortfolioHero.venue], portfolioPnlVenueProvider;
 // a "By product" row tapped): the line names the venue after its logo
 // ("Predictions · ▲ $5.78 · Past month", the amount alone: a percent of
@@ -78,6 +86,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/platform/kute_layout.dart';
+import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsExpanded;
 import 'package:kute/models/balance_history.dart';
 import 'package:kute/providers/hyperliquid_trading_provider.dart'
     show hyperliquidTradingProvider;
@@ -601,6 +610,10 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
       );
     }
 
+    // The laptop's scale (see the file header): the wide plot on an
+    // EXPANDED window only; its dates' row comes out of the plot.
+    final plotHeight = widget.plotHeight;
+    final scaled = plotHeight != null && kuteWindowIsExpanded(context);
     return _layout(
       state: 'range-${picked?.name ?? 'all'}',
       line: Column(
@@ -632,7 +645,16 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
             zeroSplit: true,
             // The dotted line at zero.
             baseline: 0,
-            height: widget.plotHeight ?? kKuteTrendPlotHeightCompact.h,
+            height: plotHeight == null
+                ? kKuteTrendPlotHeightCompact.h
+                : scaled
+                    ? plotHeight - kKuteTrendTimeAxisHeight
+                    : plotHeight,
+            axes: scaled
+                ? KuteTrendAxes(
+                    valueLabel: visible ? formatDollarsLevel : null,
+                    minStep: 0.01)
+                : null,
             onScrub: (p) => _scrub.value = p,
             // Once per scrub gesture.
             onScrubStart: () => TrackingService.track(

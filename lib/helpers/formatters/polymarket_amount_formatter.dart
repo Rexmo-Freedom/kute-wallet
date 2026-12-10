@@ -10,3 +10,13 @@ import 'package:intl/intl.dart';
 String formatDollars(double usdAmount, {int decimalDigits = 2}) =>
     NumberFormat.simpleCurrency(name: 'USD', decimalDigits: decimalDigits)
         .format(usdAmount);
+
+/// A level of a chart's dollar scale (kute_trend_chart.dart, the laptop's
+/// charts): whole dollars where the levels are [step] of a dollar or more
+/// apart ("$1,200"), else with the cents ("$0.50"); under zero the minus
+/// the P&L figures are written with.
+String formatDollarsLevel(double usdAmount, double step) {
+  final text =
+      formatDollars(usdAmount.abs(), decimalDigits: step >= 1 ? 0 : 2);
+  return usdAmount < 0 ? '\u2212$text' : text;
+}

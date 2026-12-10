@@ -35,7 +35,16 @@
 //     chart is the goal's chart); the chart's own scale keeps the line at
 //     least half the plot and tints the gap up to the goal
 //     (kute_trend_chart.dart, KuteTrendScale). Nothing else of the
-//     milestones is drawn here: they stand under the card.
+//     milestones is drawn here: they stand under the card;
+//   * A SCALE ON A LAPTOP (founder, 10 December 2026: "maybe these graphs
+//     should have scales"): "no axes, no grid, no labels" above is a
+//     phone's and a tablet's plot. Where a host on an EXPANDED window
+//     asks ([BalanceChartPlotHeight.scale]: the Bitcoin home's right
+//     column, the Dollars Overview's card) the plot wears the chart's
+//     scale (kute_trend_chart.dart, [KuteTrendAxes]): round levels of the
+//     balance in a column at the right, written in the unit the figure
+//     over the plot is in, and the dates under the plot; with balances
+//     hidden the dates alone.
 //
 // Analytics: `analytics_chart_scrubbed` {chart, view: line}, once per
 // scrub gesture. Ranges send nothing.
@@ -47,6 +56,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/balance_history.dart';
+import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsExpanded;
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/shared/charts/kute_chart_format.dart';
 import 'package:kute/screens/shared/charts/kute_trend_chart.dart';
@@ -92,6 +102,18 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
   /// dollars_overview_desk.dart).
   final double? rangeMaxWidth;
 
+  /// Writes a level of the laptop's scale ([KuteTrendAxes.valueLabel]: the
+  /// value in the chart's unit, the step in the unit written); null: as
+  /// [format] writes it.
+  final String Function(double value, double step)? scaleFormat;
+
+  /// What one of the chart's values is in the unit the scale is written
+  /// in ([KuteTrendAxes.unitPerValue]): a sat's worth where [format]
+  /// writes a bitcoin balance in a currency, so the levels are round
+  /// there. And the finest step in that unit (a sat, a cent).
+  final double scalePerValue;
+  final double? scaleMinStep;
+
   const BalanceHistoryChart({
     super.key,
     required this.history,
@@ -102,6 +124,9 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
     this.now,
     this.goal,
     this.rangeMaxWidth,
+    this.scaleFormat,
+    this.scalePerValue = 1,
+    this.scaleMinStep,
   });
 
   @override
@@ -269,6 +294,18 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
       times: hasHistory ? times : null,
       goal: shownGoal,
       height: BalanceChartPlotHeight.of(context),
+      // A laptop's host asked for the scale: levels in the figure's own
+      // unit, none over hidden figures; the dates stay.
+      axes: BalanceChartPlotHeight.scaleOf(context) &&
+              kuteWindowIsExpanded(context)
+          ? KuteTrendAxes(
+              valueLabel: !visible
+                  ? null
+                  : widget.scaleFormat ?? (v, _) => widget.format(v),
+              unitPerValue: widget.scalePerValue,
+              minStep: widget.scaleMinStep,
+            )
+          : null,
       onScrub: (p) => setState(() => _scrub = p),
       onScrubStart: () => TrackingService.analyticsChartScrubbed(
           chart: widget.trackingChart, view: 'line'),
@@ -310,12 +347,26 @@ double? balanceChartChange(List<double> values) {
 /// The balance chart's plot height under [child]: the Bitcoin home's
 /// right column on a laptop gives a taller plot on a tall window
 /// (bitcoin_home_panes.dart); elsewhere the plot is the phone's
-/// ([kKuteTrendPlotHeight]).
+/// ([kKuteTrendPlotHeight]). With [scale] the chart also draws the
+/// laptop's scale (see the file header), on an EXPANDED window only.
 class BalanceChartPlotHeight extends InheritedWidget {
   const BalanceChartPlotHeight(
-      {super.key, required this.height, required super.child});
+      {super.key,
+      required this.height,
+      this.scale = false,
+      required super.child});
 
   final double height;
+
+  /// The laptop's scale is asked for.
+  final bool scale;
+
+  /// Whether a host over [context] asked for the laptop's scale.
+  static bool scaleOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<BalanceChartPlotHeight>()
+          ?.scale ??
+      false;
 
   /// The plot height [context] is under, else the phone's.
   static double of(BuildContext context) =>
@@ -326,5 +377,5 @@ class BalanceChartPlotHeight extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BalanceChartPlotHeight oldWidget) =>
-      height != oldWidget.height;
+      height != oldWidget.height || scale != oldWidget.scale;
 }

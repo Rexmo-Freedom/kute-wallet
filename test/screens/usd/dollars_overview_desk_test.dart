@@ -46,7 +46,7 @@ import 'package:kute/screens/portfolio/portfolio_screen.dart'
 import 'package:kute/screens/search/components/search_rows.dart'
     show SearchPredictionRow;
 import 'package:kute/screens/shared/charts/kute_trend_chart.dart'
-    show KuteTrendChart;
+    show KuteTrendChart, kuteTrendPlotY, kuteTrendScaleOf;
 import 'package:kute/screens/shared/kute_pill_tabs.dart';
 import 'package:kute/screens/shared/position_rows_card.dart'
     show PositionStatTile;
@@ -394,10 +394,11 @@ void main() {
           findsNothing);
     }
 
-    // One chart card at a sane height, on Balance.
+    // One chart card at a sane height (the plot at its shortest on a 900
+    // window, the dates' row under it), on Balance.
     expect(_chartCard, findsOneWidget);
     final card = tester.getSize(_chartCard);
-    expect(card.height, inInclusiveRange(280, 345));
+    expect(card.height, inInclusiveRange(304, 369));
     expect(card.height, lessThan(_laptop.height / 2));
     final pills = tester.widget<KutePillTabs>(
         find.descendant(of: _switch, matching: find.byType(KutePillTabs)));
@@ -776,6 +777,133 @@ void main() {
     expect(_chartCard, findsNothing);
     expect(_moving, findsOneWidget);
     expect(_trending, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountInvestments(tester);
+  });
+
+  test('the plot\'s height: the window\'s less the rest of the page, never '
+      'under 152 nor over 520', () {
+    expect(dollarsDeskPlotHeight(700), 152);
+    expect(dollarsDeskPlotHeight(900), 152);
+    expect(dollarsDeskPlotHeight(996), 152);
+    expect(dollarsDeskPlotHeight(1080), 236);
+    expect(dollarsDeskPlotHeight(1260), 416);
+    expect(dollarsDeskPlotHeight(1350), 506);
+    expect(dollarsDeskPlotHeight(1364), 520);
+    expect(dollarsDeskPlotHeight(2000), 520);
+  });
+
+  for (final (size, plotHeight) in const [
+    (Size(1440, 900), 152.0),
+    (Size(1920, 1080), 236.0),
+    (Size(2000, 1260), 416.0),
+    (Size(2400, 1350), 506.0),
+  ]) {
+    testWidgets(
+        'a ${size.width.toInt()} x ${size.height.toInt()} window: the plot '
+        'is ${plotHeight.toInt()} tall on both charts, the card keeps its '
+        'height across the switch, and the two lists start on screen',
+        (tester) async {
+      await _pump(tester, perps: _two, size: size);
+      Rect plot() =>
+          tester.getRect(find.byKey(const ValueKey('trend-chart-plot')));
+      expect(plot().height, plotHeight);
+      final card = tester.getSize(_chartCard);
+      // The lists under the card: their heading and their first rows
+      // inside the window, all of them on a tall one.
+      final lists = tester.getRect(_moving);
+      expect(lists.top + 120, lessThan(size.height));
+      if (size.height >= 1000) {
+        expect(lists.bottom, lessThanOrEqualTo(size.height));
+      }
+      await tester.tap(
+          find.descendant(of: _switch, matching: find.text('Open profits')));
+      await _settle(tester);
+      expect(plot().height, plotHeight);
+      expect(tester.getSize(_chartCard), card);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+  }
+
+  testWidgets(
+      'the laptop\'s scale on both charts: dollar levels in a column at the '
+      'right, each level with where the plot draws it (zero one of them on '
+      'Open profits), the dates under the plot; balances hidden: the dates '
+      'alone; the phone\'s card: no scale', (tester) async {
+    final scale = find.byKey(const ValueKey('trend-chart-scale'));
+    final dates = find.byKey(const ValueKey('trend-chart-times'));
+    final plot = find.byKey(const ValueKey('trend-chart-plot'));
+    List<String> labels() => [
+          for (final t in tester.widgetList<Text>(
+              find.descendant(of: scale, matching: find.byType(Text))))
+            t.data!
+        ];
+    void expectLevels(KuteTrendChart chart) {
+      final s = kuteTrendScaleOf(
+          values: chart.values,
+          startValue: chart.baseline ?? chart.values.first);
+      final top = tester.getRect(plot).top;
+      expect(labels(), isNotEmpty);
+      for (final text in labels()) {
+        expect(text, matches(RegExp(r'^\$\d+(\.\d\d)?$')));
+        final box = tester
+            .getRect(find.descendant(of: scale, matching: find.text(text)));
+        expect(
+            box.center.dy - top,
+            closeTo(
+                kuteTrendPlotY(
+                    s, double.parse(text.substring(1)), chart.height),
+                0.6));
+        expect(box.right, closeTo(tester.getRect(plot).right, 0.01));
+      }
+    }
+
+    await _pump(tester, perps: _two, size: const Size(1920, 1080));
+    // Balance: $0 to $40 then $25, in dollars.
+    final balance = tester.widget<KuteTrendChart>(find.descendant(
+        of: find.byType(BalanceHistoryChart),
+        matching: find.byType(KuteTrendChart)));
+    expect(balance.axes?.valueLabel, isNotNull);
+    expectLevels(balance);
+    expect(labels(), containsAll([r'$0', r'$20', r'$40']));
+    expect(dates, findsOneWidget);
+    expect(tester.getRect(dates).top, tester.getRect(plot).bottom);
+
+    await tester.tap(
+        find.descendant(of: _switch, matching: find.text('Open profits')));
+    await _settle(tester);
+    final pnl = tester.widget<KuteTrendChart>(
+        find.byKey(const ValueKey('dollars-pnl-chart')));
+    expect(pnl.axes?.valueLabel, isNotNull);
+    expectLevels(pnl);
+    // Zero, written as its neighbours are (half dollars keep the cents).
+    expect(labels().first, anyOf(r'$0', r'$0.00'));
+    expect(dates, findsOneWidget);
+    await unmountInvestments(tester);
+
+    // Hidden: no figure on either scale.
+    await _pump(tester,
+        perps: _two, size: const Size(1920, 1080), balancePrivacy: 1);
+    expect(scale, findsNothing);
+    expect(dates, findsOneWidget);
+    expect(
+        find.descendant(of: _chartCard, matching: find.textContaining(r'$')),
+        findsNothing);
+    await tester.tap(
+        find.descendant(of: _switch, matching: find.text('Open profits')));
+    await _settle(tester);
+    expect(scale, findsNothing);
+    expect(dates, findsOneWidget);
+    expect(
+        find.descendant(of: _chartCard, matching: find.textContaining(r'$')),
+        findsNothing);
+    await unmountInvestments(tester);
+
+    // The phone's card: as it was.
+    await _pump(tester, perps: _two, size: const Size(390, 844));
+    expect(scale, findsNothing);
+    expect(dates, findsNothing);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });

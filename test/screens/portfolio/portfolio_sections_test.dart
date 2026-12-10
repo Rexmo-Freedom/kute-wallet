@@ -263,6 +263,7 @@ Future<void> _mount(WidgetTester tester,
     List<HlFill> fills = const [],
     PortfolioSection section = PortfolioSection.balances,
     Size size = const Size(390, 844),
+    Size designSize = const Size(430, 932),
     double textScale = 1,
     bool hidden = false,
     OpenPnlSources? sources}) async {
@@ -301,7 +302,7 @@ Future<void> _mount(WidgetTester tester,
       ...extra,
     ],
     child: ScreenUtilInit(
-      designSize: const Size(430, 932),
+      designSize: designSize,
       builder: (_, __) => MaterialApp(
         theme: buildLightTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -1319,6 +1320,91 @@ void main() {
         .widget<Text>(find.byKey(const ValueKey('portfolio-hero-change')))
         .textSpan!
         .toPlainText();
+
+    testWidgets(
+        'a laptop: the hero\'s chart wears the scale, dollar levels in a '
+        'column at the right (zero one of them, each level with where the '
+        'plot draws it) and the dates under the plot, both inside the '
+        'height the page gives the plot; balances hidden: the dates alone; '
+        'a phone: no scale at all', (tester) async {
+      const laptop = Size(1440, 900);
+      final hero = find.byKey(const ValueKey('portfolio-hero-chart'));
+      Finder inHero(String key) =>
+          find.descendant(of: hero, matching: find.byKey(ValueKey(key)));
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          size: laptop,
+          designSize: laptop,
+          sources: sources(),
+          extra: venue());
+      final c = chart(tester);
+      expect(c.axes, isNotNull);
+      expect(c.axes!.valueLabel, isNotNull);
+      // The window's plot (900 less 476, never under 420), the dates' row
+      // out of it.
+      expect(c.height, 424 - kKuteTrendTimeAxisHeight);
+      final plot = tester.getRect(inHero('trend-chart-plot'));
+      final dates = tester.getRect(inHero('trend-chart-times'));
+      expect(plot.height + dates.height, 424);
+      expect(dates.top, plot.bottom);
+      expect(
+          find.descendant(
+              of: inHero('trend-chart-times'), matching: find.byType(Text)),
+          findsWidgets);
+      // The levels: dollars, whole, zero among them, each written level
+      // with where the chart's own scale puts it.
+      final scale = kuteTrendScaleOf(values: c.values, startValue: 0);
+      final labels = [
+        for (final t in tester.widgetList<Text>(find.descendant(
+            of: inHero('trend-chart-scale'), matching: find.byType(Text))))
+          t.data!
+      ];
+      expect(labels.length, inInclusiveRange(3, 5));
+      expect(labels, contains(r'$0'));
+      for (final text in labels) {
+        expect(text, matches(RegExp(r'^\$\d+$')));
+        final value = double.parse(text.substring(1));
+        final box = tester.getRect(find.descendant(
+            of: inHero('trend-chart-scale'), matching: find.text(text)));
+        expect(box.center.dy - plot.top,
+            closeTo(kuteTrendPlotY(scale, value, c.height), 0.6));
+        // Past the line's end: the column is the chart's right edge.
+        expect(box.right, closeTo(plot.right, 0.01));
+      }
+      await _unmount(tester);
+
+      // Hidden: no figure on the scale either.
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          size: laptop,
+          designSize: laptop,
+          hidden: true,
+          sources: sources(),
+          extra: venue());
+      expect(chart(tester).axes, isNotNull);
+      expect(chart(tester).axes!.valueLabel, isNull);
+      expect(inHero('trend-chart-scale'), findsNothing);
+      expect(inHero('trend-chart-times'), findsOneWidget);
+      expect(find.descendant(of: hero, matching: find.textContaining(r'$')),
+          findsNothing);
+      await _unmount(tester);
+
+      // A phone: as it was.
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          sources: sources(),
+          extra: venue());
+      expect(chart(tester).axes, isNull);
+      expect(inHero('trend-chart-scale'), findsNothing);
+      expect(inHero('trend-chart-times'), findsNothing);
+      await _unmount(tester);
+    });
 
     for (final section in const [
       PortfolioSection.activity,
