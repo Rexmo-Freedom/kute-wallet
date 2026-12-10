@@ -23,28 +23,28 @@
 //     (PositionStatTile): only what the top bar does NOT already say. The
 //     bar over this page carries the total, the open profits and
 //     Available (desktop_top_bar_money.dart), so none of the three is
-//     repeated here (founder: nothing twice on one screen). The tiles:
+//     repeated here (founder: nothing twice on one screen). The tiles,
+//     with both venues: what each holds ("Investing", "Predictions":
+//     OneBalanceState.investedByVenue) with that venue's open profits
+//     under it in its result colour, and no total over them (founder, 10
+//     December 2026, of "Invested $15.03" beside "Investing $15.03":
+//     "invested and investing is also confusing"). With one venue only:
 //     "Invested" (the hero's own split, oneBalanceSplitFigures) with how
-//     many positions are open under it; then, with both venues, what each
-//     holds ("Investing", "Predictions": OneBalanceState.investedByVenue)
-//     with that venue's open profits under it in its result colour; with
-//     one venue only, "Amount at stake" (the Portfolio statistics' tile)
-//     in their place, since the venue's figure would be Invested again.
-//     Nothing invested: no tiles (all of them would read $0.00).
+//     many positions are open under it, and "Amount at stake" (the
+//     Portfolio statistics' tile). Nothing invested: no tiles (all of
+//     them would read $0.00).
 //   * ONE CHART CARD ([DollarsDeskChartCard]), its plot as tall as the
 //     window leaves and with the laptop's scale (THE CHART'S HEIGHT AND
-//     SCALE, below): the app's switch (KutePillTabs) between "Balance" (the
-//     Dollars balance chart, BalanceHistoryChart on usdBalanceStepsProvider,
-//     with its own figure, change and 1D to ALL row) and "Open profits"
-//     (the open P&L engine's line the phone's card draws, DollarsPnlStrip,
-//     with the ranges that line offers, openPnlRangesProvider, on the same
-//     row). It opens on Balance; the pick is kept for the session, one
-//     pick with the phone's card (which wears the same switch since the
-//     same day, DollarsPnlStrip, and opens on Open profits). Only
-//     what can be drawn is offered: no balance history, no Balance; nothing
-//     open or nothing chartable, no Open profits; one alone, its name in
-//     place of the switch; neither, no card. A tap on the card opens the
-//     Portfolio on Balances, as the phone's Open profits card does.
+//     SCALE, below): "Open profits" alone, the open P&L engine's line the
+//     phone's card draws (DollarsPnlStrip) with the ranges that line
+//     offers (openPnlRangesProvider). It wore the app's switch to a
+//     "Balance" chart of the Dollars balance until the founder saw it (10
+//     December 2026, of a flat "$0.62" Balance line over a $16.53
+//     account: "do not show balance here, it confuses i think. Only the
+//     open positions"); the phone's card keeps its switch
+//     (dollars_activity_tab.dart). Nothing open or nothing chartable: no
+//     card. A tap on the card opens the Portfolio on Balances, as the
+//     phone's Open profits card does.
 //   * TWO SHORT LISTS side by side ([DollarsDeskMarkets]; one over the
 //     other where the pane is too narrow for two columns): "Moving now",
 //     the markets the Investing browser's Trending strip names, in its
@@ -66,10 +66,10 @@
 // leaves once the rest of the page is laid ([dollarsDeskPlotHeight]: the
 // window's height less 844, never under 152 nor over 520), so at 1440 x
 // 900 the two lists under the card are still on screen and a tall window
-// is filled. Both charts wear the chart's scale (kute_trend_chart.dart,
+// is filled. The chart wears the chart's scale (kute_trend_chart.dart,
 // [KuteTrendAxes]): round dollar levels in a column at the right, zero
-// one of them on Open profits, and the dates under the plot; with
-// balances hidden the dates alone.
+// one of them, and the dates under the plot; with balances hidden the
+// dates alone.
 //
 // RIGHT, the positions column (usd_account_screen.dart), always drawn
 // under Overview here: the open positions as they were (the same desk
@@ -99,8 +99,9 @@
 //
 // Analytics: nothing new. A market's tap sends its page's own view event
 // with entry_source `overview`; "See all" on a list is the pill's own
-// `analytics_tab_selected`; the chart switch is `analytics_tab_selected`
-// {tab, from_tab: balance | open_profits, surface: overview}; Latest's
+// `analytics_tab_selected`; the phone's chart switch is
+// `analytics_tab_selected` {tab, from_tab: balance | open_profits,
+// surface: overview}; Latest's
 // "See all" is `activity_history_opened` {entry_source: overview}; a
 // position's and an activity row's taps are their own, unchanged.
 
@@ -110,7 +111,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -267,7 +267,8 @@ const String kDollarsDeskSource = 'overview';
 bool dollarsOverviewDesk(double window) =>
     dollarsOverviewSplits(window) && window >= kutePositionsColumnFrom;
 
-/// The chart the card shows ([DollarsDeskChartCard]).
+/// The chart the phone's card shows (DollarsPnlStrip); the laptop's card
+/// ([DollarsDeskChartCard]) is Open profits alone.
 enum DollarsDeskChart {
   balance('balance'),
   openProfits('open_profits');
@@ -278,12 +279,10 @@ enum DollarsDeskChart {
   final String eventName;
 }
 
-/// The chart picked on the Overview's chart card, one pick for the
-/// laptop's ([DollarsDeskChartCard]) and the phone's (DollarsPnlStrip),
+/// The chart picked on the phone's Overview chart card (DollarsPnlStrip),
 /// for the rest of the session as the Portfolio's section is kept
 /// (portfolioSectionProvider): never stored. Null until the person picks:
-/// each card then opens on its own side (the laptop's on Balance, the
-/// phone's on Open profits, the card it always was).
+/// the card then opens on Open profits, the card it always was.
 final dollarsDeskChartProvider =
     StateProvider<DollarsDeskChart?>((ref) => null);
 
@@ -318,8 +317,7 @@ DollarsDeskChart dollarsChartShown(
 
 /// The chart card's switch, the app's own (KutePillTabs, compact) at a
 /// phone's width: "Balance" | "Open profits". A pick is the strip's
-/// `analytics_tab_selected` with the Overview as its surface, on the
-/// laptop's card and the phone's alike.
+/// `analytics_tab_selected` with the Overview as its surface.
 class DollarsChartSwitch extends ConsumerWidget {
   const DollarsChartSwitch(
       {super.key, required this.offered, required this.shown});
@@ -461,15 +459,7 @@ class DollarsDeskFigures extends ConsumerWidget {
     final byVenue = ref.watch(oneBalanceProvider.select((s) => s.investedByVenue));
     final both = venues.trading && venues.predictions && byVenue.isNotEmpty;
     final tiles = <Widget>[
-      PositionStatTile(
-        key: const ValueKey('dollars-desk-figure-invested'),
-        label: l10n.portfolioInvestedLabel,
-        value: value(money(split.investedUsd)),
-        caption: open == null
-            ? null
-            : Text(l10n.portfolioPositionsCount(open.count),
-                maxLines: 1, style: positionTileCaptionStyle(c)),
-      ),
+      // Both venues: what each holds, and no "Invested" over "Investing".
       if (both) ...[
         PositionStatTile(
           key: const ValueKey('dollars-desk-figure-investing'),
@@ -485,13 +475,23 @@ class DollarsDeskFigures extends ConsumerWidget {
           caption: pnlOf(
               const PortfolioVenues(trading: false, predictions: true)),
         ),
-      ] else if (open != null && open.costed)
-        // One venue: its figure would be Invested again.
+      ] else ...[
         PositionStatTile(
-          key: const ValueKey('dollars-desk-figure-at-stake'),
-          label: l10n.portfolioStatAtStake,
-          value: value(money(open.costUsd)),
+          key: const ValueKey('dollars-desk-figure-invested'),
+          label: l10n.portfolioInvestedLabel,
+          value: value(money(split.investedUsd)),
+          caption: open == null
+              ? null
+              : Text(l10n.portfolioPositionsCount(open.count),
+                  maxLines: 1, style: positionTileCaptionStyle(c)),
         ),
+        if (open != null && open.costed)
+          PositionStatTile(
+            key: const ValueKey('dollars-desk-figure-at-stake'),
+            label: l10n.portfolioStatAtStake,
+            value: value(money(open.costUsd)),
+          ),
+      ],
     ];
     return Padding(
       padding: EdgeInsets.only(bottom: 14.h),
@@ -511,9 +511,9 @@ class DollarsDeskFigures extends ConsumerWidget {
   }
 }
 
-/// The one chart card (see the file header): Balance or Open profits on
-/// the app's switch, each with its own figure and range row, the plot
-/// [dollarsDeskPlotHeight] tall with the laptop's scale. A tap opens the
+/// The one chart card (see the file header): Open profits, its figure
+/// and range row, the plot [dollarsDeskPlotHeight] tall with the laptop's
+/// scale. Nothing open or nothing chartable: nothing. A tap opens the
 /// Portfolio on Balances.
 class DollarsDeskChartCard extends ConsumerWidget {
   const DollarsDeskChartCard({super.key});
@@ -522,66 +522,31 @@ class DollarsDeskChartCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final l10n = context.l10n;
-    final history = ref.watch(usdBalanceStepsProvider);
-    final hasHistory = history.changes.isNotEmpty || history.opening > 0;
     final open = dollarsOpenPnl(ref);
     final status = open == null
         ? OpenPnlChartStatus.none
         : ref.watch(openPnlChartStatusProvider);
-    // Only what can be drawn is offered.
-    final offered = [
-      if (hasHistory) DollarsDeskChart.balance,
-      if (status != OpenPnlChartStatus.none) DollarsDeskChart.openProfits,
-    ];
-    if (offered.isEmpty) return const SizedBox.shrink();
-    // On Balance until the person picks.
-    final shown = dollarsChartShown(
-        ref.watch(dollarsDeskChartProvider), offered,
-        opening: DollarsDeskChart.balance);
+    if (status == OpenPnlChartStatus.none) return const SizedBox.shrink();
 
     final head = Row(
       children: [
-        if (offered.length > 1)
-          DollarsChartSwitch(
-              key: const ValueKey('dollars-desk-chart-switch'),
-              offered: offered,
-              shown: shown)
-        else
-          // One alone: its name, as the phone's card writes it.
-          Text(
-            DollarsChartSwitch.nameOf(l10n, shown),
-            key: const ValueKey('dollars-desk-chart-label'),
-            style: TextStyle(
-              color: c.textSecondary,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w500,
-            ),
+        // Its name, as the phone's card writes it.
+        Text(
+          l10n.portfolioStatOpenPnl,
+          key: const ValueKey('dollars-desk-chart-label'),
+          style: TextStyle(
+            color: c.textSecondary,
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w500,
           ),
+        ),
         const Spacer(),
         Icon(Icons.chevron_right_rounded, size: 18.sp, color: c.textTertiary),
       ],
     );
 
-    final Widget body = switch (shown) {
-      DollarsDeskChart.balance => BalanceChartPlotHeight(
-          height: dollarsDeskPlotHeight(MediaQuery.sizeOf(context).height),
-          scale: true,
-          child: BalanceHistoryChart(
-            key: const ValueKey('dollars-desk-balance-chart'),
-            history: history,
-            // The account holds dollars: dollars whatever the Settings
-            // currency.
-            format: NumberFormat.simpleCurrency(name: 'USD').format,
-            rangeKey: 'dollars',
-            trackingChart: 'valuation',
-            rangeMaxWidth: KuteLayout.paneWidth,
-            scaleFormat: formatDollarsLevel,
-            scaleMinStep: 0.01,
-          ),
-        ),
-      DollarsDeskChart.openProfits =>
-        _OpenProfitsChart(loading: status == OpenPnlChartStatus.loading),
-    };
+    final Widget body =
+        _OpenProfitsChart(loading: status == OpenPnlChartStatus.loading);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 6.h),
@@ -591,7 +556,7 @@ class DollarsDeskChartCard extends ConsumerWidget {
           key: const ValueKey('dollars-desk-chart'),
           behavior: HitTestBehavior.opaque,
           // The card is one tap to the Portfolio, as the phone's Open
-          // profits card; its switch, its ranges and a scrub are their own.
+          // profits card; its ranges are their own.
           onTap: () {
             HapticFeedback.selectionClick();
             openInvestmentsPortfolio(context, PortfolioSection.balances);
@@ -621,8 +586,8 @@ class DollarsDeskChartCard extends ConsumerWidget {
 /// result colour, the percent of what they cost on the quiet line under
 /// it, over the open P&L engine's line (the phone's card's own series,
 /// its last point the figure) with the ranges that line offers. Laid as
-/// the Balance chart lays its own (the same figure, line and plot), so
-/// the card keeps its height across the switch. Still: no scrub.
+/// a Balance chart lays its own (the same figure, line and plot). Still:
+/// no scrub.
 class _OpenProfitsChart extends ConsumerWidget {
   const _OpenProfitsChart({required this.loading});
 

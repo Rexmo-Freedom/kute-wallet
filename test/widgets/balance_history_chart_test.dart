@@ -688,18 +688,35 @@ void main() {
       await settle(tester);
     });
 
-    List<Override> bitcoin({double current = 17520}) {
+    /// [held]: how long ago the sats arrived. [priceAgo]: the bitcoin
+    /// price that many days ago (70,000 always, unless a test moves it);
+    /// the price now is 70,000.
+    List<Override> bitcoin({
+      double current = 17520,
+      Duration held = const Duration(hours: 2),
+      double Function(int ago)? priceAgo,
+    }) {
       final history = BalanceHistory(
         opening: 0,
         changes: current == 0
             ? const []
-            : [(DateTime.now().subtract(const Duration(hours: 2)), current)],
+            : [(DateTime.now().subtract(held), current)],
         current: current,
       );
       final prices = [
-        for (var ago = 90; ago >= 0; ago--)
+        for (var ago = 90; ago >= 1; ago--)
           MarketChartData(
             DateTime.now().subtract(Duration(days: ago)),
+            price: priceAgo?.call(ago) ?? 70000,
+            marketCap: 0,
+            totalVolume: 0,
+          ),
+      ];
+      // The past day every hour, at the price now.
+      final day = [
+        for (var ago = 23; ago >= 0; ago--)
+          MarketChartData(
+            DateTime.now().subtract(Duration(hours: ago)),
             price: 70000,
             marketCap: 0,
             totalVolume: 0,
@@ -708,6 +725,8 @@ void main() {
       return [
         ...plain(),
         bitcoinMarketDataProvider.overrideWith(() => _Market(prices)),
+        bitcoinMarketDataLast24hProvider.overrideWith(() => _MarketDay(day)),
+        bitcoinOHLCByDaysProvider.overrideWith((ref, days) async => []),
         bitcoinBalanceStepsProvider.overrideWith((_) => history),
         bitcoinBalanceInFormatByDayProvider.overrideWith((_) => {}),
         viewedWalletBalanceProvider.overrideWithValue(WalletBalance(
@@ -723,31 +742,30 @@ void main() {
     }
 
     testWidgets(
-        'Bitcoin home: the ₿ headline with its worth under it, its own '
-        'range row, a scrub reads the line; Price keeps its row and LIVE',
+        'Bitcoin home: the balance\'s worth in the currency alone (no ₿ '
+        'figure, no second line), its own range row, a scrub reads the '
+        'line; Price keeps its row and LIVE',
         (tester) async {
       await pump(tester, const HomeAnalyticsWidget(surface: 'home'), bitcoin());
       // Balance is the landing tab here (no activity list passed).
       expect(find.text('LIVE'), findsNothing);
       expect(find.byType(KuteChartRangeRow), findsOneWidget);
-      expect(headline(tester), '₿17,520');
+      // 17,520 sats at $70,000, and the sats nowhere on the card.
+      expect(headline(tester), r'$12.26');
       expect(
-          tester
-              .widget<RollingNumberText>(
-                  find.byKey(const ValueKey('balance-chart-secondary')))
-              .text,
-          // 17,520 sats at $70,000.
-          r'$12.26');
+          find.byKey(const ValueKey('balance-chart-secondary')), findsNothing);
+      expect(find.textContaining('₿'), findsNothing);
       // The first deposit is inside the month: the change would be the
-      // whole balance, so the quiet line is the worth alone.
+      // whole balance, so the quiet line says nothing.
       expect(find.byKey(const ValueKey('balance-chart-header')), findsNothing);
       expect(find.textContaining('Past month'), findsNothing);
-      expect(chartOf(tester).values.last, 17520);
+      // The line is the worth too: its last point the figure.
+      expect(chartOf(tester).values.last, closeTo(12.264, 1e-9));
       final rect = tester.getRect(plot());
       final touch = await scrub(tester, rect.centerRight.translate(-8, 0));
-      expect(headline(tester), '₿17,520');
-      // Scrubbing: the worth, then the moment under the finger.
-      expect(header(tester), startsWith(' · '));
+      expect(headline(tester), r'$12.26');
+      // Scrubbing: the moment under the finger alone.
+      expect(header(tester), isNot(startsWith(' · ')));
       expect(header(tester), isNot(contains('₿')));
       await touch.up();
       for (var i = 0; i < 10; i++) {
@@ -765,8 +783,9 @@ void main() {
 
     testWidgets(
         'Bitcoin home on a laptop (the right column): the Balance chart '
-        'wears the scale in the figure\'s unit, round sats, and the dates; '
-        'on a phone the same widget has none', (tester) async {
+        'wears the scale in the currency, round amounts of it, whatever '
+        'unit the hero leads with, and the dates; on a phone the same '
+        'widget has none', (tester) async {
       final scale = find.byKey(const ValueKey('trend-chart-scale'));
       final dates = find.byKey(const ValueKey('trend-chart-times'));
       tester.view.physicalSize = const Size(1440, 900);
@@ -790,32 +809,40 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(headline(tester), '₿17,520');
-      final chart = chartOf(tester);
-      expect(chart.height, bitcoinSidePlotHeight(900));
-      expect(chart.axes?.valueLabel, isNotNull);
-      expect(chart.axes!.minStep, 1);
-      final labels = [
-        for (final t in tester.widgetList<Text>(
-            find.descendant(of: scale, matching: find.byType(Text))))
-          t.data!
-      ];
-      // Nothing, then 17,520 sats: round sats, written as the figure.
-      expect(labels, ['₿0', '₿5,000', '₿10,000', '₿15,000']);
-      final s = kuteTrendScaleOf(
-          values: chart.values, startValue: chart.values.first);
-      final top = tester.getRect(plot()).top;
-      for (final (i, text) in labels.indexed) {
-        final box = tester
-            .getRect(find.descendant(of: scale, matching: find.text(text)));
-        expect(box.center.dy - top,
-            closeTo(kuteTrendPlotY(s, i * 5000.0, chart.height), 0.6));
+      List<String> levels() => [
+            for (final t in tester.widgetList<Text>(
+                find.descendant(of: scale, matching: find.byType(Text))))
+              t.data!
+          ];
+      // Round amounts of the currency, whole ones without the cents, each
+      // where the plot draws that worth.
+      void expectCurrencyScale() {
+        expect(headline(tester), r'$12.26');
+        final chart = chartOf(tester);
+        expect(chart.height, bitcoinSidePlotHeight(900));
+        expect(chart.axes?.valueLabel, isNotNull);
+        expect(chart.axes!.minStep, 0.01);
+        final labels = levels();
+        expect(labels, [r'$0', r'$5', r'$10']);
+        final s = kuteTrendScaleOf(
+            values: chart.values, startValue: chart.values.first);
+        final top = tester.getRect(plot()).top;
+        for (final (i, text) in labels.indexed) {
+          final box = tester
+              .getRect(find.descendant(of: scale, matching: find.text(text)));
+          expect(
+              box.center.dy - top,
+              closeTo(
+                  kuteTrendPlotY(s, i * 5.0, chart.height), 0.6));
+        }
+        expect(find.textContaining('₿'), findsNothing);
       }
+
+      expectCurrencyScale();
       expect(dates, findsOneWidget);
       await settle(tester);
 
-      // The figure in the currency first: round amounts of it, whole ones
-      // without the cents, each at the sats worth it today.
+      // The hero in the currency first: the same card.
       await tester.pumpWidget(ProviderScope(
           overrides: [
             ...bitcoin(),
@@ -837,30 +864,68 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(headline(tester), r'$12.26');
-      final fiat = chartOf(tester);
-      final fiatLabels = [
-        for (final t in tester.widgetList<Text>(
-            find.descendant(of: scale, matching: find.byType(Text))))
-          t.data!
-      ];
-      expect(fiatLabels, [r'$0', r'$5', r'$10']);
-      final fs = kuteTrendScaleOf(
-          values: fiat.values, startValue: fiat.values.first);
-      for (final (i, text) in fiatLabels.indexed) {
-        final box = tester
-            .getRect(find.descendant(of: scale, matching: find.text(text)));
-        // $5 is 5 / 70,000 of a bitcoin.
-        expect(
-            box.center.dy - tester.getRect(plot()).top,
-            closeTo(kuteTrendPlotY(fs, i * 5 / 70000 * 1e8, fiat.height), 0.6));
+      expectCurrencyScale();
+      await settle(tester);
+
+      // No price known yet: the amount as the app writes a bitcoin one,
+      // on a scale of round sats.
+      await tester.pumpWidget(ProviderScope(
+          overrides: [
+            ...bitcoin(),
+            selectedCurrencyProvider.overrideWith(
+                (ref, code) => Money.fromNumWithCurrency(0, AppCurrencies.usd)),
+          ],
+          child: app(
+              const Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 430,
+                  height: 800,
+                  child: BitcoinSideColumn(
+                      child: HomeAnalyticsWidget(
+                          surface: 'home', showPrice: false)),
+                ),
+              ),
+              design: const Size(1440, 900))));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
       }
+      expect(headline(tester), '₿17,520');
+      expect(chartOf(tester).axes!.minStep, 1);
+      expect(levels(), ['₿0', '₿5,000', '₿10,000', '₿15,000']);
       await settle(tester);
 
       await pump(tester, const HomeAnalyticsWidget(surface: 'home'), bitcoin());
       expect(chartOf(tester).axes, isNull);
       expect(scale, findsNothing);
       expect(dates, findsNothing);
+      await settle(tester);
+    });
+
+    testWidgets(
+        'Bitcoin home: the line is what the bitcoin was worth, moving with '
+        'the price while the sats stand still; its last point the price '
+        'now, and the change is the worth\'s', (tester) async {
+      // 17,520 sats held for sixty days; a bitcoin was 35,000 until ten
+      // days ago, 70,000 since.
+      await pump(
+          tester,
+          const HomeAnalyticsWidget(surface: 'home'),
+          bitcoin(
+              held: const Duration(days: 60),
+              priceAgo: (ago) => ago > 10 ? 35000 : 70000));
+      final values = chartOf(tester).values;
+      // The past month: the same sats all along, worth half at first.
+      expect(values.first, closeTo(17520 / 1e8 * 35000, 1e-9));
+      expect(values.last, closeTo(17520 / 1e8 * 70000, 1e-9));
+      expect(values.toSet().length, 2);
+      for (var i = 1; i < values.length; i++) {
+        expect(values[i], greaterThanOrEqualTo(values[i - 1]));
+      }
+      expect(headline(tester), r'$12.26');
+      // Doubled over the month.
+      expect(header(tester), '▲ 100.0%');
+      expect(find.textContaining('₿'), findsNothing);
       await settle(tester);
     });
 
@@ -897,12 +962,19 @@ void main() {
       expect(find.byType(KuteTrendChart), findsOneWidget);
       final rect = tester.getRect(plot());
       final touch = await scrub(tester, rect.centerRight.translate(-8, 0));
-      expect(headline(tester), '₿17,520');
-      expect(header(tester), startsWith(' · '));
+      expect(headline(tester), r'$12.26');
+      expect(header(tester), isNot(contains('₿')));
       await touch.up();
       await settle(tester);
     });
   });
+}
+
+class _MarketDay extends BitcoinMarketDataLast24hNotifier {
+  _MarketDay(this.data);
+  final List<MarketChartData> data;
+  @override
+  Future<List<MarketChartData>> build() async => data;
 }
 
 class _Market extends BitcoinMarketDataNotifier {

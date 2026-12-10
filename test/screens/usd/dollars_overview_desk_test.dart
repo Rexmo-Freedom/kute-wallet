@@ -369,51 +369,55 @@ void main() {
   });
 
   testWidgets(
-      'a laptop, one flat position: figures the bar does not carry, one chart '
-      'card on Balance, the two lists side by side, the position and Latest '
-      'in the column', (tester) async {
+      'a laptop, one flat position: figures the bar does not carry (what each '
+      'venue holds, no "Invested" over "Investing"), one chart card, Open '
+      'profits alone, the two lists side by side, the position and Latest in '
+      'the column', (tester) async {
     await _pump(tester, perps: _flat);
     expect(_desk, findsOneWidget);
     // The enormous Open profits hero is gone.
     expect(_hero, findsNothing);
 
-    // Figures: Invested with its count, then what each venue holds. Never
+    // Figures: what each venue holds, and no total over them (founder, 10
+    // December 2026: "invested and investing is also confusing"). Never
     // the total, Available or Open profits, which the top bar carries.
     final tiles = find.descendant(
         of: _figures, matching: find.byType(PositionStatTile));
     expect([for (final t in tester.widgetList<PositionStatTile>(tiles)) t.label],
-        ['Invested', 'Investing', 'Predictions']);
-    expect(_tileValue(tester, 'dollars-desk-figure-invested'), r'$15.21');
-    expect(
-        find.descendant(of: _figures, matching: find.text('1 position')),
-        findsOneWidget);
+        ['Investing', 'Predictions']);
+    expect(find.byKey(const ValueKey('dollars-desk-figure-invested')),
+        findsNothing);
+    expect(find.descendant(of: _figures, matching: find.text('1 position')),
+        findsNothing);
     expect(_tileValue(tester, 'dollars-desk-figure-investing'), r'$15.21');
     // Flat: no arrow, no colour.
     expect(find.descendant(of: _figures, matching: find.text(r'$0.00')),
         findsNWidgets(2));
     expect(_tileValue(tester, 'dollars-desk-figure-predictions'), r'$0.00');
-    for (final repeated in ['Available', 'Dollars', 'Open profits']) {
+    for (final repeated in ['Invested', 'Available', 'Dollars', 'Open profits']) {
       expect(find.descendant(of: _figures, matching: find.text(repeated)),
           findsNothing);
     }
 
     // One chart card at a sane height (the plot at its shortest on a 900
-    // window, the dates' row under it), on Balance.
+    // window, the dates' row under it): Open profits alone, its name and
+    // no switch to a Balance chart (founder, 10 December 2026: "do not
+    // show balance here").
     expect(_chartCard, findsOneWidget);
     final card = tester.getSize(_chartCard);
     expect(card.height, inInclusiveRange(304, 369));
     expect(card.height, lessThan(_laptop.height / 2));
-    final pills = tester.widget<KutePillTabs>(
-        find.descendant(of: _switch, matching: find.byType(KutePillTabs)));
-    expect([for (final i in pills.items) i.label], ['Balance', 'Open profits']);
-    expect(pills.selectedIndex, 0);
-    expect(find.byType(BalanceHistoryChart), findsOneWidget);
+    expect(_switch, findsNothing);
     expect(
         tester
-            .widget<RollingNumberText>(
-                find.byKey(const ValueKey('balance-chart-headline')))
-            .text,
-        r'$25.00');
+            .widget<Text>(
+                find.byKey(const ValueKey('dollars-desk-chart-label')))
+            .data,
+        'Open profits');
+    expect(find.descendant(of: _chartCard, matching: find.text('Balance')),
+        findsNothing);
+    expect(find.byType(BalanceHistoryChart), findsNothing);
+    expect(find.byKey(const ValueKey('dollars-pnl-figure')), findsOneWidget);
 
     // The lists: four rows each, the browsers' own, side by side.
     expect(find.byKey(const ValueKey('dollars-desk-markets-row')),
@@ -657,7 +661,6 @@ void main() {
       'venues\' open profits go; market prices stay', (tester) async {
     await _pump(tester, perps: _two, balancePrivacy: 1);
     for (final key in [
-      'dollars-desk-figure-invested',
       'dollars-desk-figure-investing',
       'dollars-desk-figure-predictions',
     ]) {
@@ -670,12 +673,6 @@ void main() {
     expect(
         find.descendant(of: _figures, matching: find.textContaining(r'$')),
         findsNothing);
-    expect(
-        tester
-            .widget<RollingNumberText>(
-                find.byKey(const ValueKey('balance-chart-headline')))
-            .text,
-        '••••••');
     // The markets are not the person's: their rows stand as they were.
     expect(find.descendant(of: _moving, matching: find.byType(HlMarketCard)),
         findsNWidgets(kDollarsDeskMarketRows));
@@ -683,9 +680,6 @@ void main() {
         findsOneWidget);
 
     // Open profits on the card: dots, no percent, the line in the text ink.
-    await tester.tap(
-        find.descendant(of: _switch, matching: find.text('Open profits')));
-    await _settle(tester);
     expect(
         tester
             .widget<RollingNumberText>(
@@ -733,23 +727,16 @@ void main() {
   });
 
   testWidgets(
-      'nothing held: the dashboard still stands (the chart on Balance, the '
-      'lists), no tiles, and the column is "No open positions" with its '
-      '"Start investing"', (tester) async {
+      'nothing held: the dashboard still stands (the lists), no tiles, no '
+      'chart card (a dollar history draws none), and the column is "No open '
+      'positions" with its "Start investing"', (tester) async {
     await _pump(tester, bets: 0);
     expect(_desk, findsOneWidget);
     // All of them would read $0.00.
     expect(_figures, findsNothing);
-    // Balance alone: its name, no switch.
-    expect(_chartCard, findsOneWidget);
-    expect(_switch, findsNothing);
-    expect(
-        tester
-            .widget<Text>(
-                find.byKey(const ValueKey('dollars-desk-chart-label')))
-            .data,
-        'Balance');
-    expect(find.byType(BalanceHistoryChart), findsOneWidget);
+    // Nothing open: nothing to chart, whatever the Dollars balance did.
+    expect(_chartCard, findsNothing);
+    expect(find.byType(BalanceHistoryChart), findsNothing);
     expect(_moving, findsOneWidget);
     expect(_trending, findsOneWidget);
 
@@ -804,14 +791,12 @@ void main() {
   ]) {
     testWidgets(
         'a ${size.width.toInt()} x ${size.height.toInt()} window: the plot '
-        'is ${plotHeight.toInt()} tall on both charts, the card keeps its '
-        'height across the switch, and the two lists start on screen',
+        'is ${plotHeight.toInt()} tall and the two lists start on screen',
         (tester) async {
       await _pump(tester, perps: _two, size: size);
       Rect plot() =>
           tester.getRect(find.byKey(const ValueKey('trend-chart-plot')));
       expect(plot().height, plotHeight);
-      final card = tester.getSize(_chartCard);
       // The lists under the card: their heading and their first rows
       // inside the window, all of them on a tall one.
       final lists = tester.getRect(_moving);
@@ -819,21 +804,17 @@ void main() {
       if (size.height >= 1000) {
         expect(lists.bottom, lessThanOrEqualTo(size.height));
       }
-      await tester.tap(
-          find.descendant(of: _switch, matching: find.text('Open profits')));
-      await _settle(tester);
-      expect(plot().height, plotHeight);
-      expect(tester.getSize(_chartCard), card);
+      expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
   }
 
   testWidgets(
-      'the laptop\'s scale on both charts: dollar levels in a column at the '
-      'right, each level with where the plot draws it (zero one of them on '
-      'Open profits), the dates under the plot; balances hidden: the dates '
-      'alone; the phone\'s card: no scale', (tester) async {
+      'the laptop\'s scale: dollar levels in a column at the right, each '
+      'level with where the plot draws it (zero one of them), the dates '
+      'under the plot; balances hidden: the dates alone; the phone\'s card: '
+      'no scale', (tester) async {
     final scale = find.byKey(const ValueKey('trend-chart-scale'));
     final dates = find.byKey(const ValueKey('trend-chart-times'));
     final plot = find.byKey(const ValueKey('trend-chart-plot'));
@@ -863,19 +844,6 @@ void main() {
     }
 
     await _pump(tester, perps: _two, size: const Size(1920, 1080));
-    // Balance: $0 to $40 then $25, in dollars.
-    final balance = tester.widget<KuteTrendChart>(find.descendant(
-        of: find.byType(BalanceHistoryChart),
-        matching: find.byType(KuteTrendChart)));
-    expect(balance.axes?.valueLabel, isNotNull);
-    expectLevels(balance);
-    expect(labels(), containsAll([r'$0', r'$20', r'$40']));
-    expect(dates, findsOneWidget);
-    expect(tester.getRect(dates).top, tester.getRect(plot).bottom);
-
-    await tester.tap(
-        find.descendant(of: _switch, matching: find.text('Open profits')));
-    await _settle(tester);
     final pnl = tester.widget<KuteTrendChart>(
         find.byKey(const ValueKey('dollars-pnl-chart')));
     expect(pnl.axes?.valueLabel, isNotNull);
@@ -883,19 +851,12 @@ void main() {
     // Zero, written as its neighbours are (half dollars keep the cents).
     expect(labels().first, anyOf(r'$0', r'$0.00'));
     expect(dates, findsOneWidget);
+    expect(tester.getRect(dates).top, tester.getRect(plot).bottom);
     await unmountInvestments(tester);
 
-    // Hidden: no figure on either scale.
+    // Hidden: no figure on the scale.
     await _pump(tester,
         perps: _two, size: const Size(1920, 1080), balancePrivacy: 1);
-    expect(scale, findsNothing);
-    expect(dates, findsOneWidget);
-    expect(
-        find.descendant(of: _chartCard, matching: find.textContaining(r'$')),
-        findsNothing);
-    await tester.tap(
-        find.descendant(of: _switch, matching: find.text('Open profits')));
-    await _settle(tester);
     expect(scale, findsNothing);
     expect(dates, findsOneWidget);
     expect(
@@ -912,19 +873,15 @@ void main() {
   });
 
   testWidgets(
-      'the chart switch: Open profits draws the open P&L line with its '
-      'ranges, the card keeps its height, and the pick is the strip\'s event '
-      'with the Overview as its surface', (tester) async {
+      'the chart card: the open P&L line with its ranges from the start, no '
+      'switch and no pick to send, and the card keeps its height across the '
+      'ranges', (tester) async {
     final events = recordEvents();
     await _pump(tester, perps: _two);
     final before = tester.getSize(_chartCard);
-    expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsNothing);
-
-    await tester.tap(
-        find.descendant(of: _switch, matching: find.text('Open profits')));
-    await _settle(tester);
-    expect(_container(tester).read(dollarsDeskChartProvider),
-        DollarsDeskChart.openProfits);
+    expect(_switch, findsNothing);
+    // The phone's pick is not this card's.
+    expect(_container(tester).read(dollarsDeskChartProvider), isNull);
     expect(find.byType(BalanceHistoryChart), findsNothing);
     expect(
         tester
@@ -947,13 +904,7 @@ void main() {
     expect(chart.rangeMaxWidth, KuteLayout.paneWidth);
     expect(tester.getSize(_chartCard), before);
 
-    final picked =
-        events.where((e) => e.$1 == 'analytics_tab_selected').toList();
-    expect(picked.single.$2, {
-      'tab': 'open_profits',
-      'from_tab': 'balance',
-      'surface': 'overview',
-    });
+    expect(events.where((e) => e.$1 == 'analytics_tab_selected'), isEmpty);
 
     // A range is the line's own pick; the card's tap is not taken by it.
     _container(tester).read(portfolioSectionProvider.notifier).state =
@@ -987,12 +938,12 @@ void main() {
     expect(day.baseline, isNull);
     expect(tester.getSize(_chartCard), before);
 
-    // Back to Balance.
-    await tester
-        .tap(find.descendant(of: _switch, matching: find.text('Balance')));
+    // A phone's pick of "Balance" (one session) does not reach this card.
+    _container(tester).read(dollarsDeskChartProvider.notifier).state =
+        DollarsDeskChart.balance;
     await _settle(tester);
-    expect(find.byType(BalanceHistoryChart), findsOneWidget);
-    expect(tester.getSize(_chartCard), before);
+    expect(find.byType(BalanceHistoryChart), findsNothing);
+    expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });
@@ -1031,9 +982,6 @@ void main() {
               },
               polyHistory: (_, __, ___) async => null,
             ));
-    await tester.tap(
-        find.descendant(of: _switch, matching: find.text('Open profits')));
-    await _settle(tester);
     await tester.tap(find.descendant(
         of: find.byKey(const ValueKey('trend-chart-ranges')),
         matching: find.text('1D')));
@@ -1069,7 +1017,7 @@ void main() {
     await _pump(tester, perps: _flat, router: router);
     _container(tester).read(portfolioSectionProvider.notifier).state =
         PortfolioSection.activity;
-    await tester.tap(find.byKey(const ValueKey('balance-chart-headline')));
+    await tester.tap(find.byKey(const ValueKey('dollars-pnl-figure')));
     await tester.pump();
     expect(_container(tester).read(portfolioSectionProvider),
         PortfolioSection.balances);

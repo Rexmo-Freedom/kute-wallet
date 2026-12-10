@@ -16,10 +16,11 @@
 //     [--dart-define=DESK_OVERVIEW_CHART=open] \
 //     [--dart-define=DESK_OVERVIEW_HIDDEN=true]
 //
-// DESK_OVERVIEW_CHART=open picks "Open profits" on the chart card's
-// switch first (the files end in `_open`), DESK_OVERVIEW_CHART=balance
-// picks "Balance" (`_balance`), on the dashboard's card and the phone's
-// alike; DESK_OVERVIEW_HIDDEN=true hides the balances (`_hidden`).
+// DESK_OVERVIEW_CHART=open picks "Open profits" on the phone's chart
+// card's switch first (the files end in `_open`), DESK_OVERVIEW_CHART=
+// balance picks "Balance" (`_balance`); the dashboard's card is Open
+// profits alone and has no switch. DESK_OVERVIEW_HIDDEN=true hides the
+// balances (`_hidden`).
 //
 // Without the define the file does nothing.
 

@@ -45,7 +45,14 @@
 //     scale (kute_trend_chart.dart, [KuteTrendAxes]): round levels of the
 //     balance in a column at the right, written in the unit the figure
 //     over the plot is in, and the dates under the plot; with balances
-//     hidden the dates alone.
+//     hidden the dates alone;
+//   * A BALANCE DRAWN AS ITS WORTH ([BalanceHistoryChart.worthAt], the
+//     Bitcoin wallets' chart; founder, 10 December 2026: "the chart
+//     should display the euro value right? going up and down with the
+//     valuations"): each point is the balance then at the price then, the
+//     last the balance now at the price now (balance_worth.dart), so the
+//     line moves with the price; the figure, the scrubbed point, the
+//     change, the scale and the goal are all that worth.
 //
 // Analytics: `analytics_chart_scrubbed` {chart, view: line}, once per
 // scrub gesture. Ranges send nothing.
@@ -57,6 +64,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/balance_history.dart';
+import 'package:kute/models/balance_worth.dart';
 import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsExpanded;
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/shared/charts/kute_chart_format.dart';
@@ -115,6 +123,15 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
   final double scalePerValue;
   final double? scaleMinStep;
 
+  /// What one unit of [history] was worth at a moment, and is worth now,
+  /// in the unit the chart is written in (balance_worth.dart): a bitcoin
+  /// balance drawn as its worth in the display currency, each point at
+  /// the price then, so the line moves with the price. With it [format]
+  /// and the scale are given the worth, and [goal] is in that unit. Null:
+  /// the line is the balance itself.
+  final double Function(DateTime moment)? worthAt;
+  final double worthNow;
+
   const BalanceHistoryChart({
     super.key,
     required this.history,
@@ -128,6 +145,8 @@ class BalanceHistoryChart extends ConsumerStatefulWidget {
     this.scaleFormat,
     this.scalePerValue = 1,
     this.scaleMinStep,
+    this.worthAt,
+    this.worthNow = 1,
   });
 
   @override
@@ -169,8 +188,14 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
         balanceSeries(history, widget.now ?? DateTime.now(), range: range);
     final span = series.spanFor(range);
     final shown = kuteTrendWindow(series, span);
-    final values = shown.values;
     final times = shown.times;
+    // Drawn as its worth: each point at the price then, the last at the
+    // price now.
+    final worthAt = widget.worthAt;
+    final values = worthAt == null
+        ? shown.values
+        : balanceWorth(shown.values, times,
+            priceAt: worthAt, now: widget.worthNow);
     final scrub = _scrub;
     final scrubbing = scrub != null && scrub.index < values.length;
 
@@ -188,7 +213,9 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
     // The headline: the balance now, or under the finger.
     final headline = scrubbing
         ? scrub.value
-        : (values.isNotEmpty ? values.last : history.current);
+        : (values.isNotEmpty
+            ? values.last
+            : history.current * (worthAt == null ? 1 : widget.worthNow));
     final secondaryText = widget.secondary?.call(headline);
 
     final quiet = TextStyle(

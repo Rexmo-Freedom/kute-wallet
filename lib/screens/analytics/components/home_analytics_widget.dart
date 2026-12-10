@@ -14,6 +14,9 @@ import 'package:kute/providers/analytics_provider.dart';
 import 'package:kute/providers/balance_provider.dart';
 import 'package:kute/providers/home_view_scope_provider.dart';
 import 'package:kute/providers/coingecko_provider.dart';
+import 'package:coingecko_api/data/ohlc_info.dart' show OHLCInfo;
+import 'package:kute/models/balance_history.dart' show BalanceRange;
+import 'package:kute/models/balance_worth.dart';
 import 'package:kute/providers/currency_conversions_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
@@ -1271,14 +1274,23 @@ class _InternalAnalyticsViewState
 }
 
 /// The Balance tab of a Bitcoin wallet (spending, hardware, watch-only,
-/// Ledger): the viewed wallet's sats as the moments they changed, over
-/// the range picked under the plot, written as the app writes a bitcoin
-/// amount in the unit the headline leads with.
+/// Ledger): WHAT THE VIEWED WALLET'S BITCOIN WAS WORTH in the display
+/// currency over the range picked under the plot (founder, 10 December
+/// 2026, of "₿211" over "€0.09", a flat line of sats and a scale in sats:
+/// "show the value in the current currency only, not the bitcoin, with
+/// the scales you know, so the user sees its value in fiat", then "the
+/// chart should display the euro value right? going up and down with the
+/// valuations"). Each point is the sats held then at the price then
+/// ([bitcoinBalancePriceLine]), the last the sats held now at the price
+/// now; the figure, the scrubbed point and the laptop's scale are that
+/// worth, whatever unit the hero leads with, and no second line names the
+/// sats (the hero over the card does). Until a price is known the line is
+/// the sats and the amount is written in bitcoin, as the app writes one.
 class _BitcoinBalanceHistory extends ConsumerWidget {
   final String btcFormat;
 
   /// The Bitcoin home's next milestone, drawn as the plot's goal line
-  /// (balance_goals.dart); null draws none.
+  /// (balance_goals.dart), in sats; null draws none.
   final KuteTrendGoal? goal;
 
   const _BitcoinBalanceHistory({required this.btcFormat, this.goal});
@@ -1289,34 +1301,69 @@ class _BitcoinBalanceHistory extends ConsumerWidget {
     final currency = ref.watch(settingsProvider.select((s) => s.currency));
     final fiatPerBtc = ref.watch(selectedCurrencyProvider(currency)).toDouble();
     final fiat = NumberFormat.simpleCurrency(name: currency, decimalDigits: 2);
-    // As the app writes a bitcoin amount: "₿17,520", "₿0.00017520"; its
-    // worth in the display currency at today's price.
-    String btc(double sats) => '₿${sats.round().toFormattedString(btcFormat)}';
-    String? worth(double sats) =>
-        fiatPerBtc > 0 ? fiat.format(sats / 1e8 * fiatPerBtc) : null;
-    // The figure in the person's hero unit (Settings.mainDenomination),
-    // the other unit in the quiet line under it.
-    final fiatFirst = fiatPerBtc > 0 &&
-        ref.watch(settingsProvider.select((s) => s.mainDenomination)) == 'fiat';
+    final priced = fiatPerBtc.isFinite && fiatPerBtc > 0;
+    if (!priced) {
+      // "₿17,520", "₿0.00017520": only while no price is known.
+      return BalanceHistoryChart(
+        history: history,
+        format: (sats) => '₿${sats.round().toFormattedString(btcFormat)}',
+        rangeKey: 'bitcoin',
+        trackingChart: 'valuation',
+        goal: goal,
+        scaleMinStep: 1,
+      );
+    }
+    final range = ref.watch(balanceChartRangeProvider('bitcoin'));
+    final prices = bitcoinBalancePriceLine(ref, range);
+    final milestone = goal;
     return BalanceHistoryChart(
       history: history,
-      format: fiatFirst ? (sats) => worth(sats)! : btc,
-      secondary: fiatFirst ? btc : (fiatPerBtc > 0 ? worth : null),
+      format: fiat.format,
       rangeKey: 'bitcoin',
       trackingChart: 'valuation',
-      goal: goal,
-      // The laptop's scale (the right column, bitcoin_home_panes.dart) in
-      // the figure's unit: round sats, or round amounts of the currency
-      // (whole ones without the cents) at today's price, as the figure.
-      scaleFormat: fiatFirst
-          ? (sats, step) => NumberFormat.simpleCurrency(
-                  name: currency, decimalDigits: step >= 1 ? 0 : 2)
-              .format(sats / 1e8 * fiatPerBtc)
-          : null,
-      scalePerValue: fiatFirst ? fiatPerBtc / 1e8 : 1,
-      scaleMinStep: fiatFirst ? 0.01 : 1,
+      // A sat's worth then, and now (the price the hero is written at).
+      worthAt: (moment) => prices.at(moment) / 1e8,
+      worthNow: fiatPerBtc / 1e8,
+      // The milestone, a round amount of the currency, where it is.
+      goal: milestone == null
+          ? null
+          : KuteTrendGoal(
+              value: milestone.value / 1e8 * fiatPerBtc,
+              label: milestone.label),
+      // The laptop's scale (the right column, bitcoin_home_panes.dart):
+      // round amounts of the currency, whole ones without the cents.
+      scaleFormat: (worth, step) => NumberFormat.simpleCurrency(
+              name: currency, decimalDigits: step >= 1 ? 0 : 2)
+          .format(worth),
+      scaleMinStep: 0.01,
     );
   }
+}
+
+/// The bitcoin price in the display currency over time, for the Balance
+/// chart on [range] (balance_worth.dart), from what the app already reads
+/// and no request of its own beyond them: the year of daily prices
+/// ([bitcoinMarketDataProvider]), the past day every few minutes
+/// ([bitcoinMarketDataLast24hProvider], the home card's), and on the past
+/// week its four hour candles' closes (the Price tab's,
+/// [bitcoinOHLCByDaysProvider] 7), so a week does not read as seven steps.
+/// What has not loaded or failed is left out; the chart's last point is
+/// the price now either way.
+BalancePriceLine bitcoinBalancePriceLine(WidgetRef ref, BalanceRange range) {
+  final daily =
+      ref.watch(bitcoinMarketDataProvider).valueOrNull ?? const [];
+  final day =
+      ref.watch(bitcoinMarketDataLast24hProvider).valueOrNull ?? const [];
+  final week = range == BalanceRange.week
+      ? ref.watch(bitcoinOHLCByDaysProvider(7)).valueOrNull ?? const <OHLCInfo>[]
+      : const <OHLCInfo>[];
+  return BalancePriceLine([
+    for (final p in daily)
+      if (p.price case final price?) (at: p.date, price: price),
+    for (final c in week) (at: c.timestamp, price: c.close),
+    for (final p in day)
+      if (p.price case final price?) (at: p.date, price: price),
+  ]);
 }
 
 class _ValueHeader extends StatelessWidget {
