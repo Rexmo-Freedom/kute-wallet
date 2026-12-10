@@ -11783,6 +11783,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your balance over time shows here once you hold dollars';
 
   @override
+  String get chartPeriodPastDay => 'Past day';
+
+  @override
   String get chartPeriodPastWeek => 'Past week';
 
   @override

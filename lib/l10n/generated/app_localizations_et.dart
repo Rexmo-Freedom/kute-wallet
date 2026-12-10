@@ -11813,6 +11813,9 @@ class AppLocalizationsEt extends AppLocalizations {
       'Kui sul on dollareid, näed siin oma saldot ajas';
 
   @override
+  String get chartPeriodPastDay => 'Viimane päev';
+
+  @override
   String get chartPeriodPastWeek => 'Viimane nädal';
 
   @override

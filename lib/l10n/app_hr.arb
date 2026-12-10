@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Pretraži ili upravljaj s AI",
   "connectOwnAiTitle": "Poveži vlastiti AI",
   "connectOwnAiSubtitle": "Neka Claude, ChatGPT ili Grok upravljaju tvojim novčanikom",
+  "chartPeriodPastDay": "Protekli dan",
   "chartPeriodPastWeek": "Prošli tjedan",
   "chartPeriodPastMonth": "Prošli mjesec",
   "chartPeriodPast3Months": "Prošla 3 mjeseca",

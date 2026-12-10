@@ -616,8 +616,14 @@ final openPnlWindowProvider = Provider.autoDispose
 });
 
 OpenPnlWindow _windowOf(OpenPnlHistory h, BalanceRange range) {
+  // With the legs: the past day is read off its own hourly line, laid
+  // there once per history and only when 1D is drawn.
   final shown = openPnlRangeWindow(
-      series: h.series!, oldest: h.oldestOpen, now: h.asOf, range: range);
+      series: h.series!,
+      legs: h.legs,
+      oldest: h.oldestOpen,
+      now: h.asOf,
+      range: range);
   return OpenPnlWindow(
       values: shown.values, times: shown.times, daily: shown.daily);
 }
@@ -1040,12 +1046,17 @@ final pnlWindowProvider = Provider.autoDispose.family<OpenPnlWindow?,
   return history == null ? null : _windowOf(history, key.range);
 });
 
-/// The ranges the Portfolio screen's whole P&L line offers at most (the
-/// redesign of 7 November 2026: 1W 1M 3M ALL, no 1Y), shortest first.
+/// The ranges the Portfolio screen's whole P&L line offers at most,
+/// shortest first: the Balance charts' own, 1D 1W 1M 3M 1Y ALL (founder,
+/// 10 December 2026, asking for the day read by the hour on the Balance
+/// and Portfolio charts: "have the same scale as the bitcoin"; the
+/// redesign of 7 November 2026 had 1W 1M 3M ALL).
 const List<BalanceRange> kPnlHistoryRanges = [
+  BalanceRange.day,
   BalanceRange.week,
   BalanceRange.month,
   BalanceRange.threeMonths,
+  BalanceRange.year,
   BalanceRange.all,
 ];
 

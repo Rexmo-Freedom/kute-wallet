@@ -566,8 +566,9 @@ void main() {
     expect(chart.zeroSplit, isTrue);
     expect(chart.baseline, 0);
     expect(chart.lineColor, AppColors.marketUp);
-    expect(chart.rangeLabels, ['1W', 'ALL']);
-    expect(chart.selectedRange, 1);
+    // Three weeks: the day and the week, then ALL (lit).
+    expect(chart.rangeLabels, ['1D', '1W', 'ALL']);
+    expect(chart.rangeLabels![chart.selectedRange], 'ALL');
     expect(find.byType(KuteTrendChart), findsOneWidget);
     expect(find.byType(KuteDonutChart), findsNothing);
     // Top down: the total, the P&L line, the chart, the line, the strip.
@@ -618,7 +619,8 @@ void main() {
     expect(chart.rangeLabels![chart.selectedRange], 'ALL');
     expect(_change(tester), endsWith(' · All time'));
     await _unmount(tester);
-    // Four months: 1M lit, and 1Y never offered.
+    // Four months: 1M lit; the Balance charts' ranges shorter than the
+    // history (1D first), so no 1Y.
     await _mount(tester,
         state: _bothAtWork,
         section: PortfolioSection.charts,
@@ -631,7 +633,7 @@ void main() {
         ]);
     chart = tester.widget<KuteTrendChart>(
         find.byKey(const ValueKey('portfolio-hero-chart')));
-    expect(chart.rangeLabels, ['1W', '1M', '3M', 'ALL']);
+    expect(chart.rangeLabels, ['1D', '1W', '1M', '3M', 'ALL']);
     expect(chart.rangeLabels![chart.selectedRange], '1M');
     expect(_change(tester), endsWith(' · Past month'));
     await _unmount(tester);
@@ -1426,9 +1428,9 @@ void main() {
         final c = chart(tester);
         // The past month (the start) reaches past the history (the venue's
         // first P&L twenty days back): ALL, the whole line from its short
-        // lead-in, zero then; the row offers 1W and ALL.
-        expect(c.rangeLabels, ['1W', 'ALL']);
-        expect(c.selectedRange, 1);
+        // lead-in, zero then; the row offers 1D, 1W and ALL.
+        expect(c.rangeLabels, ['1D', '1W', 'ALL']);
+        expect(c.rangeLabels![c.selectedRange], 'ALL');
         expect(c.times!.first.isBefore(now.subtract(const Duration(days: 20))),
             isTrue);
         expect(c.times!.first.isAfter(now.subtract(const Duration(days: 23))),
@@ -1462,7 +1464,7 @@ void main() {
             of: find.byKey(const ValueKey('portfolio-hero-chart')),
             matching: find.text('1W')));
         await _settle(tester);
-        expect(chart(tester).selectedRange, 0);
+        expect(chart(tester).rangeLabels![chart(tester).selectedRange], '1W');
         expect(line(tester), startsWith(r'▲ $99.40 · Past week'));
         expect(chart(tester).values.last, closeTo(100.4, 1e-9));
         await _unmount(tester);
@@ -1470,9 +1472,10 @@ void main() {
     }
 
     testWidgets(
-        'the row offers what the history has (a hundred days: 1W 1M 3M '
+        'the row offers what the history has (a hundred days: 1D 1W 1M 3M '
         'ALL, 1Y not); every pill a window of its own, its P&L the P&L now '
-        'less the window\'s start, ALL all of it', (tester) async {
+        'less the window\'s start, ALL all of it; 1D the last 24 hours by '
+        'the hour', (tester) async {
       await _mount(tester,
           state: _bothAtWork,
           section: PortfolioSection.charts,
@@ -1487,9 +1490,9 @@ void main() {
                     _perf([(120, 0.0), (100, 1.0), (2, 100.4)], 'Hyperliquid')),
           ]);
       var c = chart(tester);
-      expect(c.rangeLabels, ['1W', '1M', '3M', 'ALL']);
+      expect(c.rangeLabels, ['1D', '1W', '1M', '3M', 'ALL']);
       // The month to start: offered here.
-      expect(c.selectedRange, 1);
+      expect(c.rangeLabels![c.selectedRange], '1M');
       expect(line(tester), startsWith(r'▲ $99.40 · Past month'));
       final firsts = <String, DateTime>{};
       for (final (label, period) in const [
@@ -1521,6 +1524,40 @@ void main() {
       }
       expect(firsts.values.toSet(), hasLength(4),
           reason: 'every pill a window of its own');
+      // 1D (founder, 10 December 2026: "so we can see by hour"): the last
+      // 24 hours of the same engine at each hour's close. Nothing moved
+      // since the venue's figure two days back: flat at the P&L now, and
+      // the line says so.
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      final dayTimes = c.times!;
+      expect(firsts.values, isNot(contains(dayTimes.first)));
+      expect(
+          dayTimes.last.difference(dayTimes.first), const Duration(days: 1));
+      expect(dayTimes.length, inInclusiveRange(25, 26));
+      for (var i = 2; i < dayTimes.length - 1; i++) {
+        expect(dayTimes[i].difference(dayTimes[i - 1]),
+            const Duration(hours: 1),
+            reason: '${dayTimes[i]}');
+        expect(dayTimes[i].minute, 0);
+      }
+      for (final v in c.values) {
+        expect(v, closeTo(100.4, 1e-9));
+      }
+      expect(line(tester), r'$0.00 · Past day');
+      // The day on its own scale (the dotted line at its first value), so
+      // its hours read; every other range keeps the dotted line at zero.
+      expect(c.baseline, isNull);
+      expect(c.zeroSplit, isTrue);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1W')));
+      await _settle(tester);
+      expect(chart(tester).baseline, 0);
       expect(
           find.descendant(
               of: find.byKey(const ValueKey('portfolio-hero-chart')),

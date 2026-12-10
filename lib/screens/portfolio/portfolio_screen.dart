@@ -11,7 +11,7 @@
 // Redesigned on 7 November 2026 (founder: "yes build this", after the
 // Robinhood / Public / Webull / Polymarket / Kalshi review), the page is
 // investments_portfolio.dart's, top down: the hero (the total, the P&L
-// over the range with its percent, ONE P&L chart with 1W 1M 3M ALL,
+// over the range with its percent, ONE P&L chart with 1D to ALL,
 // "Invested $X · Available $Y"; components/portfolio_hero.dart), the
 // Positions | P&L | Activity switch (Positions first and the default)
 // pinned under the app bar once it reaches it, then the section.

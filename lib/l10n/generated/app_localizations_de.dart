@@ -11908,6 +11908,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sobald du Dollar hast, siehst du hier dein Guthaben im Zeitverlauf';
 
   @override
+  String get chartPeriodPastDay => 'Letzter Tag';
+
+  @override
   String get chartPeriodPastWeek => 'Letzte Woche';
 
   @override

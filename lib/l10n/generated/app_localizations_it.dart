@@ -11876,6 +11876,9 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il tuo saldo nel tempo apparirà qui quando avrai dollari';
 
   @override
+  String get chartPeriodPastDay => 'Ultimo giorno';
+
+  @override
   String get chartPeriodPastWeek => 'Ultima settimana';
 
   @override

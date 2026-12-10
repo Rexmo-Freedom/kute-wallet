@@ -20,9 +20,10 @@
 //     never spikes it; ONE line in the result colour of the range (up,
 //     down, the text colour when flat), its fill, a dashed hairline at
 //     the range's first value; no axes, no grid, no labels;
-//   * a range row 16 px under the plot (1W 1M 3M 1Y ALL, the small white
-//     pill), 1M to start and remembered per chart for the session;
-//     picking a range morphs the line;
+//   * a range row 16 px under the plot (1D 1W 1M 3M 1Y ALL, the small
+//     white pill), 1M to start and remembered per chart for the session;
+//     picking a range morphs the line. 1D is the last 24 hours at each
+//     hour's close (balance_history.dart, "THE PAST DAY");
 //   * NO HISTORY (the account never held money): Activity's empty state
 //     in its place (founder, 31 October 2026: "no balance should also
 //     show Sal"), Sal centred with "No balance history yet" and "It
@@ -164,7 +165,8 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
         compact: true,
       );
     }
-    final series = balanceSeries(history, widget.now ?? DateTime.now());
+    final series =
+        balanceSeries(history, widget.now ?? DateTime.now(), range: range);
     final span = series.spanFor(range);
     final shown = kuteTrendWindow(series, span);
     final values = shown.values;

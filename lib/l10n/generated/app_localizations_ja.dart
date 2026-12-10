@@ -11387,6 +11387,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get balanceChartEmptyDollars => 'ドルを保有すると、残高の推移がここに表示されます';
 
   @override
+  String get chartPeriodPastDay => '過去24時間';
+
+  @override
   String get chartPeriodPastWeek => '過去1週間';
 
   @override

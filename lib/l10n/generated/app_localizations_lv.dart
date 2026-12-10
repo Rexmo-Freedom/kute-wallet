@@ -11798,6 +11798,9 @@ class AppLocalizationsLv extends AppLocalizations {
       'Kad jums būs dolāri, šeit redzēsiet sava atlikuma izmaiņas laika gaitā';
 
   @override
+  String get chartPeriodPastDay => 'Pēdējā diennakts';
+
+  @override
   String get chartPeriodPastWeek => 'Pēdējā nedēļa';
 
   @override

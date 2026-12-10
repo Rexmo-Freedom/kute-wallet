@@ -25,11 +25,16 @@
 // jump. While the engine is read: [PortfolioPnlStatus.loading]; nothing it
 // can chart: the venues' own published line ([pnlSeries]).
 //
-// THE RANGES (1W 1M 3M ALL, [kPortfolioPnlRanges]; fw34's rule): the
-// fixed ranges shorter than the line's history, then ALL; a pick the line
-// does not offer draws ALL with ALL lit, so the line always fills the
-// width and no two pills draw the same thing. 1M to start
-// (pnlChartRangeProvider), ALL when 1M is not offered.
+// THE RANGES (1D 1W 1M 3M 1Y ALL, [kPortfolioPnlRanges], the Balance
+// charts' own since 10 December 2026, founder: "have the same scale as
+// the bitcoin"; fw34's rule): the fixed ranges shorter than the line's
+// history, then ALL; a pick the line does not offer draws ALL with ALL
+// lit, so the line always fills the width and no two pills draw the same
+// thing. 1M to start (pnlChartRangeProvider), ALL when 1M is not offered.
+// 1D is the engine's line at each hour's close over the last 24 hours
+// (models/open_pnl_history.dart, openPnlSeries); the venues' own
+// published line has no hours to read and never offers it
+// (kPnlVenueLineRanges: a 1D pick is its past week).
 //
 // THE PERCENT ([portfolioPnlPercent]): the change over what the account
 // held at the range's start, taken as what it holds now less the change
@@ -57,8 +62,7 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/models/balance_history.dart';
-import 'package:kute/models/open_pnl_history.dart'
-    show openPnlRangeShown, openPnlValueAt;
+import 'package:kute/models/open_pnl_history.dart' show openPnlValueAt;
 import 'package:kute/providers/open_pnl_history_provider.dart';
 import 'package:kute/providers/polymarket_live_prices_provider.dart'
     show livePriceProvider;
@@ -225,14 +229,16 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
       );
     }
   }
-  // Nothing the engine can chart: the venues' own line, every range.
-  final shown = range ?? openPnlRangeShown(rangePicked, kPortfolioPnlRanges);
+  // Nothing the engine can chart: the venues' own line, every range it
+  // can be read over (never the past day: kPnlVenueLineRanges).
+  final shown = pnlVenueLineRange(range ?? rangePicked);
   final series = pnlSeries(data, now ?? DateTime.now());
   final window = kuteTrendWindow(series, series.spanFor(shown));
   return PortfolioPnlPeriod(
     status: PortfolioPnlStatus.ready,
     venue: picked,
     range: shown,
+    ranges: kPnlVenueLineRanges,
     values: window.values,
     times: window.times,
     // On daily (or coarser) buckets a point at midnight closes the day

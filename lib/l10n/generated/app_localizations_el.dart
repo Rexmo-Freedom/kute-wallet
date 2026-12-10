@@ -11909,6 +11909,9 @@ class AppLocalizationsEl extends AppLocalizations {
       'Το υπόλοιπό σας στον χρόνο θα εμφανίζεται εδώ μόλις έχετε δολάρια';
 
   @override
+  String get chartPeriodPastDay => 'Τελευταία ημέρα';
+
+  @override
   String get chartPeriodPastWeek => 'Τελευταία εβδομάδα';
 
   @override

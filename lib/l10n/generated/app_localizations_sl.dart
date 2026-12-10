@@ -11865,6 +11865,9 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ko boste imeli dolarje, bo tukaj prikazano gibanje vašega stanja';
 
   @override
+  String get chartPeriodPastDay => 'Zadnji dan';
+
+  @override
   String get chartPeriodPastWeek => 'Zadnji teden';
 
   @override

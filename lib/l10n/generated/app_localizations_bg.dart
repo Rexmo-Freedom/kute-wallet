@@ -11847,6 +11847,9 @@ class AppLocalizationsBg extends AppLocalizations {
       'Салдото ви във времето ще се показва тук, щом имате долари';
 
   @override
+  String get chartPeriodPastDay => 'Последният ден';
+
+  @override
   String get chartPeriodPastWeek => 'Последната седмица';
 
   @override

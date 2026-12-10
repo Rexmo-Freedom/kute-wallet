@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Søg eller styr med AI",
   "connectOwnAiTitle": "Forbind din egen AI",
   "connectOwnAiSubtitle": "Lad Claude, ChatGPT eller Grok styre din tegnebog",
+  "chartPeriodPastDay": "Seneste døgn",
   "chartPeriodPastWeek": "Seneste uge",
   "chartPeriodPastMonth": "Seneste måned",
   "chartPeriodPast3Months": "Seneste 3 måneder",

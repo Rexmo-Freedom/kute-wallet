@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Hae tai hallitse tekoälyllä",
   "connectOwnAiTitle": "Yhdistä oma tekoälysi",
   "connectOwnAiSubtitle": "Anna Clauden, ChatGPT:n tai Grokin hallita lompakkoasi",
+  "chartPeriodPastDay": "Viime vuorokausi",
   "chartPeriodPastWeek": "Viime viikko",
   "chartPeriodPastMonth": "Viime kuukausi",
   "chartPeriodPast3Months": "Viimeiset 3 kuukautta",

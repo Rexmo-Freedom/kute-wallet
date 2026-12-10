@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Търси или управлявай с AI",
   "connectOwnAiTitle": "Свържи своя AI",
   "connectOwnAiSubtitle": "Нека Claude, ChatGPT или Grok управляват портфейла ти",
+  "chartPeriodPastDay": "Последният ден",
   "chartPeriodPastWeek": "Последната седмица",
   "chartPeriodPastMonth": "Последния месец",
   "chartPeriodPast3Months": "Последните 3 месеца",

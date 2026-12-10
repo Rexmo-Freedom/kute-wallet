@@ -1,5 +1,6 @@
 import 'package:coingecko_api/data/market_chart_data.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,8 +172,9 @@ void main() {
         changes: [(now.subtract(const Duration(days: 500)), 50000)],
         current: 50000,
       );
-      final s = balanceSeries(h, now);
       for (final r in BalanceRange.values) {
+        // As the chart lays it: the day on its own hourly grid.
+        final s = balanceSeries(h, now, range: r);
         final start = s.times[(s.extent - s.spanFor(r)).round()];
         if (r == BalanceRange.all) {
           expect(start, s.times.first);
@@ -184,8 +186,12 @@ void main() {
               reason: '$r');
         }
       }
+      // The day starts exactly a day back, whatever the history's grid.
+      final day = balanceSeries(h, now, range: BalanceRange.day);
+      expect(day.times.first, now.subtract(const Duration(days: 1)));
+      expect(day.spanFor(BalanceRange.day), day.extent);
       expect([for (final r in BalanceRange.values) r.label],
-          ['1W', '1M', '3M', '1Y', 'ALL']);
+          ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
     });
   });
 
@@ -323,11 +329,14 @@ void main() {
         (tester) async {
       await pump(tester, const UsdBalanceChart(), dollars());
       expect(find.byType(KuteChartRangeRow), findsOneWidget);
-      for (final r in ['1W', '1M', '3M', '1Y', 'ALL']) {
+      for (final r in ['1D', '1W', '1M', '3M', '1Y', 'ALL']) {
         expect(find.text(r), findsOneWidget, reason: r);
       }
       final chart = chartOf(tester);
+      // 1D leads the row; 1M is still the one lit to start.
+      expect(chart.rangeLabels, ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
       expect(chart.selectedRange, BalanceRange.month.index);
+      expect(chart.rangeLabels![chart.selectedRange], '1M');
       expect(chart.values.last, 5.02);
       // Up over the month: the result colour.
       expect(
@@ -366,8 +375,99 @@ void main() {
       // From the lead-in's nothing the change is the whole balance:
       // nothing said.
       expect(find.byKey(const ValueKey('balance-chart-header')), findsNothing);
+
+      // 1D (founder, 10 December 2026: "so we can see by hour"): the last
+      // 24 hours at each hour's close. Nothing moved today: a flat line at
+      // the balance, never an empty plot, and no change to name.
+      await tester.tap(find.text('1D'));
+      await tester.pump(const Duration(milliseconds: 400));
+      final day = chartOf(tester);
+      expect(day.selectedRange, BalanceRange.day.index);
+      expect(day.times!.first, now.subtract(const Duration(days: 1)));
+      expect(day.times!.last, now);
+      // `now` is on the hour: the start, 23 hours' closes, now.
+      expect(day.values, List.filled(25, 150.0));
+      expect([
+        for (var i = 1; i < day.times!.length; i++)
+          day.times![i].difference(day.times![i - 1])
+      ], everyElement(const Duration(hours: 1)));
+      expect(find.byKey(const ValueKey('balance-chart-header')), findsNothing);
       await settle(tester);
     });
+
+    testWidgets(
+        '1D: a deposit three hours ago is a step inside the day, and the '
+        'change line reads it', (tester) async {
+      final topUp = BalanceHistory(
+        opening: 0,
+        changes: [
+          (now.subtract(const Duration(days: 200)), 100),
+          (now.subtract(const Duration(hours: 3, minutes: 10)), 150),
+        ],
+        current: 150,
+      );
+      final container = ProviderContainer(overrides: [
+        ...plain(),
+        balanceChartRangeProvider('bitcoin')
+            .overrideWith((ref) => BalanceRange.day),
+      ]);
+      addTearDown(container.dispose);
+      tester.view.physicalSize = const Size(393, 852) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: container, child: app(bare(topUp))));
+      await tester.pump(const Duration(milliseconds: 700));
+      final chart = chartOf(tester);
+      // 21 points at 100 (a day ago to the 14:00 close), then 150 from
+      // the 15:00 close to now.
+      expect(chart.values,
+          [...List.filled(21, 100.0), ...List.filled(4, 150.0)]);
+      expect(chart.times![21], DateTime(2026, 10, 5, 15));
+      expect(header(tester), '▲ 50.0%');
+      await settle(tester);
+    });
+
+    for (final width in const [320.0, 375.0]) {
+      testWidgets(
+          'six pills on a ${width.toInt()} pt phone: each label whole inside '
+          'its sixth of the row, on one line', (tester) async {
+        tester.view.physicalSize = Size(width, 700) * 2;
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        // In the Balance card's own 16 pt padding (usd_balance_chart.dart).
+        await tester.pumpWidget(ProviderScope(
+          overrides: plain(),
+          child: app(Padding(
+            padding: const EdgeInsets.all(16),
+            child: Padding(
+                padding: const EdgeInsets.all(16), child: bare(rising)),
+          )),
+        ));
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(tester.takeException(), isNull);
+        final row = tester.getRect(find.byType(KuteChartRangeRow));
+        const labels = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+        final slot = row.width / labels.length;
+        for (var i = 0; i < labels.length; i++) {
+          final text = find.descendant(
+              of: find.byType(KuteChartRangeRow),
+              matching: find.text(labels[i]));
+          expect(text, findsOneWidget, reason: labels[i]);
+          final rect = tester.getRect(text);
+          // Inside its own slot with room each side (the pill's rounding).
+          expect(rect.left, greaterThanOrEqualTo(row.left + slot * i + 4),
+              reason: labels[i]);
+          expect(rect.right, lessThanOrEqualTo(row.left + slot * (i + 1) - 4),
+              reason: labels[i]);
+          final paragraph = tester.renderObject<RenderParagraph>(text);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: labels[i]);
+        }
+        await settle(tester);
+      });
+    }
 
     testWidgets('the range is remembered when the chart is built afresh',
         (tester) async {

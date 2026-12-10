@@ -524,7 +524,10 @@ void main() {
     }
     final row = tester.widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow));
     expect(row.labels, ['1W', '1M', '3M', '1Y', 'ALL']);
-    expect(row.selectedIndex, BalanceRange.month.index);
+    // The venues' own published line: never 1D (kPnlVenueLineRanges).
+    expect(find.text('1D'), findsNothing);
+    expect(row.selectedIndex,
+        kPnlVenueLineRanges.indexOf(BalanceRange.month));
     // The figure leads: the balance type, over the 20sp tile figures.
     final hero = tester
         .widget<RollingNumberText>(

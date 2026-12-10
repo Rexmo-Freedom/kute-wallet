@@ -939,8 +939,8 @@ void main() {
     expect(chart.values.last, closeTo(1.9, 1e-9));
     expect(chart.zeroSplit, isTrue);
     expect(chart.baseline, 0);
-    // Opened ten days back: the past week, and all of it.
-    expect(chart.rangeLabels, ['1W', 'ALL']);
+    // Opened ten days back: the past day, the past week, and all of it.
+    expect(chart.rangeLabels, ['1D', '1W', 'ALL']);
     expect(chart.rangeMaxWidth, KuteLayout.paneWidth);
     expect(tester.getSize(_chartCard), before);
 
@@ -964,9 +964,25 @@ void main() {
             .widget<KuteTrendChart>(
                 find.byKey(const ValueKey('dollars-pnl-chart')))
             .selectedRange,
-        0);
+        1);
     expect(_container(tester).read(portfolioSectionProvider),
         PortfolioSection.charts);
+
+    // 1D: the last 24 hours of the same line at each hour's close.
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('trend-chart-ranges')),
+        matching: find.text('1D')));
+    await _settle(tester);
+    final day = tester.widget<KuteTrendChart>(
+        find.byKey(const ValueKey('dollars-pnl-chart')));
+    expect(day.selectedRange, 0);
+    expect(day.times!.last.difference(day.times!.first),
+        const Duration(days: 1));
+    expect(day.times!.length, inInclusiveRange(25, 26));
+    expect(day.values.last, closeTo(1.9, 1e-9));
+    // The day on its own scale; the longer ranges against zero.
+    expect(day.baseline, isNull);
+    expect(tester.getSize(_chartCard), before);
 
     // Back to Balance.
     await tester

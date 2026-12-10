@@ -11852,6 +11852,9 @@ class AppLocalizationsHr extends AppLocalizations {
       'Kretanje vašeg salda prikazat će se ovdje kad budete imali dolare';
 
   @override
+  String get chartPeriodPastDay => 'Protekli dan';
+
+  @override
   String get chartPeriodPastWeek => 'Prošli tjedan';
 
   @override

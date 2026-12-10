@@ -20,10 +20,20 @@
 // and a pinch re-buckets as it goes. Buckets close on
 // the hour, at midnight and on Mondays, wherever the series starts.
 //
-// The chart shows a range ([BalanceRange]: the past week, month, three
-// months, year, or all of it) ending now, never reaching back past the
-// lead-in ([BalanceSeries.spanFor]); pinch and pan move inside the whole
-// history.
+// The chart shows a range ([BalanceRange]: the past day, week, month,
+// three months, year, or all of it) ending now, never reaching back past
+// the lead-in ([BalanceSeries.spanFor]); pinch and pan move inside the
+// whole history.
+//
+// THE PAST DAY (1D; founder, 10 December 2026: "have a 1d scale horizon
+// so we can see by hour, like the bitkey app does") is read hour by hour
+// and so is laid on a grid of its own ([stepGridSeries] with
+// [BalanceRange.day]): the last 24 hours only, a point where they start,
+// one at each hour's close and the last one now. A long history's own
+// grid is an hour or a day apart, which leaves a day window a handful of
+// points or none, so the day never reads off it. A history that does not
+// reach back a day keeps its own grid (its whole short line, as every
+// range longer than a history draws).
 
 import 'dart:collection' show ListBase, UnmodifiableListView;
 import 'dart:math' as math;
@@ -85,8 +95,10 @@ const Duration kBalanceMinLeadIn = Duration(hours: 1);
 /// straddles. The balance now always counts.
 const Duration kBalanceSettle = Duration(hours: 1);
 
-/// The ranges a Balance chart offers under the plot, each ending now.
+/// The ranges a Balance chart offers under the plot, each ending now,
+/// shortest first.
 enum BalanceRange {
+  day('1D', Duration(days: 1)),
   week('1W', Duration(days: 7)),
   month('1M', Duration(days: 30)),
   threeMonths('3M', Duration(days: 91)),
@@ -101,6 +113,11 @@ enum BalanceRange {
   /// How far back it reaches; null is the whole history.
   final Duration? duration;
 }
+
+/// The grid the past day ([BalanceRange.day]) is laid on, in minutes: an
+/// hour, so the day reads hour by hour whatever the history's own grid is
+/// (see the file comment).
+const int kBalanceDayCellMinutes = 60;
 
 /// The closest a pinch gets: a few hours on screen.
 const Duration kBalanceMinWindow = Duration(hours: 4);
@@ -182,8 +199,11 @@ class BalanceSeries {
   }
 }
 
-/// [h] laid on the grid up to [now] (see the file comment).
-BalanceSeries balanceSeries(BalanceHistory raw, DateTime now) {
+/// [h] laid on the grid up to [now] (see the file comment). With [range]
+/// the past day, a history older than a day is laid on the day's own
+/// hourly grid instead ("THE PAST DAY").
+BalanceSeries balanceSeries(BalanceHistory raw, DateTime now,
+    {BalanceRange? range}) {
   // Only balances that held for [kBalanceSettle] (or still hold now): a
   // chain of moves minutes apart reads as the balance it settled on.
   final settled = <(DateTime, double)>[
@@ -233,6 +253,7 @@ BalanceSeries balanceSeries(BalanceHistory raw, DateTime now) {
     changes: h.changes,
     current: h.current,
     floorAtZero: true,
+    range: range,
   );
 }
 
@@ -244,6 +265,13 @@ BalanceSeries balanceSeries(BalanceHistory raw, DateTime now) {
 /// With no change on record every point is [current]. [floorAtZero] keeps
 /// a balance from reading below nothing; a profit and loss
 /// (portfolio_performance.dart's pnlSeries) goes below zero.
+///
+/// With [range] the past day and [first] more than a day before [now],
+/// the series is the past day's own (see the file comment, "THE PAST
+/// DAY"): the last 24 hours on the hours ([kBalanceDayCellMinutes]), its
+/// first point what the value was a day ago, so [BalanceSeries.spanFor]
+/// of the day is the whole of it. Any other range, or a history that does
+/// not reach back a day, is the grid from [first].
 BalanceSeries stepGridSeries({
   required DateTime first,
   required DateTime now,
@@ -251,19 +279,29 @@ BalanceSeries stepGridSeries({
   required List<(DateTime, double)> changes,
   required double current,
   bool floorAtZero = false,
+  BalanceRange? range,
 }) {
   double floor(double v) => floorAtZero && v < 0 ? 0.0 : v;
+  if (range == BalanceRange.day) {
+    final dayStart = now.subtract(BalanceRange.day.duration!);
+    if (first.isBefore(dayStart)) {
+      return _grid(dayStart, now, opening, changes, current, floor,
+          onCell: kBalanceDayCellMinutes);
+    }
+  }
   return _grid(first.isAfter(now) ? now : first, now, opening, changes,
       current, floor);
 }
 
 BalanceSeries _grid(DateTime first, DateTime now, double opening,
     List<(DateTime, double)> changes, double current,
-    double Function(double) floor) {
+    double Function(double) floor,
+    {int? onCell}) {
   final totalMinutes = now.difference(first).inMinutes;
-  final cell = kBalanceCellMinutes.firstWhere(
-      (m) => totalMinutes / m <= kBalanceMaxCells,
-      orElse: () => kBalanceCellMinutes.last);
+  final cell = onCell ??
+      kBalanceCellMinutes.firstWhere(
+          (m) => totalMinutes / m <= kBalanceMaxCells,
+          orElse: () => kBalanceCellMinutes.last);
 
   // The grid from the step at or before [first]: even steps of time, or
   // calendar days on a daily grid, so a day stays a day across a clock

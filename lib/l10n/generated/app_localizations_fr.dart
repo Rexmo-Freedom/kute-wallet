@@ -11912,6 +11912,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'évolution de votre solde s\'affichera ici dès que vous détiendrez des dollars';
 
   @override
+  String get chartPeriodPastDay => 'Dernier jour';
+
+  @override
   String get chartPeriodPastWeek => 'Dernière semaine';
 
   @override

@@ -11824,6 +11824,9 @@ class AppLocalizationsCs extends AppLocalizations {
       'Až budete mít dolary, uvidíte zde vývoj svého zůstatku';
 
   @override
+  String get chartPeriodPastDay => 'Poslední den';
+
+  @override
   String get chartPeriodPastWeek => 'Poslední týden';
 
   @override

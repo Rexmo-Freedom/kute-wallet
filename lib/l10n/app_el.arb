@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Αναζήτησε ή διαχειρίσου με AI",
   "connectOwnAiTitle": "Σύνδεσε το δικό σου AI",
   "connectOwnAiSubtitle": "Άφησε το Claude, το ChatGPT ή το Grok να διαχειρίζεται το πορτοφόλι σου",
+  "chartPeriodPastDay": "Τελευταία ημέρα",
   "chartPeriodPastWeek": "Τελευταία εβδομάδα",
   "chartPeriodPastMonth": "Τελευταίος μήνας",
   "chartPeriodPast3Months": "Τελευταίοι 3 μήνες",

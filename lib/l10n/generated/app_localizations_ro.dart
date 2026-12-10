@@ -11884,6 +11884,9 @@ class AppLocalizationsRo extends AppLocalizations {
       'Evoluția soldului tău va apărea aici după ce vei avea dolari';
 
   @override
+  String get chartPeriodPastDay => 'Ultima zi';
+
+  @override
   String get chartPeriodPastWeek => 'Ultima săptămână';
 
   @override

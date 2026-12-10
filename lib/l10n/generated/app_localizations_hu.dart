@@ -11853,6 +11853,9 @@ class AppLocalizationsHu extends AppLocalizations {
       'Az egyenleged alakulása itt jelenik meg, amint lesz dollárod';
 
   @override
+  String get chartPeriodPastDay => 'Elmúlt nap';
+
+  @override
   String get chartPeriodPastWeek => 'Elmúlt hét';
 
   @override

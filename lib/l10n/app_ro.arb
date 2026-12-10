@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Caută sau gestionează cu AI",
   "connectOwnAiTitle": "Conectează-ți propriul AI",
   "connectOwnAiSubtitle": "Lasă Claude, ChatGPT sau Grok să-ți gestioneze portofelul",
+  "chartPeriodPastDay": "Ultima zi",
   "chartPeriodPastWeek": "Ultima săptămână",
   "chartPeriodPastMonth": "Ultima lună",
   "chartPeriodPast3Months": "Ultimele 3 luni",

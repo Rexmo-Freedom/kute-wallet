@@ -11881,6 +11881,9 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kai turėsite dolerių, čia matysite savo likučio pokyčius';
 
   @override
+  String get chartPeriodPastDay => 'Pastaroji para';
+
+  @override
   String get chartPeriodPastWeek => 'Pastaroji savaitė';
 
   @override

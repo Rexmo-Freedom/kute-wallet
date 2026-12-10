@@ -11866,6 +11866,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je saldo door de tijd verschijnt hier zodra je dollars hebt';
 
   @override
+  String get chartPeriodPastDay => 'Afgelopen dag';
+
+  @override
   String get chartPeriodPastWeek => 'Afgelopen week';
 
   @override

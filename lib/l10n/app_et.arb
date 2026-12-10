@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Otsi või halda AI-ga",
   "connectOwnAiTitle": "Ühenda oma AI",
   "connectOwnAiSubtitle": "Lase Claude'il, ChatGPT-l või Grokil oma rahakotti hallata",
+  "chartPeriodPastDay": "Viimane päev",
   "chartPeriodPastWeek": "Viimane nädal",
   "chartPeriodPastMonth": "Viimane kuu",
   "chartPeriodPast3Months": "Viimased 3 kuud",

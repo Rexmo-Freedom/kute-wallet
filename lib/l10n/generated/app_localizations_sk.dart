@@ -11840,6 +11840,9 @@ class AppLocalizationsSk extends AppLocalizations {
       'Keď budete mať doláre, uvidíte tu vývoj svojho zostatku';
 
   @override
+  String get chartPeriodPastDay => 'Posledný deň';
+
+  @override
   String get chartPeriodPastWeek => 'Posledný týždeň';
 
   @override

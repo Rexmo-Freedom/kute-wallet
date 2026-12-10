@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Zoek of beheer met AI",
   "connectOwnAiTitle": "Koppel je eigen AI",
   "connectOwnAiSubtitle": "Laat Claude, ChatGPT of Grok je wallet beheren",
+  "chartPeriodPastDay": "Afgelopen dag",
   "chartPeriodPastWeek": "Afgelopen week",
   "chartPeriodPastMonth": "Afgelopen maand",
   "chartPeriodPast3Months": "Afgelopen 3 maanden",

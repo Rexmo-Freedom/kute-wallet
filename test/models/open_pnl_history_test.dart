@@ -294,24 +294,36 @@ void main() {
             for (final r in openPnlRanges(_ago(Duration(days: days)), _now))
               r.label
           ];
-      expect(offered(10), ['1W', 'ALL']);
-      expect(offered(50), ['1W', '1M', 'ALL']);
-      expect(offered(20), ['1W', 'ALL']);
-      expect(offered(60), ['1W', '1M', 'ALL']);
-      expect(offered(100), ['1W', '1M', '3M', 'ALL']);
-      expect(offered(400), ['1W', '1M', '3M', '1Y', 'ALL']);
-      // Under a week, nothing charted, or a range exactly as long as the
-      // history: nothing to pick but ALL.
-      expect(offered(3), ['ALL']);
-      expect(offered(7), ['ALL']);
-      expect(offered(30), ['1W', 'ALL']);
+      // 1D first (founder, 10 December 2026: "have a 1d scale horizon so
+      // we can see by hour"), by the same rule.
+      expect(offered(10), ['1D', '1W', 'ALL']);
+      expect(offered(50), ['1D', '1W', '1M', 'ALL']);
+      expect(offered(20), ['1D', '1W', 'ALL']);
+      expect(offered(60), ['1D', '1W', '1M', 'ALL']);
+      expect(offered(100), ['1D', '1W', '1M', '3M', 'ALL']);
+      expect(offered(400), ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
+      // Under a week: the day and ALL; a range exactly as long as the
+      // history is not offered.
+      expect(offered(3), ['1D', 'ALL']);
+      expect(offered(7), ['1D', 'ALL']);
+      expect(offered(30), ['1D', '1W', 'ALL']);
+      // Under a day, exactly a day, or nothing charted: nothing to pick
+      // but ALL.
+      expect(offered(1), ['ALL']);
+      expect(openPnlRanges(_ago(const Duration(hours: 20)), _now),
+          [BalanceRange.all]);
+      expect(openPnlRanges(_ago(const Duration(hours: 25)), _now),
+          [BalanceRange.day, BalanceRange.all]);
       expect(openPnlRanges(null, _now), [BalanceRange.all]);
       // A range not offered draws as ALL; one offered as itself.
       final young = openPnlRanges(_ago(const Duration(days: 10)), _now);
       expect(openPnlRangeShown(BalanceRange.year, young), BalanceRange.all);
       expect(openPnlRangeShown(BalanceRange.month, young), BalanceRange.all);
       expect(openPnlRangeShown(BalanceRange.week, young), BalanceRange.week);
+      expect(openPnlRangeShown(BalanceRange.day, young), BalanceRange.day);
       expect(openPnlRangeShown(BalanceRange.all, young), BalanceRange.all);
+      final hours = openPnlRanges(_ago(const Duration(hours: 20)), _now);
+      expect(openPnlRangeShown(BalanceRange.day, hours), BalanceRange.all);
     });
   });
 
@@ -568,7 +580,11 @@ void main() {
       final oldest = openPnlOldest(legs, _now);
       final series = openPnlSeries(legs, _now)!;
       final all = openPnlRangeWindow(
-          series: series, oldest: oldest, now: _now, range: BalanceRange.all);
+          series: series,
+          legs: legs,
+          oldest: oldest,
+          now: _now,
+          range: BalanceRange.all);
       expect(all.times.first, series.times.first);
       expect(all.values.first, 0);
       expect(all.values.last, closeTo(2, 1e-9));
@@ -576,14 +592,49 @@ void main() {
       expect(
           all.times.first.isAfter(_ago(const Duration(days: 2, hours: 5))),
           isTrue);
+      // Two days of history: the day is its own window, every longer
+      // range is ALL's.
       for (final r in BalanceRange.values) {
+        if (r == BalanceRange.day) continue;
         final w = openPnlRangeWindow(
-            series: series, oldest: oldest, now: _now, range: r);
+            series: series, legs: legs, oldest: oldest, now: _now, range: r);
         expect(w.times, all.times, reason: r.label);
         expect(w.values, all.values, reason: r.label);
         expect(w.daily, all.daily, reason: r.label);
       }
-      expect(openPnlRanges(oldest, _now), [BalanceRange.all]);
+      expect(openPnlRanges(oldest, _now), [BalanceRange.day, BalanceRange.all]);
+      final day = openPnlRangeWindow(
+          series: series,
+          legs: legs,
+          oldest: oldest,
+          now: _now,
+          range: BalanceRange.day);
+      expect(day.times.first, _ago(const Duration(days: 1)));
+      expect(day.times.last, _now);
+      expect(day.daily, isFalse);
+
+      // Positions twenty hours old: the day is not offered and draws ALL.
+      final fresh = [
+        OpenPnlLeg(
+            key: 'f',
+            steps: [OpenPnlStep(_ago(const Duration(hours: 20)), 1, 10)],
+            prices: _hourly(1, (_) => 12)),
+      ];
+      final freshOldest = openPnlOldest(fresh, _now);
+      final freshSeries = openPnlSeries(fresh, _now)!;
+      ({List<double> values, List<DateTime> times, bool daily}) freshWindow(
+              BalanceRange r) =>
+          openPnlRangeWindow(
+              series: freshSeries,
+              legs: fresh,
+              oldest: freshOldest,
+              now: _now,
+              range: r);
+      expect(openPnlRanges(freshOldest, _now), [BalanceRange.all]);
+      expect(freshWindow(BalanceRange.day).times,
+          freshWindow(BalanceRange.all).times);
+      expect(freshWindow(BalanceRange.day).times.first,
+          freshSeries.times.first);
 
       // Forty days: 1W and 1M are their own windows (as the Balance
       // charts clip them), 3M and 1Y are ALL's, the whole line.
@@ -598,7 +649,11 @@ void main() {
       ({List<double> values, List<DateTime> times, bool daily}) window(
               BalanceRange r) =>
           openPnlRangeWindow(
-              series: longSeries, oldest: longOldest, now: _now, range: r);
+              series: longSeries,
+              legs: long,
+              oldest: longOldest,
+              now: _now,
+              range: r);
       for (final r in const [BalanceRange.week, BalanceRange.month]) {
         final clipped =
             kuteTrendWindow(longSeries, longSeries.spanFor(r));
@@ -620,15 +675,94 @@ void main() {
         expect(window(r).times, longAll.times, reason: r.label);
         expect(window(r).values, longAll.values, reason: r.label);
       }
-      expect(openPnlRanges(longOldest, _now),
-          [BalanceRange.week, BalanceRange.month, BalanceRange.all]);
+      expect(openPnlRanges(longOldest, _now), [
+        BalanceRange.day,
+        BalanceRange.week,
+        BalanceRange.month,
+        BalanceRange.all,
+      ]);
       // Each range offered a window of its own.
       expect(
           {
             for (final r in openPnlRanges(longOldest, _now))
               window(r).times.first
           },
-          hasLength(3));
+          hasLength(4));
+    });
+
+    test(
+        '1D: the last 24 hours at each hour\'s close, read off the marks, '
+        'whatever grid the whole line is on', () {
+      // Founder, 10 December 2026: "have a 1d scale horizon so we can see
+      // by hour". A position held three years: the whole line's grid is a
+      // day apart, which would leave a day window two points.
+      DateTime hour(int h) => _ago(Duration(hours: h));
+      final legs = [
+        OpenPnlLeg(
+          key: 'old',
+          steps: [OpenPnlStep(_ago(const Duration(days: 1100)), 2, 10)],
+          // The venue's marks: daily long ago, hourly over the last days
+          // (openPnlCandlePlan), each hour its own price.
+          prices: [
+            for (var d = 1100; d > 3; d -= 1)
+              (_ago(Duration(days: d)), 10 + d / 1000),
+            for (var h = 72; h >= 1; h--) (hour(h), 20 + (h % 7) - h / 10),
+          ],
+          realised: [
+            (_ago(const Duration(days: 900)), 5),
+            // A close inside the day, between two hours.
+            (_ago(const Duration(hours: 5, minutes: 20)), 9),
+          ],
+        ),
+      ];
+      final oldest = openPnlOldest(legs, _now);
+      final whole = openPnlSeries(legs, _now)!;
+      expect(whole.cellMinutes, 1440);
+      // Off the whole line a day would be its last two points.
+      expect(kuteTrendWindow(whole, whole.spanFor(BalanceRange.day)).values,
+          hasLength(lessThanOrEqualTo(3)));
+
+      final day = openPnlRangeWindow(
+          series: whole,
+          legs: legs,
+          oldest: oldest,
+          now: _now,
+          range: BalanceRange.day);
+      // _now is on the hour: where the day starts, 23 hours' closes, now.
+      expect(day.times, [for (var h = 24; h >= 0; h--) hour(h)]);
+      expect(day.daily, isFalse);
+      for (var i = 0; i < day.times.length; i++) {
+        expect(day.values[i], closeTo(openPnlValueAt(legs, day.times[i]), 1e-9),
+            reason: '${day.times[i]}');
+      }
+      // The hours differ: a line that moves, never one value held.
+      expect(day.values.toSet().length, greaterThan(20));
+      // The close at 06:40 is in from the 07:00 point on.
+      final before = day.values[day.times.indexOf(hour(6))];
+      final after = day.values[day.times.indexOf(hour(5))];
+      expect(
+          after - before,
+          closeTo(
+              4 +
+                  2 *
+                      ((20 + (5 % 7) - 5 / 10) - (20 + (6 % 7) - 6 / 10)),
+              1e-9));
+
+      // Off the hour, the first point is still exactly a day back and
+      // the rest close on the hour.
+      final offHour = _now.add(const Duration(minutes: 7));
+      final off = openPnlRangeWindow(
+          series: openPnlSeries(legs, offHour)!,
+          legs: legs,
+          oldest: oldest,
+          now: offHour,
+          range: BalanceRange.day);
+      expect(off.times.first, offHour.subtract(const Duration(days: 1)));
+      expect(off.times.last, offHour);
+      expect(off.times.length, 26);
+      for (final t in off.times.sublist(1, off.times.length - 1)) {
+        expect(t.minute, 0, reason: '$t');
+      }
     });
   });
 }

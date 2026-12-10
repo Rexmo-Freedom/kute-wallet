@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Hľadaj alebo spravuj s AI",
   "connectOwnAiTitle": "Pripoj vlastnú AI",
   "connectOwnAiSubtitle": "Nechaj Claude, ChatGPT alebo Grok spravovať tvoju peňaženku",
+  "chartPeriodPastDay": "Posledný deň",
   "chartPeriodPastWeek": "Posledný týždeň",
   "chartPeriodPastMonth": "Posledný mesiac",
   "chartPeriodPast3Months": "Posledné 3 mesiace",

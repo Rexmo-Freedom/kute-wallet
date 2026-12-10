@@ -35,7 +35,7 @@
 //     window leaves and with the laptop's scale (THE CHART'S HEIGHT AND
 //     SCALE, below): the app's switch (KutePillTabs) between "Balance" (the
 //     Dollars balance chart, BalanceHistoryChart on usdBalanceStepsProvider,
-//     with its own figure, change and 1W to ALL row) and "Open profits"
+//     with its own figure, change and 1D to ALL row) and "Open profits"
 //     (the open P&L engine's line the phone's card draws, DollarsPnlStrip,
 //     with the ranges that line offers, openPnlRangesProvider, on the same
 //     row). It opens on Balance; the pick is kept for the session, one
@@ -114,7 +114,8 @@ import 'package:intl/intl.dart' show NumberFormat;
 
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
-import 'package:kute/models/balance_history.dart' show balanceSeries;
+import 'package:kute/models/balance_history.dart'
+    show BalanceRange, balanceSeries;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/platform/kute_layout.dart';
@@ -305,8 +306,8 @@ DollarsDeskChart dollarsChartShown(
     WidgetRef ref) {
   final history = ref.watch(usdBalanceStepsProvider);
   if (history.changes.isEmpty && history.opening <= 0) return null;
-  final series = balanceSeries(history, DateTime.now());
   final range = ref.watch(balanceChartRangeProvider('dollars'));
+  final series = balanceSeries(history, DateTime.now(), range: range);
   final shown = kuteTrendWindow(series, series.spanFor(range));
   return (
     now: shown.values.isEmpty ? history.current : shown.values.last,
@@ -720,7 +721,9 @@ class _OpenProfitsChart extends ConsumerWidget {
                     minStep: 0.01)
                 : null,
             zeroSplit: true,
-            baseline: 0,
+            // Over the past day the scale is the day's own (the Portfolio
+            // hero's rule, portfolio_hero.dart), so its hours read.
+            baseline: range == BalanceRange.day ? null : 0,
             live: false,
             height: plot,
             rangeLabels: rows ? [for (final r in ranges) r.label] : null,

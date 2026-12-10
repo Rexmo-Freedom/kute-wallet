@@ -8,6 +8,9 @@
 // the Bitcoin home's must match exactly (checked, not only rendered).
 // Written only when asked:
 //   DESK_HOME_RENDER=<dir> flutter test test/render/desk_home_render_test.dart
+// With DESK_HOME_RANGE=<a range pill's label, e.g. 1D> the Bitcoin Balance
+// chart is on that range, the narrow phones (375 and 320 wide) are
+// rendered too and the files end in the label ("…_light_1d.png").
 
 import 'dart:convert';
 import 'dart:io';
@@ -48,6 +51,8 @@ import 'package:kute/providers/transactions_provider.dart'
     show walletTransactionCacheProvider;
 import 'package:kute/providers/usd_account_provider.dart';
 import 'package:kute/providers/usd_rewards_provider.dart';
+import 'package:kute/screens/analytics/components/balance_history_chart.dart'
+    show balanceChartRangeProvider;
 import 'package:kute/screens/home/bitcoin_home_panes.dart';
 import 'package:kute/screens/home/shell_wallet_screen.dart';
 import 'package:kute/providers/active_shell_tab_provider.dart'
@@ -74,6 +79,14 @@ import '../screens/usd/investments_harness.dart'
         kInvestmentsTestBalance;
 
 final _dir = Platform.environment['DESK_HOME_RENDER'];
+
+/// The Bitcoin Balance chart's range, when one is asked for by its label.
+final BalanceRange? _range = BalanceRange.values
+    .where((r) => r.label == Platform.environment['DESK_HOME_RANGE'])
+    .firstOrNull;
+
+/// The files' ending for [_range] ("_1d"); none without one.
+final _rangeTag = _range == null ? '' : '_${_range!.label.toLowerCase()}';
 
 class _NoStars extends HlWatchlistNotifier {
   @override
@@ -284,6 +297,8 @@ Future<void> _pump(WidgetTester tester, Size size, bool dark,
       polyWatchlistProvider.overrideWith(_NoPolyStars.new),
       refreshEverythingProvider.overrideWith(RecordingRefresh.new),
       if (otherWallet) shellWalletIdProvider.overrideWith((_) => 'cold'),
+      if (_range != null)
+        balanceChartRangeProvider('bitcoin').overrideWith((_) => _range!),
     ],
     // The app's own ScreenUtil setup (app_widget.dart).
     child: ScreenUtilInit(
@@ -376,6 +391,10 @@ void main() {
     ('1280x800', const Size(1280, 800)),
     ('820x1180', const Size(820, 1180)),
     ('430x932', const Size(430, 932)),
+    if (_range != null) ...[
+      ('375x812', const Size(375, 812)),
+      ('320x640', const Size(320, 640)),
+    ],
   ]) {
     for (final dark in [false, true]) {
       final mode = dark ? 'dark' : 'light';
@@ -390,7 +409,15 @@ void main() {
           await _pump(tester, size, dark, withHistory: withHistory);
           await _settle(tester, 30);
           expect(tester.takeException(), isNull);
-          await _shoot(tester, 'home_${state}_${label}_$mode');
+          await _shoot(tester, 'home_${state}_${label}_$mode$_rangeTag');
+          if (_range != null && withHistory && size.width < 900) {
+            // A phone keeps the Balance chart under its Goals pill.
+            await tester.tap(find.text('Goals'));
+            await _settle(tester, 20);
+            expect(tester.takeException(), isNull);
+            await _shoot(
+                tester, 'home_${state}_${label}_${mode}_goals$_rangeTag');
+          }
           if (size.width >= 900) {
             final frame = _frame(tester)!;
             _frames['btc $label'] = frame;

@@ -33,12 +33,16 @@
 //     value line (money moved in or out would make it jump); its last
 //     point the P&L now, so the line's figure IS the hero's.
 //     [KuteTrendChart] green or red by the range's result, the split fill
-//     and the dotted line at zero, the scrub, the compact plot; "N
-//     positions not charted" under it for a position whose line cannot be
-//     read; the range row 1W 1M 3M ALL (kPortfolioPnlRanges, fw34's rule:
-//     the fixed ranges shorter than the history, then ALL; a pick the line
-//     does not offer draws ALL with ALL lit; 1M to start, ALL when 1M is
-//     not offered; under a week nothing to pick and no row). The pick is
+//     and the dotted line at zero (on 1D the dotted line is the day's
+//     first value and the scale the day's own, so the hours read; the
+//     older P&L chart's way, portfolio_pnl_chart.dart), the scrub, the
+//     compact plot; "N positions not charted" under it for a position
+//     whose line cannot be read; the range row 1D 1W 1M 3M 1Y ALL (kPortfolioPnlRanges, the
+//     Balance charts' own; fw34's rule: the fixed ranges shorter than the
+//     history, then ALL; a pick the line does not offer draws ALL with ALL
+//     lit; 1M to start, ALL when 1M is not offered; under a day nothing
+//     to pick and no row). 1D reads the last 24 hours by the hour. The
+//     pick is
 //     shared with the P&L tab's headline, its "By product" rows and the
 //     "Share P&L" card;
 //   * one quiet line: "Invested $X · Available $Y", the two adding up to
@@ -643,8 +647,10 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
                 ? c.textPrimary
                 : pnlResultColor(c, period.change),
             zeroSplit: true,
-            // The dotted line at zero.
-            baseline: 0,
+            // The dotted line at zero; over the past day at the day's
+            // first value, so the scale is the day's own and its hours
+            // read (held to zero, a P&L far from it is a flat line).
+            baseline: range == BalanceRange.day ? null : 0,
             height: plotHeight == null
                 ? kKuteTrendPlotHeightCompact.h
                 : scaled

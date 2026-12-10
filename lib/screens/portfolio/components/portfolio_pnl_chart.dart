@@ -34,7 +34,10 @@
 //     series crosses it);
 //   * the range row (1W 1M 3M 1Y ALL, the small white pill) centred, 16
 //     px under the plot, 1M to start and remembered for the session;
-//     picking a range morphs the line;
+//     picking a range morphs the line. No 1D here: this is the venues'
+//     own published line, which has no hours to read (Polymarket's is a
+//     daily figure; kPnlVenueLineRanges), so a 1D picked on the Portfolio
+//     hero is the past week here;
 //   * SCRUB: a horizontal drag (or a long press, then slide) puts the P&L
 //     under the finger since the range's start in the figure (ALL: the
 //     P&L at that point) and its moment in the line under it ("Oct 16
@@ -218,12 +221,14 @@ double? pnlRangeChange(List<double> values, BalanceRange range,
 }
 
 /// [data]'s P&L over [range] ending [now] ([pnlRangeChange]); null with
-/// no points.
+/// no points. The past day is the past week on the venue's own line
+/// ([pnlVenueLineRange]).
 double? pnlVenueRangeChange(
     PortfolioPerformance data, BalanceRange range, DateTime now) {
   final series = pnlSeries(data, now);
+  final shown = pnlVenueLineRange(range);
   return pnlRangeChange(
-      kuteTrendWindow(series, series.spanFor(range)).values, range);
+      kuteTrendWindow(series, series.spanFor(shown)).values, shown);
 }
 
 /// The stats strip's figures for the series drawn. Null is not given by
@@ -316,7 +321,8 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
     final data = widget.data;
     final c = context.colors;
     final l10n = context.l10n;
-    final range = ref.watch(pnlChartRangeProvider);
+    // The venues' own line: never the past day (kPnlVenueLineRanges).
+    final range = pnlVenueLineRange(ref.watch(pnlChartRangeProvider));
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
     String money(double value) =>
         !visible ? '••••••' : formatDollars(value.abs());
@@ -500,10 +506,10 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
         width: kPnlRangeRowWidth.w,
         child: KuteChartRangeRow(
           key: const ValueKey('trend-chart-ranges'),
-          labels: [for (final r in BalanceRange.values) r.label],
-          selectedIndex: range.index,
+          labels: [for (final r in kPnlVenueLineRanges) r.label],
+          selectedIndex: kPnlVenueLineRanges.indexOf(range),
           onSelected: (i) => ref.read(pnlChartRangeProvider.notifier).state =
-              BalanceRange.values[i],
+              kPnlVenueLineRanges[i],
         ),
       ),
     );
@@ -773,7 +779,7 @@ class PnlVenueRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
-    final range = ref.watch(pnlChartRangeProvider);
+    final range = pnlVenueLineRange(ref.watch(pnlChartRangeProvider));
     final pnl = pnlUsd;
     final quietText = quiet;
     String money(double v) =>

@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Suche oder verwalte mit KI",
   "connectOwnAiTitle": "Eigene KI verbinden",
   "connectOwnAiSubtitle": "Lass Claude, ChatGPT oder Grok dein Wallet verwalten",
+  "chartPeriodPastDay": "Letzter Tag",
   "chartPeriodPastWeek": "Letzte Woche",
   "chartPeriodPastMonth": "Letzter Monat",
   "chartPeriodPast3Months": "Letzte 3 Monate",

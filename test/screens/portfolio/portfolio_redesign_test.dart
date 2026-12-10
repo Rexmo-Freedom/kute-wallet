@@ -120,25 +120,40 @@ void main() {
     });
   });
 
-  group('the ranges: 1W 1M 3M ALL, the 1M default falling back to ALL', () {
+  group(
+      'the ranges: the Balance charts\' own (1D 1W 1M 3M 1Y ALL), the 1M '
+      'default falling back to ALL', () {
     final now = DateTime(2026, 11, 7);
     List<BalanceRange> offered(Duration age) => [
           for (final r in openPnlRanges(now.subtract(age), now))
             if (kPnlHistoryRanges.contains(r)) r
         ];
 
-    test('never 1Y; only the ranges shorter than the history, then ALL', () {
+    test('only the ranges shorter than the history, then ALL', () {
+      // Founder, 10 December 2026: "have the same scale as the bitcoin".
+      expect(kPortfolioPnlRanges, BalanceRange.values);
       expect(kPortfolioPnlRanges, [
+        BalanceRange.day,
         BalanceRange.week,
         BalanceRange.month,
         BalanceRange.threeMonths,
+        BalanceRange.year,
         BalanceRange.all,
       ]);
-      expect(offered(const Duration(days: 3)), [BalanceRange.all]);
+      expect(offered(const Duration(hours: 20)), [BalanceRange.all]);
+      expect(offered(const Duration(days: 3)),
+          [BalanceRange.day, BalanceRange.all]);
       expect(offered(const Duration(days: 10)),
-          [BalanceRange.week, BalanceRange.all]);
-      expect(offered(const Duration(days: 50)),
-          [BalanceRange.week, BalanceRange.month, BalanceRange.all]);
+          [BalanceRange.day, BalanceRange.week, BalanceRange.all]);
+      expect(offered(const Duration(days: 50)), [
+        BalanceRange.day,
+        BalanceRange.week,
+        BalanceRange.month,
+        BalanceRange.all,
+      ]);
+      // Under a year no 1Y: it would draw ALL's line.
+      expect(offered(const Duration(days: 200)),
+          isNot(contains(BalanceRange.year)));
       expect(offered(const Duration(days: 800)), kPortfolioPnlRanges);
     });
 
@@ -151,11 +166,25 @@ void main() {
           openPnlRangeShown(
               BalanceRange.month, offered(const Duration(days: 20))),
           BalanceRange.all);
-      // A 1Y picked elsewhere is never drawn here: ALL.
+      // 1Y on a history shorter than a year is ALL; on a longer one,
+      // itself.
+      expect(
+          openPnlRangeShown(
+              BalanceRange.year, offered(const Duration(days: 200))),
+          BalanceRange.all);
       expect(
           openPnlRangeShown(
               BalanceRange.year, offered(const Duration(days: 800))),
+          BalanceRange.year);
+      // 1D on a history under a day is ALL.
+      expect(
+          openPnlRangeShown(
+              BalanceRange.day, offered(const Duration(hours: 20))),
           BalanceRange.all);
+      expect(
+          openPnlRangeShown(
+              BalanceRange.day, offered(const Duration(days: 3))),
+          BalanceRange.day);
     });
   });
 }

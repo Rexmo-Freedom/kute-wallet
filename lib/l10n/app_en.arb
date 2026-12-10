@@ -8613,6 +8613,10 @@
   "@balanceChartEmptyDollars": {
     "description": "Quiet one-line message centred on the Dollars balance chart when the balance is zero across the whole selected range."
   },
+  "chartPeriodPastDay": "Past day",
+  "@chartPeriodPastDay": {
+    "description": "Trend charts (P&L, Bitcoin Balance, Dollars balance): the period named after the change for the 1D range, the last 24 hours read hour by hour, e.g. '▲ $3.10 · Past day'."
+  },
   "chartPeriodPastWeek": "Past week",
   "@chartPeriodPastWeek": {
     "description": "Trend charts (P&L, Bitcoin Balance, Dollars balance): the period named after the change line's figures for the 1W range, e.g. '▲ $31.84 · Past week'."

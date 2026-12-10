@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Cherchez ou gérez par IA",
   "connectOwnAiTitle": "Connectez votre propre IA",
   "connectOwnAiSubtitle": "Laissez Claude, ChatGPT ou Grok gérer votre portefeuille",
+  "chartPeriodPastDay": "Dernier jour",
   "chartPeriodPastWeek": "Dernière semaine",
   "chartPeriodPastMonth": "Dernier mois",
   "chartPeriodPast3Months": "3 derniers mois",

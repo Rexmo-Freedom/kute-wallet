@@ -3,7 +3,8 @@
 // What the trend charts (the P&L chart, the Bitcoin and Dollars Balance
 // charts) share around [KuteTrendChart]: the points a range draws out of
 // a [BalanceSeries] (each bucket's close inside the range and the last
-// point), the period a range names after the change ("Past month") and
+// point), the period a range names after the change ("Past day", "Past
+// month") and
 // the arrow before a change.
 
 import 'package:kute/l10n/generated/app_localizations.dart';
@@ -33,6 +34,7 @@ import 'package:kute/models/balance_history.dart';
 /// The period a range names after the change ("Past month").
 String kuteTrendPeriodLabel(AppLocalizations l10n, BalanceRange range) =>
     switch (range) {
+      BalanceRange.day => l10n.chartPeriodPastDay,
       BalanceRange.week => l10n.chartPeriodPastWeek,
       BalanceRange.month => l10n.chartPeriodPastMonth,
       BalanceRange.threeMonths => l10n.chartPeriodPast3Months,

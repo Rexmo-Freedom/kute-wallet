@@ -6,7 +6,9 @@
 //
 //   WIDE_PORTFOLIO_RENDER=<dir> flutter test test/render/wide_portfolio_render_test.dart
 //
-// <case>_<w>x<h>_<section>_<theme>.png.
+// <case>_<w>x<h>_<section>_<theme>.png. With WIDE_PORTFOLIO_RANGE=<a range
+// pill's label, e.g. 1D> the hero's chart is on that range and the files
+// end in the label ("…_light_1d.png").
 
 import 'dart:convert';
 import 'dart:io';
@@ -19,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/l10n/generated/app_localizations.dart';
+import 'package:kute/models/balance_history.dart' show BalanceRange;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
 import 'package:kute/models/polymarket_model.dart'
@@ -43,6 +46,8 @@ import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/usd_account_provider.dart'
     show usdBalanceUnknownProvider;
 import 'package:kute/providers/venue_sweeper_provider.dart';
+import 'package:kute/screens/portfolio/components/portfolio_pnl_chart.dart'
+    show pnlChartRangeProvider;
 import 'package:kute/screens/portfolio/investments_portfolio.dart';
 import 'package:kute/screens/portfolio/portfolio_screen.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
@@ -53,6 +58,14 @@ import '../helpers/kute_bar_test_support.dart';
 import '../helpers/portfolio_overrides.dart';
 
 final _dir = Platform.environment['WIDE_PORTFOLIO_RENDER'];
+
+/// The hero chart's range, when one is asked for by its label.
+final BalanceRange? _range = BalanceRange.values
+    .where((r) => r.label == Platform.environment['WIDE_PORTFOLIO_RANGE'])
+    .firstOrNull;
+
+/// The files' ending for [_range] ("_1d"); none without one.
+final _rangeTag = _range == null ? '' : '_${_range!.label.toLowerCase()}';
 
 class _Sweeper extends VenueSweeperNotifier {
   @override
@@ -457,6 +470,8 @@ void main() {
               venueSweeperProvider.overrideWith(_Sweeper.new),
               portfolioSectionProvider
                   .overrideWith((_) => PortfolioSection.balances),
+              if (_range != null)
+                pnlChartRangeProvider.overrideWith((_) => _range!),
             ],
             child: RepaintBoundary(
               key: screen,
@@ -478,21 +493,21 @@ void main() {
           await _frames(tester);
           expect(tester.takeException(), isNull);
           await _write(
-              tester, find.byKey(screen), '${c.name}_${tag}_positions_$theme');
+              tester, find.byKey(screen), '${c.name}_${tag}_positions_$theme$_rangeTag');
           if (size.width < KuteLayout.expandedMinWidth) {
             await tester.tap(
                 find.byKey(const ValueKey('portfolio-section-pill-charts')));
             await _frames(tester);
             expect(tester.takeException(), isNull);
             await _write(
-                tester, find.byKey(screen), '${c.name}_${tag}_pnl_$theme');
+                tester, find.byKey(screen), '${c.name}_${tag}_pnl_$theme$_rangeTag');
           }
           await tester.tap(
               find.byKey(const ValueKey('portfolio-section-pill-activity')));
           await _frames(tester);
           expect(tester.takeException(), isNull);
           await _write(
-              tester, find.byKey(screen), '${c.name}_${tag}_activity_$theme');
+              tester, find.byKey(screen), '${c.name}_${tag}_activity_$theme$_rangeTag');
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 1));
         }, skip: _dir == null);

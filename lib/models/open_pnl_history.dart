@@ -727,14 +727,25 @@ DateTime? openPnlOldest(List<OpenPnlLeg> legs, DateTime now) {
 /// [now]; each grid point the sum at the last moment at or before it. The
 /// last point is the sum at [now] (the chart puts the live figure there).
 /// Null with no legs.
-BalanceSeries? openPnlSeries(List<OpenPnlLeg> legs, DateTime now) {
+///
+/// With [range] the past day and the oldest position opened more than a
+/// day ago, the line is the past day's own instead (balance_history.dart,
+/// "THE PAST DAY"): the same sum at each hour's close over the last 24
+/// hours. The marks under it are that fine or finer on both venues (a
+/// Hyperliquid position's candles are hourly over its last eight days at
+/// least, [openPnlCandlePlan]; a prediction's prices hourly over its last
+/// week, ten minutes apart on its first day), so an hour's point is read,
+/// never drawn between two days.
+BalanceSeries? openPnlSeries(List<OpenPnlLeg> legs, DateTime now,
+    {BalanceRange? range}) {
   final end = now.toLocal();
   final oldest = openPnlOldest(legs, end);
   if (oldest == null) return null;
   return openPnlGrid(
       changes: openPnlChanges(legs, end),
       first: openPnlLeadIn(oldest, end),
-      now: end);
+      now: end,
+      range: range);
 }
 
 /// Where a line whose oldest position opened at [oldest] starts: a
@@ -750,11 +761,14 @@ DateTime openPnlLeadIn(DateTime oldest, DateTime now) {
 }
 
 /// [changes] ([openPnlChanges]) laid on the grid from [first] to [now],
-/// held at 0 before the first change.
+/// held at 0 before the first change; with [range] the past day, on the
+/// day's own hourly grid where [first] is more than a day back
+/// ([stepGridSeries]).
 BalanceSeries openPnlGrid({
   required List<(DateTime, double)> changes,
   required DateTime first,
   required DateTime now,
+  BalanceRange? range,
 }) {
   debugPnlSeriesGrids++;
   return stepGridSeries(
@@ -763,6 +777,7 @@ BalanceSeries openPnlGrid({
     opening: 0,
     changes: changes.isEmpty ? [(first, 0.0)] : changes,
     current: changes.isEmpty ? 0.0 : changes.last.$2,
+    range: range,
   );
 }
 
@@ -771,9 +786,9 @@ BalanceSeries openPnlGrid({
 /// spike at the end, "use ALL like it was before"): every fixed range
 /// shorter than the line's history (from the oldest position, [oldest], to
 /// [now]), then ALL. A range as long as the history or longer would draw
-/// the whole line, ALL's window, so it is not offered (10 days: 1W and
-/// ALL; 50 days: 1W, 1M and ALL; under a week, or nothing charted: ALL
-/// alone). Shortest first, ALL last.
+/// the whole line, ALL's window, so it is not offered (10 days: 1D, 1W
+/// and ALL; 50 days: 1D, 1W, 1M and ALL; three days: 1D and ALL; under a
+/// day, or nothing charted: ALL alone). Shortest first, ALL last.
 List<BalanceRange> openPnlRanges(DateTime? oldest, DateTime now) {
   final age = oldest == null ? Duration.zero : now.difference(oldest);
   return [
@@ -796,29 +811,38 @@ BalanceRange openPnlRangeShown(BalanceRange range, List<BalanceRange> ranges) =>
 /// always fills the width. The buckets are the window's own
 /// ([kuteTrendWindow]'s rule). With [daily] whether a bucket is a day or
 /// more, so a moment is written as a day.
+///
+/// The past day, where the line offers it, is read off the line of
+/// [legs] on the day's own hourly grid ([openPnlSeries] with
+/// [BalanceRange.day], laid here and only when that range is the one
+/// drawn), never off [series], whose grid may be a day apart.
 ({List<double> values, List<DateTime> times, bool daily}) openPnlRangeWindow({
   required BalanceSeries series,
+  required List<OpenPnlLeg> legs,
   required DateTime? oldest,
   required DateTime now,
   required BalanceRange range,
 }) {
-  final n = series.length;
-  if (n == 0) return (values: const [], times: const [], daily: false);
   final shown = openPnlRangeShown(range, openPnlRanges(oldest, now));
-  final span = series.spanFor(shown);
-  final start = (series.extent - span).ceil().clamp(0, n - 1).toInt();
-  final stride = series.strideFor(span);
+  final line = shown == BalanceRange.day
+      ? openPnlSeries(legs, now, range: BalanceRange.day) ?? series
+      : series;
+  final n = line.length;
+  if (n == 0) return (values: const [], times: const [], daily: false);
+  final span = line.spanFor(shown);
+  final start = (line.extent - span).ceil().clamp(0, n - 1).toInt();
+  final stride = line.strideFor(span);
   final values = <double>[];
   final times = <DateTime>[];
   for (var i = start; i < n; i++) {
-    if (i == start || series.isDrawn(i, stride)) {
-      values.add(series.values[i]);
-      times.add(series.times[i]);
+    if (i == start || line.isDrawn(i, stride)) {
+      values.add(line.values[i]);
+      times.add(line.times[i]);
     }
   }
   return (
     values: values,
     times: times,
-    daily: stride * series.cellMinutes >= 1440,
+    daily: stride * line.cellMinutes >= 1440,
   );
 }

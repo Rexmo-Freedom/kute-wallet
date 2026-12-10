@@ -11826,6 +11826,9 @@ class AppLocalizationsDa extends AppLocalizations {
       'Din saldo over tid vises her, når du har dollars';
 
   @override
+  String get chartPeriodPastDay => 'Seneste døgn';
+
+  @override
   String get chartPeriodPastWeek => 'Seneste uge';
 
   @override

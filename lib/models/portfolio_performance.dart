@@ -614,6 +614,26 @@ class HeldPredictionPrices {
       [for (final e in prices.entries) Object.hash(e.key, e.value)]);
 }
 
+/// The ranges the venues' own published line ([pnlSeries]) is drawn
+/// over, shortest first: every range but the past day. Polymarket
+/// publishes its P&L once a day, so that line has no hours to read and a
+/// 1D of it would be one step, never a day by the hour (the whole P&L
+/// history engine marks every position hourly and does offer it:
+/// open_pnl_history.dart).
+const List<BalanceRange> kPnlVenueLineRanges = [
+  BalanceRange.week,
+  BalanceRange.month,
+  BalanceRange.threeMonths,
+  BalanceRange.year,
+  BalanceRange.all,
+];
+
+/// [range] as the venues' own published line draws it
+/// ([kPnlVenueLineRanges]): the past day, picked on a chart that offers
+/// it, is the past week there, its shortest.
+BalanceRange pnlVenueLineRange(BalanceRange range) =>
+    range == BalanceRange.day ? BalanceRange.week : range;
+
 /// How many grids [pnlSeries] has laid (tests count the work a frame
 /// does).
 int debugPnlSeriesGrids = 0;

@@ -19790,6 +19790,12 @@ abstract class AppLocalizations {
   /// **'Your balance over time shows here once you hold dollars'**
   String get balanceChartEmptyDollars;
 
+  /// Trend charts (P&L, Bitcoin Balance, Dollars balance): the period named after the change for the 1D range, the last 24 hours read hour by hour, e.g. '▲ $3.10 · Past day'.
+  ///
+  /// In en, this message translates to:
+  /// **'Past day'**
+  String get chartPeriodPastDay;
+
   /// Trend charts (P&L, Bitcoin Balance, Dollars balance): the period named after the change line's figures for the 1W range, e.g. '▲ $31.84 · Past week'.
   ///
   /// In en, this message translates to:

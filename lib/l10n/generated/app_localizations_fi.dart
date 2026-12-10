@@ -11839,6 +11839,9 @@ class AppLocalizationsFi extends AppLocalizations {
       'Saldosi kehitys näkyy tässä, kun sinulla on dollareita';
 
   @override
+  String get chartPeriodPastDay => 'Viime vuorokausi';
+
+  @override
   String get chartPeriodPastWeek => 'Viime viikko';
 
   @override

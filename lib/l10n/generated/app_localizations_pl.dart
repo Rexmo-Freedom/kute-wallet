@@ -11866,6 +11866,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Gdy będziesz mieć dolary, tu zobaczysz zmiany swojego salda';
 
   @override
+  String get chartPeriodPastDay => 'Ostatnia doba';
+
+  @override
   String get chartPeriodPastWeek => 'Ostatni tydzień';
 
   @override

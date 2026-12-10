@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Keress, vagy kezeld AI-jal",
   "connectOwnAiTitle": "Kapcsold be a saját AI-odat",
   "connectOwnAiSubtitle": "Hagyd, hogy a Claude, a ChatGPT vagy a Grok kezelje a tárcádat",
+  "chartPeriodPastDay": "Elmúlt nap",
   "chartPeriodPastWeek": "Elmúlt hét",
   "chartPeriodPastMonth": "Elmúlt hónap",
   "chartPeriodPast3Months": "Elmúlt 3 hónap",

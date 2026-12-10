@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Meklē vai pārvaldi ar MI",
   "connectOwnAiTitle": "Pievieno savu MI",
   "connectOwnAiSubtitle": "Ļauj Claude, ChatGPT vai Grok pārvaldīt tavu maciņu",
+  "chartPeriodPastDay": "Pēdējā diennakts",
   "chartPeriodPastWeek": "Pēdējā nedēļa",
   "chartPeriodPastMonth": "Pēdējais mēnesis",
   "chartPeriodPast3Months": "Pēdējie 3 mēneši",

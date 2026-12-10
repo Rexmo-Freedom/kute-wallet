@@ -7,7 +7,7 @@
 //   * THE HERO (components/portfolio_hero.dart), one instance whatever the
 //     section: the total (the open positions' worth plus Available), the
 //     P&L over the range picked under it ("▲ $7.55 (+12.0%) · Past
-//     month"), ONE P&L chart with its range row (1W 1M 3M ALL), and
+//     month"), ONE P&L chart with its range row (1D to ALL), and
 //     "Invested $X · Available $Y". On P&L a "By product" row picked
 //     draws that venue alone (portfolioPnlVenueProvider, dropped when P&L
 //     is left);

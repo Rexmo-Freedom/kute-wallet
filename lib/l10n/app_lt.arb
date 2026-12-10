@@ -3267,6 +3267,7 @@
   "searchOrManageAi": "Ieškokite ar valdykite su DI",
   "connectOwnAiTitle": "Prijunkite savo DI",
   "connectOwnAiSubtitle": "Leiskite Claude, ChatGPT ar Grok valdyti jūsų piniginę",
+  "chartPeriodPastDay": "Pastaroji para",
   "chartPeriodPastWeek": "Pastaroji savaitė",
   "chartPeriodPastMonth": "Pastarasis mėnuo",
   "chartPeriodPast3Months": "Pastarieji 3 mėnesiai",
