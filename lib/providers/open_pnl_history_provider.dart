@@ -682,7 +682,9 @@ final openPnlShownRangeProvider = Provider.autoDispose<BalanceRange>((ref) =>
 // The live figure is not here: the hero pins the line's last point to the
 // P&L now it writes (the venues' own, the predictions at the live prices),
 // so a tick moves that point alone, and the range's P&L in the line is that
-// figure less the range's start.
+// figure less the range's start. On the past day, a venue with positions
+// not charted ends on its own part of the line instead
+// ([pnlLineEndProvider]), so the day never ends on a step no hour had.
 
 /// How many CLOSED Hyperliquid coins are marked between their fills (the
 /// most recently traded); every coin held now always is.
@@ -906,10 +908,18 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
   );
 });
 
-/// The venue a left-out position's key is at.
-PortfolioPerformanceVenue _venueOfKey(String key) => key.startsWith('pm:')
+/// The venue a leg of the whole P&L line is at, by its key: a position's
+/// (a left-out one's too), a prediction's realised leg
+/// ([openPnlKeyRealised]) or a venue's own leg ([_venueLegKey]).
+PortfolioPerformanceVenue pnlLegVenue(String key) => key.startsWith('pm:') ||
+        key.startsWith('realised:pm:') ||
+        key == _venueLegKey(PortfolioPerformanceVenue.predictions)
     ? PortfolioPerformanceVenue.predictions
     : PortfolioPerformanceVenue.trading;
+
+/// The key of [venue]'s own P&L leg under its positions
+/// ([openPnlVenueLeg]).
+String _venueLegKey(PortfolioPerformanceVenue venue) => 'venue:${venue.name}';
 
 /// What a venue's own P&L read gives the engine: its published points
 /// and, on Predictions, the book (its realised P&L per position, and
@@ -989,7 +999,7 @@ final pnlHistoryProvider = Provider.autoDispose
     // The venue's own P&L under its positions: its figure at every moment
     // it published one (openPnlVenueLeg); with nothing charted, its line.
     if (read != null) {
-      final venueLeg = openPnlVenueLeg('venue:${v.name}', read.points, own);
+      final venueLeg = openPnlVenueLeg(_venueLegKey(v), read.points, own);
       if (venueLeg != null) legs.add(venueLeg);
     }
   }
@@ -1000,7 +1010,7 @@ final pnlHistoryProvider = Provider.autoDispose
     legs: List.unmodifiable(legs),
     leftOut: {
       for (final key in engine?.leftOut ?? const <String>{})
-        if (scope.contains(_venueOfKey(key))) key,
+        if (scope.contains(pnlLegVenue(key))) key,
     },
     series: oldest == null
         ? null
@@ -1044,6 +1054,33 @@ final pnlWindowProvider = Provider.autoDispose.family<OpenPnlWindow?,
     return h?.series == null ? null : h;
   }));
   return history == null ? null : _windowOf(history, key.range);
+});
+
+/// WHERE ONE VENUE'S PART OF THE LINE ENDS: [venue]'s legs of the whole
+/// P&L line drawn for [scope] (null: both venues), added at the line's own
+/// end, as its last point is laid before the hero pins it. That is the
+/// venue's positions charted, at their last price read, over what the
+/// venue's own leg holds since the venue last published its figure
+/// ([openPnlVenueLeg]: for Predictions the daily snapshot, so a position
+/// NOT charted stands there at what it was worth at that snapshot, as it
+/// does at every hour's close since). Null while the line is read or with
+/// nothing charted. The hero ends the past day on it when positions are
+/// not charted (portfolio_pnl_period.dart, "THE PAST DAY'S LAST POINT").
+final pnlLineEndProvider = Provider.autoDispose.family<
+    double?,
+    ({
+      PortfolioPerformanceVenue? scope,
+      PortfolioPerformanceVenue venue
+    })>((ref, key) {
+  final history = ref.watch(pnlHistoryProvider(key.scope).select((read) {
+    final h = read.valueOrNull;
+    return h?.series == null ? null : h;
+  }));
+  if (history == null) return null;
+  return openPnlValueAt([
+    for (final l in history.legs)
+      if (pnlLegVenue(l.key) == key.venue) l,
+  ], history.asOf.toLocal());
 });
 
 /// The ranges the Portfolio screen's whole P&L line offers at most,

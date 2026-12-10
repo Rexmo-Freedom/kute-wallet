@@ -230,6 +230,9 @@ Future<void> _pump(
   bool dollarHistory = true,
   List<Override> overrides = const [],
   GoRouter? router,
+
+  /// The open positions' trades and prices, in place of the fixture's.
+  OpenPnlSources Function(DateTime now)? sources,
 }) async {
   final now = DateTime.now();
   await pumpInvestments(tester,
@@ -246,7 +249,7 @@ Future<void> _pump(
           : InheritedGoRouter(
               goRouter: router,
               child: const Scaffold(body: UsdAccountScreen())),
-      openPnlSources: OpenPnlSources(
+      openPnlSources: sources?.call(now) ?? OpenPnlSources(
         activity: (_) async => const [],
         candles: (_, wire, interval, window) async {
           final start = now.subtract(window);
@@ -990,6 +993,63 @@ void main() {
     await _settle(tester);
     expect(find.byType(BalanceHistoryChart), findsOneWidget);
     expect(tester.getSize(_chartCard), before);
+    expect(tester.takeException(), isNull);
+    await unmountInvestments(tester);
+  });
+
+  testWidgets(
+      'Open profits on 1D with a position not charted: the line and its '
+      'last point are the charted position alone, no cliff in the last hour',
+      (tester) async {
+    // ETH (0.4 long from 100) up 5 cents at every hour's close over the
+    // last day: +$0.02 an hour, +$3.10 at its last candle and live. BTC's
+    // prices cannot be read: not charted (-$1.20 live).
+    await _pump(tester,
+        perps: _two,
+        sources: (now) => OpenPnlSources(
+              activity: (_) async => const [],
+              candles: (_, wire, interval, window) async {
+                if (wire != 'ETH') return null;
+                double px(DateTime close) {
+                  final hours = now.difference(close).inMinutes / 60;
+                  return 107.75 - 0.05 * (hours > 24 ? 24 : hours);
+                }
+
+                return [
+                  for (var t = now.subtract(window);
+                      t.isBefore(now);
+                      t = t.add(const Duration(hours: 1)))
+                    HyperliquidCandle(
+                        openTime: t,
+                        closeTime: t.add(const Duration(hours: 1)),
+                        open: px(t),
+                        high: px(t.add(const Duration(hours: 1))),
+                        low: px(t),
+                        close: px(t.add(const Duration(hours: 1))),
+                        volume: 1),
+                ];
+              },
+              polyHistory: (_, __, ___) async => null,
+            ));
+    await tester.tap(
+        find.descendant(of: _switch, matching: find.text('Open profits')));
+    await _settle(tester);
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('trend-chart-ranges')),
+        matching: find.text('1D')));
+    await _settle(tester);
+    final day = tester.widget<KuteTrendChart>(
+        find.byKey(const ValueKey('dollars-pnl-chart')));
+    expect(day.rangeLabels![day.selectedRange], '1D');
+    final v = day.values;
+    expect(v.length, inInclusiveRange(25, 26));
+    expect(v.first, closeTo(0.4 * 6.55, 1e-6));
+    for (var i = 1; i < v.length; i++) {
+      expect(v[i] - v[i - 1], inInclusiveRange(-1e-6, 0.02 + 1e-6),
+          reason: '$i');
+    }
+    // ETH alone at the end, as at every hour: never BTC's -$1.20 with it.
+    expect(v.last, closeTo(3.1, 1e-6));
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });

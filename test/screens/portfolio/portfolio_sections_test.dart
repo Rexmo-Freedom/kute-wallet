@@ -27,7 +27,8 @@ import 'package:kute/l10n/generated/app_localizations.dart';
 import 'package:kute/models/balance_history.dart' show BalanceRange;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
-import 'package:kute/models/polymarket_model.dart' show Activity;
+import 'package:kute/models/polymarket_model.dart'
+    show Activity, PolymarketPricePoint;
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/models/transactions_model.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
@@ -1585,6 +1586,289 @@ void main() {
                   find.byKey(const ValueKey('portfolio-hero-left-out')))
               .data,
           '1 position not charted (history unavailable)');
+      await _unmount(tester);
+    });
+
+    /// The past day with a prediction not charted. BTC and ETH as the
+    /// group's, BTC $2 up at every hour's close over the last day. "rain"
+    /// is not charted, "sun" is. [soldSince]: a third prediction, "gone",
+    /// held at the last snapshot (+$12.00 then) and sold two hours back at
+    /// +$22.00.
+    Future<void> mountDay(WidgetTester tester, DateTime at,
+        {bool soldSince = false}) async {
+      PortfolioPerformance perf(List<(Duration, double)> points, String source,
+              {PredictionsBook? book}) =>
+          PortfolioPerformance(
+              points: [
+                for (final (ago, pnl) in points)
+                  PortfolioPnlPoint(
+                      timestamp: at.toUtc().subtract(ago), pnlUsd: pnl)
+              ],
+              totalPnlUsd: points.last.$2,
+              asOf: at.toUtc().subtract(points.last.$1),
+              sourceLabel: source,
+              basisLabel: 'P&L',
+              coverageLabel: 'All time',
+              predictions: book);
+      // BTC (0.1 long from 60,000) at 60,004 until a day back, then $2 up
+      // at every hour's close: +$0.20 an hour, +$5.20 now. ETH as the
+      // group's. The prediction charted ("sun") at 60 cents throughout.
+      final moving = OpenPnlSources(
+        activity: (_) async => const [],
+        candles: (_, wire, interval, window) async {
+          double px(DateTime close) {
+            if (wire != 'BTC') return 2050;
+            final hours = at.difference(close).inMinutes / 60;
+            return hours >= 24 ? 60004 : 60004 + 2 * (24 - hours);
+          }
+
+          return [
+            for (var t = at.subtract(window);
+                t.isBefore(at);
+                t = t.add(const Duration(hours: 1)))
+              HyperliquidCandle(
+                  openTime: t,
+                  closeTime: t.add(const Duration(hours: 1)),
+                  open: px(t),
+                  high: px(t.add(const Duration(hours: 1))),
+                  low: px(t),
+                  close: px(t.add(const Duration(hours: 1))),
+                  volume: 1),
+          ];
+        },
+        polyHistory: (_, token, __) async => [
+          for (var t = at.subtract(const Duration(days: 6));
+              t.isBefore(at);
+              t = t.add(const Duration(hours: 1)))
+            PolymarketPricePoint(timestamp: t, price: 0.6),
+        ],
+      );
+      const btc = HyperliquidTradingState(isInitialized: true, positions: [
+        HlPerpPosition(
+            coin: 'BTC',
+            szi: 0.1,
+            entryPx: 60000,
+            positionValue: 6005.2,
+            unrealizedPnl: 5.2,
+            returnOnEquity: 0.004,
+            liquidationPx: null,
+            marginUsed: 6005.2,
+            leverageType: 'isolated',
+            leverageValue: 1,
+            maxLeverage: 40),
+      ]);
+      await _mount(tester,
+          state: _bothAtWork,
+          section: PortfolioSection.charts,
+          trading: btc,
+          fills: fills,
+          size: const Size(390, 1600),
+          sources: moving,
+          extra: [
+            // Hyperliquid publishes its figure as it is read: $1.00 no
+            // fill carries, ETH's +$99, BTC at its mark a minute back.
+            portfolioPerformanceProvider(const PortfolioPerformanceRequest(
+                    venue: PortfolioPerformanceVenue.trading))
+                .overrideWith((_) async => perf([
+                      (const Duration(days: 30), 0.0),
+                      (const Duration(days: 20), 1.0),
+                      (const Duration(days: 2), 100.4),
+                      (const Duration(minutes: 1), 105.0),
+                    ], 'Hyperliquid')),
+            // "rain", a prediction held (100 shares bought at 40 cents)
+            // with no trade or first entry to read: not charted. Polymarket
+            // publishes once a day: +$8.00 at the snapshot 32 hours back,
+            // +$10.00 at the one 8 hours back (50 cents then). It trades
+            // at 70 cents now: +$30.00 live, $20.00 of it since the last
+            // snapshot. "sun" (10 shares at 50 cents five days back) is
+            // charted: +$1.00 at its last price read and in every
+            // snapshot, 62 cents live (+$1.20).
+            polymarketActivePositionsProvider.overrideWith((_) => [
+                  PolymarketPosition(
+                      marketId: 'm-sun',
+                      marketQuestion: 'Will the sun shine?',
+                      outcome: 'Yes',
+                      size: 10,
+                      avgPrice: 0.5,
+                      currentPrice: 0.62,
+                      pnl: 0,
+                      pnlPercent: 0,
+                      isResolved: false,
+                      createdAt: at.subtract(const Duration(days: 5)),
+                      tokenId: 'sun'),
+                  PolymarketPosition(
+                      marketId: 'm-rain',
+                      marketQuestion: 'Will it rain?',
+                      outcome: 'Yes',
+                      size: 100,
+                      avgPrice: 0.4,
+                      currentPrice: 0.7,
+                      pnl: 0,
+                      pnlPercent: 0,
+                      isResolved: false,
+                      tokenId: 'rain'),
+                ]),
+            portfolioPerformanceProvider(const PortfolioPerformanceRequest(
+                    venue: PortfolioPerformanceVenue.predictions))
+                .overrideWith((_) async => perf(
+                        [
+                          (const Duration(days: 12), 0.0),
+                          (const Duration(hours: 56), soldSince ? 17.0 : 7.0),
+                          (const Duration(hours: 32), soldSince ? 20.0 : 9.0),
+                          (const Duration(hours: 8), soldSince ? 23.0 : 11.0),
+                        ],
+                        'Polymarket',
+                        book: PredictionsBook(records: [
+                          if (soldSince)
+                            PredictionRecord(
+                              tokenId: 'gone',
+                              open: false,
+                              redeemable: false,
+                              size: 0,
+                              totalSize: 100,
+                              avgPrice: 0.5,
+                              entryCostUsd: 0,
+                              currentPrice: 0.72,
+                              realizedPnlUsd: 22,
+                              unrealizedPnlUsd: 0,
+                              firstEntryAt: at
+                                  .toUtc()
+                                  .subtract(const Duration(days: 10)),
+                              lastEventAt: at
+                                  .toUtc()
+                                  .subtract(const Duration(hours: 2)),
+                            ),
+                          PredictionRecord(
+                            tokenId: 'sun',
+                            open: true,
+                            redeemable: false,
+                            size: 10,
+                            totalSize: 10,
+                            avgPrice: 0.5,
+                            entryCostUsd: 5,
+                            currentPrice: 0.62,
+                            realizedPnlUsd: 0,
+                            unrealizedPnlUsd: 1.2,
+                            firstEntryAt:
+                                at.toUtc().subtract(const Duration(days: 5)),
+                            lastEventAt:
+                                at.toUtc().subtract(const Duration(days: 5)),
+                          ),
+                          PredictionRecord(
+                            tokenId: 'rain',
+                            open: true,
+                            redeemable: false,
+                            size: 100,
+                            totalSize: 100,
+                            avgPrice: 0.4,
+                            entryCostUsd: 40,
+                            currentPrice: 0.7,
+                            realizedPnlUsd: 0,
+                            unrealizedPnlUsd: 30,
+                            firstEntryAt:
+                                at.toUtc().subtract(const Duration(days: 10)),
+                            lastEventAt:
+                                at.toUtc().subtract(const Duration(days: 10)),
+                          ),
+                        ]))),
+          ]);
+    }
+
+    testWidgets(
+        '1D with a prediction not charted: no cliff in the last hour. The '
+        'line ends where its own hours do (the prediction as the venue last '
+        'counted it, at every point), moved by the charted prediction\'s '
+        'live price; the day\'s change is the change of what is charted, '
+        'and every other range still ends on the P&L now',
+        (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at);
+      expect(
+          tester
+              .widget<Text>(
+                  find.byKey(const ValueKey('portfolio-hero-left-out')))
+              .data,
+          '1 position not charted (history unavailable)');
+      // ALL (the start): the P&L now, every position counted ($105.00 on
+      // Investing, the predictions' +$30.00 and +$1.20 live).
+      expect(chart(tester).values.last, closeTo(136.2, 1e-6));
+
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      final c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      final v = c.values;
+      expect(c.times!.last.difference(c.times!.first), const Duration(days: 1));
+      // A day back: BTC +$0.40, ETH's $99, the $1.00, "sun" +$1.00 and
+      // "rain" at the snapshot before (+$8.00).
+      expect(v.first, closeTo(109.4, 1e-6));
+      // No hour moves more than BTC's +$0.20 and, once, the venue's next
+      // snapshot of "rain" (+$2.00); the last point included ("sun"'s
+      // live 2 cents: +$0.20).
+      var snapshots = 0;
+      for (var i = 1; i < v.length; i++) {
+        final step = v[i] - v[i - 1];
+        if (step > 1) {
+          snapshots++;
+          expect(step, inInclusiveRange(2 - 1e-6, 2.2 + 1e-6), reason: '$i');
+        } else {
+          expect(step, inInclusiveRange(-1e-6, 0.2 + 1e-6), reason: '$i');
+        }
+      }
+      expect(snapshots, 1);
+      // The last hour's close and the last point: the same positions.
+      // "rain" at the snapshot's +$10.00 in both, never its live +$30.00;
+      // "sun" at its last price read, then live.
+      expect(v[v.length - 2], closeTo(116.0, 1e-6));
+      expect(v.last, closeTo(116.2, 1e-6));
+      // The day's change is the line's: what is charted.
+      expect(line(tester), startsWith(r'▲ $6.80'));
+      expect(line(tester), endsWith('Past day'));
+      expect(
+          tester
+              .widget<Text>(
+                  find.byKey(const ValueKey('portfolio-pnl-headline')))
+              .data,
+          r"You're up $6.80");
+      // The "By product" rows say the same day and add up to it: Investing
+      // (everything charted) to its P&L now, Predictions to its line.
+      String product(String name) => tester
+          .widget<Text>(find.descendant(
+              of: find.byKey(ValueKey('pnl-venue-$name')),
+              matching: find.byKey(const ValueKey('pnl-venue-figure'))))
+          .data!;
+      expect(product('investing'), r'+$4.60');
+      expect(product('predictions'), r'+$2.20');
+
+      // Every other range as before: its last point the P&L now.
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1W')));
+      await _settle(tester);
+      expect(chart(tester).values.last, closeTo(136.2, 1e-6));
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        '1D with a prediction not charted and another sold since the last '
+        'snapshot: the line\'s own end counts the sold one twice, so the '
+        'last point stays the P&L now', (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, soldSince: true);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      final c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      // The line's own last hour: "rain" +$10.00 and "gone" +$12.00 as the
+      // snapshot had them, "gone" again at its sale (+$22.00), "sun"
+      // +$1.00, Investing $105.00. Never written as the day's end.
+      expect(c.values[c.values.length - 2], closeTo(150.0, 1e-6));
+      // The P&L now: "rain" +$30.00, "sun" +$1.20, "gone" +$22.00.
+      expect(c.values.last, closeTo(158.2, 1e-6));
       await _unmount(tester);
     });
 

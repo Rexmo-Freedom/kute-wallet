@@ -531,6 +531,84 @@ void main() {
     });
 
     test(
+        'a prediction the venue\'s last figure already counted, realised '
+        'since: the line counts it twice until the venue publishes again, '
+        'and that is told apart', () {
+      PredictionRecord rec(String token,
+              {double realised = 0, Duration? first, Duration? last}) =>
+          PredictionRecord(
+              tokenId: token,
+              open: false,
+              redeemable: false,
+              size: 0,
+              totalSize: 100,
+              avgPrice: 0.5,
+              entryCostUsd: 0,
+              currentPrice: 0.72,
+              realizedPnlUsd: realised,
+              unrealizedPnlUsd: 0,
+              firstEntryAt: first == null ? null : _ago(first),
+              lastEventAt: last == null ? null : _ago(last));
+      // The snapshot eight hours back.
+      final snapshot = _ago(const Duration(hours: 8));
+      // Held then (+$20.00 in the venue's figure), sold two hours back at
+      // +$22.00.
+      final sold = rec('sold',
+          realised: 22,
+          first: const Duration(days: 10),
+          last: const Duration(hours: 2));
+      expect(polyRealisedOverVenue([sold], snapshot), isTrue);
+      final legs = polyRealisedLegs([sold]);
+      final venue = openPnlVenueLeg(
+          'venue:predictions',
+          [
+            PortfolioPnlPoint(
+                timestamp: _ago(const Duration(days: 10)), pnlUsd: 0),
+            PortfolioPnlPoint(timestamp: snapshot, pnlUsd: 20),
+          ],
+          legs)!;
+      // The limit itself: the snapshot's +$20.00 held, the +$22.00 on top.
+      expect(openPnlValueAt([...legs, venue], _ago(const Duration(hours: 3))),
+          closeTo(20, 1e-9));
+      expect(openPnlValueAt([...legs, venue], _ago(Duration.zero)),
+          closeTo(42, 1e-9));
+
+      // Bought and sold since the snapshot: the venue never counted it.
+      expect(
+          polyRealisedOverVenue([
+            rec('round',
+                realised: 3,
+                first: const Duration(hours: 3),
+                last: const Duration(hours: 2)),
+          ], snapshot),
+          isFalse);
+      // Realised before the snapshot: in the venue's figure and in the
+      // legs alike.
+      expect(
+          polyRealisedOverVenue([
+            rec('old',
+                realised: 3,
+                first: const Duration(days: 10),
+                last: const Duration(days: 2)),
+          ], snapshot),
+          isFalse);
+      // Nothing realised.
+      expect(
+          polyRealisedOverVenue([
+            rec('held',
+                first: const Duration(days: 10),
+                last: const Duration(hours: 2)),
+          ], snapshot),
+          isFalse);
+      // No first entry on record: taken as held at the snapshot.
+      expect(
+          polyRealisedOverVenue(
+              [rec('unknown', realised: 3, last: const Duration(hours: 2))],
+              snapshot),
+          isTrue);
+    });
+
+    test(
         'the venue\'s own P&L under the legs: at each of its observations '
         'the line is the venue\'s figure, what the legs do not carry held to '
         'the next; with no legs, the venue\'s line', () {

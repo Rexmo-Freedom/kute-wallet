@@ -36,6 +36,27 @@
 // published line has no hours to read and never offers it
 // (kPnlVenueLineRanges: a 1D pick is its past week).
 //
+// THE PAST DAY'S LAST POINT WITH POSITIONS NOT CHARTED (10 December 2026,
+// the first 1D render: an hourly line that wiggled all day, then fell
+// straight to its last point). The pin is the P&L now of EVERY position;
+// a position the engine cannot chart (its trades or prices unread: the
+// note under the chart) is in the hourly points only as the venue's own
+// figure last counted it ([openPnlVenueLeg]), and Polymarket publishes
+// that once a day. So everything such a prediction moved since the
+// snapshot landed on the last point alone: a cliff in the last hour that
+// no hour had, and a day's change that was not the line's. On 1D, a venue
+// with a position not charted therefore ends where its own line does
+// ([pnlLineEndProvider]: the same positions and the same venue figure as
+// every hour before it), moved by what its charted positions' live prices
+// made since their last price read ([_chartedTick]); the day's change is
+// then the change of what is charted, and the note says what is not. The
+// uncharted position's move comes in at the venue's next published
+// figure, as it does on every hourly point. A venue with everything
+// charted, and every other range, end on the P&L now as before. So does a
+// venue whose own line counts a prediction twice since its last snapshot
+// (one sold, claimed or decided since: polyRealisedOverVenue): there the
+// line's own end is not a figure to write, and the P&L now is.
+//
 // THE PERCENT ([portfolioPnlPercent]): the change over what the account
 // held at the range's start, taken as what it holds now less the change
 // (the money moved in the range counted from its start). Written only on
@@ -47,10 +68,11 @@
 // P&L now, the Positions rows' own figures added, portfolioOpenPnl, less
 // what they stood at on the range's start, each from its own entry:
 // openPnlHistoryProvider; ALL: their P&L since each was opened, the
-// Dollars Open P&L card's figure); "From closed positions" is the rest of
-// the change: what closing, selling and redeeming made, less what those
-// positions already stood at when the range began, with what the venues
-// count that no position carries (funding, fees booked apart). The two
+// Dollars Open P&L card's figure; the past day: the charted ones alone,
+// as its change is); "From closed positions" is the rest of the change:
+// what closing, selling and redeeming made, less what those positions
+// already stood at when the range began, with what the venues count that
+// no position carries (funding, fees booked apart). The two
 // are rounded in the dollars on screen so the rows add up to the
 // headline to the cent. Fees and funding are not a row of their own: the
 // engine carries the fills' fees inside each position's realised P&L and
@@ -62,7 +84,8 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/models/balance_history.dart';
-import 'package:kute/models/open_pnl_history.dart' show openPnlValueAt;
+import 'package:kute/models/open_pnl_history.dart'
+    show OpenPnlLeg, openPnlValueAt, polyRealisedOverVenue;
 import 'package:kute/providers/open_pnl_history_provider.dart';
 import 'package:kute/providers/polymarket_live_prices_provider.dart'
     show livePriceProvider;
@@ -110,6 +133,7 @@ class PortfolioPnlPeriod {
     this.daily = false,
     this.live = 0,
     this.leftOut = const {},
+    this.changeLeavesOut = const {},
   });
 
   final PortfolioPnlStatus status;
@@ -123,18 +147,24 @@ class PortfolioPnlPeriod {
   /// The ranges the row offers, shortest first, ALL last.
   final List<BalanceRange> ranges;
 
-  /// The line over [range], oldest first, its last point [live].
+  /// The line over [range], oldest first, its last point [live] (on the
+  /// past day with positions not charted, where the charted line itself
+  /// ends: the file header).
   final List<double> values;
   final List<DateTime> times;
 
   /// A bucket is a day or more: a moment is written as a day.
   final bool daily;
 
-  /// The P&L now (the line's last point).
+  /// The P&L now, every position counted.
   final double live;
 
   /// Positions held now whose line could not be read.
   final Set<String> leftOut;
+
+  /// Those of [leftOut] that [change] does not count: on the past day, a
+  /// venue's that ends on its own line (the file header); none otherwise.
+  final Set<String> changeLeavesOut;
 
   bool get ready => status == PortfolioPnlStatus.ready;
 
@@ -157,6 +187,8 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
   final rangePicked = ref.watch(pnlChartRangeProvider);
   var loading = false;
   final known = <PortfolioPerformanceVenue, PortfolioPerformance>{};
+  // As each venue published it, before the live prices.
+  final published = <PortfolioPerformanceVenue, PortfolioPerformance>{};
   for (final (on, v) in [
     (venues.trading, PortfolioPerformanceVenue.trading),
     (venues.predictions, PortfolioPerformanceVenue.predictions),
@@ -172,6 +204,7 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
       if (!read.hasError) loading = true;
       continue;
     }
+    published[v] = data;
     known[v] = v == PortfolioPerformanceVenue.predictions
         ? data.withLivePredictions(ref
             .watch(livePriceProvider.select(
@@ -191,8 +224,7 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
       : known.length == 1
           ? known.values.single
           : PortfolioPerformance.combine(known.values.toList());
-  final live =
-      data.totalPnlUsd ?? (data.points.isEmpty ? 0.0 : data.points.last.pnlUsd);
+  final live = _liveOf(data);
   // Never traded: nothing to show.
   if (live == 0 && !data.points.any((p) => p.pnlUsd != 0)) {
     return PortfolioPnlPeriod(status: PortfolioPnlStatus.none, venue: picked);
@@ -214,8 +246,27 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
     final window =
         ref.watch(pnlWindowProvider((range: shown, venue: engineVenue)));
     if (window != null && window.values.isNotEmpty) {
+      final leftOut = ref.watch(pnlLeftOutProvider(engineVenue));
+      var end = live;
+      final uncounted = <String>{};
+      if (shown == BalanceRange.day && leftOut.isNotEmpty) {
+        // The past day with positions not charted: their venue ends on
+        // its own line (the file header).
+        for (final MapEntry(key: v, value: own) in known.entries) {
+          final mine = [
+            for (final key in leftOut)
+              if (pnlLegVenue(key) == v) key,
+          ];
+          if (mine.isEmpty || _countedTwice(published[v])) continue;
+          final line =
+              ref.watch(pnlLineEndProvider((scope: engineVenue, venue: v)));
+          if (line == null) continue;
+          end += line + _chartedTick(ref, v, venues, leftOut) - _liveOf(own);
+          uncounted.addAll(mine);
+        }
+      }
       final values = [...window.values];
-      values[values.length - 1] = live;
+      values[values.length - 1] = end;
       return PortfolioPnlPeriod(
         status: PortfolioPnlStatus.ready,
         venue: picked,
@@ -225,7 +276,8 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
         times: window.times,
         daily: window.daily,
         live: live,
-        leftOut: ref.watch(pnlLeftOutProvider(engineVenue)),
+        leftOut: leftOut,
+        changeLeavesOut: uncounted,
       );
     }
   }
@@ -247,6 +299,56 @@ PortfolioPnlPeriod portfolioPnlPeriod(WidgetRef ref,
         1440,
     live: live,
   );
+}
+
+/// A venue's P&L now as the hero pins it: its own published total (the
+/// predictions rebuilt at the live prices), else its last observation.
+double _liveOf(PortfolioPerformance data) =>
+    data.totalPnlUsd ?? (data.points.isEmpty ? 0.0 : data.points.last.pnlUsd);
+
+/// Whether the venue's own line counts a prediction twice since the
+/// figure it last published ([polyRealisedOverVenue]); never on Investing
+/// (no book: Hyperliquid's figure is as fresh as its read).
+bool _countedTwice(PortfolioPerformance? published) {
+  final book = published?.predictions;
+  if (published == null || book == null || published.points.isEmpty) {
+    return false;
+  }
+  return polyRealisedOverVenue(book.records, published.points.last.timestamp);
+}
+
+/// One venue's scope of the account's [venues].
+PortfolioVenues _only(PortfolioVenues venues, PortfolioPerformanceVenue v) =>
+    PortfolioVenues(
+        trading: venues.trading && v == PortfolioPerformanceVenue.trading,
+        predictions:
+            venues.predictions && v == PortfolioPerformanceVenue.predictions);
+
+/// What [venue]'s CHARTED open positions made since their last price read:
+/// their P&L at the live prices (their rows' figures, portfolioOpenPnl
+/// with every position not charted left out) less what the Positions
+/// chart's line of the same positions ends on (openPnlHistoryProvider:
+/// each from the same entry, at its last price read). Zero while that
+/// history is not read. A position gone since the history was laid counts
+/// for neither.
+double _chartedTick(WidgetRef ref, PortfolioPerformanceVenue venue,
+    PortfolioVenues venues, Set<String> leftOut) {
+  final positions = ref.watch(openPnlHistoryProvider
+      .select((read) => read.hasValue ? read.requireValue : null));
+  if (positions == null) return 0;
+  final out = {...leftOut, ...positions.leftOut};
+  final held = {
+    for (final e in ref.watch(openPnlBookProvider).entries) e.key,
+  };
+  final legs = <OpenPnlLeg>[
+    for (final l in positions.legs)
+      if (pnlLegVenue(l.key) == venue &&
+          held.contains(l.key) &&
+          !out.contains(l.key))
+        l,
+  ];
+  final live = portfolioOpenPnl(ref, _only(venues, venue), leaveOut: out);
+  return (live?.usd ?? 0) - openPnlValueAt(legs, DateTime.now());
 }
 
 /// [change] as a percent of what was held at the range's start, taken as
@@ -286,7 +388,10 @@ PortfolioPnlSplit? portfolioPnlSplit(WidgetRef ref, PortfolioPnlPeriod period) {
           trading: venues.trading && v == PortfolioPerformanceVenue.trading,
           predictions: venues.predictions &&
               v == PortfolioPerformanceVenue.predictions);
-  final openNow = portfolioOpenPnl(ref, scope);
+  // Where the past day ends on what is charted (the file header), its
+  // open positions are the charted ones too.
+  final openNow =
+      portfolioOpenPnl(ref, scope, leaveOut: period.changeLeavesOut);
   var openStart = 0.0;
   final start = period.start;
   if (openNow != null && period.range != BalanceRange.all && start != null) {

@@ -539,6 +539,30 @@ List<OpenPnlLeg> polyRealisedLegs(List<PredictionRecord> records) => [
             ),
     ];
 
+/// Whether the line counts one of [records] TWICE after [last], the
+/// moment Polymarket last published its P&L: a prediction that figure
+/// already counted (entered at or before it; with no first entry on
+/// record, taken so) whose realised step ([polyRealisedLegs]: its whole
+/// realised P&L at its last event) lands after it. The venue's own leg
+/// ([openPnlVenueLeg]) holds what the prediction had made by [last] until
+/// the venue publishes again, and the step adds its whole result on top:
+/// sold at +$22 two hours ago, +$20 at the snapshot, the line reads +$42
+/// from the sale until the next snapshot (the hero's last point, the P&L
+/// now, is right: +$22). A known limit of the line between two daily
+/// snapshots, on every range; the past day's last point never takes the
+/// line's own end while it holds (portfolio_pnl_period.dart).
+bool polyRealisedOverVenue(List<PredictionRecord> records, DateTime last) {
+  for (final r in distinctPredictionRecords(records)) {
+    final v = r.decidedPnlUsd ?? r.realizedPnlUsd;
+    if (v == 0 || !v.isFinite) continue;
+    final at = r.lastEventAt ?? r.firstEntryAt;
+    if (at == null || !at.isAfter(last)) continue;
+    final entered = r.firstEntryAt;
+    if (entered == null || !entered.isAfter(last)) return true;
+  }
+  return false;
+}
+
 /// THE VENUE'S OWN P&L UNDER THE ENGINE ([points], the venue's published
 /// observations, oldest first; [legs] the venue's positions charted): one
 /// realised-only leg holding, from each observation on, what the venue

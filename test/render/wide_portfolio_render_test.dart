@@ -134,7 +134,9 @@ PolymarketPosition _poly(String token, String q, String outcome, double size,
         isResolved: false,
         tokenId: token);
 
-/// A smooth price around [base], one candle a step.
+/// A smooth price, one candle a step, its last candle on the mark the
+/// position's row is at ([_caseOverrides]: BTC long 0.001 from 60,000,
+/// ANTH short 0.5 from 240), so a line ends where the live figures do.
 OpenPnlSources _sources(DateTime now, {required bool falling}) =>
     OpenPnlSources(
       activity: (_) async => const [],
@@ -144,14 +146,20 @@ OpenPnlSources _sources(DateTime now, {required bool falling}) =>
           '1h' => const Duration(hours: 1),
           _ => const Duration(days: 1),
         };
-        final base = wire == 'BTC' ? 60000.0 : 240.0;
+        final long = wire == 'BTC';
+        final end = long
+            ? (falling ? 58380.0 : 61200.0)
+            : (falling ? 241.42 : 238.32);
         final out = <HyperliquidCandle>[];
-        final n = window.inMinutes ~/ step.inMinutes;
+        final n = (window.inMinutes / step.inMinutes).ceil();
+        int wiggle(int i) => (i * 7) % 5 - 2;
         var i = 0;
         for (var t = now.subtract(window); t.isBefore(now); t = t.add(step)) {
-          final f = n == 0 ? 0.0 : i / n;
-          final drift = (falling ? -0.04 : 0.03) * f;
-          final px = base * (1 + drift + 0.001 * ((i * 7) % 5 - 2));
+          final f = n <= 1 ? 1.0 : i / (n - 1);
+          final drift =
+              (long ? 1 : -1) * (falling ? -0.04 : 0.03) * (f - 1);
+          final px =
+              end * (1 + drift + 0.001 * (wiggle(i) - wiggle(n - 1)));
           out.add(HyperliquidCandle(
               openTime: t,
               closeTime: t.add(step),
@@ -375,9 +383,19 @@ List<Override> _caseOverrides(_Case c, DateTime now) {
                     (18, -0.3),
                     (12, 0.9),
                     (6, 1.4),
-                    (1, 2.04)
+                    (1, 1.69),
+                    (0, 2.04)
                   ]
-                : [(30, 0), (24, -0.3), (18, 0.2), (12, -1.1), (6, -2.4), (1, -3.53)],
+                // Hyperliquid's last sample is the moment it is read.
+                : [
+                    (30, 0),
+                    (24, -0.3),
+                    (18, 0.2),
+                    (12, -1.1),
+                    (6, -2.4),
+                    (1, -3.22),
+                    (0, -3.53)
+                  ],
             'Hyperliquid')),
     portfolioPerformanceProvider(const PortfolioPerformanceRequest(
             venue: PortfolioPerformanceVenue.predictions))
