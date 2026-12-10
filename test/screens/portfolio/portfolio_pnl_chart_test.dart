@@ -258,8 +258,11 @@ void main() {
           .widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow));
       // The venues' own published line: no 1D (it has no hours to read;
       // kPnlVenueLineRanges), the Balance charts' other ranges.
-      expect(row.labels, ['1W', '1M', '3M', '1Y', 'ALL']);
+      // No 3M (founder, 10 December 2026: "i also do not want the 3M
+      // options").
+      expect(row.labels, ['1W', '1M', '1Y', 'ALL']);
       expect(find.text('1D'), findsNothing);
+      expect(find.text('3M'), findsNothing);
       expect(row.labels, [for (final r in kPnlVenueLineRanges) r.label]);
       expect(row.selectedIndex, selected(BalanceRange.month));
       expect(tester.getTopLeft(find.byType(KuteChartRangeRow)).dy,
@@ -289,12 +292,11 @@ void main() {
       ]);
       addTearDown(container.dispose);
       await pump(tester, upMonth(), container: container);
-      await tester.tap(find.text('3M'));
+      await tester.tap(find.text('1Y'));
       await tester.pump(const Duration(milliseconds: 400));
       await pump(tester, upThenDown(), container: container);
-      expect(rangeRow(tester).selectedIndex,
-          selected(BalanceRange.threeMonths));
-      expect(container.read(pnlChartRangeProvider), BalanceRange.threeMonths);
+      expect(rangeRow(tester).selectedIndex, selected(BalanceRange.year));
+      expect(container.read(pnlChartRangeProvider), BalanceRange.year);
       await settle(tester);
     });
 
@@ -307,7 +309,7 @@ void main() {
       ]);
       addTearDown(container.dispose);
       await pump(tester, upThenDown(), container: container);
-      expect(rangeRow(tester).labels, ['1W', '1M', '3M', '1Y', 'ALL']);
+      expect(rangeRow(tester).labels, ['1W', '1M', '1Y', 'ALL']);
       expect(rangeRow(tester).selectedIndex, selected(BalanceRange.week));
       expect(header(tester), 'Past week');
       // −25 a week ago to −6.38 now, the week's own figure.

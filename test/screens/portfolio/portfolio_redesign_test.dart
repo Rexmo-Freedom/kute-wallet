@@ -121,7 +121,7 @@ void main() {
   });
 
   group(
-      'the ranges: the Balance charts\' own (1D 1W 1M 3M 1Y ALL), the 1M '
+      'the ranges: the Balance charts\' own (1D 1W 1M 1Y ALL), the 1M '
       'default falling back to ALL', () {
     final now = DateTime(2026, 11, 7);
     List<BalanceRange> offered(Duration age) => [
@@ -130,13 +130,15 @@ void main() {
         ];
 
     test('only the ranges shorter than the history, then ALL', () {
-      // Founder, 10 December 2026: "have the same scale as the bitcoin".
+      // Founder, 10 December 2026: "have the same scale as the bitcoin",
+      // and, the same day: "i also do not want the 3M options".
       expect(kPortfolioPnlRanges, BalanceRange.values);
+      expect([for (final r in kPortfolioPnlRanges) r.label],
+          isNot(contains('3M')));
       expect(kPortfolioPnlRanges, [
         BalanceRange.day,
         BalanceRange.week,
         BalanceRange.month,
-        BalanceRange.threeMonths,
         BalanceRange.year,
         BalanceRange.all,
       ]);

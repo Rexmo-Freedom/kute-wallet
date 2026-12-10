@@ -519,11 +519,14 @@ void main() {
     expect(chart.values.toSet(), containsAll(<double>[-5, 9, 15, 16]));
     // The range row under the plot, 1M to start.
     expect(find.byType(KuteChartRangeRow), findsOneWidget);
-    for (final pill in ['1W', '1M', '3M', '1Y', 'ALL']) {
+    for (final pill in ['1W', '1M', '1Y', 'ALL']) {
       expect(find.text(pill), findsOneWidget);
     }
     final row = tester.widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow));
-    expect(row.labels, ['1W', '1M', '3M', '1Y', 'ALL']);
+    expect(row.labels, ['1W', '1M', '1Y', 'ALL']);
+    // No 3M (founder, 10 December 2026: "i also do not want the 3M
+    // options").
+    expect(find.text('3M'), findsNothing);
     // The venues' own published line: never 1D (kPnlVenueLineRanges).
     expect(find.text('1D'), findsNothing);
     expect(row.selectedIndex,

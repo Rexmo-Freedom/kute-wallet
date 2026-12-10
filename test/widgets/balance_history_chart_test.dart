@@ -190,8 +190,10 @@ void main() {
       final day = balanceSeries(h, now, range: BalanceRange.day);
       expect(day.times.first, now.subtract(const Duration(days: 1)));
       expect(day.spanFor(BalanceRange.day), day.extent);
+      // No 3M (founder, 10 December 2026: "i also do not want the 3M
+      // options").
       expect([for (final r in BalanceRange.values) r.label],
-          ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
+          ['1D', '1W', '1M', '1Y', 'ALL']);
     });
   });
 
@@ -329,12 +331,13 @@ void main() {
         (tester) async {
       await pump(tester, const UsdBalanceChart(), dollars());
       expect(find.byType(KuteChartRangeRow), findsOneWidget);
-      for (final r in ['1D', '1W', '1M', '3M', '1Y', 'ALL']) {
+      for (final r in ['1D', '1W', '1M', '1Y', 'ALL']) {
         expect(find.text(r), findsOneWidget, reason: r);
       }
+      expect(find.text('3M'), findsNothing);
       final chart = chartOf(tester);
       // 1D leads the row; 1M is still the one lit to start.
-      expect(chart.rangeLabels, ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
+      expect(chart.rangeLabels, ['1D', '1W', '1M', '1Y', 'ALL']);
       expect(chart.selectedRange, BalanceRange.month.index);
       expect(chart.rangeLabels![chart.selectedRange], '1M');
       expect(chart.values.last, 5.02);
@@ -431,8 +434,8 @@ void main() {
 
     for (final width in const [320.0, 375.0]) {
       testWidgets(
-          'six pills on a ${width.toInt()} pt phone: each label whole inside '
-          'its sixth of the row, on one line', (tester) async {
+          'five pills on a ${width.toInt()} pt phone: each label whole inside '
+          'its fifth of the row, on one line', (tester) async {
         tester.view.physicalSize = Size(width, 700) * 2;
         tester.view.devicePixelRatio = 2;
         addTearDown(tester.view.resetPhysicalSize);
@@ -449,7 +452,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 700));
         expect(tester.takeException(), isNull);
         final row = tester.getRect(find.byType(KuteChartRangeRow));
-        const labels = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+        const labels = ['1D', '1W', '1M', '1Y', 'ALL'];
         final slot = row.width / labels.length;
         for (var i = 0; i < labels.length; i++) {
           final text = find.descendant(
@@ -486,10 +489,10 @@ void main() {
       }
 
       await show(const ValueKey('a'));
-      await tester.tap(find.text('3M'));
+      await tester.tap(find.text('1Y'));
       await tester.pump(const Duration(milliseconds: 400));
       await show(const ValueKey('b'));
-      expect(chartOf(tester).selectedRange, BalanceRange.threeMonths.index);
+      expect(chartOf(tester).selectedRange, BalanceRange.year.index);
       // The Dollars chart keeps its own choice.
       expect(container.read(balanceChartRangeProvider('dollars')),
           BalanceRange.month);
@@ -776,6 +779,7 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      // The Price tab's own row (not the Balance chart's) keeps its 3M.
       expect(find.text('3M'), findsOneWidget);
       expect(find.text('LIVE'), findsOneWidget);
       await settle(tester);

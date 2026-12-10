@@ -37,7 +37,7 @@
 //     first value and the scale the day's own, so the hours read; the
 //     older P&L chart's way, portfolio_pnl_chart.dart), the scrub, the
 //     compact plot; "N positions not charted" under it for a position
-//     whose line cannot be read; the range row 1D 1W 1M 3M 1Y ALL (kPortfolioPnlRanges, the
+//     whose line cannot be read; the range row 1D 1W 1M 1Y ALL (kPortfolioPnlRanges, the
 //     Balance charts' own; fw34's rule: the fixed ranges shorter than the
 //     history, then ALL; a pick the line does not offer draws ALL with ALL
 //     lit; 1M to start, ALL when 1M is not offered; under a day nothing

@@ -25,7 +25,7 @@ void main() {
     expect(BalanceRange.day.label, '1D');
     expect(BalanceRange.day.duration, const Duration(days: 1));
     expect([for (final r in BalanceRange.values) r.label],
-        ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
+        ['1D', '1W', '1M', '1Y', 'ALL']);
     // Shortest first, ALL last: the range rows rely on it.
     final fixed = [
       for (final r in BalanceRange.values)

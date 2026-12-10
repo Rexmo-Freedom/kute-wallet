@@ -37,7 +37,6 @@ String kuteTrendPeriodLabel(AppLocalizations l10n, BalanceRange range) =>
       BalanceRange.day => l10n.chartPeriodPastDay,
       BalanceRange.week => l10n.chartPeriodPastWeek,
       BalanceRange.month => l10n.chartPeriodPastMonth,
-      BalanceRange.threeMonths => l10n.chartPeriodPast3Months,
       BalanceRange.year => l10n.chartPeriodPastYear,
       BalanceRange.all => l10n.chartPeriodAllTime,
     };

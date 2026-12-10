@@ -1329,15 +1329,16 @@ final pnlTradedPredictionsProvider = Provider.autoDispose
 });
 
 /// The ranges the Portfolio screen's whole P&L line offers at most,
-/// shortest first: the Balance charts' own, 1D 1W 1M 3M 1Y ALL (founder,
+/// shortest first: the Balance charts' own, 1D 1W 1M 1Y ALL (founder,
 /// 10 December 2026, asking for the day read by the hour on the Balance
-/// and Portfolio charts: "have the same scale as the bitcoin"; the
-/// redesign of 7 November 2026 had 1W 1M 3M ALL).
+/// and Portfolio charts: "have the same scale as the bitcoin", and the
+/// same day, on the row that then read 1D 1W 1M 3M 1Y ALL: "i also do
+/// not want the 3M options"; the redesign of 7 November 2026 had 1W 1M
+/// 3M ALL).
 const List<BalanceRange> kPnlHistoryRanges = [
   BalanceRange.day,
   BalanceRange.week,
   BalanceRange.month,
-  BalanceRange.threeMonths,
   BalanceRange.year,
   BalanceRange.all,
 ];

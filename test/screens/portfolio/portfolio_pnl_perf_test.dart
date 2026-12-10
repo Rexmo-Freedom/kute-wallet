@@ -481,10 +481,12 @@ void main() {
     expect(tester.widget<KuteTrendChart>(heroChart).values.last,
         closeTo(_hlNow + _pmNow, 1e-6));
 
-    // A range switch: 3M tapped (half a year of history: 1Y would be ALL's
-    // window, so it is not offered), one frame.
+    // A range switch: 1M tapped (1W was picked on Positions; half a year
+    // of history: 1Y would be ALL's window, so it is not offered, and
+    // there is no 3M since 10 December 2026), one frame.
     expect(find.text('1Y'), findsNothing);
-    await tester.tap(find.text('3M'));
+    expect(find.text('3M'), findsNothing);
+    await tester.tap(find.text('1M'));
     final range = await _frame(tester, () => tester.pump());
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));

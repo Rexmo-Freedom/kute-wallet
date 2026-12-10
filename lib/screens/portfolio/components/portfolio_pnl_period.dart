@@ -25,9 +25,10 @@
 // jump. While the engine is read: [PortfolioPnlStatus.loading]; nothing it
 // can chart: the venues' own published line ([pnlSeries]).
 //
-// THE RANGES (1D 1W 1M 3M 1Y ALL, [kPortfolioPnlRanges], the Balance
+// THE RANGES (1D 1W 1M 1Y ALL, [kPortfolioPnlRanges], the Balance
 // charts' own since 10 December 2026, founder: "have the same scale as
-// the bitcoin"; fw34's rule): the fixed ranges shorter than the line's
+// the bitcoin", and with no 3M since that day too: "i also do not want
+// the 3M options"; fw34's rule): the fixed ranges shorter than the line's
 // history, then ALL; a pick the line does not offer draws ALL with ALL
 // lit, so the line always fills the width and no two pills draw the same
 // thing. 1M to start (pnlChartRangeProvider), ALL when 1M is not offered.

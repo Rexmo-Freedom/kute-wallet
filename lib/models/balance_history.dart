@@ -21,9 +21,9 @@
 // the hour, at midnight and on Mondays, wherever the series starts.
 //
 // The chart shows a range ([BalanceRange]: the past day, week, month,
-// three months, year, or all of it) ending now, never reaching back past
-// the lead-in ([BalanceSeries.spanFor]); pinch and pan move inside the
-// whole history.
+// year, or all of it) ending now, never reaching back past the lead-in
+// ([BalanceSeries.spanFor]); pinch and pan move inside the whole
+// history.
 //
 // THE PAST DAY (1D; founder, 10 December 2026: "have a 1d scale horizon
 // so we can see by hour, like the bitkey app does") is read hour by hour
@@ -96,12 +96,13 @@ const Duration kBalanceMinLeadIn = Duration(hours: 1);
 const Duration kBalanceSettle = Duration(hours: 1);
 
 /// The ranges a Balance chart offers under the plot, each ending now,
-/// shortest first.
+/// shortest first: 1D 1W 1M 1Y ALL (no 3M; founder, 10 December 2026,
+/// on the Bitcoin Balance chart's row: "i also do not want the 3M
+/// options").
 enum BalanceRange {
   day('1D', Duration(days: 1)),
   week('1W', Duration(days: 7)),
   month('1M', Duration(days: 30)),
-  threeMonths('3M', Duration(days: 91)),
   year('1Y', Duration(days: 365)),
   all('ALL', null);
 

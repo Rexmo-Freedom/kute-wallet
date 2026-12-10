@@ -32,7 +32,7 @@
 //     scrub) with the P&L split fill ([KuteTrendChart.zeroSplit]: marketUp
 //     at 8% above zero, marketDown at 8% below, a faint zero line when the
 //     series crosses it);
-//   * the range row (1W 1M 3M 1Y ALL, the small white pill) centred, 16
+//   * the range row (1W 1M 1Y ALL, the small white pill) centred, 16
 //     px under the plot, 1M to start and remembered for the session;
 //     picking a range morphs the line. No 1D here: this is the venues'
 //     own published line, which has no hours to read (Polymarket's is a

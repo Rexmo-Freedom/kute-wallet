@@ -302,8 +302,11 @@ void main() {
       expect(offered(50), ['1D', '1W', '1M', 'ALL']);
       expect(offered(20), ['1D', '1W', 'ALL']);
       expect(offered(60), ['1D', '1W', '1M', 'ALL']);
-      expect(offered(100), ['1D', '1W', '1M', '3M', 'ALL']);
-      expect(offered(400), ['1D', '1W', '1M', '3M', '1Y', 'ALL']);
+      // No 3M (founder, 10 December 2026: "i also do not want the 3M
+      // options"): between a month and a year the row stops at 1M.
+      expect(offered(100), ['1D', '1W', '1M', 'ALL']);
+      expect(offered(365), ['1D', '1W', '1M', 'ALL']);
+      expect(offered(400), ['1D', '1W', '1M', '1Y', 'ALL']);
       // Under a week: the day and ALL; a range exactly as long as the
       // history is not offered.
       expect(offered(3), ['1D', 'ALL']);
@@ -1124,7 +1127,7 @@ void main() {
           freshSeries.times.first);
 
       // Forty days: 1W and 1M are their own windows (as the Balance
-      // charts clip them), 3M and 1Y are ALL's, the whole line.
+      // charts clip them), 1Y is ALL's, the whole line.
       final long = [
         OpenPnlLeg(
             key: 'b',
@@ -1158,7 +1161,7 @@ void main() {
       }
       final longAll = window(BalanceRange.all);
       expect(longAll.times.first, longSeries.times.first);
-      for (final r in const [BalanceRange.threeMonths, BalanceRange.year]) {
+      for (final r in const [BalanceRange.year]) {
         expect(window(r).times, longAll.times, reason: r.label);
         expect(window(r).values, longAll.values, reason: r.label);
       }

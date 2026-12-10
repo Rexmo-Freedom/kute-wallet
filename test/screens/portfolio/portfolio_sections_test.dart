@@ -5,8 +5,9 @@
 //
 //   * the hero: the TOTAL (the open positions' worth plus Available), the
 //     P&L over the range in its colour with its percent on a real base,
-//     ONE P&L chart (1W 1M 3M ALL, 1M to start, ALL when 1M is not
-//     offered), "Invested $X · Available $Y"; the same hero on every
+//     ONE P&L chart (1D 1W 1M 1Y ALL since 10 December 2026, 1M to
+//     start, ALL when 1M is not offered), "Invested $X · Available $Y";
+//     the same hero on every
 //     section; on P&L the "By product" row picked alone;
 //   * Positions | P&L | Activity, Positions first: the open positions by
 //     value under plain "Investing" / "Predictions" headings, each row its
@@ -621,7 +622,8 @@ void main() {
     expect(_change(tester), endsWith(' · All time'));
     await _unmount(tester);
     // Four months: 1M lit; the Balance charts' ranges shorter than the
-    // history (1D first), so no 1Y.
+    // history (1D first), so no 1Y, and no 3M since 10 December 2026
+    // (founder: "i also do not want the 3M options").
     await _mount(tester,
         state: _bothAtWork,
         section: PortfolioSection.charts,
@@ -634,7 +636,7 @@ void main() {
         ]);
     chart = tester.widget<KuteTrendChart>(
         find.byKey(const ValueKey('portfolio-hero-chart')));
-    expect(chart.rangeLabels, ['1D', '1W', '1M', '3M', 'ALL']);
+    expect(chart.rangeLabels, ['1D', '1W', '1M', 'ALL']);
     expect(chart.rangeLabels![chart.selectedRange], '1M');
     expect(_change(tester), endsWith(' · Past month'));
     await _unmount(tester);
@@ -1473,8 +1475,8 @@ void main() {
     }
 
     testWidgets(
-        'the row offers what the history has (a hundred days: 1D 1W 1M 3M '
-        'ALL, 1Y not); every pill a window of its own, its P&L the P&L now '
+        'the row offers what the history has (four hundred days: 1D 1W 1M '
+        '1Y ALL); every pill a window of its own, its P&L the P&L now '
         'less the window\'s start, ALL all of it; 1D the last 24 hours by '
         'the hour', (tester) async {
       await _mount(tester,
@@ -1488,16 +1490,16 @@ void main() {
             portfolioPerformanceProvider(const PortfolioPerformanceRequest(
                     venue: PortfolioPerformanceVenue.trading))
                 .overrideWith((_) async =>
-                    _perf([(120, 0.0), (100, 1.0), (2, 100.4)], 'Hyperliquid')),
+                    _perf([(420, 0.0), (400, 1.0), (2, 100.4)], 'Hyperliquid')),
           ]);
       var c = chart(tester);
-      expect(c.rangeLabels, ['1D', '1W', '1M', '3M', 'ALL']);
+      expect(c.rangeLabels, ['1D', '1W', '1M', '1Y', 'ALL']);
       // The month to start: offered here.
       expect(c.rangeLabels![c.selectedRange], '1M');
       expect(line(tester), startsWith(r'▲ $99.40 · Past month'));
       final firsts = <String, DateTime>{};
       for (final (label, period) in const [
-        ('3M', 'Past 3 months'),
+        ('1Y', 'Past year'),
         ('1W', 'Past week'),
         ('ALL', 'All time'),
         ('1M', 'Past month'),
@@ -1517,7 +1519,7 @@ void main() {
         if (label == 'ALL') {
           expect(c.values.first, 0);
           expect(
-              c.times!.first.isBefore(now.subtract(const Duration(days: 100))),
+              c.times!.first.isBefore(now.subtract(const Duration(days: 400))),
               isTrue);
         } else {
           expect(c.values.first, closeTo(1, 1e-9), reason: label);
@@ -1559,10 +1561,13 @@ void main() {
           matching: find.text('1W')));
       await _settle(tester);
       expect(chart(tester).baseline, 0);
+      // No 3M in the row (founder, 10 December 2026: "i also do not want
+      // the 3M options"). That a history under a year has no 1Y is the
+      // four-month hero's test, earlier in this file.
       expect(
           find.descendant(
               of: find.byKey(const ValueKey('portfolio-hero-chart')),
-              matching: find.text('1Y')),
+              matching: find.text('3M')),
           findsNothing);
       await _unmount(tester);
     });

@@ -32,8 +32,9 @@
 // won | portfolio | pnl, range, holdings_count}` once the OS share sheet
 // has been opened and not dismissed: `card` says which card went (the P&L
 // card is a portfolio kind, a won prediction's a position kind), `range`
-// the P&L card's range as its pill reads ("1D", "1W", "1M", "3M", "1Y",
-// "ALL": the hero's own pick), `holdings_count` on the portfolio card how
+// the P&L card's range as its pill reads ("1D", "1W", "1M", "1Y", "ALL":
+// the hero's own pick; "3M" until 10 December 2026, when the rows
+// dropped it), `holdings_count` on the portfolio card how
 // many positions are open in all (an integer; the card lists up to
 // three). No market, no name, no id, no figure.
 

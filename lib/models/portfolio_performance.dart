@@ -623,7 +623,6 @@ class HeldPredictionPrices {
 const List<BalanceRange> kPnlVenueLineRanges = [
   BalanceRange.week,
   BalanceRange.month,
-  BalanceRange.threeMonths,
   BalanceRange.year,
   BalanceRange.all,
 ];
