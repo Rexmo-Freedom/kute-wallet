@@ -3,15 +3,15 @@ import 'package:kute/screens/shared/sal_sprite.dart';
 import 'dart:math' as math;
 import 'package:kute/services/evm_derivation_policy.dart';
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:local_auth/local_auth.dart';
 
 import 'package:kute/services/secure/legacy_keychain_rescue.dart';
 import 'package:kute/services/secure/recovery_check.dart';
@@ -25,6 +25,7 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/bitcoin_config_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/creation/passkey_found_offer.dart';
 import 'package:kute/screens/creation/passkey_prf_unsupported_sheet.dart';
 import 'package:kute/screens/creation/set_pin.dart'
     show recoveryModeProvider, trackOnboardingStep;
@@ -41,6 +42,8 @@ import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/message_display.dart';
 import 'package:kute/theme/app_theme.dart';
+import 'package:kute/helpers/passkey_account_name.dart';
+import 'package:kute/platform/platform_caps.dart';
 
 /// Analytics for the wallet restore funnel: `restore_started` (this
 /// screen) → `restore_step {step, method}` → `wallet_added
@@ -114,12 +117,30 @@ class RestoreFlowAnalytics {
 
 /// Attempts passkey recovery once on entry. Dismissing the native prompt
 /// reveals recovery-phrase entry and an explicit passkey retry.
+///
+/// Arriving from the "We found your wallet" offer (founder, 1 December
+/// 2026; passkey_found_offer.dart), the chosen wallet is handed over in
+/// memory with its discovery ([PasskeyFoundHandoff.takeRestore]) and
+/// restored straight away through `_restoreFromPasskeys`, with no second
+/// discovery; the entry lookup does not run then.
 class RecoverChoiceScreen extends ConsumerStatefulWidget {
   const RecoverChoiceScreen({
     super.key,
     @visibleForTesting this.rescue,
     @visibleForTesting this.chooseEvmFormat,
+    @visibleForTesting this.passkeyHomes,
+    @visibleForTesting this.autoLookup,
   });
+
+  /// Whether the passkey lookup runs by itself on entry: on iOS / Android,
+  /// never on the web (see initState). Null: by platform.
+  final bool? autoLookup;
+
+  /// The passkey homes the lookup asks, in order. Null: Breez then Kute
+  /// Money on iOS / Android, Kute Money only on the web
+  /// ([PasskeyHomes.restoreOrder]). The legacy kutewallet.com home is never
+  /// asked here.
+  final List<PasskeyHome>? passkeyHomes;
 
   /// Finds wallet copies an older build left on this phone under the
   /// legacy Keychain accessibility. iOS only by default.
@@ -142,7 +163,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   Future<void>? _legacyLookup;
 
   LegacyKeychainRescue? get _rescue => widget.rescue ??
-      (defaultTargetPlatform == TargetPlatform.iOS
+      (PlatformOs.nativeTarget == TargetPlatform.iOS
           ? LegacyKeychainRescue()
           : null);
 
@@ -160,6 +181,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   void initState() {
     super.initState();
     final firstWallet = ref.read(settingsProvider).wallets.isEmpty;
+    _frontDoor = firstWallet;
     // Onboarding funnel step for the restore path; the crash breadcrumb
     // is the more specific restore flow started right after.
     if (firstWallet) {
@@ -168,10 +190,57 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     RestoreFlowAnalytics.start(
         entrySource: firstWallet ? 'onboarding' : 'add_wallet');
     _legacyLookup = _lookUpLegacyCopies();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _handlePasskeyChoice(trigger: 'auto');
-    });
+    unawaited(_probeUnlockMethod());
+    unawaited(_probeWebPasskey());
+    // A wallet chosen on the "We found your wallet" offer (start screen or
+    // Create account; passkey_found_offer.dart) arrives with its discovery
+    // in hand: restore it straight away, without asking the discovery
+    // again.
+    // Only for the flow the offer started: a hold made with another number
+    // of wallets, or a stale one, is dropped (passkey_found_offer.dart).
+    final handed = PasskeyFoundHandoff.takeRestore(
+        walletCount: ref.read(settingsProvider).wallets.length);
+    if (handed != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _restoreFromPasskeys([handed], trigger: 'found_offer');
+      });
+      return;
+    }
+    // The phones look up passkey wallets quietly on entry. The web does
+    // not: a browser's sign-in sheet cannot be quiet, and one opened
+    // without a tap is refused or confusing. There the two choices wait
+    // for the user, and the passkey pill opens the browser's own sheet
+    // from its tap (the browser offers this device, a phone by QR code or
+    // a security key; nothing narrows it).
+    if (widget.autoLookup ?? !kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _passkeyOffered) _handlePasskeyChoice(trigger: 'auto');
+      });
+    }
   }
+
+  /// Passkey restore exists on iOS / Android, and on the web only on a page
+  /// host on PasskeyHomes.webPasskeyHosts (hosts under kutemoney.com): no
+  /// other web host can reach a Kute Money passkey, and Breez-home and
+  /// legacy passkeys never work on the web. Under the RP id
+  /// (app.kutemoney.com) it is offered at once; on a related-origin host
+  /// (none listed today) only once the browser has said it supports
+  /// related origins ([_webPasskeyUsable], asked in initState).
+  bool get _passkeyOffered =>
+      !kIsWeb || (_webPasskeyUsable ?? PasskeyHomes.webPageSameSite);
+
+  /// Web: whether this page and browser can reach the Kute Money home
+  /// ([PasskeyHomes.webPasskeyBlockReason]); null until asked.
+  bool? _webPasskeyUsable;
+
+  Future<void> _probeWebPasskey() async {
+    if (!kIsWeb || !PasskeyHomes.webPageOnKuteHome) return;
+    final blocked = await PasskeyHomes.webPasskeyBlockReason();
+    if (mounted) setState(() => _webPasskeyUsable = blocked == null);
+  }
+
+  List<PasskeyHome> get _passkeyHomes =>
+      widget.passkeyHomes ?? PasskeyHomes.restoreOrder(web: kIsWeb);
 
   Future<void> _lookUpLegacyCopies() async {
     final rescue = _rescue;
@@ -187,6 +256,31 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
 
   bool _restoringPasskey = false;
   bool _restoringLegacy = false;
+
+  /// What the phone unlocks with, for the passkey choice's name ("Use
+  /// Face ID", "Use fingerprint"; unlockMethodName). Read once, quietly;
+  /// nothing on the web (the browser's own name comes from its agent).
+  bool _hasFace = false;
+  bool _hasFingerprint = false;
+
+  /// Opened with no wallet yet (the Start screen's Log in, or a PIN set
+  /// for one), not from Add wallet; read once so the title never flips
+  /// while the restore adds the wallet.
+  bool _frontDoor = true;
+
+  Future<void> _probeUnlockMethod() async {
+    if (kIsWeb || !PlatformCaps.hasBiometrics) return;
+    try {
+      final types = await LocalAuthentication().getAvailableBiometrics();
+      if (!mounted) return;
+      setState(() {
+        _hasFace = types.contains(BiometricType.face);
+        _hasFingerprint = types.contains(BiometricType.fingerprint);
+      });
+    } catch (_) {
+      // Unknown: the platform's usual name.
+    }
+  }
 
   /// The passkey wallet waiting on its confirmation ceremony, so the
   /// screen can say which wallet the OS prompt is for.
@@ -240,51 +334,92 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       //    CREATE flow never consults it, so gating recovery on it was the
       //    bug that made "no passkey available" appear for wallets that
       //    plainly exist.
-      PasskeyDiscovery? discovery;
-      try {
-        // The discovery sign-in raises the native passkey sheet.
-        TrackingService.passkeyRestorePromptShown();
-        discovery = await PasskeyService.discoverWallets();
-      } catch (e) {
-        // A cancelled ceremony is the user backing out — stop here rather
-        // than fall through and prompt them a second time. Copies from an
-        // older version still get their list: they need no ceremony.
-        if (PasskeyService.isUserCancelledError(e)) {
-          _trackPasskeyRestoreCancelled('lookup');
-          await _legacyLookup;
-          if (mounted && _legacyCopies.isNotEmpty) {
-            _showLabelPicker(const [], null, legacy: _legacyCopies);
+      //    TWO HOMES ASKED (iOS / Android; founder, 2 December 2026:
+      //    "keep like checking breez first and then kutemoney"): Breez's
+      //    RP first, exactly the call it always was (the SDK's native
+      //    default already prefers immediately available credentials),
+      //    then Kute Money's RP asked quietly
+      //    (`preferImmediatelyAvailable: true`), so a device with no Kute
+      //    Money passkey fails fast instead of showing an error sheet.
+      //    Every wallet either home lists is offered, each tagged with its
+      //    home and credential. The web asks Kute Money's RP only, with
+      //    the browser's own sheet. The legacy kutewallet.com home is not
+      //    asked.
+      final found = <FoundPasskeyWallet>[];
+      var promptShown = false;
+      for (final home in _passkeyHomes) {
+        PasskeyDiscovery? discovery;
+        try {
+          // The discovery sign-in raises the native passkey sheet.
+          if (!promptShown) {
+            promptShown = true;
+            TrackingService.passkeyRestorePromptShown();
           }
-          return;
+          discovery = home == PasskeyHome.breez
+              ? await PasskeyService.discoverWallets()
+              : await PasskeyService.home(home).discoverWallets(
+                  preferImmediatelyAvailable: kIsWeb ? null : true);
+        } catch (e) {
+          // A cancelled ceremony is the user backing out — stop here rather
+          // than fall through and prompt them a second time. Copies from an
+          // older version still get their list: they need no ceremony, and
+          // so do wallets an earlier home already listed.
+          if (PasskeyService.isUserCancelledError(e)) {
+            _trackPasskeyRestoreCancelled('lookup');
+            await _legacyLookup;
+            if (mounted && (found.isNotEmpty || _legacyCopies.isNotEmpty)) {
+              _showLabelPicker(found, legacy: _legacyCopies);
+            }
+            return;
+          }
+          // The passkey that answered lives in a password manager that
+          // returns no PRF key: nothing can be read from it, and the legacy
+          // probe would only ask again. Say so (after the lookup) and offer
+          // the recovery phrase. Nothing is stored or wiped. (Wallets an
+          // earlier home already listed are offered instead.)
+          if (PasskeyService.isPrfUnsupportedError(e) && found.isEmpty) {
+            _trackPasskeyRestoreFailed('lookup', e);
+            _prfMissingStage = 'restore_lookup';
+            return;
+          }
+          // Any other failure (no passkey on this home, the platform
+          // refusing the RP) is non-fatal: the next home, then legacy.
         }
-        // The passkey that answered lives in a password manager that
-        // returns no PRF key: nothing can be read from it, and the legacy
-        // probe would only ask again. Say so (after the lookup) and offer
-        // the recovery phrase. Nothing is stored or wiped.
-        if (PasskeyService.isPrfUnsupportedError(e)) {
-          _trackPasskeyRestoreFailed('lookup', e);
-          _prfMissingStage = 'restore_lookup';
-          return;
+        if (!mounted) return;
+        for (final label in discovery?.labels ?? const <String>[]) {
+          found.add(FoundPasskeyWallet(
+            label: label,
+            home: home,
+            credentialId: discovery!.credentialId,
+          ));
         }
-        // Any other new-SDK failure is non-fatal: fall through to legacy.
       }
       if (!mounted) return;
       await _legacyLookup;
       if (!mounted) return;
-      final labels = discovery?.labels ?? const <String>[];
       final legacy = _legacyCopies;
-      if (labels.length == 1 && legacy.isEmpty) {
+      if (found.length == 1 && legacy.isEmpty) {
         // One wallet: nothing to choose, restore it straight away. The
         // confirmation ceremony is pinned to the discovered credential.
-        await _restoreFromPasskeys(labels,
-            credentialId: discovery!.credentialId, trigger: 'auto');
+        await _restoreFromPasskeys(found, trigger: 'auto');
         return;
       }
-      if (labels.isNotEmpty || legacy.isNotEmpty) {
-        _showLabelPicker(labels, discovery?.credentialId, legacy: legacy);
+      if (found.isNotEmpty || legacy.isNotEmpty) {
+        _showLabelPicker(found, legacy: legacy);
         return;
       }
       if (!mounted) return;
+      if (kIsWeb) {
+        // No legacy (pre-2.x) passkey can be reached from a browser.
+        TrackingService.track('passkey_restore_failed',
+            params: {'stage': 'no_wallet_found'});
+        showMessageSnackBar(
+          context: context,
+          message: context.l10n.recoverChoiceNoPasskeyWallet,
+          error: false,
+        );
+        return;
+      }
       // 2) LEGACY (pre-2.x) recovery. Pre-2.x builds published their
       //    Nostr label only best-effort, under whatever credential their
       //    ceremony resolved, so discovery cannot be relied on to list it
@@ -337,7 +472,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// Everything the sheet shows is captured here, before it opens: the
   /// sheet outlives this screen when a restore navigates away, and the
   /// builder must never read the screen's own context then.
-  void _showLabelPicker(List<String> labels, Uint8List? credentialId,
+  void _showLabelPicker(List<FoundPasskeyWallet> labels,
       {List<LegacyWalletCopy> legacy = const []}) {
     final c = context.colors;
     final l10n = context.l10n;
@@ -348,15 +483,18 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     }
     final total = labels.length + legacy.length;
     final title = total == 1 ? l10n.recoverPickWalletOne : l10n.recoverPickWalletMany;
+    // Same name and date: the time too (PasskeyService.creationDatesForPicker).
+    final dates = PasskeyService.creationDatesForPicker(
+        [for (final found in labels) found.label],
+        locale: l10n.localeName);
     final rows = <_PickerRow>[
-      for (final label in labels)
+      for (final (i, found) in labels.indexed)
         _PickerRow(
-          title: PasskeyService.displayNameForLabel(label),
-          subtitle: PasskeyService.creationDateForLabel(label).isEmpty
+          title: PasskeyService.displayNameForLabel(found.label),
+          subtitle: dates[i].isEmpty
               ? null
-              : l10n.recoverPasskeyCreated(
-                  PasskeyService.creationDateForLabel(label)),
-          onTap: () => _restoreFromPasskeys([label], credentialId: credentialId),
+              : l10n.recoverPasskeyCreated(dates[i]),
+          onTap: () => _restoreFromPasskeys([found]),
         ),
     ];
     final legacyRows = <_PickerRow>[
@@ -446,46 +584,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// only the sheet's [ctx] and the values captured in [row].
   Widget _pickerButton(BuildContext ctx, AppColorsExtension c, _PickerRow row,
       VoidCallback markPicked) {
-    return Padding(
+    // The one row style, shared with the found-wallets offer
+    // (passkey_found_offer.dart).
+    return RestorePickerRowButton(
       key: row.key,
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: ElevatedButton(
-        onPressed: () {
-          markPicked();
-          Navigator.of(ctx).pop();
-          row.onTap();
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: c.surfaceLight,
-          foregroundColor: c.textPrimary,
-          minimumSize: Size.fromHeight(48.h),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          elevation: 0,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              row.title,
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
-            ),
-            if (row.subtitle != null)
-              Padding(
-                padding: EdgeInsets.only(top: 2.h),
-                child: Text(
-                  row.subtitle!,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w400,
-                    color: c.textSecondary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      title: row.title,
+      subtitle: row.subtitle,
+      onPressed: () {
+        markPicked();
+        Navigator.of(ctx).pop();
+        row.onTap();
+      },
     );
   }
 
@@ -669,6 +778,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
       TrackingService.onboardingCompletedOnce(authMode: 'recovered');
     }
     RestoreFlowAnalytics.completed();
+    PasskeyFoundHandoff.clear();
     if (mounted) {
       ref.read(recoveryModeProvider.notifier).state = false;
       context.go('/home');
@@ -679,15 +789,18 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// discovery sign-in resolved: the confirmation ceremony is pinned to it
   /// so a different passkey can never answer for this wallet. [trigger] is
   /// 'auto' when discovery found a single wallet and no one tapped.
-  Future<void> _restoreFromPasskeys(List<String> labels,
-      {Uint8List? credentialId, String trigger = 'tap'}) async {
+  Future<void> _restoreFromPasskeys(List<FoundPasskeyWallet> wallets,
+      {String trigger = 'tap'}) async {
     if (!mounted) return;
     setState(() => _restoringPasskey = true);
     // True once any wallet record was written: from then on a failure
     // ends the flow as a success (the wallet is listed and works).
     var savedAny = false;
+    final homes = <PasskeyHome>{};
     try {
-      for (final label in labels) {
+      for (final found in wallets) {
+        final label = found.label;
+        final home = found.home;
         RestoreFlowAnalytics.step('passkey_confirm',
             method: 'passkey', trigger: trigger);
         if (mounted) setState(() => _confirmingLabel = label);
@@ -695,10 +808,15 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         // sign-in (Nostr), so this restore is by definition the new-SDK
         // path, including any label a pre-2.x build happened to publish.
         // Legacy wallets are found by the legacy copies and probe, which
-        // read no relay.
-        final pkWallet = await PasskeyService.getWallet(
-            label: label, legacy: false, credentialId: credentialId);
-        await PasskeyService.cacheLabel(label);
+        // read no relay. Each wallet re-derives on the home whose
+        // discovery listed it, pinned to that home's credential.
+        final pkWallet = home == PasskeyHome.breez
+            ? await PasskeyService.getWallet(
+                label: label, legacy: false, credentialId: found.credentialId)
+            : await PasskeyService.home(home)
+                .getWallet(label: label, credentialId: found.credentialId);
+        // The device-wide cached label is a Breez / legacy value.
+        if (home == PasskeyHome.breez) await PasskeyService.cacheLabel(label);
         final walletId =
             '${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(1000)}';
         final name = PasskeyService.displayNameForLabel(label);
@@ -718,8 +836,11 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
           // (getWallet above), so seed resolution stays on the new SDK
           // path. Stamped ONLY on this new-SDK restore — a legacy
           // (pre-2.x) wallet restored any other way must keep null and
-          // route through PasskeyService.getLegacySeed.
-          passkeyProvider: 'breez-0.17',
+          // route through PasskeyService.getLegacySeed. The marker names
+          // the home that derived it: 'breez-0.17', 'kute-1' (a wallet
+          // the offer's "Find older wallets" found on kutewallet.com) or
+          // 'kute-2'.
+          passkeyProvider: PasskeyHomes.markerFor(home),
           evmDerivationVersion: passkeyEvmDerivationVersion(label),
         );
         // addWallet returns the existing record when this label is
@@ -727,6 +848,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         final stored =
             await ref.read(settingsProvider.notifier).addWallet(config);
         savedAny = true;
+        homes.add(home);
         // Past the save, nothing may fail the restore: the wallet is
         // listed and works. Each step is reported by kind only.
         _postSave('rebuild', () => _rebuildPredictions());
@@ -739,6 +861,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                   source: ref.read(settingsProvider).wallets.length == 1
                       ? 'onboarding'
                       : 'add_wallet',
+                  passkeyHome: home.analyticsValue,
                 ));
         // Every passkey wallet is a spending wallet now, so provision
         // Polymarket for the restored wallet (matches creation). The REAL
@@ -765,13 +888,13 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
           });
         }
       }
-      _finishPasskeyRestore();
+      _finishPasskeyRestore(homes);
     } catch (e) {
       if (savedAny) {
         // A later label (or a step after a save) failed: the wallets
         // saved so far are listed and work, so finish as a success.
         _trackPostSaveFailed('later_label', e);
-        _finishPasskeyRestore();
+        _finishPasskeyRestore(homes);
         return;
       }
       if (PasskeyService.isPrfUnsupportedError(e)) {
@@ -792,8 +915,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
         if (!mounted) return;
         switch (action) {
           case PasskeyPrfSheetAction.tryAgain:
-            await _restoreFromPasskeys(labels,
-                credentialId: credentialId, trigger: 'prf_retry');
+            await _restoreFromPasskeys(wallets, trigger: 'prf_retry');
           case PasskeyPrfSheetAction.restoreWithPhrase:
             _handleSeedChoice();
           case PasskeyPrfSheetAction.useDefaultManager:
@@ -822,10 +944,17 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
     }
   }
 
-  /// The end of a passkey restore that saved at least one wallet.
-  void _finishPasskeyRestore() {
+  /// The end of a passkey restore that saved at least one wallet. [homes]
+  /// are the passkey homes the saved wallets came from (the event carries
+  /// the home when it is a single one).
+  void _finishPasskeyRestore(Set<PasskeyHome> homes) {
+    PasskeyFoundHandoff.clear();
     _postSave('completed', () {
-      TrackingService.walletCreated(type: 'imported', authMode: 'passkey');
+      TrackingService.walletCreated(
+          type: 'imported',
+          authMode: 'passkey',
+          passkeyHome:
+              homes.length == 1 ? homes.single.analyticsValue : null);
       RestoreFlowAnalytics.completed();
       if (ref.read(settingsProvider).wallets.length == 1) {
         TrackingService.onboardingCompletedOnce(authMode: 'recovered');
@@ -1032,6 +1161,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
   /// fund-losing credential on the shared RP.
   Future<void> _adoptLegacyCandidate(LegacyPasskeyCandidate cand) async {
     if (!mounted) return;
+    PasskeyFoundHandoff.clear();
     setState(() => _restoringPasskey = true);
     try {
       await PasskeyService.cacheLabel(cand.effectiveLabel);
@@ -1153,8 +1283,15 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             // The question, then the explanation; Sal with
                             // his magnifier below is the screen's picture
                             // (founder, 1 November 2026: no icon square).
+                            // LOG IN (founder, 1 December 2026: "like
+                            // login or smth"): the front door for someone
+                            // who already has a wallet. Adding one more
+                            // wallet from Settings keeps "Recover your
+                            // account".
                             Text(
-                              l10n.recoverYourAccountTitle,
+                              _frontDoor
+                                  ? l10n.startLogIn
+                                  : l10n.recoverYourAccountTitle,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: c.textPrimary,
@@ -1167,7 +1304,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             SizedBox(height: 10.h),
                             Text(
                                 _confirmingLabel == null
-                                    ? l10n.recoveryMethodDescription
+                                    ? l10n.logInChoiceDescription
                                     : l10n.recoverConfirmWallet(
                                         PasskeyService.displayNameForLabel(
                                             _confirmingLabel!)),
@@ -1202,25 +1339,32 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                             // lookup spinner inside. Both the wider of
                             // their two widths, centred.
                             Builder(builder: (context) {
-                              final accountLabel = l10n.recoverWithAccount(
-                                  Platform.isIOS
-                                      ? l10n.passkeyChoiceAppleAccount
-                                      : l10n.passkeyChoiceGoogleAccount);
+                              // Named by what the person has: the
+                              // device's own unlock (Face ID, Touch ID,
+                              // fingerprint) and their 12 words.
+                              final accountLabel = l10n.passkeyChoiceToggle(
+                                  unlockMethodName(context,
+                                      hasFace: _hasFace,
+                                      hasFingerprint: _hasFingerprint));
                               // At most the page's own width (its 24
                               // gutters), so the two stay equal.
                               final width = math.min(
                                   MediaQuery.sizeOf(context).width - 48.w,
                                   math.max(
                                       KuteBarPrimaryButton.widthFor(
-                                          context, l10n.recoverWithPhrase),
+                                          context, l10n.logInWithWords),
                                       KuteBarSecondaryPill.widthFor(
                                           context, accountLabel)));
                               return Column(
                                 children: [
+                                  // Web off Kute's own host: no passkey
+                                  // can be reached, so no account pill.
+                                  if (_passkeyOffered)
                                   Center(
                                     child: KuteBarSecondaryPill(
                                       label: accountLabel,
-                                      leading: Platform.isIOS
+                                      leading: passkeyKeeper() ==
+                                              PasskeyKeeper.apple
                                           ? Icons.apple
                                           : Icons.fingerprint_rounded,
                                       width: width,
@@ -1233,7 +1377,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                                   ),
                                   KuteBarContextScope(
                                     barContext: KuteBarContext.primary(
-                                      label: l10n.recoverWithPhrase,
+                                      label: l10n.logInWithWords,
                                       onPrimary: _handleSeedChoice,
                                       enabled: !busy,
                                       source: 'recover_choice',
@@ -1244,7 +1388,7 @@ class _RecoverChoiceScreenState extends ConsumerState<RecoverChoiceScreen> {
                                     child: SizedBox(
                                         height: KuteBarPrimaryButton.roomUnder(
                                                 context,
-                                                pageToFoot: !Platform.isAndroid) -
+                                                pageToFoot: !PlatformOs.isAndroid) -
                                             math.max(16.h,
                                                 MediaQuery.of(context)
                                                     .padding

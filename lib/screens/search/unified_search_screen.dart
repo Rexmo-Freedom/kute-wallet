@@ -69,6 +69,67 @@
 // with skeleton rows holding their place while they load
 // (search_result_order.dart).
 //
+// WIDE (lib/platform/kute_layout.dart; founder, 24 November 2026: "Search
+// the app and make it super super good, with what we already have"). On a
+// phone, the sheet above, untouched. From MEDIUM up [showKuteSearch] opens
+// the same surface as a CENTRED PANEL ([_showSearchPanel]):
+// KuteLayout.columnMaxWidth wide on MEDIUM, up to [kSearchPanelMaxWidth]
+// on EXPANDED, the composer at its top as on the phone, the close X on
+// the handle's row (a panel has no drag). Like a command palette its top
+// stands still at a tenth of the window's height and it hugs its content
+// (at least [kSearchPanelMinHeight], at most the window less its top and
+// 48 under it), growing and shrinking downward on the sheet spring as
+// results land; past its tallest the results scroll inside, and a Sal
+// conversation takes the tallest. No pill travel (the morph is a
+// phone's sheet rising under the thumb). The composer takes the keyboard
+// focus as the panel opens, so typing searches at once; Escape closes it
+// (the dialog route's dismiss). On EXPANDED the results under All lay
+// Predictions and Investing side by side in two columns, Transactions
+// full width under them, and Moving now is one row of three across
+// ([SearchMoverGrid.columns]).
+//
+// THE TOP BAR'S FIELD IS TYPED IN, THE PANEL IS ITS DROPDOWN (founder, 9
+// December 2026: on a laptop the card in the middle "does not feel
+// natural"; of the field: "the button itself seems like I'm going to
+// write and I don't actually", "so we must fix, while still showing the
+// options"). On EXPANDED, opened FROM the desktop top bar's search
+// control (its field, its icon button on a narrow window, the "/" and
+// Cmd/Ctrl+K keys: [KuteSearchAnchor], kute_shell_bar.dart's
+// KuteTopSearchField) the panel is not centred and has no composer line
+// of its own ([_showAttachedSearchPanel]; the places and the surface are
+// THE ATTACHED PANEL's, kute_wide_frames.dart):
+//   * THE FIELD ITSELF IS THE COMPOSER. A field of the very same look
+//     ([KuteSearchFieldLine], search_composer.dart: the same outline,
+//     search icon, words and Sal's face, to the pixel) is laid exactly
+//     over the bar's, with the caret in it: the placeholder stays where
+//     it was until the first letter, which is written in its place.
+//     Nothing travels, no second field appears. The scope chip ("All ⌄")
+//     and the send arrow join before Sal's face once there is a query.
+//     The icon button opens into such a field at its own spot, over its
+//     neighbours in the bar: the bar's own background covers them on
+//     that stretch of its row ([_AttachedSearchFrame.clear]).
+//   * THE PANEL HANGS UNDER IT, at once on focus, before anything is
+//     typed: Connect your own AI, Recent, Moving now, Trending
+//     predictions, then the results, on the field's left edge (the
+//     field's own width when that is wide enough for the two result
+//     columns; its right edge when the left would pass the window),
+//     hugging its content down to the window's bottom, or to just above
+//     the on-screen keyboard (an iPad's browser). Narrower than
+//     [kSearchTwoColumnsMinWidth] the results are one column and Moving
+//     now two across.
+//   * A Sal conversation takes the panel as before (its header with the
+//     close X, its own composer under the answers); the bar's field
+//     rests above it.
+// No row for the close X: a click or tap outside, Escape and a chosen
+// result close it ([_leaveAttachedSearch]: a market's page takes the
+// panel's place at once; a transaction's detail opens over it and the
+// panel goes with that detail). The page is not dimmed: the panel wears
+// the app's hairline and the floating card's shadow. It fades in where
+// it stands on the settle easing (at once under Reduce Motion). Opened
+// from anywhere else (the floating pill of a page with no top field, a
+// venue's Search chip, Send) the panel is the centred one above, and
+// MEDIUM and the phones are as they were.
+//
 // Public entrypoint: `showKuteSearch(BuildContext)`. The surface itself is
 // `UnifiedSearchSurface`, which a host can also embed (the "+" sheet grows
 // into it) by pairing `beginKuteSearchSession` / `endKuteSearchSession`.
@@ -89,6 +150,18 @@ import 'package:kute/screens/shared/kute_share_actions.dart'
 import 'package:kute/screens/shared/kute_dog_scenes.dart' show KuteDogGlance;
 import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart';
 import 'dart:async';
+import 'dart:math' as math;
+import 'package:kute/platform/kute_wide_frames.dart'
+    show
+        kuteAttachedPanelDecoration,
+        kuteAttachedPanelFrames,
+        kuteAttachedPanelGap,
+        kuteAttachedPanelGutter,
+        kutePanelBarrier,
+        kutePanelDecoration,
+        kutePanelTallest,
+        kutePanelTop,
+        kutePanelTransition;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -101,6 +174,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:kute/config/feature_flags.dart' show socialSendEnabled;
 import 'package:kute/l10n/l10n.dart';
+import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
 import 'package:kute/providers/hyperliquid_search_provider.dart';
@@ -229,6 +303,37 @@ void _trackSearchResultTap(
   });
 }
 
+/// The control the search was opened from, for the panel that opens
+/// ATTACHED to it on EXPANDED (see THE TOP BAR'S FIELD in the file
+/// header): the desktop top bar's search field or its icon button
+/// (kute_shell_bar.dart).
+class KuteSearchAnchor {
+  const KuteSearchAnchor({
+    required this.rect,
+    required this.label,
+    this.clip = 'idle',
+    this.button = false,
+    this.now,
+  });
+
+  /// The control's rect in the root navigator's overlay.
+  final Rect rect;
+
+  /// The control's words: the placeholder of the field typed in over it.
+  final String label;
+
+  /// Sal's clip at the control's end.
+  final String clip;
+
+  /// The control is the icon button: it opens into a field at its spot.
+  final bool button;
+
+  /// The same, read again: a resize moves the control, and a narrower
+  /// window swaps the field for the button. Null when it cannot be read
+  /// (the control is gone): the panel stays where it last stood.
+  final KuteSearchAnchor? Function()? now;
+}
+
 /// Opens the unified search surface as a scroll-controlled bottom sheet
 /// using the app's shared sheet chrome. The query is reset on open so a
 /// fresh open starts empty; the category is seeded to [initialCategory]
@@ -280,11 +385,23 @@ Future<void> showKuteSearch(
   // SEND MODE (see the file header): the sheet opened from Send to pick
   // a market to send; its results open their pages in send mode.
   SendPickSession? sendPick,
+  // The desktop top bar's search control (kute_shell_bar.dart): on
+  // EXPANDED it becomes the field that is typed in and the panel its
+  // dropdown (see THE TOP BAR'S FIELD in the file header). Null (every
+  // other caller), MEDIUM and the phones: as before.
+  KuteSearchAnchor? anchor,
 }) async {
   assert(walletId == null || ledgerWalletId == null);
   // The social send off (config/feature_flags.dart): never in send mode,
   // the plain search instead.
   if (!socialSendEnabled) sendPick = null;
+  // A centred panel from MEDIUM up (see WIDE in the file header): no
+  // pill travel.
+  final panel = KuteLayout.isWide(context);
+  if (panel) morph = null;
+  // Attached to the control it was opened from, on EXPANDED only.
+  final attach =
+      KuteLayout.isExpanded(context) && sendPick == null ? anchor : null;
   // One search sheet at a time: a second tap while it slides in must not
   // reseed (and so empty) the session of the sheet already opening.
   if (OpenOnce.isOpen(_kSearchSheetKey)) return;
@@ -348,28 +465,30 @@ Future<void> showKuteSearch(
   }
   try {
     kuteSearchSheetOpen.value = true;
+    // The sheet's route, for the bar (kuteSearchSheetCovered).
+    Widget surface(BuildContext _) => _SearchSheetRouteProbe(
+          child: UnifiedSearchSurface(
+            panel: panel,
+            attached: attach != null,
+            initialCategory: effectiveCategory,
+            searchFirst: searchFirst || ledgerMarkets,
+            lockCategory: walletId != null || ledgerMarkets || lockCategory,
+            scopedTabs: walletId == null && !ledgerMarkets ? scopedTabs : null,
+            walletId: walletId,
+            searchHint: searchHint,
+            barContext: barContext,
+            initialQuestion: initialQuestion,
+            composerKey: composerKey,
+            sendPick: sendPick,
+          ),
+        );
     await OpenOnce.run(
         _kSearchSheetKey,
-        () => showAppBottomSheet<void>(
-              context: context,
-              // The sheet's route, for the bar (kuteSearchSheetCovered).
-              builder: (_) => _SearchSheetRouteProbe(
-                child: UnifiedSearchSurface(
-                  initialCategory: effectiveCategory,
-                  searchFirst: searchFirst || ledgerMarkets,
-                  lockCategory:
-                      walletId != null || ledgerMarkets || lockCategory,
-                  scopedTabs:
-                      walletId == null && !ledgerMarkets ? scopedTabs : null,
-                  walletId: walletId,
-                  searchHint: searchHint,
-                  barContext: barContext,
-                  initialQuestion: initialQuestion,
-                  composerKey: composerKey,
-                  sendPick: sendPick,
-                ),
-              ),
-            ));
+        () => attach != null
+            ? _showAttachedSearchPanel<void>(
+                context: context, anchor: attach, builder: surface)
+            : (panel ? _showSearchPanel<void> : showAppBottomSheet<void>)(
+                context: context, builder: surface));
   } finally {
     if (travels) {
       // The way back, as the sheet drops: from the composer where it
@@ -400,6 +519,296 @@ Future<void> showKuteSearch(
 }
 
 const _kSearchSheetKey = 'kute_search';
+
+/// The panel's widest on EXPANDED (see WIDE in the file header).
+const double kSearchPanelMaxWidth = 760;
+
+/// The panel's centred states' height (nothing found, searching).
+const double _kPanelStateHeight = 240;
+
+/// The panel's shortest (see WIDE in the file header).
+const double kSearchPanelMinHeight = 360;
+
+
+/// The search as a centred panel from MEDIUM up (see WIDE in the file
+/// header): over the root navigator like the sheet, the sheet's barrier,
+/// dismissed by a tap outside or Escape; it fades and rises a little on
+/// the settle easing (at once under Reduce Motion). The surface draws its
+/// own panel ([UnifiedSearchSurface.panel]).
+Future<T?> _showSearchPanel<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: true,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    // THE PANEL's dim, place and motion (kute_wide_frames.dart), shared
+    // with every sheet's panel on EXPANDED (kute_dialog.dart).
+    barrierColor: kutePanelBarrier,
+    transitionDuration: kuteMotion(context, KuteMotion.settleDuration),
+    pageBuilder: (dialogContext, _, __) {
+      final window = MediaQuery.sizeOf(dialogContext);
+      final keyboard = MediaQuery.viewInsetsOf(dialogContext).bottom;
+      final width = KuteLayout.isExpanded(dialogContext)
+          ? kSearchPanelMaxWidth
+          : KuteLayout.columnMaxWidth;
+      // The top stands still; the panel hugs its content under it.
+      final top = kutePanelTop(window);
+      final tallest = kutePanelTallest(window, keyboard: keyboard, top: top);
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(top: top),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: width,
+                minHeight: math.min(kSearchPanelMinHeight, tallest),
+                maxHeight: tallest,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: KuteLayout.paneGap),
+                child: builder(dialogContext),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, _, child) {
+      final curved =
+          CurvedAnimation(parent: animation, curve: KuteMotion.settle);
+      return kutePanelTransition(curved, child);
+    },
+  );
+}
+
+/// The search as the dropdown of the control it was opened from (see THE
+/// TOP BAR'S FIELD in the file header): over the root navigator like the
+/// centred panel, with no dim, dismissed by a click outside or Escape; it
+/// fades in where it stands on the settle easing (at once under Reduce
+/// Motion). The surface draws the field and the panel itself
+/// ([UnifiedSearchSurface.attached]) in the places [_AttachedSearchFrame]
+/// gives it.
+Future<T?> _showAttachedSearchPanel<T>({
+  required BuildContext context,
+  required KuteSearchAnchor anchor,
+  required WidgetBuilder builder,
+}) {
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    _AttachedSearchRoute<T>(
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      transitionDuration: kuteMotion(context, KuteMotion.settleDuration),
+      pageBuilder: (_, __, ___) =>
+          _AttachedSearchPanel(anchor: anchor, builder: builder),
+      transitionBuilder: (context, animation, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: KuteMotion.settle),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// The attached panel's route: a dialog's with no dim (the barrier still
+/// takes the click outside), which leaves when a result is chosen from it
+/// ([_leaveAttachedSearch]).
+class _AttachedSearchRoute<T> extends RawDialogRoute<T> {
+  _AttachedSearchRoute({
+    required super.pageBuilder,
+    required String super.barrierLabel,
+    required super.transitionDuration,
+    super.transitionBuilder,
+  }) : super(barrierDismissible: true, barrierColor: null);
+
+  /// A result's sheet stands on the panel: the panel goes with it.
+  bool _leaveWhenUncovered = false;
+
+  /// A result was chosen and has opened (or not) over the panel. A page
+  /// takes the panel's place at once; with [keepUnder] (a sheet built
+  /// with the row's own context and ref, which must outlive it) the panel
+  /// stays under what opened and goes when that closes.
+  void resultOpened({required bool keepUnder}) {
+    final navigator = this.navigator;
+    if (navigator == null || !isActive) return;
+    if (isCurrent) {
+      // Nothing opened over it (a tab was chosen instead): it closes.
+      if (!keepUnder) navigator.pop();
+    } else if (keepUnder) {
+      _leaveWhenUncovered = true;
+    } else {
+      navigator.removeRoute(this);
+    }
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    super.didPopNext(nextRoute);
+    if (!_leaveWhenUncovered) return;
+    // After the navigator has finished with the pop that uncovered it.
+    scheduleMicrotask(() {
+      if (isActive && isCurrent) navigator?.pop();
+    });
+  }
+}
+
+/// The attached panel, closed by the result chosen from it (see THE TOP
+/// BAR'S FIELD in the file header): called right after a result has opened its page
+/// or its sheet. The centred panel and the phone's sheet stay open under
+/// what they open, as before; nothing to do then.
+void _leaveAttachedSearch({bool keepUnder = false}) {
+  final route = _searchSheetRoute;
+  if (route is _AttachedSearchRoute) route.resultOpened(keepUnder: keepUnder);
+}
+
+/// [_leaveAttachedSearch] for the tests, which open their own page or
+/// sheet over the attached panel in place of a market's.
+@visibleForTesting
+void debugLeaveAttachedSearch({bool keepUnder = false}) =>
+    _leaveAttachedSearch(keepUnder: keepUnder);
+
+/// Under this width the attached panel's results are one column and
+/// Moving now two across (a narrow browser window, an iPad upright).
+const double kSearchTwoColumnsMinWidth = 640;
+
+/// Where the attached surface draws its field and its panel, within the
+/// box [_AttachedSearchPanel] gives it (the two together), and the words
+/// and Sal's clip of the control the field stands on.
+class _AttachedSearchFrame extends InheritedWidget {
+  const _AttachedSearchFrame({
+    required this.field,
+    required this.panel,
+    required this.label,
+    required this.clip,
+    this.clear,
+    required super.child,
+  });
+
+  /// The field's rect in the box.
+  final Rect field;
+
+  /// Only where an icon button opened into the field: how far round the
+  /// field the bar's own background is drawn (out to the bar's row and,
+  /// on the right, to the window's edge when the field ends at the
+  /// gutter), over the button's neighbours in the bar (the actions, the
+  /// hub), so nothing of them shows round the field.
+  final EdgeInsets? clear;
+
+  /// The panel's rect in the box; its height is the panel's tallest.
+  final Rect panel;
+  final String label;
+  final String clip;
+
+  /// Whether the panel has the width for two result columns.
+  bool get twoColumns => panel.width >= kSearchTwoColumnsMinWidth;
+
+  static _AttachedSearchFrame? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AttachedSearchFrame>();
+
+  @override
+  bool updateShouldNotify(_AttachedSearchFrame old) =>
+      old.field != field ||
+      old.panel != panel ||
+      old.label != label ||
+      old.clip != clip ||
+      old.clear != clear;
+}
+
+/// The bar's background round the field an icon button opened into.
+const double _kAttachedFieldClear = 8;
+
+/// Places the attached surface on its control ([kuteAttachedPanelFrames])
+/// and keeps it there: after a resize the control is read again
+/// ([KuteSearchAnchor.now]) over the next frames (the top bar settles its
+/// own row in a frame or two) and the field and the panel follow it.
+class _AttachedSearchPanel extends StatefulWidget {
+  const _AttachedSearchPanel({required this.anchor, required this.builder});
+
+  final KuteSearchAnchor anchor;
+  final WidgetBuilder builder;
+
+  @override
+  State<_AttachedSearchPanel> createState() => _AttachedSearchPanelState();
+}
+
+class _AttachedSearchPanelState extends State<_AttachedSearchPanel> {
+  late KuteSearchAnchor _place = widget.anchor;
+  Size? _window;
+  int _reads = 0;
+
+  void _readAgain() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Its place and its form only: its words are the ones it wore when
+      // the search opened (the bar's context is hidden while it is up).
+      final now = widget.anchor.now?.call();
+      if (now != null &&
+          (now.rect != _place.rect || now.button != _place.button)) {
+        setState(() => _place = KuteSearchAnchor(
+            rect: now.rect,
+            label: _place.label,
+            clip: _place.clip,
+            button: now.button));
+      }
+      if (--_reads > 0) {
+        _readAgain();
+        WidgetsBinding.instance.scheduleFrame();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final window = MediaQuery.sizeOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (window != _window) {
+      _window = window;
+      final reading = _reads > 0;
+      _reads = 3;
+      if (!reading) _readAgain();
+    }
+    final frames = kuteAttachedPanelFrames(window, _place.rect,
+        expand: _place.button, keyboard: keyboard);
+    // One box for the two: from the field's top to the panel's foot.
+    final box = Rect.fromLTRB(
+        math.min(frames.field.left, frames.panel.left),
+        frames.field.top,
+        math.max(frames.field.right, frames.panel.right),
+        frames.panel.bottom);
+    final field = frames.field;
+    final toEdge = field.right >= window.width - kuteAttachedPanelGutter - 0.5;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.only(left: box.left, top: box.top),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: box.width,
+            maxWidth: box.width,
+            maxHeight: box.height,
+          ),
+          child: _AttachedSearchFrame(
+            field: field.shift(-box.topLeft),
+            panel: frames.panel.shift(-box.topLeft),
+            label: _place.label,
+            clip: _place.clip,
+            // The bar's row: the field's own margin above it, under it too.
+            clear: !_place.button
+                ? null
+                : EdgeInsets.fromLTRB(
+                    _kAttachedFieldClear,
+                    field.top,
+                    toEdge ? window.width - field.right : _kAttachedFieldClear,
+                    field.top),
+            child: Builder(builder: widget.builder),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The open search sheet's route, read by the bar; null while none is up
 /// (or before it has built).
@@ -550,6 +959,17 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
   final String? searchHint;
   final bool embedded;
 
+  /// A centred panel from MEDIUM up (see WIDE in the file header): the
+  /// panel's own surface, no drag handle, the composer focused on open.
+  final bool panel;
+
+  /// The dropdown of the desktop top bar's search control (see THE TOP
+  /// BAR'S FIELD in the file header): the composer is the field typed
+  /// in over that control, the panel hangs under it on the attached
+  /// panel's surface (no row for the close X), nothing rising. Built
+  /// under an [_AttachedSearchFrame].
+  final bool attached;
+
   /// The bar's context this sheet opened with (kute_bar_context.dart).
   final KuteBarContext? barContext;
 
@@ -571,6 +991,8 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
     this.walletId,
     this.searchHint,
     this.embedded = false,
+    this.panel = false,
+    this.attached = false,
     this.barContext,
     this.initialQuestion,
     this.composerKey,
@@ -945,20 +1367,35 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     var pos = 0;
     final labelGroups = category == SearchCategory.all;
     final resultChildren = <Widget>[];
+    // The panel on EXPANDED (see WIDE in the file header): under All,
+    // Predictions and Investing side by side, Transactions under them.
+    final sideBySide = widget.panel &&
+        labelGroups &&
+        predictionSection &&
+        perpetualsSection &&
+        KuteLayout.isExpanded(context) &&
+        // The attached panel in a narrow window: one column.
+        (_AttachedSearchFrame.maybeOf(context)?.twoColumns ?? true);
+    final columns = <List<Widget>>[];
     for (final (gi, g) in groups.indexed) {
       final capped = labelGroups && g.rows.length > kSearchSectionCap;
       final shown = capped ? g.rows.take(kSearchSectionCap) : g.rows;
       final rows = [for (final build in shown) build(pos++)];
       final waiting = rows.isEmpty && g.loading;
+      final paired = sideBySide && gi < 2;
+      final blockChildren = paired ? <Widget>[] : resultChildren;
+      if (paired) columns.add(blockChildren);
       // 28 between groups; under All each group is a block (its title
       // over its rows, 14 apart, nothing drawn between them); under one
       // scope the rows alone, whole and unlabelled.
-      if (gi > 0) resultChildren.add(SizedBox(height: kSearchBlockGap.h));
+      if (gi > 0 && !paired) {
+        resultChildren.add(SizedBox(height: kSearchBlockGap.h));
+      }
       if (labelGroups) {
-        resultChildren.add(
+        blockChildren.add(
             SearchBlockHeader(key: ValueKey('header-${g.key}'), text: g.label));
       }
-      resultChildren.add(ArrivalSwitcher(
+      blockChildren.add(ArrivalSwitcher(
         key: ValueKey('group-${g.key}'),
         // Skeleton rows hold the group's place until its rows land, then
         // cross-fade into them while the height eases.
@@ -980,6 +1417,27 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
                 ],
               ),
       ));
+      if (paired && gi == 1) {
+        resultChildren.insert(
+          0,
+          Row(
+            key: const ValueKey('search-results-side-by-side'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (ci, column) in columns.indexed) ...[
+                if (ci > 0) SizedBox(width: kSearchBlockGap.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: column,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }
     }
     // Snapshot for the settle timer: plain fields, no event from build.
     _visibleResults = pos;
@@ -1025,6 +1483,8 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         bodyKey = 'empty';
       } else {
         body = ListView(
+          // The panel hugs its rows (see WIDE in the file header).
+          shrinkWrap: widget.panel,
           // Manual (not onDrag) — scrolling the results must NOT dismiss
           // the keyboard out from under the user mid-search.
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
@@ -1042,6 +1502,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       // the screen's preview card and its action rows, sized to them.
       body = _SearchHome(
         category: category,
+        panel: widget.panel,
         barContext: widget.barContext,
         sendVenues: sendVenues,
         onRecentQuery: (q) {
@@ -1081,58 +1542,98 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         ? const _PredictionTopicsRow()
         : null;
 
-    return _buildSheet(
-      context,
-      children: [
+    final sendLabel = send != null
+        ? context.l10n.searchAction
+        : context.l10n.salSendQuestion;
+    // The panel: typing searches at once (a hardware keyboard), unless a
+    // question is already on its way to Sal.
+    final autofocus =
+        widget.panel && (widget.initialQuestion?.trim() ?? '').isEmpty;
+    final attachedFrame =
+        widget.attached ? _AttachedSearchFrame.maybeOf(context) : null;
+    final Widget composer = attachedFrame != null
+        // The top bar's field itself, typed in where it stands (see THE
+        // TOP BAR'S FIELD in the file header): its own words stay as the
+        // placeholder.
+        ? KuteSearchFieldLine(
+            surfaceKey: const ValueKey('search-field-composer'),
+            label: attachedFrame.label,
+            clip: attachedFrame.clip,
+            height: attachedFrame.field.height,
+            focused: _focusNode.hasFocus,
+            autofocus: autofocus,
+            controller: _controller,
+            focusNode: _focusNode,
+            onChanged: _onChanged,
+            onSubmit: _submit,
+            aiEnabled: aiEnabled,
+            sendLabel: sendLabel,
+            scope: scope,
+          )
         // The composer line, pinned at the top under the handle: searches
         // while typing, asks Sal on send; the content scrolls under it.
         // Transparent while the pill is travelling to or from it
         // (search_morph.dart): the travelling copy is the one on screen
         // then.
-        ValueListenableBuilder<bool>(
-          valueListenable: kuteSearchMorphing,
-          builder: (context, morphing, child) =>
-              Opacity(opacity: morphing ? 0 : 1, child: child),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-                horizontal: KuteSearchComposer.gutter(context)),
-            child: KuteSearchComposer(
-              key: widget.composerKey,
-              controller: _controller,
-              focusNode: _focusNode,
-              onChanged: _onChanged,
-              onSubmit: _submit,
-              aiEnabled: aiEnabled,
-              // Send mode's arrow searches (Sal answers nothing there).
-              sendLabel: send != null
-                  ? context.l10n.searchAction
-                  : context.l10n.salSendQuestion,
-              scope: scope,
-              // With Sal available the field names both jobs, the words the
-              // pill wears; search-only keeps the scoped hint. Send mode
-              // says what the search is for.
-              hint: send != null
-                  ? context.l10n.sendPickSearchHint
-                  : aiEnabled
-                  ? searchManageAiHint(context, widget.initialCategory)
-                  : (widget.initialCategory == SearchCategory.perpetuals ||
-                          widget.initialCategory == SearchCategory.predictions)
-                      ? context.l10n.searchMarketsHint
-                      : context.l10n.searchYourWallet,
+        : ValueListenableBuilder<bool>(
+            valueListenable: kuteSearchMorphing,
+            builder: (context, morphing, child) =>
+                Opacity(opacity: morphing ? 0 : 1, child: child),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: KuteSearchComposer.gutter(context)),
+              child: KuteSearchComposer(
+                key: widget.composerKey,
+                autofocus: autofocus,
+                controller: _controller,
+                focusNode: _focusNode,
+                onChanged: _onChanged,
+                onSubmit: _submit,
+                aiEnabled: aiEnabled,
+                // Send mode's arrow searches (Sal answers nothing there).
+                sendLabel: sendLabel,
+                scope: scope,
+                // With Sal available the field names both jobs, the words
+                // the pill wears; search-only keeps the scoped hint. Send
+                // mode says what the search is for.
+                hint: send != null
+                    ? context.l10n.sendPickSearchHint
+                    : aiEnabled
+                        ? searchManageAiHint(context, widget.initialCategory)
+                        : (widget.initialCategory ==
+                                    SearchCategory.perpetuals ||
+                                widget.initialCategory ==
+                                    SearchCategory.predictions)
+                            ? context.l10n.searchMarketsHint
+                            : context.l10n.searchYourWallet,
+              ),
             ),
-          ),
-        ),
+          );
+    return _buildSheet(
+      context,
+      composer: composer,
+      children: [
         if (topics != null) topics,
-        Expanded(
-          child: AnimatedSwitcher(
+        _bodySlot(
+          AnimatedSwitcher(
             duration: kuteMotion(context, const Duration(milliseconds: 150)),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             layoutBuilder: (current, previous) => Stack(
-              fit: StackFit.expand,
+              // The panel: as tall as the state on screen.
+              fit: widget.panel ? StackFit.loose : StackFit.expand,
+              alignment: Alignment.topCenter,
               children: [...previous, if (current != null) current],
             ),
-            child: KeyedSubtree(key: ValueKey(bodyKey), child: body),
+            child: KeyedSubtree(
+                key: ValueKey(bodyKey),
+                // The panel's centred states (nothing found, searching,
+                // the skeleton) at a set height: a Center takes all the
+                // room it is given, and the panel hugs its content.
+                child: widget.panel &&
+                        const {'empty', 'draft', 'loading'}.contains(bodyKey)
+                    ? SizedBox(height: _kPanelStateHeight, child: body)
+                    : body),
           ),
         ),
         // Sal's disclaimer sits under its answers, once; the search
@@ -1144,11 +1645,26 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     );
   }
 
+  /// The body's slot in the column: all the room on the phone's sheet;
+  /// in the panel only what the body needs, up to the room there is (see
+  /// WIDE in the file header).
+  Widget _bodySlot(Widget child) => widget.panel
+      ? Flexible(fit: FlexFit.loose, child: child)
+      : Expanded(child: child);
+
   Widget _buildSheet(
     BuildContext context, {
     required List<Widget> children,
+    // The composer: the first of [children], but for the attached panel,
+    // whose composer is the field over the bar's.
+    Widget? composer,
     bool chat = false,
   }) {
+    final attachedFrame =
+        widget.attached ? _AttachedSearchFrame.maybeOf(context) : null;
+    if (composer != null && attachedFrame == null) {
+      children = [composer, ...children];
+    }
     // Send mode: the rows open their markets in send mode (SendPickScope).
     final send = widget.sendPick;
     Widget scoped(Widget sheet) =>
@@ -1169,6 +1685,8 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     final route = ModalRoute.of(context);
     Widget entrance(Widget child) {
       final animation = route?.animation;
+      // The attached panel fades in where it stands, under the field.
+      if (attachedFrame != null) return child;
       if (animation == null || kuteReduceMotion(context)) return child;
       final curved = CurvedAnimation(
           parent: animation,
@@ -1190,10 +1708,8 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       Navigator.of(context).pop();
     }
 
-    return scoped(AppBottomSheetContainer(
-      maxHeight: kSearchSheetFraction,
-      followKeyboard: true,
-      child: Column(
+    final content = Column(
+      mainAxisSize: widget.panel ? MainAxisSize.min : MainAxisSize.max,
         children: [
           if (chat)
             AppBottomSheetHeader(
@@ -1207,7 +1723,8 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
               title: sendPickSheetTitle(context.l10n, send),
               onClose: close,
             )
-          else
+          else if (attachedFrame == null)
+            // (The attached panel has no such row: a click outside it.)
             // The drag handle with the shared close X at the row's end
             // (founder, 27 October 2026: a way out besides dragging down).
             // The same circled X the bet and order slips wear
@@ -1217,10 +1734,11 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Positioned(
-                    top: 12.h,
-                    child: AppDecorations.dragHandle(context),
-                  ),
+                  if (!widget.panel)
+                    Positioned(
+                      top: 12.h,
+                      child: AppDecorations.dragHandle(context),
+                    ),
                   Positioned(
                     right: 16.w,
                     top: 6.h,
@@ -1229,20 +1747,129 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
                 ],
               ),
             ),
-          Expanded(
-            child: entrance(send == null
-                ? Column(children: children)
+          _bodySlot(
+            entrance(send == null
+                ? Column(
+                    mainAxisSize:
+                        widget.panel ? MainAxisSize.min : MainAxisSize.max,
+                    children: children)
                 // The heading's edge (20, the first steps' content edge):
                 // the title, the line, the rows and the X on one line.
                 : Padding(
                     padding: EdgeInsets.symmetric(
                         horizontal:
                             20.w - KuteSearchComposer.gutter(context)),
-                    child: Column(children: children),
+                    child: Column(
+                        mainAxisSize: widget.panel
+                            ? MainAxisSize.min
+                            : MainAxisSize.max,
+                        children: children),
                   )),
           ),
         ],
-      ),
+      );
+    if (attachedFrame != null) {
+      // The attached panel (see THE TOP BAR'S FIELD in the file header):
+      // the field typed in at the bar's own place, the same content
+      // hanging under it on the attached panel's surface. The surface is
+      // outside the size's easing, so its hairline and shadow follow the
+      // height and are never cut by it. A conversation has its own
+      // composer: the bar's field rests above it.
+      final field = attachedFrame.field;
+      final panel = attachedFrame.panel;
+      return scoped(Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(left: field.left),
+              child: SizedBox(
+                width: field.width,
+                height: field.height,
+                child: chat
+                    ? null
+                    : attachedFrame.clear == null
+                        ? composer
+                        : Stack(
+                            clipBehavior: Clip.none,
+                            fit: StackFit.expand,
+                            children: [
+                              Positioned(
+                                left: -attachedFrame.clear!.left,
+                                top: -attachedFrame.clear!.top,
+                                right: -attachedFrame.clear!.right,
+                                bottom: -attachedFrame.clear!.bottom,
+                                child: IgnorePointer(
+                                  child: ColoredBox(
+                                      color: context.colors.background),
+                                ),
+                              ),
+                              if (composer != null) composer,
+                            ],
+                          ),
+              ),
+            ),
+            const SizedBox(height: kuteAttachedPanelGap),
+            Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(left: panel.left),
+                child: ConstrainedBox(
+                  // As wide as its frame, as tall as its content (no
+                  // least height: a dropdown hugs what it lists).
+                  constraints: BoxConstraints(
+                      minWidth: panel.width, maxWidth: panel.width),
+                  child: DecoratedBox(
+                    decoration: kuteAttachedPanelDecoration(context),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
+                      child: AnimatedSize(
+                        duration:
+                            kuteMotion(context, KuteMotion.sheetInDuration),
+                        curve: KuteMotion.sheetIn,
+                        alignment: Alignment.topCenter,
+                        child: Container(
+                          key: const ValueKey('search-panel'),
+                          padding: EdgeInsets.only(bottom: 16.h),
+                          child: content,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ));
+    }
+    if (widget.panel) {
+      // The panel: the sheet's own surface, rounded all round, its content
+      // the sheet's (the close X on the handle's row, no handle: a panel
+      // is not dragged).
+      // Its height eases on the sheet spring as its content changes; the
+      // top stands still, so it only grows and shrinks downward.
+      return scoped(Material(
+        type: MaterialType.transparency,
+        child: AnimatedSize(
+          duration: kuteMotion(context, KuteMotion.sheetInDuration),
+          curve: KuteMotion.sheetIn,
+          alignment: Alignment.topCenter,
+          child: Container(
+            key: const ValueKey('search-panel'),
+            clipBehavior: Clip.antiAlias,
+            decoration: kutePanelDecoration(context),
+            padding: EdgeInsets.only(bottom: 16.h),
+            child: content,
+          ),
+        ),
+      ));
+    }
+    return scoped(AppBottomSheetContainer(
+      maxHeight: kSearchSheetFraction,
+      followKeyboard: true,
+      child: content,
     ));
   }
 }
@@ -1427,6 +2054,9 @@ class _TransactionRow extends ConsumerWidget {
         HapticFeedback.lightImpact();
         _trackSearchResultTap(ref, 'transaction', position: position);
         openTransactionDetails(context, ref, tx);
+        // The detail keeps this row's context and ref: the attached
+        // panel stays under it and goes when it closes.
+        _leaveAttachedSearch(keepUnder: true);
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1508,6 +2138,7 @@ void _openPredictionPage(
       event: event,
       ledgerWalletId: ref.read(searchLedgerWalletIdProvider),
       source: 'search');
+  _leaveAttachedSearch();
 }
 
 /// Opens [market]'s Investing page from the sheet, in send mode when the
@@ -1522,6 +2153,7 @@ void _openInvestingPage(BuildContext context, WidgetRef ref, HlMarket market) {
     return;
   }
   HlMarketDetailSheet.show(context, market: market, source: 'search');
+  _leaveAttachedSearch();
 }
 
 /// Send mode's tap on a market: the venue and whether it was searched for
@@ -1585,6 +2217,7 @@ class _OwnedPositionRow extends ConsumerWidget {
       // search never routes to the hot Predictions tab.
       context.go('/polymarket');
     }
+    _leaveAttachedSearch();
   }
 }
 
@@ -1851,6 +2484,7 @@ class _HlMarketRowState extends ConsumerState<_HlMarketRow> {
     } else {
       // Universe not loaded yet — fall back to the Trading tab.
       context.go('/hyperliquid');
+      _leaveAttachedSearch();
     }
   }
 }
@@ -2010,7 +2644,11 @@ class _SearchHome extends ConsumerWidget {
       {required this.category,
       required this.onRecentQuery,
       this.barContext,
-      this.sendVenues});
+      this.sendVenues,
+      this.panel = false});
+
+  /// The centred panel (see WIDE in the file header).
+  final bool panel;
 
   final SearchCategory category;
 
@@ -2048,6 +2686,7 @@ class _SearchHome extends ConsumerWidget {
         key: const ValueKey('context-sheet-home'),
         padding: gutters,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        shrinkWrap: panel,
         children: [sheetHome(context)],
       );
     }
@@ -2057,6 +2696,7 @@ class _SearchHome extends ConsumerWidget {
       return ListView(
         padding: gutters,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        shrinkWrap: panel,
         children: [
           KuteStaggerIn(index: 0, child: _ContextPreviewRow(preview: preview)),
           gap,
@@ -2118,6 +2758,7 @@ class _SearchHome extends ConsumerWidget {
     return ListView(
       padding: gutters,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      shrinkWrap: panel,
       children: [
         // Under the composer, before anything else; the home (and so the
         // card) gives way to the results as soon as there is a query.
@@ -2189,6 +2830,15 @@ class _SearchHome extends ConsumerWidget {
                   )
                 : SearchMoverGrid(
                     key: const ValueKey('search-home-moving'),
+                    // The panel on EXPANDED: one row of three across.
+                    // (The attached panel in a narrow window: two.)
+                    columns: panel &&
+                            KuteLayout.isExpanded(context) &&
+                            (_AttachedSearchFrame.maybeOf(context)
+                                    ?.twoColumns ??
+                                true)
+                        ? 3
+                        : 2,
                     markets: moving,
                     onTap: (m) => _openInvestingPage(context, ref, m),
                   ),
@@ -2399,11 +3049,14 @@ class _RecentRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final image = entry.image;
-    final Widget logo = switch (entry.kind) {
+    final Widget? logo = switch (entry.kind) {
       SearchRecentKind.query =>
         Icon(Icons.search_rounded, size: 22, color: c.textTertiary),
-      SearchRecentKind.investing =>
-        HlCoinIcon(coin: entry.id, iconUrl: image, size: kSearchRowLogo),
+      SearchRecentKind.investing => hlLogoOrNull(
+          () =>
+              HlCoinIcon(coin: entry.id, iconUrl: image, size: kSearchRowLogo),
+          coin: entry.id,
+          iconUrl: image),
       SearchRecentKind.prediction => searchEventLogo(context, image),
     };
     return SearchListRow(
@@ -2440,10 +3093,17 @@ const double kContextPreviewPickShare = 0.4;
 /// Investing market's logo through HlCoinIcon (the wire coin a
 /// builder-dex market trades under, its category and logo URL, the same
 /// fallbacks), a prediction's event image.
-Widget contextPreviewLogo(BuildContext context, KuteBarPreview preview,
+///
+/// Web: null when there is nothing to draw (no shipped logo, a prediction's
+/// picture); the name closes up.
+Widget? contextPreviewLogo(BuildContext context, KuteBarPreview preview,
     {double size = kSearchRowLogo}) {
   final coin = preview.coin;
   if (coin != null && coin.isNotEmpty) {
+    if (!hlLogoShown(coin, preview.wireCoin ?? coin, preview.coinIconUrl,
+        preview.coinCategory)) {
+      return null;
+    }
     return HlCoinIcon(
       coin: coin,
       wireCoin: preview.wireCoin ?? coin,
@@ -2513,8 +3173,10 @@ class _ContextPreviewRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: kSearchRowHeight),
       child: Row(
         children: [
-          contextPreviewLogo(context, preview),
-          SizedBox(width: 12.w),
+          if (contextPreviewLogo(context, preview) case final logo?) ...[
+            logo,
+            SizedBox(width: 12.w),
+          ],
           Expanded(
             child: LayoutBuilder(builder: (context, constraints) {
               final pickMax = constraints.maxWidth * kContextPreviewPickShare;
@@ -2640,7 +3302,10 @@ KuteActionCard _contextActionCard(
         clipBehavior: Clip.none,
         children: [
           Positioned(
-              left: 0, top: 8, child: contextPreviewLogo(context, p, size: 40)),
+              left: 0,
+              top: 8,
+              child: contextPreviewLogo(context, p, size: 40) ??
+                  const SizedBox.shrink()),
           Positioned(
             left: 26,
             top: 34,

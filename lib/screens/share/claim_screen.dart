@@ -81,6 +81,7 @@ import 'package:kute/providers/usd_account_provider.dart'
     show usdBalanceProvider;
 import 'package:kute/screens/hyperliquid/components/order_slip_sheet.dart';
 import 'package:kute/screens/hyperliquid/market_detail_sheet.dart';
+import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsExpanded;
 import 'package:kute/screens/polymarket/components/bet_slip_sheet.dart';
 import 'package:kute/screens/polymarket/components/poly_crest_image.dart';
 import 'package:kute/screens/polymarket/market_detail_sheet.dart';
@@ -297,7 +298,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
       await ref
           .read(shareLinksApiProvider)
           .claim(link.id, destination: destination);
-      ShareLinkEvents.claimed(link.kind, link.amountMinor);
+      ShareLinkEvents.claimed(link.kind, link.amountMinor, linkId: link.id);
       if (!mounted) return;
       setState(() => _phase = _Phase.claimed);
       if (link.hasPick) _watchArrival(link);
@@ -383,7 +384,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
     if (link == null || !link.hasPick) return;
     if (_challenge) {
       ShareLinkEvents.challengeAnswered(link.kind, link.amountMinor,
-          otherSide: otherSide, marketSlug: link.marketSlug);
+          otherSide: otherSide, marketSlug: link.marketSlug, linkId: link.id);
     }
     final amountUsd =
         link.kind == ShareLinkKind.dollars ? link.amountMinor / 100 : null;
@@ -391,6 +392,17 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
       final market = await _resolveHlMarket(link.marketSlug);
       if (!mounted) return;
       if (market == null) return _openMarket();
+      // THE DESK (EXPANDED): the market's page with the ticket open in its
+      // side panel, the pick's side and amount in it.
+      if (kuteWindowIsExpanded(context)) {
+        HlMarketDetailSheet.show(context,
+            market: market,
+            source: 'share_claim',
+            initialSide: link.side != 'short',
+            initialUsd: amountUsd,
+            slipSource: 'share_claim');
+        return;
+      }
       await HlOrderSlipSheet.show(
         context,
         ref,
@@ -454,7 +466,7 @@ class _ClaimScreenState extends ConsumerState<ClaimScreen> {
 
   Future<void> _openMarket() async {
     final slug = _link?.marketSlug?.trim();
-    ShareLinkEvents.marketOpened(marketSlug: slug);
+    ShareLinkEvents.marketOpened(marketSlug: slug, linkId: _link?.id);
     final debug = ClaimScreen.debugOpenPick;
     if (debug != null) {
       debug((outcomeIndex: null, market: true));

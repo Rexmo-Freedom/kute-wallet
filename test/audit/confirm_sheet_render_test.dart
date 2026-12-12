@@ -113,6 +113,13 @@ Future<void> _shot(WidgetTester tester, String name) async {
 /// through their real entry points; the resting limit buy and the send
 /// failure are built inline by their sheets, so they are mirrored here.
 Map<String, Widget> _states(NavigatorState nav) => {
+      'sent_verified': const PaymentTransactionOverlay(
+        amount: '25,000 sats',
+        asset: 'Lightning',
+        fiatAmount: r'$25.00',
+        receiveAddress: 'lnbc250u1pexampleinvoiceexampleinvoice',
+        verifiedPayee: 'Strike',
+      ),
       'sent': const PaymentTransactionOverlay(
         amount: '25,000 sats',
         asset: 'Bitcoin',
@@ -196,6 +203,7 @@ void main() {
   for (final dark in [false, true]) {
     for (final name in [
       'sent',
+      'sent_verified',
       'bet_placed',
       'order_resting',
       'failure',

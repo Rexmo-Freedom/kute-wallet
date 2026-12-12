@@ -96,7 +96,7 @@ class _Handle {
         (_) async {
       final gate = readGate;
       if (gate != null) await gate.future;
-      return spark.GetInfoResponse(
+      return spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
           identityPubkey: 'id',
           balanceSats: BigInt.from(sats),
           tokenBalances: {});
@@ -700,7 +700,7 @@ void main() {
       when(() => sdk.addEventListener()).thenAnswer((_) => h.events.stream);
       when(() => sdk.disconnect()).thenAnswer((_) async {});
       when(() => sdk.getInfo(request: any(named: 'request'))).thenAnswer(
-          (_) async => spark.GetInfoResponse(
+          (_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
               identityPubkey: 'id',
               balanceSats: BigInt.from(10000),
               tokenBalances: {}));

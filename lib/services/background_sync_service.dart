@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart'
-    show debugPrint, kDebugMode, visibleForTesting;
+    show debugPrint, kDebugMode, kIsWeb, visibleForTesting;
+import 'package:kute/models/breez/sdk_instance.dart' show BreezSdkSpark;
+import 'package:kute/models/breez/shared_sync.dart' show kickSharedSyncWallet;
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/models/settings_model.dart' as settings_model;
 import 'package:kute/providers/background_sync_provider.dart';
@@ -50,6 +52,13 @@ class BackgroundSyncService {
 
   Timer? _timer;
   bool _isSyncing = false;
+
+  /// Web only: asks the wallet for a sync every [webWalletSyncEvery]
+  /// while the service runs ([_kickWalletSync]).
+  Timer? _webWalletSync;
+
+  /// How often the web app asks the wallet for a sync by itself.
+  static const Duration webWalletSyncEvery = Duration(seconds: 60);
 
   /// Set when [syncNow] is asked for while a sync runs: one more runs as
   /// soon as it ends.
@@ -106,6 +115,18 @@ class BackgroundSyncService {
     _container = ProviderScope.containerOf(context);
     _container!.read(backgroundSyncInProgressProvider.notifier).state = false;
     _onchainPipeline.start(_container!);
+    // Web: nothing else ever asks the wallet to sync again by itself. A
+    // browser gives no network-change signal and no event when the laptop
+    // wakes, and the SDK's event stream is one long request that can die
+    // quietly; until a manual refresh the page then showed nothing new
+    // (founder, 7 December 2026: "it truly does not update"). So the web
+    // app asks for a sync every minute while it runs: the SDK's `synced`
+    // answer publishes the balances and the payments again, and a sync
+    // that hangs is recovered by the stall watch (sdk_instance.dart).
+    _webWalletSync?.cancel();
+    _webWalletSync = kIsWeb
+        ? Timer.periodic(webWalletSyncEvery, (_) => _kickWalletSync())
+        : null;
 
     _runStaleSparkOnchainCleanup();
     // Re-run the cleanup whenever the wallet list changes — covers
@@ -514,6 +535,9 @@ class BackgroundSyncService {
     } catch (_) {}
     // Re-attach the Spark stream in case it dropped during background.
     _listenToWalletInfoStream();
+    // Web: back in the window, ask the wallet for a sync at once (see
+    // [start]); what arrived while it was away shows without a refresh.
+    if (kIsWeb) _kickWalletSync();
     // Deposits to receive addresses may have moved while the app was
     // away: read them now, whichever screen it resumed on.
     unawaited(_pollReceiveAddresses(force: true));
@@ -755,9 +779,20 @@ class BackgroundSyncService {
     _pushPipeline.start(container);
   }
 
+  /// Asks the connected wallet for a sync, sharing one already running
+  /// (shared_sync.dart). Nothing when no wallet is connected.
+  void _kickWalletSync() {
+    try {
+      final sdk = BreezSdkSpark().instance;
+      if (sdk != null) kickSharedSyncWallet(sdk);
+    } catch (_) {/* the next tick asks again */}
+  }
+
   void _stopAll() {
     _timer?.cancel();
     _timer = null;
+    _webWalletSync?.cancel();
+    _webWalletSync = null;
     _pushPipeline.stop();
     _polymarketPipeline.stop();
     _stopExternalAddressSync();

@@ -35,6 +35,19 @@
 //    (placed, or not placed with nothing on the slip to say) opens
 //    nothing: a placed order's card is the position's own row, whose tap
 //    opens the position.
+//  * NOT PLACED, ITS CARD STILL ON THE OVERVIEW (founder, 8 December 2026:
+//    "tried to place and it failed. it should show in the overview the
+//    failed prediction"): what a ticket still says of an order that could
+//    not be placed is ONE thing, read here ([stopOn], [stopsShown]): the
+//    funded order's stop on that market (funded_orders.dart), the very
+//    record the bet slip and the order ticket draw their notice and their
+//    "Try again" from. The Overview keeps the order's card exactly while
+//    that is shown (dollars_activity_tab.dart), and a tap on the card
+//    opens the order's ticket on it ([reopenFailed]): the notice, where
+//    the money is, "Try again". A stop gone meanwhile (tried again, or
+//    its time up): the market's ticket, plainly. Nothing here places or
+//    retries anything: only the ticket's own button does, under its own
+//    Confirm.
 //
 // One slip at a time: while a slip is already on screen nothing opens over
 // it, so two slips never run their haptics together (the toast plays none
@@ -122,6 +135,83 @@ abstract final class StandingOrderSlips {
   static void debugReset() {
     _captured.clear();
     _opening = false;
+    debugOpenRebuilt = null;
+  }
+
+  /// Tests: takes the slip rebuilt from an order's record ([_rebuild]) in
+  /// place of the real bet slip or order ticket: the order, and the
+  /// orders the slip looks past.
+  @visibleForTesting
+  static Future<void> Function(StandingOrder order, Set<String> follow)?
+      debugOpenRebuilt;
+
+  /// No card outlives this, whatever its ticket says (founder, 8 December
+  /// 2026); the ticket's own notice ends well before
+  /// ([FundedOrdersNotifier.stopStepsFor]).
+  static const Duration failedShownFor = Duration(hours: 24);
+
+  static OneBalanceVenue _venueOf(StandingOrderVenue venue) =>
+      venue == StandingOrderVenue.predictions
+          ? OneBalanceVenue.predictions
+          : OneBalanceVenue.investing;
+
+  /// The stop the ticket on [venue] for [marketKey] still shows at [now]
+  /// (see the file header): the market's newest funded order, stopped
+  /// without placing, not tried again since and still inside the time its
+  /// ticket shows it ([FundedOrdersNotifier.progressOn], the slips' own
+  /// read). Null: the ticket says nothing of a failure. Pure for the
+  /// tests.
+  static FundedOrderRecord? stopOn(List<FundedOrderRecord> records,
+      StandingOrderVenue venue, String marketKey, DateTime now) {
+    final progress = FundedOrdersNotifier.progressOn(
+        records, _venueOf(venue), marketKey, now);
+    if (progress == null || !progress.failed) return null;
+    if (now.difference(progress.record.updatedAt) > failedShownFor) {
+      return null;
+    }
+    return progress.record;
+  }
+
+  /// Every stop a ticket still shows at [now] ([stopOn]), one per venue
+  /// and market, newest first. Orders only: margin added to a position
+  /// has no card. Pure for the tests.
+  static List<FundedOrderRecord> stopsShown(
+      List<FundedOrderRecord> records, DateTime now) {
+    final seen = <String>{};
+    final out = <FundedOrderRecord>[];
+    for (final r in records) {
+      if (r.label.kind != FundedOrderKind.order) continue;
+      final venue = r.label.venue == OneBalanceVenue.predictions
+          ? StandingOrderVenue.predictions
+          : StandingOrderVenue.investing;
+      if (!seen.add(_keyFor(venue, r.label.marketKey))) continue;
+      final stop = stopOn(records, venue, r.label.marketKey, now);
+      if (stop != null) out.add(stop);
+    }
+    return out;
+  }
+
+  /// The ticket of [order], which could not be placed, again on its
+  /// market (the Overview's card, see the file header): the bet slip or
+  /// the order ticket rebuilt from the order's record with its side and
+  /// its stake, unlocked. Where the ticket still shows the stop
+  /// ([stopOn]) that is what it opens on: the notice, where the money is,
+  /// "Try again"; where it no longer does, the same ticket plainly. One
+  /// slip at a time; nothing is placed or retried by this.
+  static Future<void> reopenFailed(
+      BuildContext? context, StandingOrder order) async {
+    if (_opening) return;
+    final root = kuteRootContext(context);
+    if (root == null) return;
+    if (_slipOnTop(root)) return;
+    final container = ProviderScope.containerOf(root, listen: false);
+    return _rebuild(root, container, order, {
+      for (final o in container.read(standingOrdersProvider))
+        if (o.venue == order.venue &&
+            o.marketKey == order.marketKey &&
+            o.id != order.id)
+          o.id,
+    });
   }
 
   /// Opens the order (by [id], else the open one on [venue] and
@@ -255,14 +345,9 @@ abstract final class StandingOrderSlips {
   /// failed step on that market.
   static bool _stopOnSlip(ProviderContainer container, StandingOrder order) {
     if (order.state != StandingOrderState.failed) return false;
-    final progress = FundedOrdersNotifier.progressOn(
-        container.read(fundedOrdersProvider),
-        order.venue == StandingOrderVenue.predictions
-            ? OneBalanceVenue.predictions
-            : OneBalanceVenue.investing,
-        order.marketKey,
-        DateTime.now());
-    return progress != null && progress.failed;
+    return stopOn(container.read(fundedOrdersProvider), order.venue,
+            order.marketKey, DateTime.now()) !=
+        null;
   }
 
   static Future<T?> _guarded<T>(Future<T?> Function() run) async {
@@ -280,6 +365,7 @@ abstract final class StandingOrderSlips {
   /// locked on it, following what [follow] does not list.
   static Future<void> _rebuild(BuildContext root, ProviderContainer container,
       StandingOrder order, Set<String> follow) async {
+    if (debugOpenRebuilt case final open?) return open(order, follow);
     switch (order.venue) {
       case StandingOrderVenue.predictions:
         final slip = await _guarded(() => _predictionSlip(container, order));

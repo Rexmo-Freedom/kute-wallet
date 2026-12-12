@@ -1,3 +1,5 @@
+import 'package:kute/screens/shared/desk_lists.dart'
+    show ActivityDayColumns;
 import 'package:kute/screens/shared/orchestra_swap_refund_action.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/shared/multi_source_move_activity.dart';
@@ -153,6 +155,7 @@ import 'package:kute/screens/shared/animations/fade_in_slide.dart';
 import 'package:kute/screens/shared/animations/bouncy_touch.dart';
 import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/services/orchestra/bitcoin_receive_marks.dart';
+import 'package:kute/platform/platform_caps.dart';
 
 
 /// Rows an activity preview shows before "See all" (Home, Dollars, the
@@ -191,7 +194,13 @@ class TransactionList extends ConsumerStatefulWidget {
     this.showAll = false,
     this.onlyUsdb = false,
     this.emptyState,
+    this.columns = false,
   });
+
+  /// The Activity screen on EXPANDED: the day cards in masonry columns
+  /// (ActivityDayColumns, desk_lists.dart).
+  final bool columns;
+
   @override
   _TransactionListState createState() => _TransactionListState();
 }
@@ -254,7 +263,7 @@ class _TransactionListState extends ConsumerState<TransactionList> {
 
     try {
       final inAppReview = InAppReview.instance;
-      if (await inAppReview.isAvailable()) {
+      if (PlatformCaps.hasInAppReview && await inAppReview.isAvailable()) {
         await inAppReview.requestReview();
         TrackingService.track('review_prompted',
             params: const {'trigger': 'first_tx'});
@@ -397,6 +406,27 @@ class _TransactionListState extends ConsumerState<TransactionList> {
     // "Balances hidden" placeholder.
     if (sortedDates.isEmpty) {
       return widget.emptyState ?? buildNoTransactionsFound(context);
+    }
+
+    if (widget.columns) {
+      return ActivityDayColumns(
+        weights: [
+          for (final date in sortedDates) groupedTransactions[date]!.length + 2
+        ],
+        sections: [
+          for (final (i, date) in sortedDates.indexed)
+            FadeInSlide(
+              index: i,
+              child: ActivityDaySection(
+                day: date,
+                rows: [
+                  for (final tx in groupedTransactions[date]!)
+                    _buildUnifiedTransactionItem(tx, context, ref),
+                ],
+              ),
+            ),
+        ],
+      );
     }
 
     return Column(
@@ -667,7 +697,8 @@ class _AmountText extends StatelessWidget {
 /// prediction won or lost); every other amount is the primary text
 /// colour.
 Widget buildWalletActivityRow({
-  required Widget leading,
+  // Null: no tile and no gap (a market with no picture on the web).
+  required Widget? leading,
   required Widget title,
   required String subtitle,
   required String amount,
@@ -720,6 +751,28 @@ class ActivityRowStyle extends InheritedWidget {
   bool updateShouldNotify(ActivityRowStyle old) => old.compact != compact;
 }
 
+/// Rows under one mask their amounts WITH the balances, at the first
+/// privacy level already: the Dollars Overview's "Latest" on a laptop
+/// (dollars_overview_desk.dart), a list on a page of personal figures
+/// that are all dots by then. Every other list keeps the rule of the
+/// three levels (the deepest one masks the rows).
+class ActivityRowMask extends InheritedWidget {
+  const ActivityRowMask(
+      {super.key, this.withBalances = true, required super.child});
+
+  final bool withBalances;
+
+  static bool withBalancesOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ActivityRowMask>()
+          ?.withBalances ??
+      false;
+
+  @override
+  bool updateShouldNotify(ActivityRowMask old) =>
+      old.withBalances != withBalances;
+}
+
 /// A quiet note that leads a row's context line ("Paid from Bitcoin ·
 /// 14:21"): the home Activity folds the funding moves an action paid
 /// with into the action's row and says where the money came from here
@@ -763,7 +816,7 @@ class ActivityRowLayout extends InheritedWidget {
 const double kActivitySquareHeight = 140;
 
 class _TransactionRow extends ConsumerWidget {
-  final Widget leading;
+  final Widget? leading;
   final Widget title;
   final String subtitle;
   final String amount;
@@ -797,8 +850,10 @@ class _TransactionRow extends ConsumerWidget {
   final bool maskValues;
 
   /// The payee Branta verified when this send was confirmed, stored with
-  /// the payment (branta_payee_records.dart): the receipt adds "Verified
-  /// by Branta" under the title. Null for every other row.
+  /// the payment (branta_payee_records.dart): the row, the home square
+  /// and the Earlier line wear Send's verified tick after the title, and
+  /// the receipt adds "Verified by Branta" under it. Null for every other
+  /// row.
   final BrantaPayeeRecord? payee;
 
   const _TransactionRow({
@@ -817,18 +872,9 @@ class _TransactionRow extends ConsumerWidget {
     this.payee,
   });
 
-  /// [raw] with any sign the formatter put on it replaced by the row's.
-  String _signed(String raw) {
-    var body = raw.trimLeft();
-    while (body.isNotEmpty && '+-−'.contains(body[0])) {
-      body = body.substring(1).trimLeft();
-    }
-    return switch (flow) {
-      ActivityFlow.moneyIn => '+$body',
-      ActivityFlow.moneyOut => '−$body',
-      ActivityFlow.neutral => body,
-    };
-  }
+  /// [raw] signed as the row's amount ([activityAmountSigned]).
+  String _signed(String raw) =>
+      activityAmountSigned(raw, flow, settledLoss: amountColor != null);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -836,8 +882,12 @@ class _TransactionRow extends ConsumerWidget {
     // At the deepest balance-privacy level the activity feed stays
     // visible but every row's monetary value is masked. The dim
     // bullet string mirrors the headline balance's mask.
+    // Under an [ActivityRowMask] the first level masks them already.
+    final withBalances = ActivityRowMask.withBalancesOf(context);
     final valuesVisible = !maskValues ||
-        ref.watch(settingsProvider.select((s) => s.transactionValuesVisible));
+        ref.watch(settingsProvider.select((s) => withBalances
+            ? s.balanceVisible
+            : s.transactionValuesVisible));
     final shownAmount = valuesVisible ? _signed(amount) : '••••';
     final shape = ActivityRowLayout.of(context);
     if (shape != ActivityRowShape.row) {
@@ -851,8 +901,8 @@ class _TransactionRow extends ConsumerWidget {
       padding: EdgeInsets.symmetric(
           horizontal: 16.w, vertical: compact ? 13.h : 14.h),
       child: TransactionRowContent(
-        leading: _RowIconTile(child: leading),
-        title: title,
+        leading: leading == null ? null : _RowIconTile(child: leading!),
+        title: _checkedTitle(context),
         subtitle: Text.rich(
           TextSpan(children: [
             if (status != null) ...[
@@ -903,6 +953,26 @@ class _TransactionRow extends ConsumerWidget {
     );
     if (onTap == null) return row;
     return BouncyTouch(onTap: onTap!, child: row);
+  }
+
+  /// The title, with the tick "Verified by Branta" wears on Send after it
+  /// when the payee was verified ([payee]); the title alone otherwise.
+  Widget _checkedTitle(BuildContext context) {
+    if (payee == null) return title;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: title),
+        SizedBox(width: 4.w),
+        Icon(
+          Icons.verified_rounded,
+          key: const ValueKey('activity-branta-verified'),
+          size: 14.sp,
+          color: context.colors.success,
+          semanticLabel: context.l10n.sendVerifiedByBranta,
+        ),
+      ],
+    );
   }
 
   /// The home's square tile or plain row ([ActivityRowShape]). The amount
@@ -958,10 +1028,10 @@ class _TransactionRow extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _RowIconTile(child: leading),
+            if (leading != null) _RowIconTile(child: leading!),
             const Spacer(),
             if (statusText != null) statusText,
-            title,
+            _checkedTitle(context),
             SizedBox(height: 4.h),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -978,8 +1048,10 @@ class _TransactionRow extends ConsumerWidget {
         child: LayoutBuilder(builder: (context, box) {
           return Row(
             children: [
-              _RowIconTile(size: 36, child: leading),
-              SizedBox(width: 12.w),
+              if (leading != null) ...[
+                _RowIconTile(size: 36, child: leading!),
+                SizedBox(width: 12.w),
+              ],
               Expanded(
                 child: Row(
                   children: [
@@ -989,7 +1061,7 @@ class _TransactionRow extends ConsumerWidget {
                           style: TextStyle(
                               color: c.textSecondary, fontSize: 13.sp)),
                     ],
-                    Flexible(flex: 2, child: title),
+                    Flexible(flex: 2, child: _checkedTitle(context)),
                   ],
                 ),
               ),
@@ -1176,7 +1248,9 @@ class TransactionDetailHeader extends StatelessWidget {
     final c = context.colors;
     final face = row as _TransactionRow;
     return ReceiptHero(
-      leading: _RowIconTile(size: 56, child: face.leading),
+      leading: face.leading == null
+          ? null
+          : _RowIconTile(size: 56, child: face.leading!),
       title: face.title,
       amount: _AmountText(
         amount: face._signed(face.amount),
@@ -1220,6 +1294,42 @@ ReceiptFact _statusFact(BuildContext context, String text, Color? color) =>
 /// the hero's quiet line).
 ReceiptFact _dateFact(BuildContext context, String date) =>
     ReceiptFact(label: context.l10n.date, value: date);
+
+/// [raw] with any sign the formatter put on it replaced by the row's:
+/// money in carries "+"; money out carries no sign, the plain amount in
+/// white (founder, 7 December 2026: "the receives yes have a plus its ok.
+/// the spends do not have the - jsut white thats it"). Only a settled
+/// loss, the one money out drawn in red ([settledLoss]), keeps its "−":
+/// there the sign is the result.
+@visibleForTesting
+String activityAmountSigned(String raw, ActivityFlow flow,
+    {bool settledLoss = false}) {
+  var body = raw.trimLeft();
+  while (body.isNotEmpty && '+-−'.contains(body[0])) {
+    body = body.substring(1).trimLeft();
+  }
+  return switch (flow) {
+    ActivityFlow.moneyIn => '+$body',
+    ActivityFlow.moneyOut => settledLoss ? '−$body' : body,
+    ActivityFlow.neutral => body,
+  };
+}
+
+/// Where a bitcoin payment of the spending wallet opens on a block explorer.
+/// A deposit that arrived on-chain opens its chain transaction on mempool,
+/// the same page its arriving row opened before the bitcoin was added (founder,
+/// 7 December 2026). Every other payment opens on Sparkscan.
+@visibleForTesting
+Uri sparkBitcoinExplorerUri(
+    {required String sparkPaymentId, String? depositTxId}) {
+  if (depositTxId != null && depositTxId.isNotEmpty) {
+    return Uri.parse('https://mempool.space/tx/$depositTxId');
+  }
+  final cleanId = sparkPaymentId.contains(':')
+      ? sparkPaymentId.split(':').first
+      : sparkPaymentId;
+  return Uri.parse('https://sparkscan.io/tx/$cleanId?network=mainnet');
+}
 
 /// Opens a block explorer the way every receipt does: the in-app browser,
 /// else the external one.
@@ -5840,13 +5950,9 @@ void _showSparkTxDetails(
                       // Sal button shares the card, unless it failed.
                       ReceiptBarAction(
                         label: context.l10n.activityViewOnBlockchain,
-                        onPrimary: () {
-                          final cleanId = sparkPaymentId.contains(':')
-                              ? sparkPaymentId.split(':').first
-                              : sparkPaymentId;
-                          _openExplorer(Uri.parse(
-                              'https://sparkscan.io/tx/$cleanId?network=mainnet'));
-                        },
+                        onPrimary: () => _openExplorer(sparkBitcoinExplorerUri(
+                            sparkPaymentId: sparkPaymentId,
+                            depositTxId: onChainTxId)),
                         share: payment?.status == breez.PaymentStatus.failed
                             ? null
                             : moneyReceiptShare(

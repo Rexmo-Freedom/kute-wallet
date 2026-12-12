@@ -271,9 +271,14 @@ void main() {
       (tester) async {
     await _pumpSlip(tester);
     expect(find.text('Payout if you win'), findsOneWidget);
-    // The whole wallet's balance under the figure; a stake is typed, so
-    // no minimum.
-    expect(find.text(r'Available $100.00'), findsOneWidget);
+    // What Max would write under the figure (founder, 8 December 2026):
+    // the stake $100 of cash funds once the venue's fee is counted, not
+    // the cash itself. A stake is typed, so no minimum.
+    final max = PolymarketFeeTerms.worstCase
+        .maxNotionalFor(100, 0.5, reserve: 0.01);
+    expect(max, lessThan(100));
+    expect(find.text('Available \$${max.toStringAsFixed(2)}'), findsOneWidget);
+    expect(find.text(r'Available $100.00'), findsNothing);
     expect(find.text(r'Minimum $1.00'), findsNothing);
     expect(find.text('Limit'), findsNothing);
     expect(find.text('Estimated shares'), findsNothing);
@@ -332,16 +337,11 @@ void main() {
     await tester.ensureVisible(find.byIcon(Icons.add_rounded));
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
-    // The order's details open in a bottom sheet, never in place.
-    expect(find.text('Until canceled'), findsNothing);
-    await tester.ensureVisible(find.text('Details'));
-    await tester.tap(find.text('Details'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('slip-detail-sheet')), findsOneWidget);
+    // The order's rows are the page's summary card, in place (the
+    // Advanced redesign: no Details sheet).
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('bet-slip-advanced-summary')));
     expect(find.text('Until canceled'), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('slip-detail-sheet')), findsNothing);
     expect(find.textContaining(r'Place $35.00 limit at'), findsOneWidget);
     await tester.tap(find.byType(KuteBackButton));
     await tester.pumpAndSettle();
@@ -691,11 +691,21 @@ void main() {
         r'Minimum $1.00');
     expect(placeEnabled(), isTrue);
 
+    final available = tester
+        .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+        .trailingCaption;
     await tester.tap(find.bySemanticsLabel('Use maximum'));
     await tester.pumpAndSettle();
     const terms = PolymarketFeeTerms.worstCase;
     final fundable = terms.maxNotionalFor(60, 0.5, reserve: 0.01);
-    expect(double.parse(typed()), (fundable * 100).floorToDouble() / 100);
+    expect(double.parse(typed()), fundable);
+    // The line beside it is that figure, before the tap and after.
+    expect(available, 'Available \$${fundable.toStringAsFixed(2)}');
+    expect(
+        tester
+            .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
+            .trailingCaption,
+        available);
     // A stake over the minimum: just the figure, no minimum line.
     expect(infoLine(), findsNothing);
     expect(placeEnabled(), isTrue);

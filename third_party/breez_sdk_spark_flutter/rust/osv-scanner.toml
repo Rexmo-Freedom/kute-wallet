@@ -1,0 +1,16 @@
+# The dependency scan skips this one lockfile (founder, 7 December 2026).
+#
+# Cargo.lock in this folder is Breez's own, copied with the rest of the
+# package (see ../VENDORED.md). We do not build from it: iOS and Android use
+# Breez's precompiled binaries and web uses Breez's wasm build, so nothing we
+# change here changes what ships. What it lists gets fixed by taking a new
+# Breez SDK release. Before the package was vendored it came from git and
+# the scan never saw this file, so this is the coverage `main` has.
+#
+# Applies to this folder only. When the Breez SDK is re-vendored, delete
+# this file, run `osv-scanner scan source --recursive .` and see what is
+# left before putting it back.
+[[PackageOverrides]]
+ecosystem = "crates.io"
+vulnerability.ignore = true
+reason = "Breez's own lockfile, vendored unchanged; not built by us. Fixed by a Breez SDK update."

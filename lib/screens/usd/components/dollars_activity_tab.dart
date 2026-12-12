@@ -21,9 +21,10 @@
 //     the Portfolio's squares (PortfolioRowLayout.square: the logo, the P&L
 //     % in colour, the name and the value large), two by two in the home's
 //     "Latest" grid (ActivitySquareGrid); an odd last one, one alone
-//     included, is one full-width compact card under them, never a lone
-//     half square (PortfolioPositionSquares, the no-orphan rule; founder,
-//     6 November 2026), as on the Portfolio. THE SAME CARDS as the
+//     included, is one full-width card under them, never a lone half
+//     square (PortfolioPositionSquares, the no-orphan rule; founder, 6
+//     November 2026), as on the Portfolio; since 1 December 2026 that card
+//     is the lone card with the market's own line (position_rows.dart). THE SAME CARDS as the
 //     Portfolio's Positions (PortfolioPositionSquares.holdings; founder, 11
 //     November 2026, on 2.2.0 (106), of a prediction whose Portfolio card
 //     read "Yes · Fed Decision in December" over its chance bar and whose
@@ -49,12 +50,35 @@
 //     was opened (the open P&L engine's series, its last point that
 //     figure; the split fill, the dashed line at zero, no scrub, no range
 //     row). A tap opens the Portfolio on Positions. Nothing open: no card.
+//     ONE SWITCH ON IT (founder, 8 December 2026, on the open profits
+//     line alone saying little while a position is new or flat: "Do it
+//     then"): on a phone and a tablet the card's name is the app's switch
+//     (DollarsChartSwitch, the laptop's chart card's own, one pick for
+//     both, kept for the session and never stored, as the Portfolio's
+//     section), "Balance" | "Open profits". It opens on Open profits, the
+//     card it always was. Balance is the Dollars balance now over its
+//     line on the range the Dollars balance chart is on (the past month
+//     to start), at the same plot height, still: no period picker on the
+//     compact card (the Portfolio's own is one tap away). No balance
+//     history: no switch, the card as before. Still no card with nothing
+//     open. Balances hidden: the figure is dots on either side.
 //     A prediction whose cost is not known yet (just filled, listed before
 //     its entry is priced: PolymarketPosition.costKnown) writes no P&L on
 //     its card and counts for none in the figure or on the line, never its
 //     whole value as a profit (founder, 11 November 2026, on 2.2.0 (106):
 //     "Open profits +$14.85" over a $14.85 prediction down $0.14); alone,
 //     no card.
+//
+// WAITING ORDERS (founder, 1 December 2026): under the open positions, an
+// order resting at a venue that is not a position's protection is a card
+// of the lone card's family (waiting_order_cards.dart), under its own small
+// "Waiting" heading in this page's heading style: at most
+// [kDollarsWaitingCards], biggest first, then "View orders" (the Portfolio
+// on P&L charts, where every resting order is listed) when more remain. The
+// desk cards' shape on EXPANDED (the column and the stacked hero). Waiting
+// orders alone count as something held (no Sal, no "Start investing"
+// bar); the "Open positions" heading only over positions. Not on a market
+// page's column. A tap opens the order screen (waiting_order_sheet.dart).
 //
 // IN PROGRESS FIRST (founder, 9 November 2026: "On the Overview we must
 // show exactly there what bets or investments are in progress of being
@@ -104,16 +128,62 @@
 //     itself (StandingOrdersNotifier.settleInvestingFromFills: Sal's
 //     "Order placed", its slip closes).
 //
-// A FILLED ORDER HANDS OVER ONCE (founder, 10 November 2026: sold, the
-// Overview still showed "Prediction placed"). The moment its position
-// lists, or is being sold or was sold (a prediction's token, an Investing
-// perp closing or closed by a fill, [dollarsHlCloses]), the order is
-// handed over ([dollarsHandedOverProvider], for the app's session, so
-// leaving the Overview and coming back changes nothing): its own card
-// never returns, a sold or closed position brings nothing back
-// ([dollarsEndedOrders]), and the tab rebuilds itself when the next hold
-// ends ([dollarsNextHoldEnd]), so nothing outlives its hold. Failed or
-// cancelled, the order goes (Sal says so, standing_order_toasts.dart).
+// A FILLED ORDER ENDS ONCE (founder, 10 November 2026: sold, the Overview
+// still showed "Prediction placed"). The moment its position is being sold
+// or was sold (a prediction's token, an Investing perp closing or closed by
+// a fill, [dollarsHlCloses]) or its result is in (a settled prediction),
+// the order has ended ([dollarsEndedOrders]): its own card never returns
+// and a sold or closed position brings nothing back. Until then, within
+// its card hold, its slot stays whatever a read says (founder, 1 December
+// 2026: "after placing prediction or hyperliquid bet, when it is still
+// thinking it shows up and disappears constantly"): the listed position
+// where a read lists it, the order's own card from the fill's figures where
+// a lagging read leaves it out, never nothing. The tab rebuilds itself when
+// the next hold ends ([dollarsNextHoldEnd]), so nothing outlives its hold.
+// Cancelled, the order goes (Sal says so, standing_order_toasts.dart).
+//
+// NOT PLACED, THE CARD STAYS (founder, 8 December 2026, of a prediction he
+// confirmed whose funding failed with nothing moved; its ticket said
+// "Could not place prediction" over "Try again" and the Overview showed
+// nothing: "tried to place and it failed. it should show in the overview
+// the failed prediction"). Until then a failed order's card went with it.
+// Now a prediction or an Investing order that could not be placed keeps
+// its card, in the slot it held while placing, the same card with only
+// the word changed: "Could not place prediction" / "Order not placed" in
+// place of "Placing" ([standingOrderFailedLine], existing strings, the
+// plain status style: no colour, badge or banner). Where its position is
+// already listed (the order was adding to it) the listed card stays the
+// card and says it (PortfolioRowStatusScope), as it said Placing.
+//
+//   * ONE TRUTH WITH THE TICKET: the card is there exactly while the
+//     order's ticket would still say it could not be placed
+//     (StandingOrderSlips.stopsShown: the funded order's stop on that
+//     market, the record the bet slip and the order ticket draw their
+//     notice and their "Try again" from). So it leaves when the person
+//     tries again (that try's Placing card takes the slot), when another
+//     order on the market is accepted, when the ticket's own time for the
+//     notice is up (FundedOrdersNotifier.stopStepsFor), and never later
+//     than a day after (StandingOrderSlips.failedShownFor); after a
+//     restart it is there if the ticket still says so, gone otherwise. The
+//     tab rebuilds itself when that time ends ([dollarsNextHoldEnd]). An
+//     order the person cancelled, or one placed after all, shows nothing
+//     ([dollarsFailedOrders]);
+//   * WHAT IT SAYS comes from the order's own record, kept failed
+//     (standing_orders_provider.dart): the market, its picture, the side,
+//     the stake. A stop with no order on record (one from before this, or
+//     cut short by the app closing before it was queued) draws the card
+//     from what the ticket recorded of it (its short name, side and stake,
+//     [dollarsStopOrder]) and opens nothing;
+//   * A TAP opens the order's ticket again on that market, on its notice
+//     and its "Try again" (StandingOrderSlips.reopenFailed); nothing is
+//     retried or moved by the card, only by that button under its own
+//     Confirm;
+//   * it counts as something held for the empty state (no "No open
+//     positions", no "Start investing" while one is shown) and toward the
+//     four, and as a position nowhere else: not in the Open profits card,
+//     the totals or the Portfolio. A market page's column leaves out its
+//     own market's, as it does its position ([DollarsActivityTab.exclude]).
+//     Sal's toast for a failure is as it was.
 // A perp closed in full leaves the squares the moment the close fills, not
 // on the next account read (hlPositionsAfterCloses,
 // hyperliquid_trading_provider.dart; founder, 10 November 2026, on 2.2.0
@@ -128,8 +198,24 @@
 // The newest actions no longer list here (the "Latest" card, gone 8
 // November 2026): the full activity is the Portfolio's, which the bar opens.
 //
+// ON A LAPTOP ONLY, both of the above are reversed (founder, 8 December
+// 2026, of one enormous Open profits chart beside one position card: "on
+// desktop we can for sure make the overview more interesting right?", then
+// "do it now"): where the Overview splits ([dollarsOverviewDesk]) it is a
+// dashboard (dollars_overview_desk.dart): figures, one chart card at a
+// sane height (Balance or Open profits), "Moving now" and "Trending
+// predictions" side by side on the left, and in the column at the right
+// the open positions as they were, then "Latest" (the newest actions,
+// [DollarsActivityTab.latest]) with its "See all". Nothing held: the same
+// dashboard, with "No open positions" and its "Start investing" in the
+// column. A phone, MEDIUM and the stacked Overview of a narrow EXPANDED
+// window keep the two decisions above, untouched.
+//
 // NOTHING OPEN: the app's empty state, Sal over "No open positions" (founder,
-// 8 November 2026: "when nothing on overview show Sal").
+// 8 November 2026: "when nothing on overview show Sal"). Not on a market
+// page's column whose own position is open and the only one: that position
+// is the row above the list, so the list draws nothing (founder, 7 December
+// 2026; DollarsActivityTab.exclude).
 //
 // ONE EDGE FOR EVERY BLOCK (founder, 5 November 2026: "different size
 // here"): the squares and the P&L card stand on the page's 16 gutters; the
@@ -142,9 +228,11 @@
 // 2026: "it's on the bottom button").
 //
 // Analytics: nothing new. A square's tap sends the Portfolio row's own
-// `open_investments_position_tapped`.
+// `open_investments_position_tapped`. A card on its way or not placed
+// sends none of its own (the ticket it opens sends its own, as ever).
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -154,6 +242,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart' show HlFill;
+import 'package:kute/platform/kute_layout.dart';
+import 'package:kute/platform/kute_wide_frames.dart'
+    show
+        kuteBrowseListInset,
+        kuteBrowsePagePadding,
+        kuteDeskNavFrom,
+        kuteDeskNavGap,
+        kuteDeskNavMinWidth,
+        kuteDeskNavWidthFor,
+        kuteWindowIsExpanded,
+        kuteWindowWidth;
+import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
+    show KuteTopBarActions;
 import 'package:kute/providers/hyperliquid_trading_provider.dart'
     show hyperliquidDisplayTradingProvider;
 import 'package:kute/providers/open_pnl_history_provider.dart'
@@ -174,14 +275,19 @@ import 'package:kute/screens/portfolio/components/portfolio_pnl_chart.dart'
     show pnlResultColor;
 import 'package:kute/screens/portfolio/components/position_rows.dart'
     show
+        PortfolioDeskCardsSkeleton,
+        PortfolioPositionDeskCards,
         PortfolioPositionSquares,
         PortfolioRowStatusScope,
         PortfolioSquaresSkeleton;
+import 'package:kute/screens/portfolio/components/waiting_order_cards.dart'
+    show WaitingOrdersSection, watchWaitingOrders;
 import 'package:kute/screens/portfolio/investments_portfolio.dart'
     show PortfolioSection;
 import 'package:kute/screens/portfolio/open_investments_screen.dart'
     show
         dollarsOpenPnl,
+        openPnlPercent,
         portfolioOpenPnl,
         portfolioOpenRanked,
         portfolioVenueLists;
@@ -190,7 +296,7 @@ import 'package:kute/screens/portfolio/portfolio_filters.dart'
 import 'package:kute/screens/shared/no_activity_state.dart';
 import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/charts/kute_chart_format.dart'
-    show kuteChangeSign;
+    show kuteChangeSign, kuteSignedPercent;
 import 'package:kute/screens/shared/charts/kute_trend_chart.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
 import 'package:kute/screens/shared/kute_skeleton.dart';
@@ -198,14 +304,35 @@ import 'package:kute/screens/shared/rolling_number_text.dart';
 import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/screens/shared/standing_orders_section.dart'
-    show StandingOrderRow, standingOrderStageLine;
+    show StandingOrderRow, standingOrderFailedLine, standingOrderStageLine;
+import 'package:kute/services/one_balance/funded_orders.dart'
+    show FundedOrderRecord, FundedOrdersNotifier, fundedOrdersProvider;
+import 'package:kute/services/one_balance/one_balance_state.dart'
+    show OneBalanceVenue;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
+import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
+    show
+        DollarsChartSwitch,
+        DollarsDeskChart,
+        DollarsDeskLatest,
+        DollarsOverviewDesk,
+        dollarsBalanceLine,
+        dollarsChartShown,
+        dollarsDeskChartProvider,
+        dollarsOverviewDesk;
 import 'package:kute/screens/usd/usd_account_screen.dart'
-    show openInvestmentsPortfolio;
+    show
+        UsdAccountActionBar,
+        dollarsOverviewEmptyProvider,
+        dollarsOverviewHoldsProvider,
+        openInvestmentsPortfolio;
 import 'package:kute/theme/app_theme.dart';
 
 /// The open positions drawn as squares, at most.
 const int kDollarsActivitySquares = 4;
+
+/// The waiting orders drawn under them, at most (founder, 1 December 2026).
+const int kDollarsWaitingCards = 2;
 
 /// The compact P&L line's height, design units.
 const double kDollarsPnlPlotHeight = 64;
@@ -214,16 +341,11 @@ const double kDollarsPnlPlotHeight = 64;
 /// the Overview, from the fill ([dollarsPinnedRanked]).
 const Duration kDollarsFilledHold = Duration(minutes: 5);
 
-/// How long a filled standing order's card waits for its position to list,
-/// from the fill; it hands over sooner the moment the position lists or is
-/// sold (see the file header).
+/// How long a filled standing order holds its slot, from the fill: the
+/// listed position where a read lists it, else its own card (a read that
+/// lags never empties it); it ends sooner the moment the position is sold
+/// or its result is in (see the file header).
 const Duration kDollarsFilledCardHold = Duration(seconds: 90);
-
-/// The filled standing orders whose card has handed over to its position
-/// (the position listed, or its token was being sold or sold): their card
-/// never comes back, for the app's session. Filled by the Overview as it
-/// builds ([dollarsHandingOver]); a plain set, read and never watched.
-final dollarsHandedOverProvider = Provider<Set<String>>((ref) => <String>{});
 
 /// The Overview's clock (a test's own).
 final dollarsOverviewClockProvider =
@@ -291,39 +413,113 @@ bool _dollarsStandingSold(StandingOrder order, Set<String> selling,
         dollarsStandingPlacesInto(order, e.key));
 
 /// One square of the Overview: the position row key it shows, and the
-/// standing order placing into it, if any (see the file header).
+/// standing order placing into it, or the one that could not be placed
+/// ([StandingOrderState.failed]), if any (see the file header).
 typedef DollarsOverviewSlot = ({String id, StandingOrder? order});
+
+/// What the id of an order drawn from its stop alone starts with
+/// ([dollarsStopOrder]): it is on no record, so its card opens nothing.
+const String kDollarsStopOrderId = 'stop:';
+
+/// The order a stop is of, from what the ticket recorded of it alone
+/// ([stop]'s label: the market's short name, the side in the ticket's
+/// word, the stake), for a card with no order on record to draw from (see
+/// the file header). Never placed, never kept: only drawn.
+StandingOrder dollarsStopOrder(FundedOrderRecord stop) => StandingOrder(
+      id: '$kDollarsStopOrderId${stop.id}',
+      walletId: '',
+      venue: stop.label.venue == OneBalanceVenue.predictions
+          ? StandingOrderVenue.predictions
+          : StandingOrderVenue.investing,
+      marketKey: stop.label.marketKey,
+      marketTitle: stop.label.market,
+      sideLabel: stop.label.side,
+      isBuy: true,
+      size: 0,
+      approvedPrice: 0,
+      amountUsd: stop.label.orderUsd,
+      orderKind: 'market',
+      state: StandingOrderState.failed,
+      createdAt: stop.createdAt,
+      updatedAt: stop.updatedAt,
+    );
+
+/// The orders that could not be placed and whose ticket still says so
+/// ([stops]: StandingOrderSlips.stopsShown, one per venue and market),
+/// each as the order to draw its card from (see the file header). The
+/// stop's own order is the newest on its market that changed since the
+/// stop's funding began: failed, it is the card; still on its way, its
+/// Placing card is; placed after all, or cancelled by the person,
+/// nothing. No order since then on record: the stop's own facts
+/// ([dollarsStopOrder]). Pure for the tests.
+List<StandingOrder> dollarsFailedOrders(
+    List<StandingOrder> all, List<FundedOrderRecord> stops) {
+  final failed = <StandingOrder>[];
+  for (final stop in stops) {
+    final venue = stop.label.venue == OneBalanceVenue.predictions
+        ? StandingOrderVenue.predictions
+        : StandingOrderVenue.investing;
+    StandingOrder? own;
+    for (final o in all) {
+      if (o.venue == venue &&
+          o.marketKey == stop.label.marketKey &&
+          !o.updatedAt.isBefore(stop.createdAt)) {
+        own = o;
+      }
+    }
+    if (own == null) {
+      failed.add(dollarsStopOrder(stop));
+    } else if (own.state == StandingOrderState.failed) {
+      failed.add(own);
+    }
+  }
+  return failed;
+}
 
 /// The Overview's slots in order (see the file header): first the
 /// standing orders, newest first, one slot per position: every open one
-/// on a venue shown, and one filled within [kDollarsFilledCardHold] that
-/// has not [ended] and whose position is [listed] or, not listed yet,
-/// that has not [handedOver]; then the positions of [ranked] in
-/// [dollarsPinnedRanked]'s order, each once. Not cut to the four: a slot
-/// whose row is not there is skipped by the tab. Pure for the tests.
+/// on a venue shown, one filled within [kDollarsFilledCardHold] that
+/// has not [ended], whether a read lists its position now or not (a read
+/// that lags never takes its card away), and one that could not be
+/// placed while its ticket says so ([failed], [dollarsFailedOrders]: in
+/// the slot it held while placing; a newer order on its market takes it);
+/// then the positions of [ranked] in [dollarsPinnedRanked]'s order, each
+/// once. Not cut to the four: a slot whose row is not there is skipped by
+/// the tab. Pure for the tests.
 List<DollarsOverviewSlot> dollarsOverviewSlots(
   List<String> ranked,
   List<StandingOrder> all, {
   required Set<String> listed,
   required DateTime now,
-  Set<String> handedOver = const {},
   Set<String> ended = const {},
+  List<StandingOrder> failed = const [],
   bool predictions = true,
   bool investing = true,
 }) {
   final slots = <DollarsOverviewSlot>[];
   final taken = <String>{};
-  for (final o in all.reversed) {
-    if (!(o.venue == StandingOrderVenue.predictions ? predictions : investing)) {
+  // The failed ones on no record (drawn from their stop) stand among the
+  // rest where their time puts them.
+  final failedIds = {for (final f in failed) f.id};
+  var orders = all;
+  for (final f in failed) {
+    if (all.any((o) => o.id == f.id)) continue;
+    if (identical(orders, all)) orders = [...all];
+    final at = orders.indexWhere((o) => o.createdAt.isAfter(f.createdAt));
+    orders.insert(at < 0 ? orders.length : at, f);
+  }
+  for (final o in orders.reversed) {
+    if (!(o.venue == StandingOrderVenue.predictions
+        ? predictions
+        : investing)) {
       continue;
     }
     final id = dollarsStandingSlotId(o, listed);
     if (taken.contains(id)) continue;
     final placed = o.state == StandingOrderState.filled &&
         now.difference(o.updatedAt) < kDollarsFilledCardHold &&
-        !ended.contains(o.id) &&
-        (listed.contains(id) || !handedOver.contains(o.id));
-    if (!o.isOpen && !placed) continue;
+        !ended.contains(o.id);
+    if (!o.isOpen && !placed && !failedIds.contains(o.id)) continue;
     taken.add(id);
     slots.add((id: id, order: o));
   }
@@ -334,36 +530,21 @@ List<DollarsOverviewSlot> dollarsOverviewSlots(
 }
 
 /// The ids of the filled orders of [all] whose position is being sold
-/// ([selling], position ids) or was sold after the order was accepted
-/// ([soldAt], position id to the latest sale): they never say placed
-/// again, listed or not. Pure for the tests.
+/// ([selling], position ids), was sold after the order was accepted
+/// ([soldAt], position id to the latest sale) or has its result in
+/// ([settled], position ids): they never say placed again, listed or not.
+/// Pure for the tests.
 List<String> dollarsEndedOrders(
   List<StandingOrder> all, {
   Set<String> selling = const {},
   Map<String, DateTime> soldAt = const {},
+  Set<String> settled = const {},
 }) =>
     [
       for (final o in all)
         if (o.state == StandingOrderState.filled &&
-            _dollarsStandingSold(o, selling, soldAt))
-          o.id,
-    ];
-
-/// The ids of the filled orders of [all] whose card hands over now: their
-/// position is [listed], is being sold ([selling], position ids), or was
-/// sold after the order was accepted ([soldAt], position id to the latest
-/// sale). Pure for the tests.
-List<String> dollarsHandingOver(
-  List<StandingOrder> all, {
-  required Set<String> listed,
-  Set<String> selling = const {},
-  Map<String, DateTime> soldAt = const {},
-}) =>
-    [
-      for (final o in all)
-        if (o.state == StandingOrderState.filled &&
-            (listed.any((id) => dollarsStandingPlacesInto(o, id)) ||
-                _dollarsStandingSold(o, selling, soldAt)))
+            (_dollarsStandingSold(o, selling, soldAt) ||
+                settled.any((id) => dollarsStandingPlacesInto(o, id))))
           o.id,
     ];
 
@@ -385,19 +566,27 @@ Map<String, DateTime> dollarsHlCloses(List<HlFill> fills) {
 
 /// When the Overview next changes on its own: the earliest end, after
 /// [now], of a filled order's card hold ([kDollarsFilledCardHold]) or slot
-/// hold ([kDollarsFilledHold]); null when none is running. Pure for the
-/// tests.
+/// hold ([kDollarsFilledHold]), or of the time a ticket still says an
+/// order could not be placed ([stops], StandingOrderSlips.stopsShown: the
+/// instant after its last, when its card leaves); null when none is
+/// running. Pure for the tests.
 DateTime? dollarsNextHoldEnd(List<StandingOrder> all,
-    {required DateTime now}) {
+    {required DateTime now, List<FundedOrderRecord> stops = const []}) {
   DateTime? next;
+  void end(DateTime at) {
+    if (at.isAfter(now) && (next == null || at.isBefore(next!))) next = at;
+  }
+
   for (final o in all) {
     if (o.state != StandingOrderState.filled) continue;
     for (final hold in const [kDollarsFilledCardHold, kDollarsFilledHold]) {
-      final end = o.updatedAt.add(hold);
-      if (end.isAfter(now) && (next == null || end.isBefore(next))) {
-        next = end;
-      }
+      end(o.updatedAt.add(hold));
     }
+  }
+  for (final stop in stops) {
+    end(stop.updatedAt
+        .add(FundedOrdersNotifier.stopStepsFor)
+        .add(const Duration(milliseconds: 1)));
   }
   return next;
 }
@@ -419,21 +608,124 @@ List<String> dollarsPinnedRanked(List<String> ranked, List<StandingOrder> all,
       }
     }
   }
-  return [...pinned, for (final id in ranked) if (!pinned.contains(id)) id];
+  return [
+    ...pinned,
+    for (final id in ranked)
+      if (!pinned.contains(id)) id
+  ];
+}
+
+/// THE OVERVIEW ON A LAPTOP (founder, 25 November 2026: "Open activity I
+/// still don't like", "this must be better cards"): two columns, what you
+/// look at on the left, what you hold on the right. The Open profits card
+/// is the hero, the content's left side from its first line down to the
+/// floating bar (at least [kDollarsOverviewHeroMinHeight] tall), its line
+/// filling the card; the open positions are the "Open positions" column
+/// Investing and Predictions show at the content's right (same width,
+/// same place, the same desk cards), so nothing jumps between the three.
+/// Where the hero would be narrower than [kDollarsOverviewHeroMinWidth]
+/// beside the column (a 900 to 921 window) the hero stands
+/// [kDollarsOverviewStackedHeroHeight] tall over the positions instead.
+const double kDollarsOverviewHeroMinWidth = 420;
+const double kDollarsOverviewHeroMinHeight = 360;
+const double kDollarsOverviewStackedHeroHeight = 380;
+
+/// Whether the Overview on a window [window] wide is the hero beside the
+/// positions column (see [kDollarsOverviewHeroMinWidth]): always with the
+/// left navigation, else when the hero keeps its least width. Pure for
+/// the tests.
+bool dollarsOverviewSplits(double window) {
+  if (window >= kuteDeskNavMinWidth) return true;
+  final hero = window -
+      // A browser's navigation from where EXPANDED starts.
+      (window >= kuteDeskNavFrom
+          ? kuteDeskNavWidthFor(window) + kuteDeskNavGap * 2 + 1
+          : 0) -
+      kuteBrowsePagePadding * 2 -
+      KuteLayout.paneWidth -
+      KuteLayout.paneGap -
+      kuteBrowseListInset * 2;
+  return hero >= kDollarsOverviewHeroMinWidth;
 }
 
 /// The Overview pill's page (see the file header). One scroll, the nested
 /// scroll's inner list, so the Dollars header collapses over it as over the
 /// venues' lists.
+///
+/// [inPane]: the Dollars page's right column on EXPANDED, under Investing
+/// and Predictions (usd_account_screen.dart): the same blocks as a plain
+/// column, no scroll of its own and no room for the dock under it (the
+/// pane holds both). It tells [onHeld] whether it holds anything (open
+/// positions, or their loading): with nothing, the page draws no column.
+///
+/// [wide]: the Overview pill on EXPANDED, the left pane (founder, 24 and
+/// 25 November 2026: "Overview is open positions"; round two's grid): the
+/// same cards on the pane's grid (market_groups.dart, marketSquaresPerRow),
+/// up to four in one row when four fit at a phone square's width, else two
+/// by two as on a phone, the Open profits card across the grid under them;
+/// nothing open, the phone's Sal centred in the pane close under the pills.
 class DollarsActivityTab extends ConsumerStatefulWidget {
-  const DollarsActivityTab({super.key});
+  const DollarsActivityTab(
+      {super.key,
+      this.inPane = false,
+      this.wide = false,
+      this.onHeld,
+      this.pnl = true,
+      this.latest = false,
+      this.startInvesting = true,
+      this.exclude = const {}});
+
+  /// Positions left out by id (`hl-BTC`, a builder dex's `hl-xyz:NVDA`,
+  /// `hl-spot-HYPE`, `poly-<token>`: the rows' own keys,
+  /// open_investments_screen.dart): a market page's column, whose own
+  /// position card is above the list (founder, 7 December 2026, of a
+  /// position listed there twice: "do not show it twice. Just show the
+  /// ammoutn we have please"). An order placing into a left-out position
+  /// draws no card either. When a left-out position is open and nothing
+  /// else is, the list draws nothing: no heading, and no "No open
+  /// positions" under the page's own position.
+  final Set<String> exclude;
+
+  /// The empty state's "Start investing" (the Dollars page's Overview).
+  /// A market page that lists the positions under its chart leaves it out.
+  final bool startInvesting;
+
+  final bool inPane;
+  final bool wide;
+
+  /// [inPane] only: whether the column carries the Open profits card
+  /// under the positions; not beside the Overview's hero, which is it.
+  final bool pnl;
+
+  /// [inPane] only: "Latest" under the positions, the newest actions with
+  /// their "See all" ([DollarsDeskLatest]): the Overview's own column on a
+  /// laptop (founder, 8 December 2026; see the file header).
+  final bool latest;
+
+  /// [inPane] only: whether the column holds anything, after each change.
+  final ValueChanged<bool>? onHeld;
+
+  /// The Open profits line's height on the [wide] pane, design units.
+  static const double widePlotHeight = 180;
+
+  /// Nothing open on the [wide] pane: the room between the pills and
+  /// Sal, design units.
+  static const double wideEmptyTop = 40;
 
   @override
-  ConsumerState<DollarsActivityTab> createState() =>
-      _DollarsActivityTabState();
+  ConsumerState<DollarsActivityTab> createState() => _DollarsActivityTabState();
 }
 
 class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
+  /// What [DollarsActivityTab.onHeld] was last told.
+  bool? _toldHeld;
+  bool? _toldEmpty;
+
+  /// What [dollarsOverviewHoldsProvider] was last told (null is an answer
+  /// of its own: not known yet), and whether it was told at all.
+  bool? _toldHolds;
+  bool _toldHoldsOnce = false;
+
   /// Rebuilds the tab when the next hold ends ([dollarsNextHoldEnd]).
   Timer? _holdTimer;
   DateTime? _holdTimerAt;
@@ -456,13 +748,129 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     super.dispose();
   }
 
+  /// The Overview on EXPANDED (see [dollarsOverviewSplits]).
+  Widget _wideOverview(BuildContext context,
+      {required List<Widget> squares,
+      required bool loading,
+      required Widget? empty,
+      Widget? waiting}) {
+    // The dashboard (founder, 8 December 2026; see the file header): the
+    // positions, or their empty state, are the column at the right.
+    if (dollarsOverviewDesk(kuteWindowWidth(context))) {
+      return const DollarsOverviewDesk();
+    }
+    final clearance = SizedBox(height: 24.h + kuteDockScrollClearance(context));
+    const physics =
+        AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
+    if (empty != null) {
+      // Nothing open: the phone's Sal centred in the pane, close under the
+      // pills (never floating in the middle of an empty pane), still
+      // pulling to refresh.
+      return CustomScrollView(
+        key: const ValueKey('dollars-activity-list'),
+        physics: physics,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: DollarsActivityTab.wideEmptyTop),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: KuteLayout.paneWidth),
+                  child: empty,
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(child: clearance),
+        ],
+      );
+    }
+    // The hero's top on the positions column's first line (its 8 and
+    // the heading's 14) beside the left navigation; under the pills (900
+    // to 1099) the pills' row is above it already. Its foot above the
+    // floating bar.
+    final top = kuteWindowWidth(context) >= kuteDeskNavFrom
+        ? 8.h + 14.h
+        : 0.0;
+    final foot = kuteDockScrollClearance(context) + 8.h;
+    if (dollarsOverviewSplits(kuteWindowWidth(context))) {
+      return LayoutBuilder(
+        builder: (context, box) => CustomScrollView(
+          key: const ValueKey('dollars-activity-list'),
+          physics: physics,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16.w, top, 16.w, foot),
+              sliver: SliverToBoxAdapter(
+                child: SizedBox(
+                  key: const ValueKey('dollars-overview-hero'),
+                  height: math.max(kDollarsOverviewHeroMinHeight,
+                      box.maxHeight - top - foot),
+                  child: const DollarsPnlStrip(fill: true),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    // Too narrow for the two: the hero at a fixed height over the
+    // positions, one desk card per line.
+    return CustomScrollView(
+      key: const ValueKey('dollars-activity-list'),
+      physics: physics,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16.w, top, 16.w, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(
+                  key: ValueKey('dollars-overview-hero'),
+                  height: kDollarsOverviewStackedHeroHeight,
+                  child: DollarsPnlStrip(fill: true),
+                ),
+                SizedBox(height: 10.h),
+                // Only over positions (or their loading), never over
+                // waiting orders alone.
+                if (squares.isNotEmpty || loading || waiting == null)
+                  _Heading(context.l10n.accountOpenPositions,
+                      key: const ValueKey(
+                          'dollars-activity-positions-heading')),
+                if (squares.isNotEmpty)
+                  PortfolioPositionDeskCards(
+                      key: const ValueKey('dollars-activity-squares'),
+                      rows: squares)
+                else if (waiting == null || loading)
+                  const PortfolioDeskCardsSkeleton(
+                      key: ValueKey('dollars-activity-loading')),
+                if (waiting != null) waiting,
+              ],
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(child: clearance),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
     final l10n = context.l10n;
     final venues = ref.watch(portfolioVenuesProvider);
-    final ranked =
-        venues.any ? portfolioOpenRanked(ref, venues) : const <String>[];
+    final open = venues.any
+        ? portfolioOpenRanked(ref, venues)
+        : const <String>[];
+    final ranked = widget.exclude.isEmpty
+        ? open
+        : [
+            for (final id in open)
+              if (!widget.exclude.contains(id)) id
+          ];
     final lists = venues.any
         ? portfolioVenueLists(context, ref, venues)
         : const <BalancesCategory, BalancesVenueList>{};
@@ -475,9 +883,14 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           if (row.key case ValueKey<String>(:final value)) value: row,
     };
     final listed = rows.keys.toSet();
-    // A filled order hands over once: its position listed, or is being
-    // sold or was sold (see the file header).
-    final handedOver = ref.read(dollarsHandedOverProvider);
+    // A market page's column whose own position, shown above the list, is
+    // open (ranked, or listed under a cent): with nothing else open the
+    // list is nothing at all (see [DollarsActivityTab.exclude]).
+    final leftOut = widget.exclude.isNotEmpty &&
+        (open.any(widget.exclude.contains) ||
+            listed.any(widget.exclude.contains));
+    // A filled order ends once: its position is being sold or was sold,
+    // or its result is in (see the file header).
     var ended = const <String>{};
     if (all.any((o) => o.state == StandingOrderState.filled)) {
       final (selling, sales) = venues.predictions
@@ -503,17 +916,24 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
                   s.valueOrNull?.pendingCloseCoins,
                   s.valueOrNull?.recentFills,
                 )));
-        sellingIds.addAll({
-          for (final coin in closing ?? const <String>{}) 'hl-$coin'
-        });
+        sellingIds.addAll(
+            {for (final coin in closing ?? const <String>{}) 'hl-$coin'});
         dollarsHlCloses(fills ?? const []).forEach((id, at) {
           final was = soldAt[id];
           if (was == null || at.isAfter(was)) soldAt[id] = at;
         });
       }
-      handedOver.addAll(dollarsHandingOver(all,
-          listed: listed, selling: sellingIds, soldAt: soldAt));
-      ended = dollarsEndedOrders(all, selling: sellingIds, soldAt: soldAt)
+      // A settled prediction lists among its venue's results
+      // ("poly-r-" and its token), never as open.
+      final settled = {
+        for (final list in lists.values)
+          for (final row in list.settled)
+            if (row.key case ValueKey<String>(:final value)
+                when value.startsWith('poly-r-'))
+              'poly-${value.substring('poly-r-'.length)}',
+      };
+      ended = dollarsEndedOrders(all,
+              selling: sellingIds, soldAt: soldAt, settled: settled)
           .toSet();
     }
     // An Investing order the account already shows placed (a fill of its
@@ -534,19 +954,26 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
         for (final o in all)
           if (standing.placedInAccount(o, fills)) o.id,
       };
-      if (placedNow.isNotEmpty) {
+      // Settled once: by the Overview pill's own page, which is always
+      // mounted, never again by the right pane's copy on EXPANDED.
+      if (placedNow.isNotEmpty && !widget.inPane) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) standing.settleInvestingFromFills(fills);
         });
       }
     }
-    _rebuildAt(dollarsNextHoldEnd(all, now: now), now);
+    // Not placed, the card stays while its ticket says so (see the file
+    // header): the tickets' own stops, read the way they read them.
+    final stops = venues.any
+        ? StandingOrderSlips.stopsShown(ref.watch(fundedOrdersProvider), now)
+        : const <FundedOrderRecord>[];
+    _rebuildAt(dollarsNextHoldEnd(all, now: now, stops: stops), now);
     final slots = venues.any
         ? dollarsOverviewSlots(ranked, all,
             listed: listed,
             now: now,
-            handedOver: handedOver,
             ended: ended,
+            failed: dollarsFailedOrders(all, stops),
             predictions: venues.predictions,
             investing: venues.trading)
         : const <DollarsOverviewSlot>[];
@@ -556,10 +983,37 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     final squares = <Widget>[];
     for (final slot in slots) {
       if (squares.length == kDollarsActivitySquares) break;
+      // Left out by the page, an order placing into it included.
+      if (widget.exclude.contains(slot.id)) continue;
       final order = slot.order;
       final row = rows[slot.id];
       if (order == null) {
         if (row != null) squares.add(row);
+        continue;
+      }
+      // Not placed: the same card, the word changed; a tap opens its
+      // ticket again on that (see the file header). One drawn from its
+      // stop alone is on no record: nothing to open.
+      if (order.state == StandingOrderState.failed) {
+        // Left out by the page under whichever key its market's position
+        // lists by (one drawn from its stop knows the displayed coin only).
+        if (widget.exclude
+            .any((id) => dollarsStandingPlacesInto(order, id))) {
+          continue;
+        }
+        final onRecord = !order.id.startsWith(kDollarsStopOrderId);
+        final VoidCallback? again = onRecord
+            ? () => unawaited(StandingOrderSlips.reopenFailed(context, order))
+            : null;
+        final word = standingOrderFailedLine(l10n, order.venue);
+        squares.add(row != null
+            ? PortfolioRowStatusScope(status: word, onTap: again, child: row)
+            : StandingOrderRow(
+                key: ValueKey(slot.id),
+                order: order,
+                status: word,
+                sideWord: onRecord ? null : order.sideLabel,
+                onTap: again));
         continue;
       }
       // On its way, a tap opens its own slip again, locked (see the
@@ -575,65 +1029,206 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           ? status == null
               ? row
               : PortfolioRowStatusScope(
-                  status: status,
-                  onTap: reopen,
-                  child: row)
+                  status: status, onTap: reopen, child: row)
           : StandingOrderRow(
               key: ValueKey(slot.id),
               order: order,
               status: status,
               onTap: reopen));
     }
-    final loading =
-        squares.isEmpty && lists.values.any((list) => list.loading);
-    final held = squares.isNotEmpty || loading;
+    final loading = squares.isEmpty && lists.values.any((list) => list.loading);
+    // WAITING ORDERS (founder, 1 December 2026; see the file header):
+    // under the open positions, at most two, biggest first. Not on a
+    // market page's column (it lists that market's own).
+    final waitingShown = widget.exclude.isEmpty && venues.any;
+    final waiting = waitingShown &&
+        watchWaitingOrders(ref,
+                investing: venues.trading, predictions: venues.predictions)
+            .isNotEmpty;
+    final held = squares.isNotEmpty || loading || waiting;
+    Widget waitingSection({required bool desk}) => WaitingOrdersSection(
+          key: const ValueKey('dollars-activity-waiting'),
+          investing: venues.trading,
+          predictions: venues.predictions,
+          surface: 'overview',
+          limit: kDollarsWaitingCards,
+          desk: desk,
+          heading: (label) => _Heading(label,
+              key: const ValueKey('dollars-activity-waiting-heading')),
+          // The existing way into the full orders list: the Portfolio on
+          // P&L charts, where every resting order is listed.
+          onSeeAll: () =>
+              openInvestmentsPortfolio(context, PortfolioSection.charts),
+        );
+    // The Overview page's own copy tells the bar (dollarsOverviewEmpty).
+    if (widget.startInvesting && !widget.inPane && _toldEmpty != !held) {
+      _toldEmpty = !held;
+      final empty = !held;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(dollarsOverviewEmptyProvider.notifier).state = empty;
+        }
+      });
+    }
+    // ...and where the page opens (dollarsOverviewHolds): "nothing open"
+    // only once every venue's first full read has landed, so a slow
+    // positions read never sends someone who holds bets to Investing. A
+    // venue that cannot be read (a locked session, a failed start) stays
+    // unknown, and the page stays on Overview.
+    if (widget.startInvesting && !widget.inPane) {
+      final bool? holds;
+      if (squares.isNotEmpty || waiting) {
+        holds = true;
+      } else {
+        final predictionsKnown = !venues.predictions ||
+            ref.watch(polymarketTradingProvider.select((s) {
+              final state = s.valueOrNull;
+              return state != null && state.balanceKnown && !state.refreshing;
+            }));
+        final investingKnown = !venues.trading ||
+            ref.watch(hyperliquidDisplayTradingProvider
+                .select((s) => s.hasValue && !s.isLoading));
+        holds = !loading && predictionsKnown && investingKnown ? false : null;
+      }
+      if (_toldHolds != holds || !_toldHoldsOnce) {
+        _toldHolds = holds;
+        _toldHoldsOnce = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(dollarsOverviewHoldsProvider.notifier).state = holds;
+          }
+        });
+      }
+    }
+
+    final blocks = <Widget>[
+      if (squares.isNotEmpty || loading)
+        _Heading(l10n.accountOpenPositions,
+            key: const ValueKey('dollars-activity-positions-heading')),
+      if (squares.isNotEmpty)
+        // Two by two, an odd last one (one alone included) the
+        // full-width lone card with the market's own line (founder, 1
+        // December 2026): never a lone half square (the no-orphan rule).
+        // The Portfolio's own cards (holdings): the side first on
+        // the line, the chance bar under it, masked with balances
+        // hidden (see the file header).
+        PortfolioPositionSquares(
+            key: const ValueKey('dollars-activity-squares'),
+            holdings: true,
+            rows: squares)
+      else if (loading)
+        const PortfolioSquaresSkeleton(
+            key: ValueKey('dollars-activity-loading')),
+      if (waiting) waitingSection(desk: false),
+      const DollarsPnlStrip(switchable: true),
+    ];
+    // Nothing open: Sal (see the file header).
+    final empty = held
+        ? null
+        : Padding(
+            key: const ValueKey('dollars-activity-empty'),
+            padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NoActivityState(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  title: l10n.portfolioNoOpenPositions,
+                  cycles: 3,
+                  salSize: 140,
+                  titleSize: 22,
+                  titleWeight: FontWeight.w600,
+                  subtitleSize: 15,
+                  subtitleColor: context.colors.textSecondary,
+                ),
+                // With nothing open the page leads to Investing (founder,
+                // 26 and 27 November 2026): on a phone the bar is "Start
+                // investing" (UsdAccountActionBar.barContext); on a
+                // laptop, whose bar is the search, the top bar's pill,
+                // centred, content width.
+                if (widget.startInvesting &&
+                    kuteWindowIsExpanded(context)) ...[
+                  SizedBox(height: 16.h),
+                  Center(
+                    child: KuteTopBarActions(
+                      key: const ValueKey('dollars-start-investing-wide'),
+                      actions: [
+                        UsdAccountActionBar.startInvestingAction(context)
+                      ],
+                      source: UsdAccountActionBar.startInvestingSource,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+
+    if (widget.wide) {
+      return _wideOverview(context,
+          squares: squares,
+          loading: loading,
+          empty: empty,
+          waiting: waiting ? waitingSection(desk: true) : null);
+    }
+
+    if (widget.inPane) {
+      // On EXPANDED (the only place the column is drawn) the desk cards,
+      // one per line (PortfolioPositionDeskCards).
+      final paneBlocks = <Widget>[
+        if (squares.isNotEmpty || loading)
+          _Heading(l10n.accountOpenPositions,
+              key: const ValueKey('dollars-activity-positions-heading')),
+        if (squares.isNotEmpty)
+          PortfolioPositionDeskCards(
+              key: const ValueKey('dollars-activity-squares'), rows: squares)
+        else if (loading)
+          const PortfolioDeskCardsSkeleton(
+              key: ValueKey('dollars-activity-loading')),
+        if (waiting) waitingSection(desk: true),
+        if (widget.pnl) const DollarsPnlStrip(),
+      ];
+      final onHeld = widget.onHeld;
+      if (onHeld != null && _toldHeld != held) {
+        _toldHeld = held;
+        // After the frame: the page rebuilds on it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) onHeld(held);
+        });
+      }
+      return Column(
+        key: const ValueKey('dollars-activity-pane'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: paneBlocks,
+            ),
+          ),
+          // "No open positions" only where none is: not under a market
+          // page's own position.
+          if (empty != null && !leftOut) empty,
+          // The Overview's own column on a laptop: the newest actions.
+          if (widget.latest)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: const DollarsDeskLatest(),
+            ),
+        ],
+      );
+    }
 
     return CustomScrollView(
       key: const ValueKey('dollars-activity-list'),
       slivers: [
         SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: 16.w),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              if (held)
-                _Heading(l10n.accountOpenPositions,
-                    key: const ValueKey('dollars-activity-positions-heading')),
-              if (squares.isNotEmpty)
-                // Two by two, an odd last one (one alone included) the
-                // full-width compact card: never a lone half square (the
-                // no-orphan rule).
-                // The Portfolio's own cards (holdings): the side first on
-                // the line, the chance bar under it, masked with balances
-                // hidden (see the file header).
-                PortfolioPositionSquares(
-                    key: const ValueKey('dollars-activity-squares'),
-                    holdings: true,
-                    rows: squares)
-              else if (loading)
-                const PortfolioSquaresSkeleton(
-                    key: ValueKey('dollars-activity-loading')),
-              const DollarsPnlStrip(),
-            ]),
-          ),
+          sliver: SliverList(delegate: SliverChildListDelegate(blocks)),
         ),
-        // Nothing open: Sal (see the file header).
-        if (!held)
-          SliverToBoxAdapter(
-            child: Padding(
-              key: const ValueKey('dollars-activity-empty'),
-              padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-              child: NoActivityState(
-                padding: EdgeInsets.symmetric(horizontal: 24.w),
-                title: l10n.portfolioNoOpenPositions,
-                cycles: 3,
-                salSize: 140,
-                titleSize: 22,
-                titleWeight: FontWeight.w600,
-                subtitleSize: 15,
-                subtitleColor: context.colors.textSecondary,
-              ),
-            ),
-          ),
+        if (empty != null) SliverToBoxAdapter(child: empty),
         // The last block clear of the dock and the bar over it.
         SliverToBoxAdapter(
           child: SizedBox(height: 24.h + kuteDockScrollClearance(context)),
@@ -647,24 +1242,58 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
 /// ("Latest", all_activity.dart), on the page's 16 gutter plus the cards'
 /// 12 inset: every heading on one line, 12 inside the blocks' one edge.
 class _Heading extends StatelessWidget {
-  const _Heading(this.label, {super.key});
+  const _Heading(this.label, {super.key, this.trailing});
 
   final String label;
 
+  /// At the row's end, on the title's line (the dashboard's "See all ›",
+  /// [DollarsOverviewHeading]); the title keeps its place.
+  final Widget? trailing;
+
+  /// Inside the blocks' edge: the cards' own 12.
+  static const double inset = 12;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(12.w, 14.h, 12.w, 8.h),
-        // Wraps rather than cut (founder: no cut text on the Overview).
-        child: Text(
-          label,
-          style: TextStyle(
-            color: context.colors.textSecondary,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
+  Widget build(BuildContext context) {
+    // Wraps rather than cut (founder: no cut text on the Overview).
+    final title = Text(
+      label,
+      style: TextStyle(
+        color: context.colors.textSecondary,
+        fontSize: 14.sp,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+      ),
+    );
+    final trailing = this.trailing;
+    if (trailing == null) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(inset.w, 14.h, inset.w, 8.h),
+        child: title,
       );
+    }
+    // The link carries 4 above and below its word: the row gives them
+    // back, so the title stands where a plain heading's does.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset.w, 14.h - 4, inset.w, 8.h - 4),
+      child: Row(
+        children: [Expanded(child: title), trailing],
+      ),
+    );
+  }
+}
+
+/// The Overview's heading ([_Heading]) for the dashboard's blocks on a
+/// laptop (dollars_overview_desk.dart): the same title on the same edge,
+/// its "See all ›" ([trailing]) at the row's end.
+class DollarsOverviewHeading extends StatelessWidget {
+  const DollarsOverviewHeading(this.label, {super.key, this.trailing});
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => _Heading(label, trailing: trailing);
 }
 
 /// The OPEN P&L under the squares (see the file header; founder, 6
@@ -682,17 +1311,46 @@ class _Heading extends StatelessWidget {
 /// The history on its way: the card's skeleton; nothing it can chart: the
 /// figure alone.
 class DollarsPnlStrip extends ConsumerWidget {
-  const DollarsPnlStrip({super.key});
+  const DollarsPnlStrip(
+      {super.key,
+      this.plotHeight = kDollarsPnlPlotHeight,
+      this.fill = false,
+      this.switchable = false});
+
+  /// The phone's and the tablet's Overview card (see the file header,
+  /// 8 December 2026): its name is the "Balance" | "Open profits" switch
+  /// where there is a balance history to draw. Never the hero.
+  final bool switchable;
+
+  /// The Overview's hero on EXPANDED ([dollarsOverviewSplits]): the card
+  /// takes the height it is given, the figure with its % beside it, the
+  /// line filling the rest (its stroke and dot their own size); with the
+  /// figure not known yet, the card's skeleton at that height.
+  final bool fill;
+
+  /// The line's height, design units: the phone's [kDollarsPnlPlotHeight];
+  /// taller in the Overview's own pane on EXPANDED, which has the room.
+  final double plotHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The page's one open P&L, the figure under the balance too.
     final open = dollarsOpenPnl(ref);
-    if (open == null) return const SizedBox.shrink();
+    if (open == null) {
+      return fill
+          ? const _PnlStripSkeleton(
+              key: ValueKey('dollars-pnl-loading'), plotHeight: 0, fill: true)
+          : const SizedBox.shrink();
+    }
     final venues = ref.watch(portfolioVenuesProvider);
     final status = ref.watch(openPnlChartStatusProvider);
+    if (fill && status == OpenPnlChartStatus.loading) {
+      return const _PnlStripSkeleton(
+          key: ValueKey('dollars-pnl-loading'), plotHeight: 0, fill: true);
+    }
     if (status == OpenPnlChartStatus.loading) {
-      return const _PnlStripSkeleton(key: ValueKey('dollars-pnl-loading'));
+      return _PnlStripSkeleton(
+          key: const ValueKey('dollars-pnl-loading'), plotHeight: plotHeight);
     }
 
     final c = context.colors;
@@ -700,18 +1358,38 @@ class DollarsPnlStrip extends ConsumerWidget {
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
     // Under a cent is no move.
     final usd = open.usd.abs() < kBalancesCentUsd ? 0.0 : open.usd;
-    final color = !visible ? c.textPrimary : pnlResultColor(c, usd);
+    // The switch (see the file header): Open profits until the person
+    // picks Balance.
+    final balance = switchable && !fill ? dollarsBalanceLine(ref) : null;
+    final offered = [
+      if (balance != null) DollarsDeskChart.balance,
+      DollarsDeskChart.openProfits,
+    ];
+    final shown = balance == null
+        ? DollarsDeskChart.openProfits
+        : dollarsChartShown(ref.watch(dollarsDeskChartProvider), offered,
+            opening: DollarsDeskChart.openProfits);
+    final onBalance = balance != null && shown == DollarsDeskChart.balance;
+    final color =
+        !visible || onBalance ? c.textPrimary : pnlResultColor(c, usd);
     final figure = !visible
         ? '••••••'
-        : '${kuteChangeSign(usd)}${formatDollars(usd.abs())}';
+        : onBalance
+            ? formatDollars(balance.now)
+            : '${kuteChangeSign(usd)}${formatDollars(usd.abs())}';
 
     // The open P&L engine's line on its range, its last point the open
-    // P&L of what it charts.
+    // P&L of what it charts; on Balance, the Dollars balance line.
     List<double>? values;
     List<DateTime>? times;
-    if (status == OpenPnlChartStatus.chart) {
-      final window =
-          ref.watch(openPnlWindowProvider(ref.watch(openPnlShownRangeProvider)));
+    if (onBalance) {
+      if (balance.values.isNotEmpty) {
+        values = balance.values;
+        times = balance.times;
+      }
+    } else if (status == OpenPnlChartStatus.chart) {
+      final window = ref
+          .watch(openPnlWindowProvider(ref.watch(openPnlShownRangeProvider)));
       if (window != null && window.values.isNotEmpty) {
         final leftOut = ref.watch(openPnlHistoryProvider
                 .select((read) => read.valueOrNull?.leftOut)) ??
@@ -724,85 +1402,182 @@ class DollarsPnlStrip extends ConsumerWidget {
       }
     }
 
+    // The hero's % beside the figure, where the cost is known.
+    final percent = fill && visible && usd != 0 ? openPnlPercent(open) : null;
+    final figureText = RollingNumberText(
+      key: ValueKey(onBalance ? 'dollars-balance-figure' : 'dollars-pnl-figure'),
+      text: figure,
+      style: TextStyle(
+        color: color,
+        // The hero with no line to draw: the figure is the card.
+        fontSize: (fill ? (values == null ? 48 : 34) : 24).sp,
+        fontWeight: FontWeight.w700,
+        letterSpacing: fill ? -0.8 : -0.5,
+        height: 1.1,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    Widget chart(double height) => IgnorePointer(
+          child: onBalance
+              // The Dollars balance chart's own line, still.
+              ? KuteTrendChart(
+                  key: const ValueKey('dollars-balance-chart'),
+                  values: values!,
+                  times: times,
+                  live: false,
+                  height: height,
+                )
+              : KuteTrendChart(
+                  key: const ValueKey('dollars-pnl-chart'),
+                  values: values!,
+                  times: times,
+                  // The figure's own colour, as on Positions.
+                  lineColor:
+                      !visible ? c.textPrimary : pnlResultColor(c, values.last),
+                  zeroSplit: true,
+                  baseline: 0,
+                  live: false,
+                  height: height,
+                ),
+        );
+    final switched = offered.length > 1;
+    final label = Row(
+      children: [
+        if (switched)
+          // At most a phone's width of pills; all the row's on a narrow
+          // phone, never past the chevron.
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DollarsChartSwitch(
+                  key: const ValueKey('dollars-pnl-switch'),
+                  offered: offered,
+                  shown: shown),
+            ),
+          )
+        else
+          Expanded(
+            child: Text(
+              l10n.portfolioStatOpenPnl,
+              key: const ValueKey('dollars-pnl-label'),
+              style: TextStyle(
+                color: c.textSecondary,
+                fontSize: (fill ? 15 : 13).sp,
+                fontWeight: fill ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ),
+        Icon(Icons.chevron_right_rounded,
+            size: (fill ? 22 : 18).sp, color: c.textTertiary),
+      ],
+    );
+    final Widget figureRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        figureText,
+        if (percent != null) ...[
+          SizedBox(width: 10.w),
+          Text(
+            kuteSignedPercent(percent),
+            key: const ValueKey('dollars-pnl-percent'),
+            style: TextStyle(
+              color: color,
+              fontSize: (values == null ? 22 : 17).sp,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+              fontFeatures: const [
+                FontFeature.tabularFigures()
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+    final Widget body = fill
+        ? Padding(
+            padding: EdgeInsets.fromLTRB(24.w, 22.h, 24.w, 24.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label,
+                SizedBox(height: 6.h),
+                if (values != null) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: figureRow,
+                    ),
+                  ),
+                  // The line in the room left, clear of the figure and of
+                  // the card's foot (its end dot inside the padding).
+                  SizedBox(height: 24.h),
+                  Expanded(
+                    child: LayoutBuilder(
+                        builder: (context, box) => chart(box.maxHeight)),
+                  ),
+                ] else
+                  // Nothing it can chart: the figure alone, the card's
+                  // centre.
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown, child: figureRow),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : Padding(
+            // The switch is taller than the name it replaces: the card
+            // gives it its top margin's room, and stays about as tall.
+            padding:
+                EdgeInsets.fromLTRB(16.w, (switched ? 8 : 14).h, 16.w, 12.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label,
+                SizedBox(height: (switched ? 2 : 4).h),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: figureText,
+                  ),
+                ),
+                if (values != null) ...[
+                  SizedBox(height: 10.h),
+                  // Still, no scrub: the card is one tap to Positions.
+                  chart(plotHeight.h),
+                ],
+              ],
+            ),
+          );
+
     return Padding(
-      padding: EdgeInsets.only(top: 12.h),
+      padding: EdgeInsets.only(top: fill ? 0 : 12.h),
       child: Semantics(
         button: true,
-        label: '${l10n.portfolioStatOpenPnl} $figure',
-        excludeSemantics: true,
-        child: KutePressable(
-          child: GestureDetector(
-            key: const ValueKey('dollars-pnl-strip'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              openInvestmentsPortfolio(context, PortfolioSection.balances);
-            },
-            child: DecoratedBox(
-              decoration: PremiumGroupContainer.decorationOf(context),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 12.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.portfolioStatOpenPnl,
-                            key: const ValueKey('dollars-pnl-label'),
-                            style: TextStyle(
-                              color: c.textSecondary,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded,
-                            size: 18.sp, color: c.textTertiary),
-                      ],
-                    ),
-                    SizedBox(height: 4.h),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: RollingNumberText(
-                          key: const ValueKey('dollars-pnl-figure'),
-                          text: figure,
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 24.sp,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            height: 1.1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (values != null) ...[
-                      SizedBox(height: 10.h),
-                      // Still, no scrub: the card is one tap to Positions.
-                      IgnorePointer(
-                        child: KuteTrendChart(
-                          key: const ValueKey('dollars-pnl-chart'),
-                          values: values,
-                          times: times,
-                          // The figure's own colour, as on Positions.
-                          lineColor: !visible
-                              ? c.textPrimary
-                              : pnlResultColor(c, values.last),
-                          zeroSplit: true,
-                          baseline: 0,
-                          live: false,
-                          height: kDollarsPnlPlotHeight.h,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+        label: '${DollarsChartSwitch.nameOf(l10n, shown)} $figure',
+        // The switch's pills stay reachable.
+        excludeSemantics: !switched,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: KutePressable(
+            child: GestureDetector(
+              key: const ValueKey('dollars-pnl-strip'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                openInvestmentsPortfolio(context, PortfolioSection.balances);
+              },
+              child: DecoratedBox(
+                decoration: PremiumGroupContainer.decorationOf(context),
+                child: body,
               ),
             ),
           ),
@@ -814,14 +1589,24 @@ class DollarsPnlStrip extends ConsumerWidget {
 
 /// The P&L card's shape while its read is on its way.
 class _PnlStripSkeleton extends StatelessWidget {
-  const _PnlStripSkeleton({super.key});
+  const _PnlStripSkeleton(
+      {super.key, required this.plotHeight, this.fill = false});
+
+  final double plotHeight;
+
+  /// The hero's: the height it is given.
+  final bool fill;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => fill
+      ? KuteSkeleton(
+          child: SkeletonBar(double.infinity, double.infinity,
+              radius: PremiumGroupContainer.radius))
+      : Padding(
         padding: EdgeInsets.only(top: 12.h),
         child: KuteSkeleton(
-          child: SkeletonBar(double.infinity,
-              (14 + 18 + 4 + 28 + 10 + kDollarsPnlPlotHeight + 12).h,
+          child: SkeletonBar(
+              double.infinity, (14 + 18 + 4 + 28 + 10 + plotHeight + 12).h,
               radius: PremiumGroupContainer.radius),
         ),
       );

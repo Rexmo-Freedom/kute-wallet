@@ -52,6 +52,8 @@ import 'package:kute/helpers/hyperliquid_error_message.dart';
 
 import 'dart:async';
 import 'package:kute/constants/hyperliquid_constants.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart';
+import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/services/hyperliquid/hl_failure_analytics.dart';
 import 'package:kute/services/hyperliquid/hypercore_cash.dart';
 import 'package:kute/services/hyperliquid/hypercore_dex_cash.dart';
@@ -78,6 +80,7 @@ import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
 import 'package:kute/services/hyperliquid/hyperliquid_exchange_service.dart'
     show
         HlOrderResult,
+        hlScaleLegCloids,
         HyperliquidInsufficientMarginException,
         HyperliquidOrderNotPlacedException,
         HyperliquidOrderUnconfirmedException;
@@ -145,6 +148,7 @@ class PendingHlOrderPlacement {
     required this.placeAt,
     required this.resizable,
     this.cloid,
+    this.scaleLegs,
   });
 
   final SensitiveIntent Function(double marginUsd) intentAt;
@@ -156,6 +160,38 @@ class PendingHlOrderPlacement {
 
   /// The client order id the slip's fill listener matches on.
   final String? cloid;
+
+  /// A scale order's leg count: its legs carry the ids derived from the
+  /// cloid sent ([hlScaleLegCloids]), never that cloid itself, so a send
+  /// is looked up by them. Null for a single order.
+  final int? scaleLegs;
+}
+
+/// The client order ids every send of the order first sent as
+/// [firstCloid] carries on the venue: each send's own cloid
+/// ([HlResendCloids]), or, for a scale order of [scaleLegs] legs, the legs'
+/// ids derived from it.
+@visibleForTesting
+List<String> hlSentOrderCloids(String firstCloid, {int? scaleLegs}) => [
+      for (final sent in HlResendCloids.all(firstCloid))
+        ...(scaleLegs != null && scaleLegs >= 2
+            ? hlScaleLegCloids(sent, scaleLegs)
+            : [sent]),
+    ];
+
+/// What [trace] found of the order first sent as [firstCloid]: a scale
+/// order of [scaleLegs] legs said "N of M" over every leg the account
+/// shows ([hlScaleLegsFound]), as its own answer would say it, never one
+/// leg standing for the ladder.
+@visibleForTesting
+HlOrderResult? hlSentOrderFound(HlSentOrderTrace trace, String firstCloid,
+    {int? scaleLegs}) {
+  final found = trace.found;
+  if (found == null || scaleLegs == null || scaleLegs < 2) return found;
+  return hlScaleLegsFound(found,
+      matched: trace.matched,
+      cloids: hlSentOrderCloids(firstCloid, scaleLegs: scaleLegs),
+      legs: scaleLegs);
 }
 
 class PendingHlOrderIntent {
@@ -168,6 +204,15 @@ class PendingHlOrderIntent {
 
   /// 1 for spot.
   final int leverage;
+
+  /// Cross ("shared balance") margin, as the order was approved. False for
+  /// spot and for every isolated order.
+  final bool isCross;
+
+  /// The ticket sized this order under a setting it could not choose (a
+  /// held position's, or resting orders'): it must still be in force when
+  /// the order fires, else it is refused (never written fresh).
+  final HlSettingSource? sizedUnder;
   final double slippagePct;
 
   /// The mid the user saw in the slip when they confirmed — display
@@ -285,6 +330,8 @@ class PendingHlOrderIntent {
     required this.isLong,
     required this.marginUsd,
     required this.leverage,
+    this.isCross = false,
+    this.sizedUnder,
     required this.slippagePct,
     required this.expectedPx,
     required this.marketLabel,
@@ -347,6 +394,8 @@ class PendingHlOrderIntent {
       isLong: isLong,
       marginUsd: marginUsd,
       leverage: leverage,
+      isCross: isCross,
+      sizedUnder: sizedUnder,
       slippagePct: slippagePct,
       expectedPx: expectedPx,
       marketLabel: marketLabel,
@@ -527,6 +576,23 @@ class PendingHyperliquidOrderNotifier extends Notifier<PendingHlOrderIntent?> {
       // money are not this one's to take.
       return const OrderFundingRefused(kHlOrderQueuedReason);
     }
+    // The exposure rule before any money moves: a funded order is new
+    // exposure, so on a market held outside what the app offers (above its leverage, or cross while not offered), or whose
+    // position cannot be read, nothing is queued and Dollars stay put.
+    final exposure =
+        ensureHlQueuedOrderExposure(ref.read(hlHeldPositionProvider), intent);
+    if (exposure is Future<void>) await exposure;
+    // The whole leverage decision too, on fresh reads, before any money
+    // moves: an add at another setting than the held position's, a
+    // setting that is gone, or resting orders at another (or an unread)
+    // setting refuse here, not after Dollars crossed. Locked, the decision
+    // is the old 1x isolated one and needs no read.
+    final m = intent.market;
+    if (intent.kind != HlMarketKind.spot &&
+        m != null &&
+        RuntimeCapabilitiesService.instance.hlLeverageUnlocked) {
+      await ref.read(hlLeverageDecisionProvider)(m, intent);
+    }
     // The watcher ([pendingHlOrderAutoFireProvider]) must be alive: the
     // slip reads it before calling, and every state change below reaches
     // its listener, so the first check runs as soon as the move is sent.
@@ -602,6 +668,73 @@ class PendingHyperliquidOrderNotifier extends Notifier<PendingHlOrderIntent?> {
     }
   }
 }
+
+/// The exposure rule (hl_exposure_rule.dart) for a queued Investing order,
+/// at [marginUsd] (its approved margin by default) on [market] (its own by
+/// default), under [limits] (what the app offers on that market NOW, at
+/// fire time; RuntimeCapabilitiesService.hlLeverageLimitsFor by default).
+/// A queued order is funded new exposure, never reduce-only, so it passes
+/// only where the rule allows it as asked. Its own leverage and margin mode
+/// are judged against the same limits first: one above what is offered now
+/// (Advanced withdrawn since it was approved) is refused, never placed at
+/// less. Throws [HlExposureRefusedException],
+/// [LeverageCapExceededException] or [CrossMarginUnavailableException];
+/// spot passes.
+FutureOr<void> ensureHlQueuedOrderExposure(
+  FutureOr<HlHeldPosition> Function(HlMarket market) heldPosition,
+  PendingHlOrderIntent intent, {
+  HlMarket? market,
+  double? marginUsd,
+  HlLeverageLimits Function(HlMarket market)? limits,
+}) {
+  if (intent.kind == HlMarketKind.spot) return null;
+  final m = market ?? intent.market;
+  if (m == null) {
+    throw const HlExposureRefusedException(HlExposureRefusal.positionUnknown);
+  }
+  if (m.isSpot) return null;
+  final offer = (limits ??
+      RuntimeCapabilitiesService.instance.hlLeverageLimitsFor)(m);
+  if (intent.leverage > offer.maxLeverage) {
+    throw LeverageCapExceededException(offer.maxLeverage,
+        marketMaximum: offer.unlocked);
+  }
+  if (intent.isCross && !offer.crossAllowed) {
+    throw const CrossMarginUnavailableException();
+  }
+  final margin = marginUsd ?? intent.marginUsd;
+  final px = intent.expectedPx > 0
+      ? intent.expectedPx
+      : (m.midPx > 0 ? m.midPx : m.markPx);
+  final size = px > 0 ? margin * intent.leverage / px : 0.0;
+  void judge(HlHeldPosition held) => hlExposureCheck(
+        market: m,
+        held: held,
+        isBuy: intent.isLong,
+        size: size,
+        limits: offer,
+      ).ensureAllows(sentReduceOnly: false);
+  final held = heldPosition(m);
+  // Known now (a loaded account): judged in this same turn.
+  if (held is HlHeldPosition) {
+    judge(held);
+    return null;
+  }
+  return held.then(judge);
+}
+
+/// The full leverage decision for a queued order before it is funded
+/// ([HyperliquidTradingNotifier.ensureLeverageDecision]). Throws.
+final hlLeverageDecisionProvider =
+    Provider<Future<void> Function(HlMarket market, PendingHlOrderIntent intent)>(
+  (ref) => (market, intent) => ref
+      .read(hyperliquidTradingProvider.notifier)
+      .ensureLeverageDecision(market,
+          isLong: intent.isLong,
+          leverage: intent.leverage,
+          isCross: intent.isCross ? true : null,
+          sizedUnder: intent.sizedUnder),
+);
 
 /// [OrderFundingRefused.reason] for a funded order refused because
 /// another one is still queued or placing.
@@ -714,6 +847,9 @@ SensitiveIntent pendingHlOrderPlacementIntent(
           marginUsd: margin,
           leverage: intent.leverage,
           slippagePct: intent.slippagePct,
+          // Null for isolated: the binding an order approved before the
+          // margin mode was carried had, so it still matches.
+          isCross: intent.isCross ? true : null,
         );
 }
 
@@ -1296,6 +1432,13 @@ class PendingHlOrderAutoFire {
     try {
       final market = intent.market ?? await _resolveMarket(intent);
       if (market.dex.isEmpty) collateralReadyAt = placingAt;
+      // The exposure rule again, before anything is signed: the market's
+      // position may have changed while the money was on its way (a
+      // position opened elsewhere at more leverage), and a standing order
+      // resumed after a restart is placed by this path alone.
+      await ensureHlQueuedOrderExposure(
+          ref.read(hlHeldPositionProvider), intent,
+          market: market, marginUsd: margin);
       if (intent.needsBuilderApproval) {
         // First order on a new account: the approval the slip could not
         // sign before the money landed. A failure is not final here: the
@@ -1370,10 +1513,14 @@ class PendingHlOrderAutoFire {
             // placed; unreadable is unconfirmed, never failed.
             final looked = e is HyperliquidOrderUnconfirmedException;
             final trace = looked
-                ? await _traceSent(firstCloid, market)
+                ? await _traceSent(firstCloid, market,
+                    scaleLegs: intent.placement?.scaleLegs)
                 : await hlReconcileSentOrder(ref.read(hlSentOrderTraceProvider),
-                    HlResendCloids.all(firstCloid), market);
-            final found = trace.found;
+                    hlSentOrderCloids(firstCloid,
+                        scaleLegs: intent.placement?.scaleLegs),
+                    market);
+            final found = hlSentOrderFound(trace, firstCloid,
+                scaleLegs: intent.placement?.scaleLegs);
             if (found != null) {
               result = found;
               break;
@@ -1387,8 +1534,10 @@ class PendingHlOrderAutoFire {
           if (next == null) rethrow;
           // Never twice: an earlier send that rested or filled after all
           // is followed instead; one that cannot be read is not resent.
-          final trace = await _traceSent(firstCloid, market);
-          final found = trace.found;
+          final trace = await _traceSent(firstCloid, market,
+              scaleLegs: intent.placement?.scaleLegs);
+          final found = hlSentOrderFound(trace, firstCloid,
+              scaleLegs: intent.placement?.scaleLegs);
           if (found != null) {
             result = found;
             break;
@@ -1459,8 +1608,11 @@ class PendingHlOrderAutoFire {
           ..._standingAnalytics(intent),
         },
       );
+      // A funded order's stop says where the money is in its own line
+      // (fundedStopLine): the refusal's own words only, never twice.
       final message = hlTradeErrorMessage(
-          l10nForLanguage(ref.read(settingsProvider).language), e);
+          l10nForLanguage(ref.read(settingsProvider).language),
+          e is HlRefusedAfterFunding ? e.cause : e);
       placing.markFailed(placementId, message);
       pending.updateStatus(
         PendingHlOrderStatus.failed,
@@ -1494,6 +1646,8 @@ class PendingHlOrderAutoFire {
       isLong: intent.isLong,
       marginUsd: margin,
       leverage: intent.leverage,
+      isCross: intent.isCross ? true : null,
+      sizedUnder: intent.sizedUnder,
       slippagePct: intent.slippagePct,
       source: 'autofire',
       cloid: cloid,
@@ -1503,9 +1657,10 @@ class PendingHlOrderAutoFire {
 
   /// Every earlier send of the order first sent as [firstCloid], looked up
   /// (three reads at most, a second apart, before giving up as unknown).
-  Future<HlSentOrderTrace> _traceSent(String firstCloid, HlMarket market) =>
+  Future<HlSentOrderTrace> _traceSent(String firstCloid, HlMarket market,
+          {int? scaleLegs}) =>
       hlTraceSentOrder(ref.read(hlSentOrderTraceProvider),
-          HlResendCloids.all(firstCloid), market,
+          hlSentOrderCloids(firstCloid, scaleLegs: scaleLegs), market,
           every: kAwaitFastInterval);
 
   /// After [e]: a market order the venue refused for margin right after

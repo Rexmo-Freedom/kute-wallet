@@ -7,6 +7,7 @@ import 'package:kute/providers/spark_contacts_provider.dart';
 import 'package:kute/services/network_change_signal.dart'
     show NetworkChangeSignal;
 import 'package:kute/services/passkey_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Spark SDK is bound to the user's spending wallet for the
@@ -127,8 +128,38 @@ final breezSDKProvider = FutureProvider<BreezSdkSpark>((ref) async {
     // 'passkey_cached_label' fallback (getCachedLabel). Same order for
     // both vintages so a legacy wallet resolves the exact PRF salt it
     // was created with.
+    // Routed on the marker first: an unknown one throws before anything
+    // is read or derived.
+    final route = PasskeyHomes.routeFor(spendingPasskeyVintage);
+    if (route.isKute) {
+      // 'kute-1' / 'kute-2' vintage: the PasskeyClient on that Kute RP
+      // (kutewallet.com / kutemoney.com). Such a
+      // wallet always carries its label; the device-wide cached label is
+      // a Breez / legacy value and is never used for it.
+      final kuteLabel = spendingPasskeyLabel;
+      if (kuteLabel == null || kuteLabel.isEmpty) {
+        throw StateError('A Kute passkey wallet must carry its label.');
+      }
+      // Web: only from what this browser already holds. A passkey check
+      // here would run with no tap behind it, which Safari refuses; a seed
+      // cache that is gone (purged from the plain store on 1 December 2026,
+      // or never written) throws PasskeyCeremonyNeededException and the
+      // home asks for the tap (seed_unavailable_banner.dart). Phones keep
+      // their prompt here.
+      final kuteHome = PasskeyService.forMarker(spendingPasskeyVintage);
+      final wallet =
+          await kuteHome.getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
+      await initializeSDKWithSeed(wallet.seed, spendingId,
+          reconnectRequest: () async {
+        if (!unlocked()) return null;
+        final again =
+            await kuteHome.getWallet(label: kuteLabel, allowCeremony: !kIsWeb);
+        return createConnectRequestWithSeed(again.seed, spendingId);
+      });
+      return wrapper;
+    }
     final label = spendingPasskeyLabel ?? await PasskeyService.getCachedLabel();
-    if (spendingPasskeyVintage == null) {
+    if (route == PasskeyRoute.legacy) {
       // LEGACY (pre-2.x) vintage: reconstruct through the app's own
       // 0.15.1 PRF pipeline (pinned credential + secure-storage cache).
       // FAIL CLOSED — if this throws, the error propagates and the SDK

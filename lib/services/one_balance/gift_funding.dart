@@ -90,10 +90,7 @@ import 'package:kute/providers/breez_provider.dart'
     show executeSparkTransactionProvider, prepareSparkTokenPaymentProvider;
 import 'package:kute/providers/usd_account_provider.dart'
     show usdBalanceCheckProvider, usdBalanceProvider, usdBalanceReadingProvider;
-import 'package:kute/providers/settings_provider.dart' show settingsProvider;
 import 'package:kute/providers/usdb_provider.dart' show usdbTokenIdentifier;
-import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
-    show pickSpendingWallet;
 import 'package:kute/services/funding/hot_settlement.dart' show HotSettlement;
 import 'package:kute/services/funding/settlement_runner.dart'
     show SettlementFundingUnknown, SettlementStepUpHook;
@@ -275,15 +272,11 @@ CapabilityDecision? bitcoinToDollarsDenied(RuntimeCapabilitiesService policy) {
 }
 
 /// The venue cash a gift may reach right now, closed venues gone: the
-/// engine's last read for the spending wallet, else the one-balance seed.
+/// engine's last read for the spending wallet, else the one-balance seed,
+/// less what accepted orders hold of it ([venueCashKnownProvider]).
 final _giftVenueSourcesProvider =
     Provider.autoDispose<List<VenueCashCandidate>>((ref) {
-  final walletId =
-      ref.watch(settingsProvider.select((s) => pickSpendingWallet(s)?.id));
-  final last = ref.watch(venueCashLastReadProvider);
-  final sources = last != null && last.walletId == walletId
-      ? last.candidates
-      : ref.watch(venueCashSeedProvider);
+  final sources = ref.watch(venueCashKnownProvider);
   final closed = ref.watch(venueCashClosedProvider);
   return [
     for (final s in sources)
@@ -826,7 +819,7 @@ class GiftFundingRunner {
             false);
     if (ShareLinksStore.recordPaid(claim, paymentId)) {
       ShareLinkEvents.paid(claim.kind, claim.amountMinor,
-          funded: funded, fees: fees);
+          funded: funded, fees: fees, linkId: claim.id);
     }
   }
 

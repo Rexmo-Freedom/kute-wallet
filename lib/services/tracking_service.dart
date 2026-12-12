@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -11,7 +10,6 @@ import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:kute/helpers/auth_grant.dart' show ReauthRequired;
 import 'package:kute/models/affiliate_model.dart';
-import 'package:kute/services/appsflyer_service.dart';
 import 'package:kute/services/once_flags_service.dart';
 import 'package:kute/services/advisor/sal_chip_templates.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
@@ -25,6 +23,7 @@ import 'package:local_auth/local_auth.dart'
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
 import 'package:kute/services/hardware/ledger/ledger_operation_scope.dart';
+import 'package:kute/platform/platform_caps.dart';
 
 /// Unified analytics wrapper.
 ///
@@ -52,6 +51,15 @@ import 'package:kute/services/hardware/ledger/ledger_operation_scope.dart';
 /// money events carry `order_ref` / `quote_ref` ([orderRef]) to join to it.
 /// Users are identified by a random device UUID stored in secure storage,
 /// with the affiliate code aliased onto it.
+///
+/// PAIR REFERENCES (founder decision, 1 December 2026): so PostHog can
+/// join the two people of one interaction, both sides carry the same
+/// one-way [orderRef] of a value both apps observe and nobody can look up
+/// publicly: `pay_ref` (the Lightning payment hash; never on-chain, public
+/// chains or plain Spark / token transfers, whose ids a public explorer
+/// lists), `share_ref` (a share link's random token or a claim link's id),
+/// `sharer_ref` / `self_ref` (the referral code's reference). Only the
+/// reference leaves; the hash, id, token and code never do.
 ///
 /// HARD RULE — anything seed-, mnemonic-, key-, or address-derived
 /// stays out of every event payload. That includes secondary signals
@@ -93,6 +101,11 @@ class TrackingService {
 
   static const _storage = secureStorage;
   static const _deviceIdKey = 'kute_device_uuid';
+  static const _localRefSecretKey = 'kute_local_ref_secret';
+
+  /// Per-install random secret behind [localRef]. Generated once, kept in
+  /// secure storage beside the device UUID; never sent, never logged.
+  static String? _localRefSecret;
 
   // ─── Initialization ──────────────────────────────────────────────
 
@@ -122,6 +135,7 @@ class TrackingService {
 
     // Generate or restore device UUID
     await _initDeviceId();
+    await _initLocalRefSecret();
 
     // Crash context: keep the previous session's screen/flow snapshot for
     // the post-mortem crash markers, then start persisting this one's.
@@ -157,6 +171,47 @@ class TrackingService {
     _setCrashlyticsUser(_deviceId);
   }
 
+  /// Loads (or creates once) the per-install secret behind [localRef].
+  static Future<void> _initLocalRefSecret() async {
+    try {
+      var secret = await _storage.read(key: _localRefSecretKey);
+      if (secret == null || secret.length < 32) {
+        secret = _randomHex(32);
+        await _storage.write(key: _localRefSecretKey, value: secret);
+      }
+      _localRefSecret = secret;
+    } catch (_) {
+      // Storage failed: a process-only secret (dedupe still holds within
+      // this run). Never a fallback to the public [orderRef].
+      _localRefSecret ??= _randomHex(32);
+    }
+  }
+
+  static String _randomHex(int bytes) {
+    final rng = Random.secure();
+    return List.generate(
+        bytes, (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Test seam: the per-install secret (null: a fresh one on next use).
+  @visibleForTesting
+  static void debugSetLocalRefSecret(String? secret) =>
+      _localRefSecret = secret;
+
+  /// A reference that only dedupes on THIS install: HMAC-SHA256 of [id]
+  /// under the per-install secret, as `ref_` + 16 hex like [orderRef]. For
+  /// identifiers anyone can read from public data (an on-chain txid, a
+  /// Spark transfer id a public explorer lists): hashing them with
+  /// [orderRef] would let anyone match the reference back by hashing the
+  /// public ids. Not a join key: two installs give different values.
+  static String localRef(String id) {
+    if (id.isEmpty) return id;
+    final secret = _localRefSecret ??= _randomHex(32);
+    final mac = Hmac(sha256, utf8.encode('kute:analytics-local-ref:v1:$secret'))
+        .convert(utf8.encode(id));
+    return 'ref_${mac.toString().substring(0, 16)}';
+  }
+
   /// Crashlytics user id = the PostHog distinct_id (device UUID). Never the
   /// affiliate code: when the UUID is missing the id is 'unknown'.
   /// Release-only; not gated on the analytics opt-out (crash reports are
@@ -165,7 +220,7 @@ class TrackingService {
     final id = crashlyticsUserId(
         deviceId == null || deviceId.isEmpty ? 'unknown' : deviceId);
     debugCrashlyticsObserver?.call('user', 'user_id', id);
-    if (kDebugMode) return;
+    if (kDebugMode || !PlatformCaps.hasCrashlytics) return;
     try {
       unawaited(FirebaseCrashlytics.instance
           .setUserIdentifier(id)
@@ -206,12 +261,6 @@ class TrackingService {
     final previousCode = _lastAffiliateCode;
     _lastAffiliateCode = affiliateCode;
     if (_muted) return;
-    // Tag AppsFlyer with the same affiliate_code so its rows are filterable
-    // by the same id as PostHog + the backend. Set before the PostHog call
-    // so it lands even if the PostHog SDK is still warming up.
-    if (affiliateCode.isNotEmpty) {
-      AppsFlyerService.setAffiliateCode(affiliateCode);
-    }
     try {
       // A code rename (admin rename reaching this device through /me or
       // /auth/wallet) with no device UUID: the identity IS the code, so
@@ -231,6 +280,11 @@ class TrackingService {
         userProperties: {
           if (_deviceId != null) 'device_uuid': _deviceId!,
           if (affiliateCode.isNotEmpty) 'affiliate_code': affiliateCode,
+          // Pair reference of the person's own code: the same value a
+          // sharer's link puts on the opener as `sharer_ref`, and the
+          // same on every device of one wallet (phone and browser are
+          // separate PostHog persons when the alias was refused).
+          if (affiliateCode.isNotEmpty) 'self_ref': orderRef(affiliateCode),
           'affiliate_status': affiliateCode.isEmpty ? 'unknown' : 'assigned',
         },
       ).timeout(const Duration(seconds: 2), onTimeout: () {});
@@ -264,70 +318,6 @@ class TrackingService {
       await Posthog().alias(alias: affiliateCode);
       await _storage.write(key: key, value: affiliateCode);
     } catch (_) {/* alias is best-effort; retried next boot if it failed */}
-  }
-
-  // ─── Website → app identity link ─────────────────────────────────
-  //
-  // The website puts the visitor's PostHog distinct id on every store /
-  // download link as `af_sub2` (and inside the Play install referrer).
-  // AppsFlyer hands it back in the install conversion data or a deep-link
-  // payload; aliasing it onto this device's distinct_id stitches the
-  // pre-install web journey and the app journey into one PostHog person.
-  // The id is only ever a PostHog anonymous UUID or an affiliate code the
-  // website already aliased — it is never a referral code and never binds
-  // a referrer.
-
-  static const _webVisitorAliasKey = 'kute_aliased_web_visitor';
-  static Future<void>? _webVisitorAlias;
-
-  static final RegExp _uuidPattern = RegExp(
-      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-  static final RegExp _affiliateCodePattern = RegExp(r'^[A-Z0-9]{3,32}$');
-
-  /// True when [raw] can be a website PostHog distinct id: a UUID (the
-  /// anonymous id) or an affiliate code (upper-case, the partner the site
-  /// identified). Anything else (URLs, emails, bech32 / base58 addresses,
-  /// sentinel strings) is refused.
-  static bool looksLikeWebVisitorId(String? raw) {
-    if (raw == null) return false;
-    final id = raw.trim();
-    if (id.isEmpty || id.length > 64) return false;
-    if (_uuidPattern.hasMatch(id)) return true;
-    return _affiliateCodePattern.hasMatch(id);
-  }
-
-  /// Alias the website visitor id [webId] onto this install's distinct_id,
-  /// once per install. Fire-and-forget: never awaited by startup, capped
-  /// at 2 s, skipped while muted (debug build or opt-out) and when the
-  /// id is not a plausible PostHog distinct id. Sets the person property
-  /// `web_visitor_linked` so linked installs can be segmented. The id
-  /// itself is never sent as an event property.
-  static Future<void> aliasWebVisitor(String? webId) {
-    final pending = _webVisitorAlias;
-    if (pending != null) return pending;
-    final run = _aliasWebVisitorOnce(webId);
-    _webVisitorAlias = run;
-    return run.whenComplete(() {
-      if (identical(_webVisitorAlias, run)) _webVisitorAlias = null;
-    });
-  }
-
-  static Future<void> _aliasWebVisitorOnce(String? webId) async {
-    if (_muted || !looksLikeWebVisitorId(webId)) return;
-    final id = webId!.trim();
-    // The install's own distinct_id is not a web visitor.
-    if (id == _deviceId) return;
-    try {
-      if (await _storage.read(key: _webVisitorAliasKey) != null) return;
-      if (_muted) return;
-      await Posthog()
-          .alias(alias: id)
-          .timeout(const Duration(seconds: 2));
-      // Persisted only after the SDK accepted the alias, so a failure
-      // retries on the next payload instead of being lost.
-      await _storage.write(key: _webVisitorAliasKey, value: 'done');
-      setUserPropertyValue('web_visitor_linked', true);
-    } catch (_) {/* best-effort; retried on the next payload */}
   }
 
   /// Returns the device UUID (available after initialize()).
@@ -394,7 +384,7 @@ class TrackingService {
       setUserProperty('app_version', info.version);
       setUserProperty('build_number', info.buildNumber);
     } catch (_) {}
-    setUserProperty('platform', Platform.isIOS ? 'ios' : 'android');
+    setUserProperty('platform', PlatformOs.iosOrAndroid);
   }
 
   /// Call after wallet creation / login to tag the user session.
@@ -1021,7 +1011,7 @@ class TrackingService {
     ];
     debugCrashObserver?.call(envelope, safeStack, safeReason, log);
     debugCrashExtrasObserver?.call(safeInformation, fatal);
-    if (kDebugMode) return;
+    if (kDebugMode || !PlatformCaps.hasCrashlytics) return;
     try {
       if (log != null) FirebaseCrashlytics.instance.log(log);
       FirebaseCrashlytics.instance.recordError(
@@ -1264,7 +1254,7 @@ class TrackingService {
     if (_crashKeys[key] == v) return;
     _crashKeys[key] = v;
     debugCrashlyticsObserver?.call('key', key, v);
-    if (kDebugMode) return;
+    if (kDebugMode || !PlatformCaps.hasCrashlytics) return;
     try {
       unawaited(FirebaseCrashlytics.instance
           .setCustomKey(key, v)
@@ -1438,7 +1428,7 @@ class TrackingService {
     }
     final line = b.toString();
     debugCrashlyticsObserver?.call('log', event, line);
-    if (kDebugMode) return;
+    if (kDebugMode || !PlatformCaps.hasCrashlytics) return;
     try {
       unawaited(
           FirebaseCrashlytics.instance.log(line).catchError((Object _) {}));
@@ -1501,6 +1491,7 @@ class TrackingService {
   /// for anything the SDK doesn't handle gracefully.
   static void track(String event, {Map<String, Object>? params}) {
     params = sanitizeParams(params);
+    params = _withShareArrival(event, params);
     if (params != null) params = scrubProperties(params);
     debugTrackObserver?.call(event, params);
     // Crash breadcrumb (categorical only). Crash reporting is not covered
@@ -1686,6 +1677,75 @@ class TrackingService {
         Timer(const Duration(milliseconds: 500), _flushUserProperties);
   }
 
+  /// Sets [name] on the person only if it has no value yet (`$set_once`):
+  /// a first-touch fact such as `first_share_ref`. Not coalesced (rare).
+  static void setUserPropertyOnce(String name, Object value) {
+    debugSetOnceObserver?.call(name, value);
+    if (_muted) return;
+    final props = scrubProperties({name: value});
+    _whenAnalyticsReady(() {
+      try {
+        Posthog().capture(
+          eventName: r'$set',
+          properties: {r'$set_once': props},
+        );
+      } catch (_) {/* never crash on tracking */}
+    });
+  }
+
+  /// Test hook: every [setUserPropertyOnce] call, muted or not.
+  @visibleForTesting
+  static void Function(String name, Object value)? debugSetOnceObserver;
+
+  // ─── Share arrival (pair references) ─────────────────────────────
+
+  /// `share_ref` of the share link this app run arrived through (a market
+  /// link with a token, or a claim link), for the opener's journey events.
+  static String? _shareArrivalRef;
+
+  /// Whether the next completed money action still has to carry
+  /// [_shareArrivalRef] (the first money action after the arrival).
+  static bool _shareArrivalMoneyPending = false;
+
+  /// The share arrival's reference, or null when this run arrived through
+  /// no share link carrying one.
+  static String? get shareArrivalRef => _shareArrivalRef;
+
+  /// `{share_ref}` of the share arrival, or nothing.
+  static Map<String, Object> shareArrivalParams() =>
+      _shareArrivalRef == null ? const {} : {'share_ref': _shareArrivalRef!};
+
+  /// This run arrived through a share link whose reference is [shareRef]
+  /// (already [orderRef]-ed). The person keeps the first one ever as
+  /// `first_share_ref`, and the next completed money action carries it.
+  static void noteShareArrival(String shareRef) {
+    if (shareRef.isEmpty) return;
+    final ref = orderRef(shareRef);
+    _shareArrivalRef = ref;
+    _shareArrivalMoneyPending = true;
+    setUserPropertyOnce('first_share_ref', ref);
+  }
+
+  /// Test seam (ShareTargets.debugReset calls it too).
+  static void debugResetShareArrival() {
+    _shareArrivalRef = null;
+    _shareArrivalMoneyPending = false;
+  }
+
+  /// [params] with the share arrival's `share_ref` when [event] is the
+  /// first completed money action since the arrival (a funding leg is not
+  /// one: its parent flow is).
+  static Map<String, Object>? _withShareArrival(
+      String event, Map<String, Object>? params) {
+    final ref = _shareArrivalRef;
+    if (ref == null || !_shareArrivalMoneyPending) return params;
+    if (!completedMoneyEvents.contains(event)) return params;
+    if (params?['purpose'] == 'conversion_leg') return params;
+    _shareArrivalMoneyPending = false;
+    if (params != null && params.containsKey('share_ref')) return params;
+    return {...?params, 'share_ref': ref};
+  }
+
   static void _flushUserProperties() {
     _userPropsFlushTimer = null;
     if (_pendingUserProps.isEmpty || _muted) return;
@@ -1759,14 +1819,14 @@ class TrackingService {
     String? hardwareDevice, // 'ledger', 'jade', 'keystone', etc.
     String?
         authMode, // 'passkey', 'mnemonic', 'imported', 'signer', 'watch_only'
+    String? passkeyHome, // passkey wallets: 'breez' | 'kute' | 'kutemoney'
   }) {
     track('wallet_created', params: {
       'type': type,
       if (hardwareDevice != null) 'hardware_device': hardwareDevice,
       if (authMode != null) 'auth_mode': authMode,
+      if (passkeyHome != null) 'passkey_home': passkeyHome,
     });
-    // AppsFlyer registration milestone (once per device, gated inside).
-    AppsFlyerService.completeRegistration(method: type);
   }
 
   static void walletAddStarted() => track('wallet_add_started');
@@ -2061,6 +2121,44 @@ class TrackingService {
   static void seedUnavailableBannerTapped() =>
       track('seed_unavailable_banner_tapped');
 
+  /// The web home asks for a tap to open a passkey wallet whose seed this
+  /// browser no longer holds (seed_unavailable_banner.dart). Once per
+  /// session; no ids, no labels.
+  static void walletOpenTapShown() => track('wallet_open_tap_shown');
+
+  /// The passkey check that tap ran: [result] `connected` | `failed`,
+  /// with the error's kind only ([errorReason]) when it failed.
+  static void walletOpenTapResult(
+          {required String result, String? errorCategory}) =>
+      track('wallet_open_tap_result', params: {
+        'result': result,
+        if (errorCategory != null) 'error_category': errorCategory,
+      });
+
+  /// The web home's "get the app" notice (get_app_notice.dart) was on
+  /// screen; once per session per [surface] (`bitcoin` | `dollars`).
+  /// [platform] is the browser's kind (`ios` | `android` | `laptop`).
+  static void getAppBannerShown(
+          {required String surface, required String platform}) =>
+      track('get_app_banner_shown',
+          params: {'surface': surface, 'platform': platform});
+
+  /// A store button on it was tapped: [store] is `app_store` or
+  /// `google_play`.
+  static void getAppBannerStoreTapped({
+    required String store,
+    required String surface,
+    required String platform,
+  }) =>
+      track('get_app_banner_store_tapped',
+          params: {'store': store, 'surface': surface, 'platform': platform});
+
+  /// Its close control was tapped; it stays away for 30 days.
+  static void getAppBannerDismissed(
+          {required String surface, required String platform}) =>
+      track('get_app_banner_dismissed',
+          params: {'surface': surface, 'platform': platform});
+
   /// iOS replaced the recovery phrase on [surface] with a notice because
   /// the screen is being recorded or mirrored.
   static void seedCaptureHidden({required String surface}) {
@@ -2339,9 +2437,12 @@ class TrackingService {
     // 'transfer' (a user send) | 'conversion_leg' (the funding leg of a
     // swap/deposit, already counted by that flow's own events).
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): Lightning only.
+    String? payRef,
   }) {
     track('transaction_sent', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -2384,9 +2485,13 @@ class TrackingService {
     String? walletKind,
     String asset = 'btc',
     String purpose = 'transfer',
+    // Pair reference of the payment (PairRefs.payRefOf): the same value
+    // the payer's `send_completed` carries. Lightning only.
+    String? payRef,
   }) {
     track('transaction_received', params: {
       if (network != null) 'network': network,
+      if (payRef != null) 'pay_ref': payRef,
       if (walletCategory != null) 'wallet_category': walletCategory,
       if (walletKind != null) 'wallet_kind': walletKind,
       'purpose': purpose,
@@ -2401,10 +2506,6 @@ class TrackingService {
     });
     if (purpose == 'conversion_leg') return;
     markMoneyAction('receive', venue: network);
-    // AppsFlyer activation milestone — first incoming funds (once per
-    // device, gated inside). Historical txs are seeded without emitting
-    // transactionReceived, so this only fires on a genuinely new receive.
-    AppsFlyerService.walletFunded();
     // Affiliate activation: count this receive toward the ">10 transactions"
     // rule.
     _bumpAffiliateActivity();
@@ -2692,11 +2793,6 @@ class TrackingService {
     // the swap providers that flow through swapCompleted; Polymarket
     // reports from polymarketBetPlaced.
     final lp = provider.toLowerCase();
-    // AppsFlyer conversion signal — completed swaps only (this method
-    // only fires on completion; initiated/failed swaps never reach it).
-    if (_backendSwapProviders.contains(lp)) {
-      AppsFlyerService.purchaseCompleted(provider: lp);
-    }
     if (_backendSwapProviders.contains(lp) && providerOrderId != null) {
       AffiliateService.logProviderEvent(
         provider: lp,
@@ -2968,9 +3064,6 @@ class TrackingService {
     // First-bet referee-conversion signal — gates once per device so
     // we don't double-count attribution after the first qualifying bet.
     affiliateRefereeConverted(provider: 'polymarket', amountUsd: amount);
-    // AppsFlyer conversion signal — a placed bet is a completed
-    // revenue-bearing order (builder fee).
-    AppsFlyerService.purchaseCompleted(provider: 'polymarket');
     // Affiliate-aware backend logging. provider_order_id is Polymarket's real
     // order hash (orderID) so the backend can join it to the builder trade and
     // attribute the exact fee_usdc. If the CLOB didn't return one, fall back to
@@ -3073,8 +3166,6 @@ class TrackingService {
       if (pnl != null) 'pnl_direction': pnl >= 0 ? 'gain' : 'loss',
       ...orderJoinParams(providerOrderId),
     });
-    // AppsFlyer conversion signal — sells carry a builder fee too.
-    AppsFlyerService.purchaseCompleted(provider: 'polymarket');
     // Backend provider_events row for the "withdrawal" side of a bet
     // (sell → USDC). provider_order_id is the sell's real order hash so the
     // backend attributes the exact fee_usdc; synthetic fallback (which dedups
@@ -3510,8 +3601,11 @@ class TrackingService {
   /// bitcoin | polygon | ... . [asset]: btc | usdc | usdt. [walletKind]:
   /// see [walletKind]. [provider]: breez | bdk | psbt | orchestra |
   /// native. [dedupeKey] (e.g. a payment id) is hashed and only used to
-  /// fire once per send across retries/rebuilds; its reference travels
-  /// as `send_ref`.
+  /// fire once per send across retries/rebuilds; its install-local
+  /// reference ([localRef], not joinable across devices) travels as
+  /// `send_ref`. [payRef] is the payment's pair reference
+  /// (PairRefs.payRefOf): the payee's `transaction_received` carries the
+  /// same value. Lightning only; null on every other rail.
   static void sendCompleted({
     required String flow,
     required String network,
@@ -3528,8 +3622,14 @@ class TrackingService {
     double? networkFeeUsd,
     int? feeSats,
     String? feeTier,
+    String? payRef,
+    // Where it went, never what (send_destination_analytics.dart):
+    // dest_type, dest_provider, dest_repeat, dest_send_count.
+    Map<String, Object> destination = const {},
   }) {
-    final ref = dedupeKey == null ? null : orderRef(dedupeKey);
+    // A txid / Spark transfer id is public data: the reference is keyed
+    // by this install's secret ([localRef]) so nobody can match it back.
+    final ref = dedupeKey == null ? null : localRef(dedupeKey);
     if (ref != null && !_sendOutcomeSeen.add('ok:$ref')) return;
     track('send_completed', params: {
       'flow': flow,
@@ -3537,6 +3637,8 @@ class TrackingService {
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (ref != null) 'send_ref': ref,
+      if (payRef != null) 'pay_ref': payRef,
+      ...destination,
       ...moneyParams(
         amountUsd: amountUsd,
         amount: amount ??
@@ -3574,6 +3676,8 @@ class TrackingService {
     int? feeSats,
     String? feeTier,
     StackTrace? stackTrace,
+    // dest_type / dest_provider when the destination is known here.
+    Map<String, Object> destination = const {},
   }) {
     recordHandled(errorCategory(error), error, stackTrace,
         flow: 'send_$flow', stage: stage);
@@ -3581,6 +3685,7 @@ class TrackingService {
       'flow': flow,
       'network': network,
       'error_category': errorCategory(error),
+      ...destination,
       if (walletKind != null) 'wallet_kind': walletKind,
       if (provider != null) 'provider': provider,
       if (stage != null) 'stage': stage,
@@ -4123,7 +4228,7 @@ class TrackingService {
     _optedOut = true;
     _dropPendingUserProperties();
     try {
-      unawaited(Posthog().disable().catchError((Object _) {}));
+      unawaited(Posthog().optOut().catchError((Object _) {}));
     } catch (_) {}
   }
 
@@ -4139,18 +4244,16 @@ class TrackingService {
     // Persist first: the choice holds even if an SDK call below hangs.
     await _persistOptIn(false);
     try {
-      // reset() before disable(): reset clears the unsent event queue
+      // reset() before optOut(): reset clears the unsent event queue
       // (Android), identity and flag cache, and also drops the SDK's stored
-      // opt-out, so disable() must come after it to persist.
+      // opt-out, so optOut() must come after it to persist.
       await Posthog()
           .reset()
           .timeout(const Duration(seconds: 2), onTimeout: () {});
       await Posthog()
-          .disable()
+          .optOut()
           .timeout(const Duration(seconds: 2), onTimeout: () {});
     } catch (_) {}
-    // AppsFlyer shares the same opt-out: stop() halts all SDK traffic.
-    await AppsFlyerService.setEnabled(false);
   }
 
   /// The user opted back in: tracking resumes and this install is
@@ -4164,7 +4267,7 @@ class TrackingService {
     if (!_disabled) {
       try {
         await Posthog()
-            .enable()
+            .optIn()
             .timeout(const Duration(seconds: 2), onTimeout: () {});
       } catch (_) {}
       unawaited(identifyWithAffiliate(_lastAffiliateCode ?? '')
@@ -4173,7 +4276,6 @@ class TrackingService {
       final language = _appLanguage;
       if (language != null) setAppLanguage(language);
     }
-    await AppsFlyerService.setEnabled(true);
   }
 
   static void _dropPendingUserProperties() {
@@ -5875,7 +5977,7 @@ class TrackingService {
       ..sort();
     final firstMoneyAction = firstMoneyActionAt;
     final props = <String, Object>{
-      'platform': Platform.isIOS ? 'ios' : 'android',
+      'platform': PlatformOs.iosOrAndroid,
       if (_packageVersion != null) 'app_version': _packageVersion!,
       if (_packageBuild != null) 'build_number': _packageBuild!,
       if (country != null && country.isNotEmpty) 'country': country,
@@ -5957,37 +6059,6 @@ class TrackingService {
       if (value.length > 100) value = value.substring(0, 100);
       setUserProperty(key, value);
     }
-  }
-
-  /// The AppsFlyer install-attribution person properties. Campaign NAMES
-  /// only: AppsFlyer's campaign / adset / ad ids are never read.
-  static const List<String> installAttributionKeys = [
-    'af_media_source',
-    'af_campaign',
-    'af_adset',
-    'af_ad',
-    'af_channel',
-    'af_status',
-  ];
-
-  /// Writes the install's AppsFlyer attribution as person properties with
-  /// `$set_once`, so the first campaign an install came from is never
-  /// overwritten. Keys outside [installAttributionKeys] are ignored. Skipped
-  /// while muted (debug build or the user's opt-out).
-  static void setInstallAttributionOnce(Map<String, String> attribution) {
-    if (_muted) return;
-    final props = <String, Object>{
-      for (final key in installAttributionKeys)
-        if (attribution[key] case final value? when value.isNotEmpty)
-          key: value,
-    };
-    if (props.isEmpty) return;
-    try {
-      Posthog().capture(
-        eventName: r'$set',
-        userPropertiesSetOnce: scrubProperties(props),
-      );
-    } catch (_) {/* never crash on tracking */}
   }
 
   // ─── Sal (AI advisor) ───────────────────────────────────────────
@@ -6144,6 +6215,7 @@ class TrackingService {
     String? scriptType, // native_segwit | taproot | nested_segwit | legacy
     String? network, // bitcoin | testnet | signet | spark
     String? source, // onboarding | add_wallet
+    String? passkeyHome, // passkey wallets: breez | kute | kutemoney (RP)
   }) =>
       track('wallet_added', params: {
         'wallet_kind': walletKind,
@@ -6152,6 +6224,7 @@ class TrackingService {
         if (scriptType != null) 'script_type': scriptType,
         if (network != null) 'network': network,
         if (source != null) 'source': source,
+        if (passkeyHome != null) 'passkey_home': passkeyHome,
       });
 
   // ─── Wallet guards ───────────────────────────────────────────────

@@ -32,14 +32,14 @@
 // won | portfolio | pnl, range, holdings_count}` once the OS share sheet
 // has been opened and not dismissed: `card` says which card went (the P&L
 // card is a portfolio kind, a won prediction's a position kind), `range`
-// the P&L card's range as its pill reads ("1W", "1M", "3M", "1Y", "ALL"),
-// `holdings_count` on the portfolio card how many positions are open in
-// all (an integer; the card lists up to three). No market, no name, no
-// id, no figure.
+// the P&L card's range as its pill reads ("1D", "1W", "1M", "1Y", "ALL":
+// the hero's own pick; "3M" until 10 December 2026, when the rows
+// dropped it), `holdings_count` on the portfolio card how
+// many positions are open in all (an integer; the card lists up to
+// three). No market, no name, no id, no figure.
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -48,6 +48,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kute/platform/web_card_clipboard.dart';
+import 'package:kute/platform/web_image.dart' show WebImagesOff;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/balance_history.dart' show BalanceRange;
 import 'package:kute/models/portfolio_performance.dart'
@@ -57,12 +59,13 @@ import 'package:kute/providers/unified_search_provider.dart'
 import 'package:kute/screens/share/brag/brag_card.dart';
 import 'package:kute/screens/share/brag/brag_data.dart';
 import 'package:kute/screens/share/brag/pnl_share_card.dart';
-import 'package:kute/screens/share/cards/share_card_copy.dart'
-    show withGetKuteLine;
 import 'package:kute/screens/share/cards/share_card_frame.dart'
     show ShareCardSal, kShareCardRadius, kShareCardSize;
+import 'package:kute/screens/share/cards/share_card_preview.dart'
+    show captureCardPng, copyCardImage;
 import 'package:kute/screens/share/share_market_sheet.dart'
-    show shareLinkWithReferral;
+    show shareLinkWithReferral, shareRefOfLink;
+import 'package:kute/services/share_target.dart' show newShareToken;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -97,11 +100,13 @@ Future<void> showBragPnlPreviewSheet(BuildContext context,
       builder: (_) => BragPreviewSheet(pnl: (range: range, venue: venue)),
     );
 
-/// The share text: "{title} on Kute {link}?ref={code}".
-String bragShareText(BuildContext context, BragData data) => withGetKuteLine(
-    context.l10n,
+/// The share text: "{title} on Kute {link}?ref={code}". [token]: the
+/// share token minted for this share (a market link carries it).
+String bragShareText(BuildContext context, BragData data, {String? token}) =>
     context.l10n.bragShareText(
-        data.title, shareLinkWithReferral(data.link, code: data.referralCode)));
+        data.title,
+        shareLinkWithReferral(data.link,
+            code: data.referralCode, token: token));
 
 class BragPreviewSheet extends ConsumerStatefulWidget {
   /// [data] null: the portfolio card, from the live providers; with
@@ -176,31 +181,45 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
     final boundary =
         _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) return;
-    final text = bragShareText(context, data);
+    final token = newShareToken();
+    final text = bragShareText(context, data, token: token);
+    final shareRef = shareRefOfLink(shareLinkWithReferral(data.link,
+        code: data.referralCode, token: token));
     final box = context.findRenderObject() as RenderBox?;
     final origin = box != null && box.hasSize
         ? (box.localToGlobal(Offset.zero) & box.size)
         : (Offset.zero & const Size(1, 1));
     setState(() => _busy = true);
     try {
-      final image = await boundary.toImage(pixelRatio: kBragCardPixelRatio);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (bytes == null) return;
-      final file = XFile.fromData(bytes.buffer.asUint8List(),
-          mimeType: 'image/png', name: 'kute-${data.kind.name}.png');
-      final debug = BragPreviewSheet.debugSharer;
       var opened = true;
-      if (debug != null) {
-        await debug(file, text);
-      } else {
-        final r = await SharePlus.instance.share(ShareParams(
-            files: [file], text: text, sharePositionOrigin: origin));
-        opened = r.status != ShareResultStatus.dismissed;
+      // In a laptop's browser the card is copied, not handed to the share
+      // menu (share_card_preview.dart); nothing awaited before this, the
+      // clipboard is written inside the tap.
+      final copied = WebCardClipboard.active &&
+          await copyCardImage(
+              context,
+              captureCardPng(boundary, pixelRatio: kBragCardPixelRatio)
+                  .catchError((_) => null),
+              text: text);
+      if (!copied) {
+        final bytes =
+            await captureCardPng(boundary, pixelRatio: kBragCardPixelRatio);
+        if (bytes == null) return;
+        final file = XFile.fromData(bytes,
+            mimeType: 'image/png', name: 'kute-${data.kind.name}.png');
+        final debug = BragPreviewSheet.debugSharer;
+        if (debug != null) {
+          await debug(file, text);
+        } else {
+          final r = await SharePlus.instance.share(ShareParams(
+              files: [file], text: text, sharePositionOrigin: origin));
+          opened = r.status != ShareResultStatus.dismissed;
+        }
       }
       if (opened) {
         TrackingService.track('brag_shared', params: {
           'kind': data.kind.name,
+          'link_kind': 'web',
           'card': data is BragPnl
               ? 'pnl'
               : data is BragWin
@@ -209,6 +228,7 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
           if (data is BragPnl) 'range': data.range.label,
           if (data is BragPortfolio && data is! BragPnl)
             'holdings_count': math.max(data.openCount, data.top.length),
+          ...shareRef,
         });
       }
     } catch (_) {
@@ -263,15 +283,19 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
                 child: FittedBox(
                   child: RepaintBoundary(
                     key: _boundary,
-                    child: data is BragPnl
-                        ? PnlShareCard(
-                            data: data,
-                            mark: ShareCardSal.peek(),
-                            lineSeed: _lineSeed)
-                        : BragCard(
-                            data: data,
-                            mark: ShareCardSal.peek(),
-                            lineSeed: _lineSeed),
+                    // Captured with toImage, which cannot hold the web's
+                    // <img> views: on web the logos draw their stand-ins.
+                    child: WebImagesOff(
+                      child: data is BragPnl
+                          ? PnlShareCard(
+                              data: data,
+                              mark: ShareCardSal.peek(),
+                              lineSeed: _lineSeed)
+                          : BragCard(
+                              data: data,
+                              mark: ShareCardSal.peek(),
+                              lineSeed: _lineSeed),
+                    ),
                   ),
                 ),
               ),

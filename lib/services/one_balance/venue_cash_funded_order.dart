@@ -45,6 +45,16 @@
 // cancels its approval; the money stays where it got to (Dollars, the
 // venue, or on its way there), and the slip says where.
 //
+// Where is only ever what this run really moved (8 December 2026; a bet
+// whose only leg was refused with nothing moved read "Your $8.00 is in
+// Dollars. Tap to place." over $0.62 of Dollars). A stop names the venue
+// for what went into it (Dollars' share, the legs straight in), Dollars
+// for what a leg brought home and did not go on, each with that amount;
+// with nothing moved it names no place (`not_sent`) and the slip says the
+// rail's words or that the action did not complete (`_truth`). Dollars a
+// leg brings home are held for the order from their landing until they go
+// on (`CommittedFundsNotifier.holdLandedDollars`).
+//
 // Analytics: the funnel's own events (`order_funding_*`, the venue's
 // autofire reports the end) with `route` and each leg's `ms_leg_*`; the
 // puller's `venue_cash_direct_refused` and `*_cash_pulled`. No ids, no
@@ -204,10 +214,8 @@ class VenueCashFundedOrderRunner {
     }
     if (!commitments.commitDollars(r.venue,
         usd: share, dollarsUsd: reading, runId: id)) {
-      orders.stop(id,
-          stage: FundedOrderStage.failed,
-          reason: 'not_sent',
-          moneyAt: FundedMoneyAt.investments);
+      // Nothing moved: no place to name.
+      orders.stop(id, stage: FundedOrderStage.failed, reason: 'not_sent');
       try {
         r.dropOrder();
       } catch (_) {}
@@ -267,6 +275,21 @@ class _VenueCashChain {
   /// What left Dollars for the order so far.
   double _dollarsSent = 0;
 
+  /// Of [_dollarsSent], what went on from Dollars after a leg brought it
+  /// home, and what Orchestra sent back to Dollars (a move that failed on
+  /// its way).
+  double _onwardSent = 0;
+  double _dollarsBack = 0;
+
+  /// The venue legs as they went, once known (null before, and when the
+  /// pull itself failed).
+  VenueCashPullOutcome? _pulled;
+  final Completer<void> _pullEnded = Completer();
+
+  /// The stop as its caller named it, kept to say it again once legs
+  /// still being sent when it stopped are known ([_restate]).
+  ({FundedOrderStage stage, String reason, FundedMoneyAt at})? _stopAsked;
+
   /// What the legs planned straight in are expected to land in the venue.
   double _directArriving = 0;
 
@@ -306,8 +329,21 @@ class _VenueCashChain {
     final already = _end;
     if (already != null) return already;
     _end = end;
+    final said = _truth(stage: stage, reason: reason, asked: moneyAt);
     orders.stop(id,
-        stage: stage, reason: reason, moneyAt: moneyAt, message: message);
+        stage: said.stage,
+        reason: said.reason,
+        moneyAt: said.at,
+        movedUsd: said.usd,
+        message: message);
+    if (moneyAt != null && reason != 'refunded') {
+      _stopAsked = (stage: stage, reason: reason, at: moneyAt);
+      // A leg still being sent when the run stopped: where the money is
+      // is said again once it is known to have gone.
+      if (!_pullEnded.isCompleted) {
+        unawaited(_pullEnded.future.then((_) => _restate()));
+      }
+    }
     if (category != null) journey.failed(venue, journeyStage, category);
     try {
       r.dropOrder();
@@ -319,6 +355,86 @@ class _VenueCashChain {
     if (!_stopped.isCompleted) _stopped.complete();
     if (!_ended.isCompleted) _ended.complete(end);
     return end;
+  }
+
+  /// What this run has put into the venue so far: what left Dollars for
+  /// it and did not come back, and the legs that went straight in.
+  double _toVenueUsd() {
+    final direct = _pulled?.directArrivingUsd ?? 0;
+    return math.max(0.0, _dollarsSent - _dollarsBack) + direct;
+  }
+
+  /// What this run has brought into Dollars and not moved on: the legs
+  /// that came home, and what a failed move sent back.
+  double _inDollarsUsd() {
+    var home = 0.0;
+    for (final l in _pulled?.legs ?? const <VenueCashLegOutcome>[]) {
+      if (l.ok && !l.direct) home += l.arrivingUsd;
+    }
+    return math.max(0.0, home - _onwardSent) + _dollarsBack;
+  }
+
+  /// Whether everything the plan named went towards the venue: every leg
+  /// sent, straight in or home and on, and Dollars' own share.
+  bool _wholePlanWent() {
+    final pulled = _pulled;
+    if (r.plan.pulls.isNotEmpty) {
+      if (pulled == null || pulled.legs.any((l) => !l.ok)) return false;
+      if (pulled.legs.any((l) => !l.direct) && _onwardSent < 0.01) return false;
+    }
+    final share = math.max(0.0, math.min(r.plan.dollarsUsd, r.fundUsd));
+    if (share >= 0.01 && _dollarsSent - _onwardSent < 0.01) return false;
+    return _dollarsBack < 0.01;
+  }
+
+  /// What a stop may truthfully say about the order's money (founder, 8
+  /// December 2026: a bet whose only leg, from Investing, was refused
+  /// with nothing moved read "Your $8.00 is in Dollars. Tap to place.").
+  /// [asked]: the place the stopping step named, kept when this run did
+  /// put money there, with the amount it put there unless that is the
+  /// whole plan on its way into the venue (then the order's own amount
+  /// stands). Money only at the other place: that place and its amount.
+  /// Nothing moved at all: `not_sent`, no place, so the slip says the
+  /// rail's own words or the plain "this did not complete". A refund
+  /// keeps its own words.
+  ({FundedOrderStage stage, String reason, FundedMoneyAt? at, double? usd})
+      _truth(
+          {required FundedOrderStage stage,
+          required String reason,
+          required FundedMoneyAt? asked}) {
+    if (asked == null || reason == 'refunded') {
+      return (stage: stage, reason: reason, at: asked, usd: null);
+    }
+    final toVenue = _cents(_toVenueUsd());
+    final inDollars = _cents(_inDollarsUsd());
+    final order = asked == FundedMoneyAt.venue
+        ? const [FundedMoneyAt.venue, FundedMoneyAt.investments]
+        : const [FundedMoneyAt.investments, FundedMoneyAt.venue];
+    for (final at in order) {
+      final usd = at == FundedMoneyAt.venue ? toVenue : inDollars;
+      if (usd < 0.01) continue;
+      final whole = at == FundedMoneyAt.venue && _wholePlanWent();
+      return (stage: stage, reason: reason, at: at, usd: whole ? null : usd);
+    }
+    return (
+      stage: FundedOrderStage.failed,
+      reason: 'not_sent',
+      at: null,
+      usd: null
+    );
+  }
+
+  /// The stop said again with the legs now known ([_stop]): a leg that
+  /// went after the run stopped is named where it landed.
+  void _restate() {
+    final asked = _stopAsked;
+    if (asked == null) return;
+    final said =
+        _truth(stage: asked.stage, reason: asked.reason, asked: asked.at);
+    final at = said.at;
+    if (at == null) return;
+    orders.restateStop(id,
+        stage: said.stage, reason: said.reason, moneyAt: at, movedUsd: said.usd);
   }
 
   /// Whether [p] goes straight into the venue: its rail offers the route,
@@ -433,10 +549,13 @@ class _VenueCashChain {
       },
     )
         .then<VenueCashPullOutcome?>((o) {
+      _pulled = o;
+      if (!_pullEnded.isCompleted) _pullEnded.complete();
       if (!_moveId.isCompleted) _moveId.complete(o.moveId);
       return o;
     }, onError: (Object e) {
       runner.recordError(id, e);
+      if (!_pullEnded.isCompleted) _pullEnded.complete();
       if (!_moveId.isCompleted) _moveId.complete(null);
       return null;
     });
@@ -605,6 +724,8 @@ class _VenueCashChain {
     switch (outcome) {
       case OrderFundingFunded(:final move):
         _dollarsSent += move.sentUsd > 0 ? move.sentUsd : step.usd;
+        // Sent while the run was stopping: its stop names it too.
+        if (_end != null) _restate();
         _attach(move);
         if (move.sentUsd > 0) {
           update((s) => s.copyWith(usd: _cents(move.sentUsd)));
@@ -616,6 +737,7 @@ class _VenueCashChain {
             return MoneyStepDone(ref: legId());
           case LegDelivery.failed:
             // Orchestra sends the dollars back to Dollars.
+            _dollarsBack += move.sentUsd > 0 ? move.sentUsd : step.usd;
             _stop(BitcoinFundedEnd.ready,
                 stage: FundedOrderStage.ready,
                 reason: 'venue_refused',
@@ -687,6 +809,9 @@ class _VenueCashChain {
     final category = e == null
         ? (_end != null ? 'stopped' : 'venue_cash')
         : TrackingService.errorCategory(e);
+    // Where the money is follows from what moved ([_truth]): at the venue
+    // when Dollars' share or another leg went in, in Dollars when a leg
+    // came home, nowhere new when nothing moved.
     _stop(BitcoinFundedEnd.notSent,
         stage: FundedOrderStage.failed,
         reason: 'venue_cash_pending',
@@ -791,6 +916,13 @@ class _VenueCashChain {
           leg.result!.operationId ?? leg.result!.quoteId,
         }));
         puller.landedHome(leg.arrivingUsd);
+        // What came home is this order's until it goes on: no order
+        // accepted meanwhile counts it (committed_funds.dart).
+        try {
+          _ref
+              .read(committedFundsProvider.notifier)
+              .holdLandedDollars(venue, usd: leg.arrivingUsd, runId: id);
+        } catch (_) {}
         try {
           env.checkDollars?.call();
         } catch (_) {}
@@ -870,7 +1002,10 @@ class _VenueCashChain {
     }
     switch (outcome) {
       case OrderFundingFunded(:final move):
-        _dollarsSent += move.sentUsd > 0 ? move.sentUsd : usd;
+        final went = move.sentUsd > 0 ? move.sentUsd : usd;
+        _dollarsSent += went;
+        _onwardSent += went;
+        if (_end != null) _restate();
         _attach(move);
         update((s) =>
             s.copyWith(usd: _cents(move.sentUsd > 0 ? move.sentUsd : usd)));
@@ -880,6 +1015,7 @@ class _VenueCashChain {
             _landed(step, 'dollars');
             return MoneyStepDone(ref: legId());
           case LegDelivery.failed:
+            _dollarsBack += went;
             _stop(BitcoinFundedEnd.ready,
                 stage: FundedOrderStage.ready,
                 reason: 'venue_refused',

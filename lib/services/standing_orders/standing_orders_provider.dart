@@ -22,6 +22,20 @@
 //  * CANCEL. Before posting only: the queued intent is cleared (which drops
 //    its grant), the secret deleted, the money already moved left on the
 //    venue, available.
+//  * NOT PLACED, KEPT (founder, 8 December 2026: "tried to place and it
+//    failed. it should show in the overview the failed prediction"). An
+//    order whose funding stopped is kept on record as failed, with what
+//    it was (the market, the side, the stake), so the Overview's card can
+//    stay in its slot saying so and open its ticket again
+//    (dollars_activity_tab.dart, standing_order_slips.dart). One stopped
+//    before any of its money moved is kept QUIETLY ([_dropped]): no toast,
+//    its ticket's own notice is the only word, as before, where it used to
+//    be taken off the list. A prediction approved whose funding stopped
+//    before it was ever queued behind its money (so it never had a record)
+//    is given one then, failed, quietly too ([_keepUnqueuedBet]). A kept
+//    failure is never resumed, signs nothing and moves nothing; whether a
+//    card is shown for it is the ticket's to say (its stop), never this
+//    list's.
 //  * RESUME. On start and on unlock: the wallet's records are loaded; one
 //    past its life is settled as expired; one that was posting is looked
 //    up at the venue by its hash (and the order guard reconciles its own
@@ -63,6 +77,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart'
+    show HlSettingSource;
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/venue_intents.dart';
@@ -87,7 +103,11 @@ import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
     show pickSpendingWallet;
 import 'package:kute/services/one_balance/funded_orders.dart'
-    show FundedMoneyAt, FundedOrderRecord, fundedOrdersProvider;
+    show
+        FundedMoneyAt,
+        FundedOrderRecord,
+        FundedOrderStage,
+        fundedOrdersProvider;
 import 'package:kute/services/one_balance/money_steps.dart'
     show MoneyStepKind, MoneyStepStatus;
 import 'package:kute/services/one_balance/one_balance_state.dart'
@@ -458,6 +478,12 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
       final id = prev?.standingOrderId;
       if (id != null) {
         _dropped(id, nothingMoved: prev != null && _betMovedNothing(prev));
+      } else if (prev != null && prev.fundedRunId != null) {
+        // Approved, its funding begun, never queued behind it: once
+        // whatever cleared it has said how its funding ended (the same
+        // turn: the run's stop, or its record dropped), kept as not
+        // placed where it stopped ([_keepUnqueuedBet]).
+        scheduleMicrotask(() => unawaited(_keepUnqueuedBet(prev)));
       }
       return;
     }
@@ -563,13 +589,18 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
   ///
   /// [nothingMoved]: it was stopped before any of its money moved (the
   /// funding refused, Dollars short): the slip's own message is the only
-  /// one (its Add door, its stop), so it is removed quietly instead of a
-  /// second "wasn't placed, the money is in ..." toast for one refusal.
+  /// one (its Add door, its stop), so it ends quietly instead of a second
+  /// "wasn't placed, the money is in ..." toast for one refusal. Kept on
+  /// record as not placed (founder, 8 December 2026: the Overview's card
+  /// stays in its slot saying so while its ticket does; until then it was
+  /// taken off the list, and the card went with it): never resumed, its
+  /// approval gone.
   void _dropped(String id, {bool nothingMoved = false}) {
     final order = byId(id);
     if (order == null || !order.isOpen || _cancelling.contains(id)) return;
     if (nothingMoved && order.state == StandingOrderState.funding) {
-      unawaited(_forget(order));
+      unawaited(advance(id, StandingOrderState.failed,
+          failureCode: StandingOrderFailure.notFunded, quiet: true));
       return;
     }
     if (order.state == StandingOrderState.posting ||
@@ -799,6 +830,76 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
         s.kind == MoneyStepKind.leg && s.status == MoneyStepStatus.done);
   }
 
+  /// A prediction approved whose funding stopped before it was queued
+  /// behind its money ([bet], just cleared: the move from Dollars refused,
+  /// a Bitcoin leg or the other venue's cash that never left) had no
+  /// record: it is given one now, not placed, with what it was, so the
+  /// Overview can show it where the person looks for their orders and
+  /// open its ticket again (founder, 8 December 2026). Only where its
+  /// funded run stopped and says so on the ticket (a run dropped, because
+  /// the person declined or the Add door opened, left nothing to say; one
+  /// that placed is no failure), and only once per run. Quiet: no toast,
+  /// the ticket's own notice is the only word. Nothing is signed, queued
+  /// or moved by this, and it is never resumed.
+  Future<void> _keepUnqueuedBet(PendingBetIntent bet) async {
+    if (_disposed) return;
+    final runId = bet.fundedRunId;
+    final walletId = _walletId();
+    if (runId == null || walletId == null) return;
+    FundedOrderRecord? run;
+    try {
+      run = ref.read(fundedOrdersProvider.notifier).byId(runId);
+    } catch (_) {
+      return;
+    }
+    if (run == null ||
+        run.cleared ||
+        run.stoppedAt == null ||
+        run.stage.active ||
+        run.stage == FundedOrderStage.done) {
+      return;
+    }
+    final began = run.createdAt;
+    if (state.any((o) =>
+        o.venue == StandingOrderVenue.predictions &&
+        o.marketKey == bet.tokenId &&
+        !o.updatedAt.isBefore(began))) {
+      return;
+    }
+    final now = clock();
+    final price = bet.isLimit ? bet.limitPrice : bet.expectedPrice;
+    final record = StandingOrder(
+      id: newId(),
+      walletId: walletId,
+      venue: StandingOrderVenue.predictions,
+      marketKey: bet.tokenId,
+      marketTitle: bet.marketQuestion,
+      sideLabel: bet.outcomeName,
+      isBuy: true,
+      size: price > 0 ? PolymarketOrderPlan.sharesFor(bet.amount, price) : 0,
+      approvedPrice: price,
+      amountUsd: bet.amount,
+      orderKind: bet.isLimit ? 'limit' : 'market',
+      state: StandingOrderState.failed,
+      createdAt: now,
+      updatedAt: now,
+      fundUsd: bet.fundUsd ?? 0,
+      slippagePct: bet.slippagePct,
+      marketImage: bet.marketImage,
+      marketCategory: bet.marketCategory,
+      eventSlug: bet.eventSlug,
+      roundWindow: bet.roundWindow,
+      marketEndAt: bet.marketEndAt,
+      negRisk: bet.negRisk,
+      failureCode: StandingOrderFailure.notFunded,
+      entrySource: bet.entrySource,
+    );
+    _put(record);
+    try {
+      await _save(record);
+    } catch (_) {}
+  }
+
   /// The predictions whose end is being read from the venue.
   final Set<String> _settling = {};
 
@@ -1025,7 +1126,7 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
     final id = newId();
     final isLimit = intent.isLimit;
     final price = isLimit
-        ? intent.limitPrice.clamp(0.01, 0.99).toDouble()
+        ? intent.limitPrice.clamp(0.0001, 0.9999).toDouble()
         : _onTick(polymarketFundedWorstPrice(intent), intent);
     final shares = PolymarketOrderPlan.sharesFor(intent.amount, price);
     if (shares <= 0 || price <= 0) return;
@@ -1147,7 +1248,13 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
   }
 
   /// The approved worst price on the market's increment (rounded down),
-  /// so the venue takes the signed order as is.
+  /// so the venue takes the signed order as is. Never above [price]: the
+  /// approval's price bound is exact, and a multiple of the increment in
+  /// floating point can land a hair over the very price it stands for
+  /// (57 × 0.01 is 0.5700000000000001). An order priced there was outside
+  /// its own approval, so none was kept and the Overview had no Placing
+  /// card while the bet funded (founder, 8 December 2026). The price is
+  /// written the way the quote writes its cap (market_buy_quote.dart).
   double _onTick(double price, PendingBetIntent intent) {
     final quote = intent.marketQuote;
     final raw = quote != null && quote.tokenId == intent.tokenId
@@ -1156,8 +1263,13 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
             referencePrice: price);
     final tick = double.tryParse(raw ?? '') ?? 0.01;
     if (tick <= 0) return price.clamp(0.01, 0.99).toDouble();
-    final steps = (price / tick + 1e-9).floor();
-    return (steps * tick).clamp(tick, 1 - tick).toDouble();
+    double at(int steps) => double.parse((steps * tick).toStringAsFixed(6));
+    final top = math.max(1, (1 / tick).round() - 1);
+    var steps = (price / tick + 1e-9).floor().clamp(1, top);
+    // The line above takes a price a hair under a multiple as on it: the
+    // order then goes one increment down, never over the approval.
+    if (steps > 1 && at(steps) > price) steps--;
+    return at(steps);
   }
 
   static bool _sameBet(PendingBetIntent a, PendingBetIntent b) =>
@@ -1218,6 +1330,8 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
       readyUsd: intent.readyAtQueueUsd,
       slippagePct: intent.slippagePct,
       leverage: intent.leverage,
+      isCross: intent.isCross,
+      sizedUnder: intent.sizedUnder?.name,
       marketKind: intent.kind == HlMarketKind.spot ? 'spot' : 'perp',
       // The coin the account will list the position under: a builder
       // dex's perp is held dex-qualified ("xyz:NVDA"), not under the
@@ -1725,6 +1839,14 @@ class StandingOrdersNotifier extends Notifier<List<StandingOrder>> {
             isLong: order.isBuy,
             marginUsd: order.amountUsd,
             leverage: order.leverage,
+            isCross: order.isCross,
+            // An unknown name (a newer app's) is never read as "chosen":
+            // the order then requires a position's setting, the stricter.
+            sizedUnder: switch (order.sizedUnder) {
+              null => null,
+              'restingOrders' => HlSettingSource.restingOrders,
+              _ => HlSettingSource.position,
+            },
             slippagePct: order.slippagePct,
             expectedPx: order.approvedPrice,
             marketLabel: order.marketTitle,

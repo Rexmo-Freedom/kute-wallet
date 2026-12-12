@@ -60,7 +60,9 @@
 //     [ShareCardBalancedText], deadpan and PG, share_card_copy.dart /
 //     brag_lines.dart), a quiet line ("Claim it on Kute", 15 w600, muted),
 //     then the footer.
-//   * FOOTER ([ShareCardFooter]): the "kute." wordmark (22) on the left
+//   * FOOTER ([ShareCardFooter]): the address "kutemoney.com" (17, its
+//     dot in the wordmark's orange; founder, 12 December 2026: "on the
+//     cards say kutemoney.com instead of kute") on the left
 //     (Sal's small face tile before it only on a card without a pose);
 //     the code in a quiet capsule on the right ("CODE" muted, "JOAO42" in
 //     the full ink, 13), big enough to type from the image.
@@ -163,8 +165,8 @@ class ShareCardPalette {
   /// The speedometer's empty track.
   final Color track;
 
-  /// The wordmark's dot ("kute."): the app's orange, the ink on the
-  /// bitcoin card (orange on orange would vanish).
+  /// The footer address's dot ("kutemoney.com"): the app's orange, the
+  /// ink on the bitcoin card (orange on orange would vanish).
   final Color dot;
 
   /// The edge on a light card; null on the others.
@@ -387,14 +389,15 @@ abstract final class ShareCardSal {
   /// The decoded named still ([loadStill]), or null until it has finished.
   static SalClip? still(String clip) => _stills[clip];
 
-  /// Decodes one still by its clip's name, at @3x (once: a card that draws
-  /// a Sal of its own, read synchronously after, as the poses are). Only
+  /// Decodes one still by its clip's name, at @3x (@2x on the web), once:
+  /// a card that draws a Sal of its own, read synchronously after, as the
+  /// poses are. Only
   /// the one a card asks for: nothing else pays for them. False when it
   /// cannot be read.
   static Future<bool> loadStill(String clip) async {
     if (_stills.containsKey(clip)) return true;
     try {
-      final c = await SalSpriteCache.clip(clip, 3);
+      final c = await SalSpriteCache.clip(clip, SalSpriteCache.fullDensity);
       if (c == null) return false;
       _stills[clip] = c;
       return true;
@@ -411,8 +414,8 @@ abstract final class ShareCardSal {
       return Future.value(done);
     }
     return _loading ??= Future.wait([
-      SalSpriteCache.clip(clip, 3),
-      for (final p in ShareCardPose.values) SalSpriteCache.clip(p.clip, 3),
+      SalSpriteCache.clip(clip, SalSpriteCache.fullDensity),
+      for (final p in ShareCardPose.values) SalSpriteCache.clip(p.clip, SalSpriteCache.fullDensity),
     ]).then((clips) {
       _face = clips.first;
       for (var i = 0; i < ShareCardPose.values.length; i++) {
@@ -1685,8 +1688,10 @@ class ShareCardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final word = shareCardText(22, FontWeight.w700, palette.ink,
-        spacing: -0.7, height: 1.0);
+    // The address where the card leads, not the bare name: 17, so the
+    // code's capsule keeps its room beside it.
+    final word = shareCardText(17, FontWeight.w700, palette.ink,
+        spacing: -0.5, height: 1.0);
     final c = code?.trim() ?? '';
     return Row(
       children: [
@@ -1700,9 +1705,12 @@ class ShareCardFooter extends StatelessWidget {
         Text.rich(
           key: ValueKey('$keyPrefix-wordmark'),
           TextSpan(children: [
-            TextSpan(text: 'kute', style: word),
+            TextSpan(text: 'kutemoney', style: word),
             TextSpan(text: '.', style: word.copyWith(color: palette.dot)),
+            TextSpan(text: 'com', style: word),
           ]),
+          maxLines: 1,
+          softWrap: false,
         ),
         const SizedBox(width: 12),
         // The code in a quiet capsule: the label muted, the code itself

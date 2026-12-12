@@ -15,16 +15,25 @@
 // door, prefilled with exactly what is missing: the order's top-up,
 // [ShortfallRules.topUp], the route's fee counted, less the Dollars
 // already held) stays for "Add more". The slip stays open underneath with
-// everything the person typed. A hot slip's "Available"
-// ([slipAvailableUsd]) is the whole spendable Investments, and its Max
-// ([slipMaxFundableUsd]) the largest order its own funding check passes
-// on it.
+// everything the person typed. A hot slip's Max ([slipMaxWithReachUsd])
+// is the largest order its own funding check passes on the whole wallet,
+// and its "Available" line reads that very figure (founder, 8 December
+// 2026: Available and Max are the same). [slipAvailableUsd] stays the raw
+// spendable Investments, for the figures that need the money itself.
 //
 // While a deposit into that venue is on its way (an order's funding leg
 // that has left Dollars, read from the persisted Orchestra rows the pool
 // hero's arriving line reads), the button says "Deposit incoming" instead
 // of offering a second one, and the slip re-reads the venue's cash until
 // the money lands; the autofire places the queued order by itself.
+//
+// A stopped funding says only what is true (8 December 2026: a bet read
+// "Your $8.00 is in Dollars. Tap to place." with a "Try again" button
+// while nothing had moved and Dollars held $0.62). [fundedStopLine] names
+// a place only when the run put money there, with the amount that is
+// there, and reads "nothing moved" otherwise; the door under it says "Try
+// again" only when a tap would start a funding the same check accepts
+// ([slipStoppedDoorIsRetry]), and is the ticket's plain button otherwise.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -69,6 +78,8 @@ import 'package:kute/services/one_balance/money_steps.dart'
     show MoneyPlace, MoneyStepGraph, MoneyStepStatus;
 import 'package:kute/services/one_balance/one_balance_state.dart'
     show OneBalanceVenue;
+import 'package:kute/services/one_balance/venue_cash_source.dart'
+    show kVenueCashOnwardMinimumUsd;
 import 'package:kute/services/orchestra_routes.dart'
     show kOrchestraUsdAssetCode, kOrchestraUsdChain;
 import 'package:kute/services/tracking_service.dart';
@@ -380,12 +391,16 @@ Future<double> _dollarsDoorPrefill(
   return slipDollarsShortfallUsd(topUpUsd: top, dollarsUsd: balances.dollars);
 }
 
-/// What a hot slip's "Available" reads: its own venue's free cash
-/// ([venueUsd]) plus what the rest of Investments can bring
-/// ([otherSpendableUsd], `investmentsSpendableExcludingProvider`) plus what
-/// the spending Bitcoin can land for the order ([bitcoinUsd],
-/// `bitcoinMaxLandingUsd`: funded orders draw on it after Dollars; founder,
-/// 27 October 2026), floored to the cent. Pure.
+/// The whole spendable Investments a hot slip draws on, before any fee or
+/// cost of moving it: its own venue's free cash ([venueUsd]) plus what the
+/// rest of Investments can bring ([otherSpendableUsd],
+/// `investmentsSpendableExcludingProvider`) plus what the spending Bitcoin
+/// can land for the order ([bitcoinUsd], `orderBitcoinLandingUsdProvider`),
+/// floored to the cent. No longer what the order tickets' "Available" line
+/// reads: since the founder's decision of 8 December 2026 that line is the
+/// figure Max writes ([slipMaxWithReachUsd]), so the two never disagree.
+/// The margin sheet's line and the tickets' own sizing still read this.
+/// Pure.
 double slipAvailableUsd({
   required double venueUsd,
   required double otherSpendableUsd,
@@ -424,6 +439,85 @@ double slipMaxFundableUsd({
   }
   return lo / 100;
 }
+
+/// A hot ticket's Max with [reachUsd] of money to bring in: the largest
+/// amount, to the cent, in `[0, upperUsd]` whose move ([fundUsdFor]: what
+/// the order's funding sends for it, zero when the venue's own cash covers
+/// it) fits in [reachUsd] with [kSlipMaxMoveHeadroom] to spare, never less
+/// than [venueMaxUsd] (what the venue's cash alone funds, no move at all).
+///
+/// Both figures of the Max choice (max_choice_sheet.dart) are this one
+/// rule on two reaches (founder, 8 December 2026): "Dollars" on the
+/// wallet's Dollars plus the other venue's reachable cash, "Dollars and
+/// Bitcoin" on that plus what the spending Bitcoin can really be swapped
+/// for (`orderBitcoinLandingUsdProvider`). The second is what Max writes
+/// and what the ticket's "Available" line reads.
+///
+/// [covers]: the ticket's own further word on a move of that size, where
+/// its Confirm asks more than the reach (the Investing ticket's funding
+/// engine wants its buffer on what the other venue brings): Max never
+/// writes an amount Confirm would turn away. It must be monotone too
+/// (true up to a size, false after). Pure.
+double slipMaxWithReachUsd({
+  required double venueMaxUsd,
+  required double upperUsd,
+  required double reachUsd,
+  required double Function(double amountUsd) fundUsdFor,
+  bool Function(double fundUsd)? covers,
+}) {
+  final venue = venueMaxUsd.isFinite && venueMaxUsd > 0 ? venueMaxUsd : 0.0;
+  if (!reachUsd.isFinite || reachUsd <= 0) return venue;
+  final funded = slipMaxFundableUsd(
+    upperUsd: upperUsd,
+    fits: (amount) {
+      final fund = fundUsdFor(amount);
+      if (!fund.isFinite) return false;
+      if (fund <= 0) return true;
+      if (fund * (1 + kSlipMaxMoveHeadroom) > reachUsd + 1e-9) return false;
+      return covers?.call(fund) ?? true;
+    },
+  );
+  return funded > venue ? funded : venue;
+}
+
+/// The reach a hot ticket's Max counts on with no Bitcoin swapped:
+/// [reachUsd] (the wallet's Dollars plus the other venue's cash within
+/// reach) less Dollars too small to go on into a venue.
+///
+/// Dollars under [kVenueCashOnwardMinimumUsd] cannot be moved on: the
+/// planner leaves them alone and lets the other venue cover the whole
+/// amount (`VenueCashPuller.plan`), and an order that needs them as well
+/// is approved and then stops at that step, its other legs already gone.
+/// So for Max they count for nothing, exactly as Bitcoin too small to
+/// swap does (founder, 8 December 2026: Max is an order Confirm can
+/// fund). With Bitcoin swapped they do count: it lands in Dollars and the
+/// two go on together. Pure.
+double slipDollarsReachUsd({
+  required double reachUsd,
+  required double dollarsUsd,
+}) {
+  final reach = reachUsd.isFinite && reachUsd > 0 ? reachUsd : 0.0;
+  final dollars = dollarsUsd.isFinite && dollarsUsd > 0 ? dollarsUsd : 0.0;
+  if (dollars <= 0 || dollars >= kVenueCashOnwardMinimumUsd) return reach;
+  return math.max(0.0, reach - dollars);
+}
+
+/// Whether the button of a ticket whose funding stopped, and which is
+/// now short of money (its door), may still read "Try again · ...": only
+/// when the tap IS the same order again, the Bitcoin that can be swapped
+/// ([bitcoinUsd], `orderBitcoinLandingUsdProvider`) covering what its leg
+/// would add ([bitcoinAddUsd], `BitcoinLegRules.addUsd`). Otherwise the
+/// tap opens the way to add money, and the button is the ticket's plain
+/// "not enough" one (founder, 8 December 2026: "Try again · Place $9.00
+/// on Yes" stood over $0.62 of Dollars, a retry the same check refused).
+bool slipStoppedDoorIsRetry({
+  required double bitcoinAddUsd,
+  required double bitcoinUsd,
+}) =>
+    bitcoinAddUsd.isFinite &&
+    bitcoinAddUsd > 0 &&
+    bitcoinUsd.isFinite &&
+    bitcoinUsd + 1e-9 >= bitcoinAddUsd;
 
 /// Test seam: stands in for the Investments Receive sheet [openSlipReceive]
 /// opens, with the X the slip's button named.
@@ -839,8 +933,22 @@ class SlipFundingSteps extends StatelessWidget {
 /// then where the money is now, in [money]'s format. Funds that reached
 /// the venue stay there as its cash (available); funds still in Dollars
 /// are in Investments.
+///
+/// The line is only ever what is true (founder, 8 December 2026: a bet
+/// whose one leg, from Investing, was refused with nothing moved read
+/// "Your $8.00 is in Dollars. Tap to place." over $0.62 of Dollars). A
+/// stop with nothing moved (`not_sent`) says the rail's own words, else
+/// that the action did not complete and to check the balance; a stop
+/// with part of the money landed names that place and that amount
+/// ([FundedOrderRecord.movedUsd]), as the Bitcoin path names what its leg
+/// added.
+///
+/// [ticketReset]: the ticket the order came from is back to a plain 1x
+/// order (an Advanced order that stopped), so the line never invites the
+/// same order again: it says where the money is and what the ticket is.
 String fundedStopLine(
-    AppLocalizations l10n, FundedOrderRecord r, String Function(double) money) {
+    AppLocalizations l10n, FundedOrderRecord r, String Function(double) money,
+    {bool ticketReset = false}) {
   final venue = r.label.venue;
   // The rail's or the venue's own words already say it all.
   switch (r.reason) {
@@ -865,14 +973,28 @@ String fundedStopLine(
     'round_price_moved' => r.message ?? l10n.slipFundingPriceMoved,
     _ => r.message,
   };
+  // The amount the place is named with: what the chain knows landed there
+  // when it is not the whole order's ([FundedOrderRecord.movedUsd]), else
+  // what the Bitcoin leg added, else the order's own.
+  final moved = r.movedUsd;
+  final part = moved != null && moved.isFinite && moved > 0 ? moved : null;
+  final atVenue = part ?? r.label.orderUsd;
+  final inDollars =
+      part ?? (r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd);
   final where = switch (r.moneyAt) {
     FundedMoneyAt.venue => venue == OneBalanceVenue.predictions
-        ? l10n.slipFundingInPredictions(money(r.label.orderUsd))
-        : l10n.slipFundingInInvesting(money(r.label.orderUsd)),
-    FundedMoneyAt.investments => l10n.slipFundingReadyToPlace(
-        money(r.fromBitcoin && r.addUsd > 0 ? r.addUsd : r.label.orderUsd)),
+        ? l10n.slipFundingInPredictions(money(atVenue))
+        : ticketReset
+            ? l10n.slipFundingInInvestingNormalTicket(money(atVenue))
+            : l10n.slipFundingInInvesting(money(atVenue)),
+    FundedMoneyAt.investments => ticketReset
+        ? l10n.slipFundingInDollarsNormalTicket(money(inDollars))
+        : l10n.slipFundingReadyToPlace(money(inDollars)),
     FundedMoneyAt.bitcoin || null => null,
   };
+  // Nothing to say at all (a stop with no words and no place): the plain
+  // "this did not complete", never an empty line.
+  if (what == null && where == null) return l10n.betActionNotCompleted;
   return [if (what != null) what, if (where != null) where].join(' ');
 }
 

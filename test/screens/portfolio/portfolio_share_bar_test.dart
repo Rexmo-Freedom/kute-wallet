@@ -372,7 +372,7 @@ void main() {
 
   testWidgets(
       '"Share profits" opens the P&L card for the range picked on the hero '
-      '(3M): the hero\'s P&L, the range, its line; Share sends card pnl and '
+      '(1W): the hero\'s P&L, the range, its line; Share sends card pnl and '
       'the range', (tester) async {
     BragPreviewSheet.debugLineSeed = 0;
     final sent = <String>[];
@@ -382,10 +382,13 @@ void main() {
     await _settle(tester);
     // Ten months of history (Investing's first P&L 300 days back): 1Y
     // would draw all of it, ALL's window, so the row does not offer it.
+    // No 3M either (founder, 10 December 2026: "i also do not want the 3M
+    // options"). 1W is picked: not the range the row starts on.
     expect(find.text('1Y'), findsNothing);
-    await tester.tap(find.text('3M'));
+    expect(find.text('3M'), findsNothing);
+    await tester.tap(find.text('1W'));
     await _settle(tester);
-    // The hero's P&L over three months ("▲ $X · Past 3 months").
+    // The hero's P&L over the week ("▲ $X · Past week").
     final headline = tester
         .widget<Text>(find.byKey(const ValueKey('portfolio-hero-change')))
         .textSpan!
@@ -396,15 +399,15 @@ void main() {
     await tester.tap(kuteBarPrimary);
     await _settle(tester);
     final card = tester.widget<PnlShareCard>(find.byType(PnlShareCard));
-    expect(card.data.range, BalanceRange.threeMonths);
+    expect(card.data.range, BalanceRange.week);
     expect(card.data.venue, isNull);
     // The card's figure is the hero's, the range its pill's.
     expect(card.data.result!.text.replaceAll(RegExp(r'[^\d.,]'), ''),
         headline.replaceAll(RegExp(r'[^\d.,]'), ''));
     Finder onCard(Finder f) =>
         find.descendant(of: find.byType(PnlShareCard), matching: f);
-    expect(onCard(find.text('MY PROFITS · 3M')), findsOneWidget);
-    expect(onCard(find.text('Past 3 months')), findsOneWidget);
+    expect(onCard(find.text('MY PROFITS · 1W')), findsOneWidget);
+    expect(onCard(find.text('Past week')), findsOneWidget);
     expect(find.byKey(const ValueKey('pnl-card-chart')), findsOneWidget);
     expect(card.data.series, isNotNull);
     // The sheet's title and its own Share.
@@ -420,7 +423,12 @@ void main() {
     await _settle(tester);
     expect(sent.single, startsWith('My profits on Kute '));
     expect(events.where((e) => e.$1 == 'brag_shared').map((e) => e.$2), [
-      {'kind': 'portfolio', 'card': 'pnl', 'range': '3M'}
+      {
+        'kind': 'portfolio',
+        'link_kind': 'web',
+        'card': 'pnl',
+        'range': '1W'
+      }
     ]);
     await _unmount(tester);
   });
@@ -550,7 +558,12 @@ void main() {
     });
     await _settle(tester);
     expect(events.where((e) => e.$1 == 'brag_shared').map((e) => e.$2), [
-      {'kind': 'portfolio', 'card': 'portfolio', 'holdings_count': 5}
+      {
+        'kind': 'portfolio',
+        'link_kind': 'web',
+        'card': 'portfolio',
+        'holdings_count': 5
+      }
     ]);
     await _unmount(tester);
   });

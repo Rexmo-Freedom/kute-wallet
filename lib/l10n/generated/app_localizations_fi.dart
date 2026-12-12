@@ -9,6 +9,264 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return '$amount on tililläsi Sijoita. Lomake on taas tavallinen 1x-toimeksianto.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return '$amount on Dollareissasi. Lomake on taas tavallinen 1x-toimeksianto.';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Lisäasetuksista tekemäsi toimeksianto on vielä matkalla. Uuden voi tehdä, kun se on valmis.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Toimeksiantoa ei tehty. Rahat ovat sijoitussaldossasi.';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Tämä toimeksianto ei ole vain pienentävä, joten sitä ei voi siirtää, kun positiosi täällä käyttää vipua tai yhteistä saldoa. Peru se ja tee vain pienentävä toimeksianto.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Riippuu muista positioista, jotka jakavat tämän saldon';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Suuret positiot likvidoidaan aiemmin (alustan marginaaliportaat).';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'Tätä positiota pienentävä toimeksianto lähetetään vain pienentävänä, joten siinä ei voi olla take profitia tai stop lossia. Poista ne lähettääksesi sen.';
+
+  @override
+  String get hlLeverageNotAvailable => 'Vipu ei ole juuri nyt käytettävissä.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Tämä positio käyttää enemmän vipua kuin täällä tarjotaan, joten voit vain pienentää tai sulkea sen.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Tämä positio käyttää vipua tai yhteistä saldoa. Sulje se ennen vastakkaisen puolen avaamista.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positio tai toimeksiannot, joille tämä toimeksianto laskettiin, ovat poissa. Tarkista toimeksianto uudelleen.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Positiosi tällä markkinalla käyttää asetusta $setting. Sitä kasvatetaan Lisäasetuksista.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Avoimet toimeksiantosi tällä markkinalla käyttävät asetusta $setting. Uudet toimeksiannot tehdään täällä Lisäasetuksista.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Ei arviota';
+
+  @override
+  String get hlExpoCrossPosition =>
+      'Tämä positio käyttää yhteistä saldoa, joten voit täällä vain pienentää tai sulkea sen.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Tämä markkina sallii enintään $max× vivun.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Yhteinen saldo ei ole käytettävissä tälle toimeksiannolle.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Positiosi tällä markkinalla käyttää asetusta $setting. Täällä tehtävän toimeksiannon on käytettävä samaa.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Avoimet toimeksiantosi tällä markkinalla käyttävät asetusta $setting. Täällä tehtävän toimeksiannon on käytettävä samaa.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Tämän markkinan vipua ei voitu tarkistaa. Yritä hetken päästä uudelleen.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Tarkistetaan tämän markkinan vipua.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Vivulla $leverage× noin $pct %:n liike sinua vastaan menettää koko summan.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Yhteisellä saldolla tämän position tappio voi viedä myös loput Sijoitukset-rahoistasi, ei vain tämän summan.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Määräytyy avoimen positiosi mukaan tällä markkinalla.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Määräytyy avoimien toimeksiantojesi mukaan tällä markkinalla.';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'Tämä positio käyttää vipua, joten voit täällä vain pienentää tai sulkea sen.';
+
+  @override
+  String get webBiometricOfferBody =>
+      'Avaa Kute ensi kerralla kirjoittamatta PIN-koodia. PIN-koodisi toimii edelleen.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Tätä ei voitu ottaa käyttöön tässä selaimessa. PIN-koodisi avaa Kuten edelleen.';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Avaa Kute: $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Käytä PIN-koodin sijaan samaa tapaa ($method) kuin lompakollesi. Uutta avainkoodia ei luoda.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Tallennetaanko avainkoodi tälle selaimelle?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Kun otat tämän käyttöön, salasanojen hallintaan tallennetaan avainkoodi tälle selaimelle. Se avaa Kuten vain täällä, ja PIN-koodisi toimii edelleen.';
+
+  @override
+  String get hlExpoNothingToReduce =>
+      'Täällä ei ole positiota, jota tämä toimeksianto voisi pienentää.';
+
+  @override
+  String get hlRejectNoAccount =>
+      'Kaupankäyntiin ei ole vielä rahaa. Lisää rahaa ennen tämän toimeksiannon jättämistä.';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'Positiotasi tällä markkinalla ei voitu tarkistaa. Yritä hetken päästä uudelleen.';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'Aseta stop loss nykyisen hinnan alle, muuten se sulkee position heti.';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'Aseta stop loss nykyisen hinnan yläpuolelle, muuten se sulkee position heti.';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'Aseta take profit nykyisen hinnan yläpuolelle, muuten se sulkee position heti.';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'Aseta take profit nykyisen hinnan alle, muuten se sulkee position heti.';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger =>
+      'Aseta rajahinta laukaisuhintaan tai sen alle.';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger =>
+      'Aseta rajahinta laukaisuhintaan tai sen yläpuolelle.';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'Tämä stop on likvidaatiohinnan takana: positio likvidoitaisiin ennen kuin se laukeaa.';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'Tämä hinta on markkinahinnan takana: se toteutuu heti, korkeammalla taker-maksulla.';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return 'Koko position sulkeminen peruu myös sen stop- ja take profit -toimeksiannot ($count).';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => 'Suojaavat toimeksiannot peruttu';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow =>
+      'Suojaavat toimeksiannot yhä avoinna';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'Sen stop- ja take profit -toimeksiantoja ei voitu perua. Peru ne Toimeksiannoissa, jotta ne eivät sulje uutta positiota.';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      'Uusi stop loss on asetettu, mutta vanhaa ei voitu perua. Peru se Toimeksiannoissa.';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'Tällä positiolla on jo stop loss hinnassa $price. Korvattaessa vanha perutaan vasta, kun uusi on asetettu.';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'Tällä positiolla on jo stop lossia: $count. Korvattaessa vanhat perutaan vasta, kun uusi on asetettu.';
+  }
+
+  @override
+  String get hlProtectReplaceStop => 'Korvaa';
+
+  @override
+  String get hlProtectAddStop => 'Lisää toinen';
+
+  @override
+  String get hlProtectCancelAllTitle => 'Perutaanko kaikki toimeksiannot?';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return 'Tämä peruu kaikki avoimet toimeksiannot ($count).';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return 'Tämä peruu kaikki avoimet toimeksiannot ($count), joista positiota suojaavia: $stops.';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo =>
+      'Myös Predictions-toimeksiantosi perutaan.';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return '$left/$total jäljellä';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return '$percent % toteutunut';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'Viimeisin trailing stopisi tällä markkinalla ei ole vielä vahvistunut. Tarkista avoimet toimeksiantosi. Toista toimeksiantoa ei lähetetty.';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'Stop hinnassa $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'Perutaanko tämä toimeksianto?';
+
+  @override
   String get totalBalance => 'Kokonaissaldo';
 
   @override
@@ -920,9 +1178,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'sinusta.';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'Minulla on jo tili';
 
   @override
   String get goBack => 'Takaisin';
@@ -1924,14 +2179,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Näe sen saldo ja toiminta Kutessa.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Käytä tiliä $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Käytä palautuslauseketta';
-
-  @override
   String get settingsBackupAndRecovery => 'Varmuuskopio ja palautus';
 
   @override
@@ -1967,15 +2214,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Tililläsi tallennettua lompakkoa ei löytynyt. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoasi ei löytynyt. Yritä uudelleen tai kirjaudu 12 sanallasi.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Lompakkoa ei voitu palauttaa. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoa ei voitu avata. Yritä uudelleen tai kirjaudu 12 sanallasi.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Tälle tilille ei löytynyt lompakkoa. Käytä sen sijaan palautuslauseketta.';
+      'Lompakkoa ei löytynyt. Kirjaudu sen sijaan 12 sanallasi.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2014,19 +2261,19 @@ class AppLocalizationsFi extends AppLocalizations {
   String get passkeyBackupSyncing => 'Varmuuskopiota synkronoidaan…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Viimeistele avainkoodivarmuuskopio';
+  String get passkeyFinishBackupTitle => 'Viimeistele tämän lompakon tallennus';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Jotta uusi puhelin voi palauttaa sen';
+      'Tallentaa nimen, ei yksityisiä avaimia';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Vahvista avainkoodillasi, jotta tämä lompakko voidaan palauttaa uuteen puhelimeen.';
+      'Vahvista avainkoodillasi, niin tämän lompakon nimi tallennetaan ja uusi puhelin löytää sen. Yksityisiä avaimiasi ei koskaan jaeta.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Avainkoodivarmuuskopiota ei voitu viimeistellä. Tarkista yhteys ja yritä uudelleen.';
+      'Tämän lompakon nimeä ei voitu tallentaa. Tarkista yhteys ja yritä uudelleen.';
 
   @override
   String get passkeyCreateNewTitle => 'Avainkoodia ei löytynyt';
@@ -2569,10 +2816,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get accountName => 'Tilin nimi';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Valitse, miten tallensit pääsyn tiliisi.';
 
   @override
   String get walletsCheckingYourDevice => 'Tarkistetaan laitettasi…';
@@ -3700,7 +3943,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get activityProcessingEllipsis => 'Käsitellään…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dollarit';
 
   @override
   String activityFromAmount(String amount) {
@@ -6209,7 +6452,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get moveBuyBitcoin => 'Osta bitcoinia';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Talletus Dollareihin';
 
   @override
   String get dollarWithdrawal => 'Dollarinosto';
@@ -6756,10 +6999,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get searchPredictionsHint => 'Hae ennusteita';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dollarit';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Maksa Dollarit-saldollasi';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7004,6 +7247,68 @@ class AppLocalizationsFi extends AppLocalizations {
   String get betUntilCanceled => 'Kunnes peruttu';
 
   @override
+  String get advancedFillsNow => 'Toteutuu heti';
+
+  @override
+  String get advancedRests => 'Odottaa kirjassa';
+
+  @override
+  String get betLimitOrderFilled => 'Rajahintatoimeksianto toteutui';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return 'Ostettu $shares osuutta $outcome hintaan $price';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return 'Valitse hinta $step askelin.';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return 'Valitse hinta väliltä $low–$high.';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'Pienin toimeksianto tässä on $count osuutta.';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '$count osuutta avoimissa toimeksiannoissa';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return 'Vain $count osuutta on vapaana myytäväksi. Loput ovat avoimissa toimeksiannoissasi.';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'Perutaanko kaikki toimeksiannot?';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tämä poistaa $count avointa toimeksiantoa:',
+      one: 'Tämä poistaa 1 avoimen toimeksiannon:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => 'Pidä toimeksiannot';
+
+  @override
+  String get betOrderTypeRow => 'Toimeksiannon tyyppi';
+
+  @override
+  String get betReservedRow => 'Varattu';
+
+  @override
   String get betProceedsToPredictions => 'Ennusteisiin';
 
   @override
@@ -7017,7 +7322,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Valitse, mitä käyttötilillesi saapuu.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Dollarit-saldoosi';
 
   @override
   String get moveConversionOngoing => 'Muunnos käynnissä';
@@ -7708,7 +8013,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Vahvista, niin $wallet palautetaan.';
+    return 'Vahvista, niin $wallet avataan.';
   }
 
   @override
@@ -10759,76 +11064,91 @@ class AppLocalizationsFi extends AppLocalizations {
   String get bragAboutIt => 'Leveile sillä';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub => 'Lähetä markkina tai esittele tuloksesi';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Palauta tilisi';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Anna summa';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Pienennä summaa';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Suurenna summaa';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Lisää vastaanottaja';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Valitse verkko';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Valitse kolikko';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Liitä osoite';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Tarkista osoite';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Jatka rastittamalla ruutu';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Anna 6-numeroinen PIN-koodisi';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Anna PIN-koodi uudelleen';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedPinCreate => 'Luo';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedName => 'Anna nimi';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedCode => 'Anna koodi';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPhrase => 'Anna 12 sanaasi';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get passkeyChoiceHaveWallet => 'Minulla on jo lompakko';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get startLogIn => 'Kirjaudu sisään';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInChoiceDescription => 'Valitse, miten avaat lompakkosi.';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get logInWithWords => 'Käytä 12 sanaasi';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedPublicKey => 'Liitä julkinen avain';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedNote => 'Kirjoita muistiinpano';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedFee => 'Valitse maksu';
+
+  @override
+  String get barNeedPrice => 'Haetaan hintaa…';
+
+  @override
+  String get barNeedOption => 'Valitse vaihtoehto';
+
+  @override
+  String get barNeedWallet => 'Valitse lompakko';
+
+  @override
+  String get barNeedCheckAmount => 'Tarkista summa';
+
+  @override
+  String get barNeedWait => 'Hetki…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -11014,7 +11334,7 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Sijoitukset yhteensä';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11023,22 +11343,22 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount palaa kohteesta $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount ei käytettävissä ennen kuin tasapainotus valmistuu';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Saapumassa $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Lisää $amount Dollareihin';
   }
 
   @override
@@ -11094,7 +11414,7 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Siirtomaksu';
 
   @override
   String get slipMoveFromDollars => 'Siirto Dollareista';
@@ -11109,7 +11429,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get slipMoveFromPredictions => 'Siirto Ennusteista';
 
   @override
-  String get addMoneyToInvestments => 'Lisää rahaa Investmentsiin';
+  String get addMoneyToInvestments => 'Lisää rahaa Dollareihin';
 
   @override
   String get depositFromSpendingWallet => 'Käyttölompakkosi';
@@ -11192,7 +11512,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Lisätään $amount tilille Investments';
+    return 'Lisätään $amount Dollareihin';
   }
 
   @override
@@ -11217,12 +11537,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return '$amount on tililläsi Investments. Napauta asettaaksesi.';
+    return '$amount on Dollareissasi. Napauta asettaaksesi.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Lisäys tilille Investments ei onnistunut. Bitcoinisi palaavat.';
+      'Lisäys Dollareihin ei onnistunut. Bitcoinisi palaavat.';
 
   @override
   String get slipFundingPriceMoved => 'Hinta muuttui liian nopeasti.';
@@ -11258,7 +11578,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return '$amount on tililläsi Investments. Napauta lisätäksesi marginaalia.';
+    return '$amount on Dollareissasi. Napauta lisätäksesi marginaalia.';
   }
 
   @override
@@ -11517,6 +11837,9 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get balanceChartEmptyDollars =>
       'Saldosi kehitys näkyy tässä, kun sinulla on dollareita';
+
+  @override
+  String get chartPeriodPastDay => 'Viime vuorokausi';
 
   @override
   String get chartPeriodPastWeek => 'Viime viikko';
@@ -11781,7 +12104,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Ei vielä voittoja';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Alustoittain';
 
   @override
   String get portfolioPnlAllVenues => 'Kaikki';
@@ -11833,6 +12156,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get portfolioBrowseInvesting => 'Selaa sijoituskohteita';
 
   @override
+  String get dollarsStartInvesting => 'Aloita sijoittaminen';
+
+  @override
   String get activityFilterTrades => 'Kaupat';
 
   @override
@@ -11852,18 +12178,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Toteutunut yhteensä';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Toteutumaton yhteensä';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Sijoitettu: $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Voittoprosentti';
 
   @override
   String get portfolioAllTime => 'Koko ajalta';
@@ -12042,6 +12368,27 @@ class AppLocalizationsFi extends AppLocalizations {
   String get shareLater => 'Myöhemmin';
 
   @override
+  String get storageWarningBackupTitle => 'Kirjoita 12 sanaasi muistiin';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Tämä lompakko on tässä selaimessa. Selain voi poistaa sivuston tiedot, jos et avaa sitä 7 päivään. 12 sanaasi ovat ainoa tapa saada se takaisin.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lisää Kute Koti-valikkoon';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Koti-valikossa Kute säilyttää tietonsa, vaikka et avaisi sitä hetkeen. Avaa Jaa-valikko ja valitse Lisää Koti-valikkoon. Siellä Kute alkaa tyhjänä: napauta Kirjaudu sisään ja syötä 12 sanaasi.';
+
+  @override
+  String get storageWarningDockTitle => 'Lisää Kute Dockiin';
+
+  @override
+  String get storageWarningDockBody =>
+      'Valitse Safarissa Arkisto ja sitten Lisää Dockiin. Silloin Kute avautuu Dockista omana appinaan, erillään Safarista. Se alkaa tyhjänä: valitse Kirjaudu sisään ja syötä 12 sanaasi.';
+
+  @override
   String get shareSendFailed =>
       'Lähetys epäonnistui. Kute kysyy uudelleen, kun se avataan seuraavan kerran.';
 
@@ -12142,9 +12489,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => 'Nimi tai kryptoosoite';
 
   @override
-  String get shareGetKuteLine => 'Lähde mukaan: getkute.com';
-
-  @override
   String get sendMoveToYourDollars => 'Siirrä Dollareihisi';
 
   @override
@@ -12179,7 +12523,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get sendToAFriendSub => 'Lunastus Kutella, lompakkoa ei tarvita';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Lähetä dollareita ystävälle';
 
   @override
   String get sendSomeoneElse => 'Joku muu';
@@ -12198,21 +12542,21 @@ class AppLocalizationsFi extends AppLocalizations {
   String get sendContactsSearchHint => 'Hae yhteystietoja';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Näytä yhteystietosi';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub => 'Lähetä ystäville puhelinluettelostasi';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Lähetä linkki numeroon $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Käyttää Kutea';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning-osoite';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Bitcoinistasi';
@@ -12275,7 +12619,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get predictionsChance => 'todennäköisyys';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Pian';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12285,62 +12629,65 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Tämä salasanojen hallinta ei voi säilyttää Kute-lompakkoasi';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Se ei tue avainta, jota Kute tarvitsee, joten mitään ei luotu.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Käytä Applen Salasanat-appia';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Käytä Google Password Manageria';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords =>
+      'Valitse Salasanat, kun sitä kysytään';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Valitse Google Password Manager, kun sitä kysytään';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead =>
+      'Käytä sen sijaan palautuslauseketta';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Yritä uudelleen';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Tämä salasanojen hallinta ei palauttanut Kute-avaintasi';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Mitään ei muutettu. Yritä uudelleen ja valitse salasanojen hallinta, jossa Kute-avainkoodisi on.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Se ei tue avainta, jota Kute tarvitsee lompakkosi avaamiseen. Palauta sen sijaan palautuslausekkeellasi.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'Palauta palautuslausekkeellasi';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple =>
+      'Toimii Applen Salasanat-apin kanssa';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Toimii Google Password Managerin kanssa';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Vastaanottaja';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Vaihda';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Muut yhteystiedot';
 
   @override
   String get chartSheetTitle => 'Kaavio';
@@ -12483,7 +12830,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Kaupankäynti: $venue · $kind';
   }
 
   @override
@@ -12493,53 +12840,55 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind, jolla käydään kauppaa alustalla $venue Hyperliquidin kautta.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind, jolla käydään kauppaa Hyperliquidissa.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => 'kryptotokenin perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp =>
+      'osakkeeseen sidottu perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'hyödykkeeseen sidottu perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'indeksiin sidottu perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'valuuttaparin perpetuaalinen sopimus';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'yksityisen yhtiön perpetuaalinen sopimus ennen sen listautumista';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'korkoon sidottu perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'perpetuaalinen sopimus';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'spot-tokeni';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'osaketta seuraava spot-tokeni';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'hyödykettä seuraava spot-tokeni';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'indeksiä seuraava spot-tokeni';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Mitä tässä tapahtui?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12615,19 +12964,19 @@ class AppLocalizationsFi extends AppLocalizations {
   String get receiptEdgeOpened => 'Mukana. Nyt on markkinan vuoro.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Tulos';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Suodata';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Maksettu tililtä $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Maksettu tileiltä $first ja $second';
   }
 
   @override
@@ -12642,14 +12991,14 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset ylös vai alas · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Usein käytetyt';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Kaikki yhteystiedot';
 
   @override
   String get shareCardReadyTitle => 'Korttisi on valmis';
@@ -13969,21 +14318,21 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Uusimmat';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Aiemmat';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader johtaa · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'yli tavoitteen';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'alle tavoitteen';
 
   @override
   String get sendAPrediction => 'Lähetä ennuste';
@@ -14575,4 +14924,258 @@ class AppLocalizationsFi extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => 'Take-profitia ei asetettu.';
+
+  @override
+  String get hlAdvSlNotPlaced => 'Stop-lossia ei asetettu.';
+
+  @override
+  String get hlAdvTpSlNotPlaced => 'Take-profitia ja stop-lossia ei asetettu.';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return 'Vain $placed/$total toimeksiantoa asetettiin.';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => 'Toimeksianto osittain toteutunut';
+
+  @override
+  String get hlAdvStillOpen => 'Yhä avoinna';
+
+  @override
+  String get hlAdvRestStillOpen => 'Loput toimeksiannosta on yhä avoinna.';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'TWAP-toimeksiannon on oltava vähintään $amount.';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'TWAP-toimeksiantosi on käynnissä $minutes min.';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'Porrastus ottaa $min–$max toimeksiantoa.';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice => 'Alku- ja loppuhinnan on oltava eri.';
+
+  @override
+  String get hlAdvScaleBelowPrice =>
+      'Kummankin hinnan on oltava nykyhinnan alapuolella.';
+
+  @override
+  String get hlAdvScaleAbovePrice =>
+      'Kummankin hinnan on oltava nykyhinnan yläpuolella.';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'Tämä stop-loss on arvioidun likvidaatiohinnan takana, joten positio voidaan likvidoida ensin.';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      'Toimeksianto toteutui, mutta seuraavaa stoppia ei asetettu, koska sitä ei hyväksytty.';
+
+  @override
+  String get getAppBannerTitle => 'Lataa Kute-sovellus';
+
+  @override
+  String get getAppBannerSubtitle => 'Saatavilla iPhonelle ja Androidille';
+
+  @override
+  String get chartPriceScale => 'Hinta-asteikko';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'Tämä sivu on auki toisessa sovelluksessa. Avaa se Safarissa, jotta voit käyttää Face ID:tä ja lompakkosi säilyy.';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'Tämä sivu on auki toisessa sovelluksessa. Avaa se Chromessa, jotta voit käyttää pääsyavainta ja lompakkosi säilyy.';
+
+  @override
+  String get shareOpenInAppBody =>
+      'Onko sinulla Kute-sovellus? Avaa tämä siellä.';
+
+  @override
+  String get shareOpenInApp => 'Avaa sovelluksessa';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'Sulkeminen Ledgerillä ei peru position stop- ja take profit -toimeksiantoja: jokainen peruutus tarvitsee Ledgerisi. Peru ne Toimeksiannoissa, jotta ne eivät sulje uutta positiota.';
+
+  @override
+  String get maxChoiceDollars => 'Dollarit';
+
+  @override
+  String get maxChoiceWallet => 'Dollarit ja Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Bitcoinisi vaihdetaan dollareiksi tätä toimeksiantoa varten.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Löysimme lompakkosi';
+
+  @override
+  String get passkeyFoundTitleMany => 'Löysimme lompakoitasi';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Se on tallennettu menetelmällä $method. Palauta se tai luo uusi lompakko.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Ne on tallennettu menetelmällä $method. Palauta yksi tai luo uusi lompakko.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Palauta';
+
+  @override
+  String get passkeyFoundCreateNew => 'Luo uusi lompakko';
+
+  @override
+  String get passkeyFoundFindOlder => 'Etsi vanhempia lompakoita';
+
+  @override
+  String get passkeyFoundFindNewer => 'Etsi uudempia lompakoita';
+
+  @override
+  String get passkeyReadyTitle => 'Luo lompakkosi';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Menetelmä $method on valmis. Luodaanko lompakkosi sillä?';
+  }
+
+  @override
+  String get orderWaiting => 'Odottaa';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Voitonkotiutus $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Osta $outcome · hintaan $price tai alle';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Myy $outcome · hintaan $price tai yli';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Nyt $now · toteutuu hintaan $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Toteutuu hintaan $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'osta hintaan $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'myy hintaan $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Nyt $now · $percent hintasi yläpuolella';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Nyt $now · $percent hintasi alapuolella';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Nyt $now · hinnassasi';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent % kulunut';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Hintasi';
+
+  @override
+  String get orderScreenNow => 'Nyt';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent yli';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent alle';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Toteutunut tähän mennessä';
+
+  @override
+  String get orderScreenChangePrice => 'Muuta hintaa';
+
+  @override
+  String get orderScreenChangePriceSub => 'Vedä hintaviivaasi kaaviossa';
+
+  @override
+  String get orderScreenCancel => 'Peru tilaus';
+
+  @override
+  String get orderScreenEnded => 'Ei enää odota';
+
+  @override
+  String get webMovedTitle => 'Kute Money on muuttanut';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money on nyt osoitteessa $address. Kirjaudu sinne: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money on nyt osoitteessa $address. Kirjoita 12 sanaasi muistiin ja kirjaudu sitten niillä sinne.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Avaa $address';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Selaimesi tai salasanojen hallintasi tallentaa kirjautumisesi pääsyavaimena. Kun pidät pääsyavaimen, pääset aina takaisin sisään.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Käytä pääsyavaintasi';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute ei voinut palauttaa tätä lompakkoa pääsyavaimellasi. Yritä uudelleen.';
 }

@@ -11,13 +11,23 @@
 // never a second or a stale card. A tap while it places opens the order's
 // own slip again, locked (standing_order_slips.dart; founder, 11 November
 // 2026: no white journey sheet, no Cancel); it counts toward the four;
-// failed or cancelled, it goes.
+// cancelled, it goes.
 // Predictions and Investing alike.
 //
-// A filled order hands over once (founder, 10 November 2026: sold, the
-// Overview still showed "Prediction placed"): the position listing, or its
-// sale, hands it over for good; the card waits for its position at most
-// kDollarsFilledCardHold and leaves on time without another rebuild.
+// NOT PLACED, THE CARD STAYS (founder, 8 December 2026: "tried to place and
+// it failed. it should show in the overview the failed prediction"): the
+// same card in the same slot, saying "Could not place prediction" (an
+// Investing order: "Order not placed") in place of "Placing", exactly
+// while the order's ticket still says so (its funded order's stop): a tap
+// opens that ticket again; a new try takes the slot with its Placing card;
+// the stop cleared or its time up, the card goes; a cancelled order shows
+// nothing; no empty state while one is shown.
+//
+// A filled order ends once (founder, 10 November 2026: sold, the Overview
+// still showed "Prediction placed"): its sale or its result ends it for
+// good; a read that lags never takes its card away (founder, 1 December
+// 2026); the card waits for its position at most kDollarsFilledCardHold
+// and leaves on time without another rebuild.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +38,11 @@ import 'package:kute/models/hyperliquid_market.dart'
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition, polymarketActivePositionsProvider;
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
+import 'package:kute/providers/polymarket_trading_provider.dart'
+    show
+        PolymarketTradingNotifier,
+        PolymarketTradingState,
+        polymarketTradingProvider;
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/screens/portfolio/components/position_rows.dart'
     show HlPositionRow, PlacingBetRow, PolyPositionRow;
@@ -36,9 +51,18 @@ import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/standing_order_slips.dart';
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart'
-    show InvestmentsBody, InvestmentsTab, UsdAccountScreen;
+    show
+        InvestmentsBody,
+        InvestmentsTab,
+        UsdAccountScreen,
+        dollarsOverviewEmptyProvider;
+import 'package:kute/services/one_balance/funded_orders.dart';
+import 'package:kute/services/one_balance/one_balance_state.dart'
+    show OneBalanceVenue;
 import 'package:kute/services/standing_orders/standing_order_store.dart';
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
+import 'package:polybrainz_polymarket/polybrainz_polymarket.dart'
+    show Position;
 
 import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
 import '../../services/standing_orders/fake_secret_store.dart';
@@ -81,12 +105,13 @@ class _Trading extends PortfolioTestTrading {
 StandingOrder _prediction(
         {String id = 'so_p',
         StandingOrderState state = StandingOrderState.funding,
-        DateTime? at}) =>
+        DateTime? at,
+        String? token}) =>
     StandingOrder(
       id: id,
       walletId: 'spending',
       venue: StandingOrderVenue.predictions,
-      marketKey: 'tok-$id',
+      marketKey: token ?? 'tok-$id',
       marketTitle: 'Will it rain tomorrow?',
       sideLabel: 'Yes',
       isBuy: true,
@@ -103,9 +128,11 @@ StandingOrder _investing(
         {StandingOrderState state = StandingOrderState.funding,
         String coin = 'ETH',
         String? positionCoin,
-        bool isBuy = true}) =>
+        bool isBuy = true,
+        String id = 'so_i',
+        DateTime? at}) =>
     StandingOrder(
-      id: 'so_i',
+      id: id,
       walletId: 'spending',
       venue: StandingOrderVenue.investing,
       marketKey: coin,
@@ -118,10 +145,48 @@ StandingOrder _investing(
       amountUsd: 20,
       orderKind: 'market',
       state: state,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
+      createdAt: at ?? DateTime.now(),
+      updatedAt: at ?? DateTime.now(),
       leverage: 2,
       marketKind: 'perp',
+    );
+
+/// The funded orders the tickets read their stop from, set by the test.
+class _Funded extends FundedOrdersNotifier {
+  _Funded([this.initial = const []]);
+  final List<FundedOrderRecord> initial;
+
+  @override
+  List<FundedOrderRecord> build() => initial;
+
+  void put(List<FundedOrderRecord> records) => state = records;
+}
+
+/// A funded order on [marketKey] stopped before its money moved, as the
+/// ticket there shows it ("Could not place prediction", "Try again").
+FundedOrderRecord _stop(String marketKey,
+        {String id = 'fo_stop',
+        OneBalanceVenue venue = OneBalanceVenue.predictions,
+        String side = 'Yes',
+        String market = 'Rain tomorrow',
+        double usd = 10,
+        DateTime? at,
+        FundedOrderKind kind = FundedOrderKind.order}) =>
+    FundedOrderRecord(
+      id: id,
+      label: FundedOrderLabel(
+          venue: venue,
+          orderUsd: usd,
+          side: side,
+          market: market,
+          marketKey: marketKey,
+          kind: kind),
+      stage: FundedOrderStage.failed,
+      createdAt: at ?? DateTime.now(),
+      updatedAt: at ?? DateTime.now(),
+      stoppedAt: FundedOrderStage.preparing,
+      moneyAt: FundedMoneyAt.investments,
+      reason: 'refused',
     );
 
 /// The Predictions positions the account lists, changed by the test (the
@@ -155,6 +220,44 @@ class _Prices extends LivePriceNotifier {
 
 ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(
     tester.element(find.byType(InvestmentsBody, skipOffstage: false)));
+
+/// The real Predictions notifier over a state of the test's own, so the
+/// Data API's reads can be played by hand (debugApplyPositionsRead).
+class _Pm extends PolymarketTradingNotifier {
+  @override
+  Future<PolymarketTradingState> build() async => PolymarketTradingState(
+        isAuthenticated: true,
+        usdcBalance: 20,
+        balanceKnown: true,
+        walletAddress: '0x00000000000000000000000000000000000000ee',
+        proxyWalletAddress: '0x00000000000000000000000000000000000000aa',
+      );
+}
+
+/// The Data API's row for [token], [size] shares at 52c.
+Position _apiRow(String token, double size) => Position(
+      proxyWallet: '0x00000000000000000000000000000000000000aa',
+      asset: token,
+      conditionId: '0xc0nd',
+      size: size,
+      avgPrice: .52,
+      initialValue: size * .52,
+      currentValue: size * .52,
+      cashPnl: 0,
+      percentPnl: 0,
+      totalBought: size,
+      realizedPnl: 0,
+      percentRealizedPnl: 0,
+      curPrice: .52,
+      redeemable: false,
+      title: 'Will it rain tomorrow?',
+      slug: 'rain',
+      eventSlug: 'rain-tomorrow',
+      outcome: 'Yes',
+      outcomeIndex: 0,
+      oppositeOutcome: 'No',
+      oppositeAsset: 'rain-no',
+    );
 
 /// The same slot: the same place and width. Its height follows its words,
 /// which wrap rather than cut (founder, 10 November 2026, on 2.2.0 (99):
@@ -235,9 +338,13 @@ void main() {
       expect(ids(slots), ['so_i', 'a', 'f', 'hl-BTC']);
       expect(
           ids(dollarsOverviewSlots(const [], all,
-              listed: {}, now: now, handedOver: {'f'})),
+              listed: {}, now: now, ended: {'f'})),
           ['so_i', 'a'],
-          reason: 'handed over and not listed: its card never returns');
+          reason: 'sold or settled: its card never returns');
+      expect(ids(dollarsOverviewSlots(const [], all, listed: {}, now: now)),
+          ['so_i', 'a', 'f'],
+          reason: 'a read that lags (listed once, left out now) never '
+              'takes a fresh fill\'s card away');
       expect(
           ids(dollarsOverviewSlots(const [], all,
               listed: {}, now: now, investing: false)),
@@ -270,13 +377,12 @@ void main() {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       final slots = dollarsOverviewSlots(['poly-tok-f'], [filled],
-          listed: {'poly-tok-f'}, now: now, handedOver: {'f'});
+          listed: {'poly-tok-f'}, now: now);
       expect(slots.single.order, filled);
       expect(
           dollarsOverviewSlots(['poly-tok-f'], [filled],
                   listed: {'poly-tok-f'},
                   now: now,
-                  handedOver: {'f'},
                   ended: {'f'})
               .single
               .order,
@@ -285,8 +391,7 @@ void main() {
       expect(
           dollarsOverviewSlots(['poly-tok-f'], [filled],
                   listed: {'poly-tok-f'},
-                  now: filled.updatedAt.add(kDollarsFilledCardHold),
-                  handedOver: {'f'})
+                  now: filled.updatedAt.add(kDollarsFilledCardHold))
               .single
               .order,
           isNull,
@@ -329,14 +434,14 @@ void main() {
     });
 
     test('a filled card waits for its position at most the card hold, and '
-        'once handed over never comes back', () {
+        'once ended never comes back', () {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       expect(ids(dollarsOverviewSlots(const [], [filled], listed: {}, now: now)),
           ['f']);
       expect(
           dollarsOverviewSlots(const [], [filled],
-              listed: {}, now: now, handedOver: {'f'}),
+              listed: {}, now: now, ended: {'f'}),
           isEmpty,
           reason: 'the position listed once, then was sold');
       expect(
@@ -348,33 +453,20 @@ void main() {
           reason: 'past the card hold');
     });
 
-    test('the card hands over when its position lists, is being sold or '
-        'was sold after the accept', () {
+    test('a fill ends when its result is in (a settled prediction), never '
+        'by its position listing', () {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
           const Duration(seconds: 30));
       final open = at(_prediction(id: 'o'), StandingOrderState.posting,
           Duration.zero);
-      expect(dollarsHandingOver([filled, open], listed: {}), isEmpty);
+      expect(dollarsEndedOrders([filled, open]), isEmpty);
       expect(
-          dollarsHandingOver([filled, open],
-              listed: {'poly-tok-f', 'poly-tok-o'}),
+          dollarsEndedOrders([filled, open],
+              settled: {'poly-tok-f', 'poly-tok-o'}),
           ['f'],
-          reason: 'an open order is never handed over');
-      expect(dollarsHandingOver([filled], listed: {}, selling: {'poly-tok-f'}),
-          ['f']);
-      expect(
-          dollarsHandingOver([filled],
-              listed: {},
-              soldAt: {
-                'poly-tok-f': filled.createdAt.add(const Duration(seconds: 10))
-              }),
-          ['f']);
-      expect(
-          dollarsHandingOver([filled], listed: {}, soldAt: {
-            'poly-tok-f': filled.createdAt.subtract(const Duration(days: 1))
-          }),
-          isEmpty,
-          reason: 'a sale of an earlier position of the token');
+          reason: 'an open order is never ended here');
+      expect(dollarsEndedOrders([filled], settled: {'poly-tok-other'}),
+          isEmpty);
     });
 
     test('a builder dex (HIP-3) perp: the slot is the coin the account '
@@ -396,13 +488,11 @@ void main() {
       expect(slots.first.order, nvda,
           reason: 'the listed row says placed: the order draws no card of '
               'its own');
-      expect(dollarsHandingOver([nvda], listed: listed), ['so_i']);
       expect(
           dollarsPinnedRanked(['hl-BTC', 'hl-xyz:NVDA'], [nvda], now: now),
           ['hl-xyz:NVDA', 'hl-BTC']);
       // Another dex's Nvidia is another position: the order keeps its own.
       expect(dollarsStandingSlotId(nvda, {'hl-io:NVDA'}), 'hl-xyz:NVDA');
-      expect(dollarsHandingOver([nvda], listed: {'hl-io:NVDA'}), isEmpty);
     });
 
     test('an Investing order kept before the position coin was (the '
@@ -417,7 +507,7 @@ void main() {
       final listed = {'hl-BTC', 'hl-xyz:NVDA'};
       expect(dollarsStandingSlotId(legacy, listed), 'hl-xyz:NVDA');
       final slots = dollarsOverviewSlots(['hl-xyz:NVDA', 'hl-BTC'], [legacy],
-          listed: listed, now: now, handedOver: {'so_i'});
+          listed: listed, now: now);
       expect([for (final s in slots) s.id], ['hl-xyz:NVDA', 'hl-BTC']);
       expect(slots.first.order, legacy);
       // A spot order matches its holding only.
@@ -484,6 +574,170 @@ void main() {
           reason: 'an earlier position of the coin');
     });
 
+    // NOT PLACED (founder, 8 December 2026): one truth with the ticket.
+    test('the stops a ticket still shows: stopped and not tried again, '
+        'inside the ticket\'s own time and never past a day; one per '
+        'market, orders only', () {
+      final stop = _stop('tok-a', at: now);
+      expect(StandingOrderSlips.stopsShown([stop], now), [stop]);
+      expect(
+          StandingOrderSlips.stopOn(
+              [stop], StandingOrderVenue.predictions, 'tok-a', now),
+          stop);
+      expect(
+          StandingOrderSlips.stopOn(
+              [stop], StandingOrderVenue.investing, 'tok-a', now),
+          isNull,
+          reason: 'the other venue\'s ticket says nothing');
+      // Tried again on the ticket (its stop cleared): nothing.
+      expect(
+          StandingOrderSlips.stopsShown([stop.copyWith(cleared: true)], now),
+          isEmpty);
+      // The ticket's own time for the notice.
+      final end = now.add(FundedOrdersNotifier.stopStepsFor);
+      expect(StandingOrderSlips.stopsShown([stop], end), [stop]);
+      expect(
+          StandingOrderSlips.stopsShown(
+              [stop], end.add(const Duration(milliseconds: 1))),
+          isEmpty);
+      expect(
+          StandingOrderSlips.stopsShown(
+              [stop], now.add(const Duration(hours: 24, minutes: 1))),
+          isEmpty,
+          reason: 'never past a day');
+      // A newer order on the market (records are newest first): its own
+      // state is the ticket's, the older stop is not shown again.
+      final newer = FundedOrderRecord(
+          id: 'fo_new',
+          label: stop.label,
+          stage: FundedOrderStage.preparing,
+          createdAt: now,
+          updatedAt: now);
+      expect(StandingOrderSlips.stopsShown([newer, stop], now), isEmpty);
+      expect(
+          StandingOrderSlips.stopsShown(
+              [newer.copyWith(stage: FundedOrderStage.done), stop], now),
+          isEmpty,
+          reason: 'another order on the market accepted');
+      // Margin added to a position has no card.
+      expect(
+          StandingOrderSlips.stopsShown([
+            _stop('ETH',
+                venue: OneBalanceVenue.investing,
+                kind: FundedOrderKind.margin,
+                at: now)
+          ], now),
+          isEmpty);
+      // One per market, the newest.
+      final other = _stop('tok-b', id: 'fo_b', at: now);
+      final older = _stop('tok-a', id: 'fo_old', at: now);
+      expect(StandingOrderSlips.stopsShown([other, stop, older], now),
+          [other, stop]);
+    });
+
+    test('the failed orders shown: the stop\'s own order when it failed; '
+        'cancelled, placed or on its way, none; no order on record, the '
+        'stop\'s own facts', () {
+      final began = now.subtract(const Duration(minutes: 2));
+      final stop = _stop('tok-x', at: began);
+      StandingOrder own(StandingOrderState s) =>
+          at(_prediction(id: 'x'), s, const Duration(minutes: 1));
+      final failed = own(StandingOrderState.failed);
+      expect(dollarsFailedOrders([failed], [stop]), [failed]);
+      expect(dollarsFailedOrders([own(StandingOrderState.cancelled)], [stop]),
+          isEmpty,
+          reason: 'the person cancelled it: nothing failed');
+      expect(dollarsFailedOrders([own(StandingOrderState.filled)], [stop]),
+          isEmpty);
+      expect(dollarsFailedOrders([own(StandingOrderState.funding)], [stop]),
+          isEmpty,
+          reason: 'its own Placing card');
+      expect(dollarsFailedOrders([failed], const []), isEmpty,
+          reason: 'the ticket no longer says so');
+      // An order from before the stop's funding began is another order.
+      final earlier = at(_prediction(id: 'x'), StandingOrderState.failed,
+          const Duration(minutes: 9));
+      for (final all in [
+        <StandingOrder>[],
+        [earlier],
+        [at(_prediction(id: 'other'), StandingOrderState.failed, Duration.zero)],
+      ]) {
+        final drawn = dollarsFailedOrders(all, [stop]).single;
+        expect(drawn.id, '${kDollarsStopOrderId}fo_stop');
+        expect(drawn.venue, StandingOrderVenue.predictions);
+        expect(drawn.marketKey, 'tok-x');
+        expect(drawn.marketTitle, 'Rain tomorrow');
+        expect(drawn.sideLabel, 'Yes');
+        expect(drawn.amountUsd, 10);
+        expect(drawn.state, StandingOrderState.failed);
+      }
+      // Investing the same way.
+      final eth = _stop('ETH',
+          venue: OneBalanceVenue.investing, side: 'Long', at: began);
+      final order = at(_investing(), StandingOrderState.failed, Duration.zero);
+      expect(dollarsFailedOrders([order], [eth]), [order]);
+      expect(dollarsFailedOrders(const [], [eth]).single.venue,
+          StandingOrderVenue.investing);
+    });
+
+    test('a failed order shown keeps the slot it held while placing; a '
+        'newer order on its market takes it; one drawn from its stop '
+        'stands where its time puts it', () {
+      final a = at(_prediction(id: 'a'), StandingOrderState.funding,
+          Duration.zero);
+      final x = at(_prediction(id: 'x'), StandingOrderState.failed,
+          Duration.zero);
+      final b = at(_investing(), StandingOrderState.posting, Duration.zero);
+      expect(ids(dollarsOverviewSlots(['hl-BTC'], [a, x, b],
+              listed: {'hl-BTC'}, now: now, failed: [x])),
+          ['so_i', 'x', 'a', 'hl-BTC']);
+      expect(
+          ids(dollarsOverviewSlots(['hl-BTC'], [a, x, b],
+              listed: {'hl-BTC'}, now: now)),
+          ['so_i', 'a', 'hl-BTC'],
+          reason: 'not shown by its ticket: it goes, as before');
+      // The same market tried again: the new order's card is the slot's.
+      final again = _prediction(id: 'x2', token: 'tok-x', at: now);
+      final retried = dollarsOverviewSlots(const [], [x, again],
+          listed: {}, now: now, failed: [x]);
+      expect(ids(retried), ['x2']);
+      // Listed already (the order was adding to it): the position's slot.
+      final listed = dollarsOverviewSlots(['hl-BTC', 'poly-tok-x'], [x],
+          listed: {'hl-BTC', 'poly-tok-x'}, now: now, failed: [x]);
+      expect([for (final s in listed) s.id], ['poly-tok-x', 'hl-BTC']);
+      expect(listed.first.order, x);
+      // Drawn from its stop: on no record, placed among the orders by time.
+      final old =
+          _prediction(id: 'a', at: now.subtract(const Duration(minutes: 5)));
+      final young = _investing(at: now);
+      final drawn = dollarsStopOrder(_stop('tok-s',
+          at: now.subtract(const Duration(minutes: 1))));
+      final all = [old, young];
+      expect(
+          ids(dollarsOverviewSlots(const [], all,
+              listed: {}, now: now, failed: [drawn])),
+          ['so_i', drawn.id, 'a']);
+      expect(all, [old, young], reason: 'the list given is not changed');
+      expect(
+          ids(dollarsOverviewSlots(const [], all,
+              listed: {}, now: now, failed: [drawn], predictions: false)),
+          ['so_i']);
+    });
+
+    test('the next hold end counts the instant a stop\'s card leaves', () {
+      final stop = _stop('tok-a', at: now.subtract(const Duration(minutes: 5)));
+      final leaves = stop.updatedAt
+          .add(FundedOrdersNotifier.stopStepsFor)
+          .add(const Duration(milliseconds: 1));
+      expect(dollarsNextHoldEnd(const [], now: now, stops: [stop]), leaves);
+      expect(StandingOrderSlips.stopsShown([stop], leaves), isEmpty);
+      final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
+          const Duration(seconds: 30));
+      expect(dollarsNextHoldEnd([filled], now: now, stops: [stop]),
+          filled.updatedAt.add(kDollarsFilledCardHold));
+      expect(dollarsNextHoldEnd(const [], now: leaves, stops: [stop]), isNull);
+    });
+
     test('the next hold end: the card hold, then the slot hold, then none',
         () {
       final filled = at(_prediction(id: 'f'), StandingOrderState.filled,
@@ -508,7 +762,8 @@ void main() {
 
   testWidgets(
       'a prediction leads the squares from the accept as one card saying '
-      'Placing; a tap opens its own slip again; it fails and goes',
+      'Placing; a tap opens its own slip again; failed with nothing on '
+      'its ticket to say, or cancelled, it goes',
       (tester) async {
     await pumpInvestments(tester, child: _onOverview, size: const Size(390, 1400), overrides: [
       hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
@@ -569,9 +824,351 @@ void main() {
     await unmountInvestments(tester);
   });
 
+  // NOT PLACED, THE CARD STAYS (founder, 8 December 2026, of a prediction
+  // whose funding failed with nothing moved: "tried to place and it
+  // failed. it should show in the overview the failed prediction").
+  group('not placed', () {
+    const key = 'poly-tok-so_p';
+    final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+
+    /// The taps that opened an order's ticket again from its record.
+    List<String> reopened() {
+      final opened = <String>[];
+      addTearDown(StandingOrderSlips.debugReset);
+      StandingOrderSlips.debugOpenRebuilt =
+          (order, follow) async => opened.add('${order.id} past $follow');
+      return opened;
+    }
+
+    testWidgets(
+        'a prediction that could not be placed keeps its card in its slot, '
+        'the same card saying so; a tap opens its ticket again; tried '
+        'again, the new order\'s Placing card takes the slot',
+        (tester) async {
+      final clock = DateTime.now();
+      late _Funded funded;
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            fundedOrdersProvider.overrideWith(() => funded = _Funded()),
+            hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
+                HyperliquidTradingState(
+                    isInitialized: true, positions: [_perp('BTC', 500)]))),
+          ]);
+      final notifier =
+          _container(tester).read(standingOrdersProvider.notifier);
+      notifier.debugReplace([_prediction(at: clock)]);
+      await tester.pump();
+      expect(order(tester), [key, 'hl-BTC']);
+      expect(text(key, 'Placing'), findsOneWidget);
+      final slot = slotRect(tester, key);
+
+      // Its funding stops, nothing moved: the ticket says "Could not place
+      // prediction" (its stop), and so does its card, where it was.
+      final stop = _stop('tok-so_p', at: clock);
+      funded.put([stop]);
+      notifier.debugReplace(
+          [_prediction(state: StandingOrderState.failed, at: clock)]);
+      await tester.pump();
+      expect(order(tester), [key, 'hl-BTC']);
+      final card = inSquares(find.byKey(const ValueKey(key)));
+      expect(find.descendant(of: card, matching: find.byType(PlacingBetRow)),
+          findsOneWidget);
+      expect(text(key, 'Could not place prediction'), findsOneWidget);
+      expect(text(key, 'Will it rain tomorrow?'), findsOneWidget);
+      expect(figure(key, r'$10.00'), findsOneWidget);
+      expect(find.textContaining('Placing'), findsNothing);
+      expect(find.textContaining('Placement failed'), findsNothing);
+      expectSameSlot(slotRect(tester, key), slot);
+      // The same square beside the position's, nothing added to it.
+      expect(inSquares(find.byKey(const ValueKey('portfolio-square'))),
+          findsNWidgets(2));
+      expect(inSquares(find.byType(CircularProgressIndicator)), findsNothing);
+      expect(empty, findsNothing);
+
+      // A tap: its ticket again, from its record, looking past no other
+      // order (nothing placed, nothing retried by the card).
+      final opened = reopened();
+      await tester.tap(card);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(opened, ['so_p past {}']);
+      expect(find.byType(BottomSheet), findsNothing);
+
+      // "Try again" on the ticket clears its stop, then the new order is
+      // on its way: its Placing card, in that same slot, the one card.
+      funded.put([stop.copyWith(cleared: true)]);
+      await tester.pump();
+      expect(order(tester), ['hl-BTC']);
+      funded.put([
+        FundedOrderRecord(
+            id: 'fo_again',
+            label: stop.label,
+            stage: FundedOrderStage.preparing,
+            createdAt: clock,
+            updatedAt: clock),
+        stop.copyWith(cleared: true),
+      ]);
+      notifier.debugReplace([
+        _prediction(state: StandingOrderState.failed, at: clock),
+        _prediction(id: 'so_p2', token: 'tok-so_p', at: clock),
+      ]);
+      await tester.pump();
+      expect(order(tester), [key, 'hl-BTC']);
+      expect(text(key, 'Placing'), findsOneWidget);
+      expect(find.textContaining('Could not place'), findsNothing);
+      expectSameSlot(slotRect(tester, key), slot);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'it leaves when its ticket stops saying so: on time by itself, '
+        'never later', (tester) async {
+      var clock = DateTime.now();
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            fundedOrdersProvider.overrideWith(
+                () => _Funded([_stop('tok-so_p', at: clock)])),
+          ]);
+      _container(tester).read(standingOrdersProvider.notifier).debugReplace(
+          [_prediction(state: StandingOrderState.failed, at: clock)]);
+      await tester.pump();
+      expect(order(tester), [key]);
+      expect(text(key, 'Could not place prediction'), findsOneWidget);
+      // Alone: the lone card under the heading, never the empty state.
+      expect(empty, findsNothing);
+      expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
+          findsOneWidget);
+      expect(inSquares(find.byKey(const ValueKey('portfolio-lone'))),
+          findsOneWidget);
+      expect(_container(tester).read(dollarsOverviewEmptyProvider), isFalse);
+
+      // Still there just before the ticket's time for it is up...
+      const shown = FundedOrdersNotifier.stopStepsFor;
+      clock = clock.add(shown - const Duration(seconds: 1));
+      await tester.pump(shown - const Duration(seconds: 1));
+      await tester.pump();
+      expect(order(tester), [key]);
+      // ...and gone the moment it is, with no other rebuild.
+      clock = clock.add(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(order(tester), isEmpty);
+      expect(find.textContaining('Could not place'), findsNothing);
+      expect(empty, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'an order the person cancelled shows nothing; nor one whose '
+        'ticket has no stop to show', (tester) async {
+      final clock = DateTime.now();
+      late _Funded funded;
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            fundedOrdersProvider.overrideWith(
+                () => funded = _Funded([_stop('tok-so_p', at: clock)])),
+          ]);
+      final notifier =
+          _container(tester).read(standingOrdersProvider.notifier);
+      notifier.debugReplace(
+          [_prediction(state: StandingOrderState.cancelled, at: clock)]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(order(tester), isEmpty);
+      expect(find.textContaining('Could not place'), findsNothing);
+      expect(empty, findsOneWidget);
+      // Failed with nothing on its ticket to say (no stop): it goes.
+      funded.put(const []);
+      notifier.debugReplace(
+          [_prediction(state: StandingOrderState.failed, at: clock)]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(order(tester), isEmpty);
+      expect(empty, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'a stop with no order on record: the card from what the ticket '
+        'recorded of it, opening nothing', (tester) async {
+      final clock = DateTime.now();
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            fundedOrdersProvider.overrideWith(
+                () => _Funded([_stop('tok-so_p', at: clock, usd: 8)])),
+          ]);
+      await tester.pump();
+      expect(order(tester), [key]);
+      expect(text(key, 'Rain tomorrow'), findsOneWidget);
+      expect(text(key, 'Could not place prediction'), findsOneWidget);
+      expect(figure(key, r'$8.00'), findsOneWidget);
+      expect(empty, findsNothing);
+      final opened = reopened();
+      await tester.tap(inSquares(find.byKey(const ValueKey(key))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(opened, isEmpty);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'Investing the same way: "Order not placed" in the slot; its '
+        'position listed already, the listed card says it, with the same '
+        'tap', (tester) async {
+      final clock = DateTime.now();
+      late _Trading trading;
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            fundedOrdersProvider.overrideWith(() => _Funded([
+                  _stop('ETH',
+                      venue: OneBalanceVenue.investing,
+                      side: 'Long',
+                      market: 'Ethereum',
+                      usd: 20,
+                      at: clock),
+                ])),
+            hyperliquidTradingProvider.overrideWith(() => trading = _Trading(
+                HyperliquidTradingState(
+                    isInitialized: true, positions: [_perp('BTC', 500)]))),
+          ]);
+      final notifier =
+          _container(tester).read(standingOrdersProvider.notifier);
+      notifier.debugReplace([_investing(at: clock)]);
+      await tester.pump();
+      expect(text('hl-ETH', 'Long · Placing'), findsOneWidget);
+      final slot = slotRect(tester, 'hl-ETH');
+
+      notifier.debugReplace(
+          [_investing(state: StandingOrderState.failed, at: clock)]);
+      await tester.pump();
+      expect(order(tester), ['hl-ETH', 'hl-BTC']);
+      expect(text('hl-ETH', 'Long · Order not placed'), findsOneWidget);
+      expect(figure('hl-ETH', r'$20.00'), findsOneWidget);
+      expect(find.textContaining('Placing'), findsNothing);
+      expectSameSlot(slotRect(tester, 'hl-ETH'), slot);
+      final opened = reopened();
+      await tester.tap(inSquares(find.byKey(const ValueKey('hl-ETH'))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(opened, ['so_i past {}']);
+
+      // The order was adding to a position the account lists: that card
+      // stays the card and says it; never a second ETH card.
+      trading.land([_perp('BTC', 500), _perp('ETH', 20)]);
+      await tester.pump();
+      await tester.pump();
+      expect(order(tester), ['hl-ETH', 'hl-BTC']);
+      expect(inSquares(find.byType(HlPositionRow)), findsNWidgets(2));
+      expect(text('hl-ETH', 'Long · Order not placed'), findsOneWidget);
+      expectSameSlot(slotRect(tester, 'hl-ETH'), slot);
+      await tester.tap(inSquares(find.byKey(const ValueKey('hl-ETH'))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(opened, ['so_i past {}', 'so_i past {}']);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+  });
+
+  // A MARKET PAGE'S COLUMN (founder, 7 December 2026, of a position listed
+  // under the ticket and again under "Open positions": "do not show it
+  // twice. Just show the ammoutn we have please"): the page's own position
+  // is its row above the list, so the list leaves it out by the id its row
+  // lists under (a builder dex's "hl-xyz:NVDA").
   testWidgets(
-      'nothing else open: the in-progress card alone, the full-width '
-      'compact card, under the heading; never the empty Sal',
+      'a market page\'s column leaves its own position out, an order '
+      'placing into it too; alone, no heading and no empty state',
+      (tester) async {
+    final trading = _Trading(HyperliquidTradingState(
+        isInitialized: true,
+        positions: [_perp('xyz:NVDA', 500), _perp('BTC', 300)]));
+    await pumpInvestments(tester,
+        child: const Scaffold(
+          body: SingleChildScrollView(
+            child: DollarsActivityTab(
+                inPane: true,
+                pnl: false,
+                startInvesting: false,
+                exclude: {'hl-xyz:NVDA'}),
+          ),
+        ),
+        size: const Size(1440, 900),
+        overrides: [
+          hyperliquidTradingProvider.overrideWith(() => trading),
+          fundedOrdersProvider.overrideWith(() => _Funded([
+                _stop('NVDA', venue: OneBalanceVenue.investing, side: 'Long'),
+              ])),
+        ]);
+    final heading =
+        find.byKey(const ValueKey('dollars-activity-positions-heading'));
+    final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+    expect(order(tester), ['hl-BTC']);
+    expect(heading, findsOneWidget);
+
+    // An order adding to the page's own position draws no card here.
+    final notifier = ProviderScope.containerOf(
+            tester.element(find.byType(DollarsActivityTab)))
+        .read(standingOrdersProvider.notifier);
+    notifier.debugReplace([_investing(coin: 'NVDA', positionCoin: 'xyz:NVDA')]);
+    await tester.pump();
+    expect(order(tester), ['hl-BTC']);
+    expect(find.textContaining('Placing'), findsNothing);
+    // Nor one that could not be placed (the page's own ticket says so).
+    notifier.debugReplace([
+      _investing(
+          coin: 'NVDA',
+          positionCoin: 'xyz:NVDA',
+          state: StandingOrderState.failed)
+    ]);
+    await tester.pump();
+    expect(order(tester), ['hl-BTC']);
+    expect(find.textContaining('Order not placed'), findsNothing);
+
+    // The page's own position the only one open: nothing at all.
+    notifier.debugReplace(const []);
+    trading.land([_perp('xyz:NVDA', 500)]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(squares, findsNothing);
+    expect(heading, findsNothing);
+    expect(empty, findsNothing);
+
+    // Nothing open anywhere: it says so, as before.
+    trading.land(const []);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(heading, findsNothing);
+    expect(empty, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmountInvestments(tester);
+  });
+
+  testWidgets(
+      'nothing else open: the in-progress card alone, the full-width lone '
+      'card (founder, 1 December 2026), under the heading; never the '
+      'empty Sal',
       (tester) async {
     await pumpInvestments(tester, child: _onOverview);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsOneWidget);
@@ -582,7 +1179,7 @@ void main() {
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
         findsOneWidget);
-    expect(inSquares(find.byKey(const ValueKey('portfolio-wide'))),
+    expect(inSquares(find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
@@ -617,11 +1214,13 @@ void main() {
     var clock = DateTime.now();
     await pumpInvestments(tester, child: _onOverview, size: const Size(390, 1400), overrides: [
       dollarsOverviewClockProvider.overrideWithValue(() => clock),
+      polymarketTradingProvider.overrideWith(_Pm.new),
       polymarketActivePositionsProvider
           .overrideWith((ref) => ref.watch(_positions)),
       livePriceProvider.overrideWith(_Prices.new),
     ]);
     final container = _container(tester);
+    await container.read(polymarketTradingProvider.future);
     final notifier = container.read(standingOrdersProvider.notifier);
     const key = 'poly-tok-so_p';
 
@@ -665,8 +1264,11 @@ void main() {
     expect(find.textContaining('placed'), findsNothing);
     expect(inSquares(find.byType(PolyPositionRow)), findsOneWidget);
 
-    // Sold: the position goes, and nothing comes back, here or after the
-    // order is read again.
+    // Sold (the sell sheet marks it selling, then sold): the position
+    // goes, and nothing comes back, here or after the order is read again.
+    container
+        .read(polymarketTradingProvider.notifier)
+        .markPositionSelling('tok-so_p');
     container.read(_positions.notifier).state = const [];
     await tester.pump();
     await tester.pump();
@@ -737,7 +1339,7 @@ void main() {
     ]);
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
-    expect(text('hl-ETH', 'Long · 1 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 1 ETH'), findsOneWidget);
     expect(find.textContaining('Placing'), findsNothing);
 
     // The card hold ends: the position's own line.
@@ -746,7 +1348,7 @@ void main() {
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
     expect(find.textContaining('Order placed'), findsNothing);
-    expect(text('hl-ETH', 'Long · 1 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 1 ETH'), findsOneWidget);
 
     // Closed: the position goes and nothing comes back.
     trading.land([_perp('BTC', 500)]);
@@ -777,7 +1379,7 @@ void main() {
     ]);
     await tester.pump();
     expect(order(tester), ['hl-ETH', 'hl-BTC']);
-    expect(text('hl-ETH', 'Long · 0.0133 ETH'), findsOneWidget);
+    expect(text('hl-ETH', 'Long · 2x · 0.0133 ETH'), findsOneWidget);
     expect(find.textContaining('placed'), findsNothing);
     // The margin at the fill: $40 notional at 2x.
     expect(figure('hl-ETH', r'$20.00'), findsOneWidget);
@@ -878,7 +1480,7 @@ void main() {
       await tester.pump();
       final slotKey = positionCoin == null ? 'hl-NVDA' : 'hl-xyz:NVDA';
       expect(order(tester), [slotKey, 'hl-BTC']);
-      expect(text(slotKey, 'Short · 0.06 NVDA'), findsOneWidget);
+      expect(text(slotKey, 'Short · 2x · 0.06 NVDA'), findsOneWidget);
 
       // The venue lists it under its dex-qualified coin.
       trading.land(
@@ -888,7 +1490,7 @@ void main() {
       expect(order(tester), ['hl-xyz:NVDA', 'hl-BTC']);
       expect(inSquares(find.byType(HlPositionRow)), findsNWidgets(2));
       expect(find.textContaining('placed'), findsNothing);
-      expect(text('hl-xyz:NVDA', 'Short · 0.06 NVDA'), findsOneWidget);
+      expect(text('hl-xyz:NVDA', 'Short · 2x · 0.06 NVDA'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
@@ -920,5 +1522,120 @@ void main() {
     expect(order(tester), ['hl-BTC'], reason: 'the hold ended on time');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
+  });
+  // Founder, 1 December 2026: "after placing prediction or hyperliquid bet,
+  // when it is still thinking it shows up and disappears constantly". The
+  // venues' reads lag right after an order: one lists the new position,
+  // the next leaves it out, the next lists it again.
+  group('steady while the reads catch up', () {
+    testWidgets(
+        'a prediction just bought: from the first read that lists it, ONE '
+        'card, every read after, whatever the read says; the heading and the '
+        'empty state never toggle', (tester) async {
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            polymarketTradingProvider.overrideWith(_Pm.new),
+            livePriceProvider.overrideWith(_Prices.new),
+          ]);
+      final container = _container(tester);
+      await container.read(polymarketTradingProvider.future);
+      final pm = container.read(polymarketTradingProvider.notifier);
+      const key = 'poly-rain-yes';
+      final heading =
+          find.byKey(const ValueKey('dollars-activity-positions-heading'));
+      final empty = find.byKey(const ValueKey('dollars-activity-empty'));
+
+      pm.notePendingFill(
+          key: 'order-1', tokenId: 'rain-yes', shares: 19.23, costUsd: 10);
+      final seen = <List<String>>[];
+      final headings = <int>[];
+      final empties = <int>[];
+      for (final read in [
+        [_apiRow('rain-yes', 19.23)],
+        <Position>[],
+        [_apiRow('rain-yes', 19.23)],
+        <Position>[],
+        <Position>[],
+        [_apiRow('rain-yes', 19.23)],
+      ]) {
+        pm.debugApplyPositionsRead(read);
+        await tester.pump();
+        await tester.pump();
+        seen.add(order(tester));
+        headings.add(heading.evaluate().length);
+        empties.add(empty.evaluate().length);
+      }
+      expect(seen, List.filled(6, [key]));
+      expect(headings, List.filled(6, 1));
+      expect(empties, List.filled(6, 0));
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets(
+        'an Investing order just filled: the account lists it, a read leaves '
+        'it out, lists it again: ONE card in its slot the whole time; sold, '
+        'it goes once and stays gone', (tester) async {
+      var clock = DateTime.now();
+      late _Trading trading;
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: [
+            dollarsOverviewClockProvider.overrideWithValue(() => clock),
+            hyperliquidTradingProvider.overrideWith(() => trading = _Trading(
+                HyperliquidTradingState(
+                    isInitialized: true, positions: [_perp('BTC', 500)]))),
+          ]);
+      final notifier = _container(tester).read(standingOrdersProvider.notifier);
+      notifier.debugReplace([_investing(state: StandingOrderState.posting)]);
+      await tester.pump();
+      final slot = slotRect(tester, 'hl-ETH');
+      notifier.debugReplace([
+        _investing(state: StandingOrderState.filled)
+            .copyWith(updatedAt: clock, filledSize: 0.0133, filledUsd: 40)
+      ]);
+      await tester.pump();
+
+      final seen = <List<String>>[];
+      for (final listed in [true, false, true, false, true]) {
+        clock = clock.add(const Duration(seconds: 5));
+        trading.land([_perp('BTC', 500), if (listed) _perp('ETH', 20)]);
+        await tester.pump();
+        await tester.pump();
+        seen.add(order(tester));
+        expectSameSlot(slotRect(tester, 'hl-ETH'), slot);
+      }
+      expect(seen, List.filled(5, ['hl-ETH', 'hl-BTC']));
+      expect(find.textContaining('Placing'), findsNothing);
+
+      // Closed by a fill after the accept: it goes, and a lagging read
+      // that still lists it is the position, never the order's card.
+      trading.state = AsyncData(HyperliquidTradingState(
+          isInitialized: true,
+          positions: [_perp('BTC', 500)],
+          recentFills: [
+            HlFill(
+                coin: 'ETH',
+                px: 3000,
+                sz: 0.0133,
+                side: 'A',
+                time: clock.millisecondsSinceEpoch,
+                closedPnl: 0,
+                fee: 0,
+                feeToken: 'USDC',
+                oid: 2,
+                hash: '0x2',
+                dir: 'Close Long',
+                cloid: null),
+          ]));
+      await tester.pump();
+      await tester.pump();
+      expect(order(tester), ['hl-BTC']);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
   });
 }

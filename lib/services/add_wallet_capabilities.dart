@@ -21,6 +21,14 @@
 // import and creation services re-check at commit as the backstop.
 // Wallets already added keep working whatever these say.
 
+// The other makers' wallets named under Hardware wallets (Bitkey, Trezor,
+// BitBox02, OneKey, Keystone, Foundation Passport; founder, 7 December
+// 2026) each answer to a switch of their own, `hardware.<maker>`
+// ([namedHardwareCapability]). The backend's policy does not carry these
+// yet, and an id the policy does not carry is refused, so a tap opens the
+// same unavailable sheet as any option the backend settings switch off.
+// Each opens from the backend settings once its switch exists there.
+
 import 'package:kute/services/runtime_capabilities_service.dart';
 
 const kHardwareWalletCapability = 'hardware.wallet';
@@ -49,6 +57,34 @@ String? addWalletOptionCapability(String type) => switch (type) {
 /// to `hardware.wallet`. Used by `ImportWalletController` and the import
 /// screen.
 String xpubImportCapability(String type) => kHardwareWalletCapability;
+
+/// The makers named under Hardware wallets after the ones the app pairs
+/// with, in the order Add wallet shows them.
+const kNamedHardwareWalletIds = [
+  'bitkey',
+  'trezor',
+  'bitbox',
+  'onekey',
+  'keystone',
+  'passport',
+];
+
+/// The backend switch of the named maker [id]: `hardware.<id>`.
+String namedHardwareCapability(String id) => 'hardware.$id';
+
+/// The tap-time check for [capability]: null when the policy allows it,
+/// otherwise its denial for the unavailable sheet. As
+/// [addWalletOptionDenial] asks.
+Future<CapabilityDecision?> addWalletCapabilityDenial(
+    RuntimeCapabilitiesService policy, String capability) async {
+  try {
+    await policy.ensureAllowed(capability,
+        maxAge: const Duration(seconds: 30));
+    return null;
+  } on CapabilityUnavailableException catch (e) {
+    return e.decision;
+  }
+}
 
 /// The tap-time check for the Add wallet option of [type]: null when its
 /// flow may start, otherwise the policy's denial to show in the

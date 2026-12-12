@@ -127,6 +127,7 @@ import 'package:kute/services/one_balance/venue_cash_source.dart'
         VenueCashFor,
         VenueCashPullOutcome,
         VenueCashPuller,
+        kVenueCashOnwardMinimumUsd,
         venueCashWaitFor;
 import 'package:kute/services/one_balance/venue_funder.dart'
     show RouteUnavailable, VenueCashDestination, VenueMoveResult;
@@ -1265,6 +1266,54 @@ final spendingBitcoinLandingUsdProvider = Provider.autoDispose<double>((ref) {
       (sats: sats, usdPerBtc: isUsableUsdPerBtc(rate) ? rate : 0.0));
 });
 
+/// [spendingBitcoinLandingUsdProvider] when it is known, null while it is
+/// not: the spending wallet's balance not read yet, or bitcoin held with
+/// no usable price. Zero: no spending wallet or no bitcoin. The Max choice
+/// sheet (max_choice_sheet.dart) shows its Bitcoin row loading on null,
+/// never a figure that silently leaves the Bitcoin out. Display only.
+final spendingBitcoinLandingKnownUsdProvider =
+    Provider.autoDispose<double?>((ref) {
+  try {
+    final spending = pickSpendingWallet(ref.watch(settingsProvider));
+    if (spending == null) return 0;
+    final balance = ref.watch(walletBalanceCacheProvider)[spending.id];
+    if (balance == null) return null;
+    if (balance.sparkBitcoinbalance <= 0) return 0;
+    final rate = ref.watch(selectedCurrencyProvider('USD')).toDouble();
+    if (!isUsableUsdPerBtc(rate)) return null;
+  } catch (_) {
+    return null;
+  }
+  return ref.watch(spendingBitcoinLandingUsdProvider);
+});
+
+/// Bitcoin too small to swap counts for nothing (founder, 8 December
+/// 2026: 233 sats, about $0.10, were added into the ticket's Available and
+/// Max and opened the Max choice): [landingUsd] as it is when a Bitcoin leg
+/// can land it, zero when it is under the leg's own minimum
+/// ([BitcoinLegRules.routeMinimumUsd], the floor `planOrderSources` and
+/// `BitcoinLegRules.size` refuse a leg under). Pure.
+double swappableBitcoinLandingUsd(double landingUsd) =>
+    landingUsd.isFinite &&
+            landingUsd + 1e-9 >= BitcoinLegRules.routeMinimumUsd
+        ? landingUsd
+        : 0.0;
+
+/// What the spending Bitcoin can add to an order on a ticket
+/// ([spendingBitcoinLandingUsdProvider], zero while it is too small to
+/// swap: [swappableBitcoinLandingUsd]): what both order tickets count for
+/// Max, their "Available" line and the Max choice. Display only.
+final orderBitcoinLandingUsdProvider = Provider.autoDispose<double>((ref) =>
+    swappableBitcoinLandingUsd(ref.watch(spendingBitcoinLandingUsdProvider)));
+
+/// [orderBitcoinLandingUsdProvider] when it is known, null while it is not
+/// ([spendingBitcoinLandingKnownUsdProvider]). Display only.
+final orderBitcoinLandingKnownUsdProvider =
+    Provider.autoDispose<double?>((ref) {
+  final known = ref.watch(spendingBitcoinLandingKnownUsdProvider);
+  return known == null ? null : swappableBitcoinLandingUsd(known);
+});
+
 /// [wallet] less the sats accepted orders' Bitcoin legs are about to send
 /// (`committed_funds.dart`): what a NEW order's leg is sized on. Never
 /// what a leg's own send checks.
@@ -1604,8 +1653,12 @@ double bitcoinMaxLandingUsd(SpendingBitcoin wallet) {
 /// lacked) and the leg it sized for it ([sized]), reused when the leg is
 /// the same. [investmentsCover]: the slip's own word on whether Dollars
 /// and the other venue's cash cover the move (its funding engine's
-/// buffer), else read off the figures. Never throws, never moves
-/// anything.
+/// buffer), else read off the figures. [useBitcoin] false: the person
+/// picked the Max choice's "Dollars" row for this order (founder, 8
+/// December 2026: Dollars must really not swap Bitcoin), so no Bitcoin leg
+/// is sized or taken, exactly as for a wallet holding none: the other
+/// venue's cash covers what Dollars lack, or Investments are short. Never
+/// throws, never moves anything.
 Future<OrderSources> decideOrderSources(
   T Function<T>(ProviderListenable<T> provider) read, {
   required double fundUsd,
@@ -1614,6 +1667,7 @@ Future<OrderSources> decideOrderSources(
   double? shownAddUsd,
   BitcoinLegPlan? sized,
   bool? investmentsCover,
+  bool useBitcoin = true,
 }) async {
   double clean(double v) => v.isFinite && v > 0 ? v : 0;
   final fund = clean(fundUsd);
@@ -1623,14 +1677,35 @@ Future<OrderSources> decideOrderSources(
     return const OrderSources(OrderSourceRoute.dollars);
   }
   // What Investments lack as a whole: the X an "Add" tap showed.
-  final missing =
+  var missing =
       BitcoinLegRules.addUsd(fundUsd: fund, investmentsUsd: dollars + other);
   if (shownAddUsd != null &&
       shownAddUsd > 0 &&
       missing > shownAddUsd + 0.005) {
     return OrderSources(OrderSourceRoute.addChanged, missingUsd: missing);
   }
-  final otherCovers = investmentsCover ?? missing <= 0;
+  // Dollars under the dollar a move on into a venue takes cannot go next
+  // to the other venue's cash alone (no leg under its own minimum is ever
+  // approved, 8 December 2026; `VenueCashPuller.plan` leaves them out):
+  // without Bitcoin joining them the other venue has to cover the whole
+  // move, or Investments are short of it, by what they lack without those
+  // Dollars. Next to a Bitcoin leg they count as before (they go on with
+  // its dollars, or the direct leg covers them: `planDirectBitcoinLeg`).
+  final stuck = dollars > 0 && dollars < kVenueCashOnwardMinimumUsd;
+  final otherAlone = other + 1e-9 >= fund;
+  final otherCovers =
+      (investmentsCover ?? missing <= 0) && (!stuck || otherAlone);
+  // What the other venue gives on its own route.
+  final otherShare = _ceilSourceCents(stuck ? fund : fund - dollars);
+  if (stuck && !otherAlone && missing <= 0) {
+    missing = BitcoinLegRules.addUsd(fundUsd: fund, investmentsUsd: other);
+  }
+  if (!useBitcoin) {
+    // The answer a wallet with no Bitcoin gets below, nothing read.
+    return otherCovers
+        ? OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare)
+        : OrderSources(OrderSourceRoute.insufficient, missingUsd: missing);
+  }
 
   Future<SlipFundingDecision> size(double x) async {
     final leg = sized;
@@ -1650,8 +1725,7 @@ Future<OrderSources> decideOrderSources(
           bitcoinUsd: all, plan: first.plan);
     case SlipFundingRoute.unavailable:
       return otherCovers
-          ? OrderSources(OrderSourceRoute.otherVenue,
-              otherVenueUsd: _ceilSourceCents(fund - dollars))
+          ? OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare)
           : OrderSources(OrderSourceRoute.unavailable, missingUsd: missing);
     case SlipFundingRoute.insufficient:
       break;
@@ -1693,8 +1767,7 @@ Future<OrderSources> decideOrderSources(
     max = (split.bitcoinUsd * 0.95 * 100).floorToDouble() / 100;
   }
   if (otherCovers) {
-    return OrderSources(OrderSourceRoute.otherVenue,
-        otherVenueUsd: _ceilSourceCents(fund - dollars));
+    return OrderSources(OrderSourceRoute.otherVenue, otherVenueUsd: otherShare);
   }
   return OrderSources(OrderSourceRoute.insufficient, missingUsd: missing);
 }
@@ -1773,11 +1846,13 @@ Future<OtherVenuePlan> planOtherVenueCash(
   }
   final destination = venueCashDestinationOf(venue);
   // The puller counts Dollars itself: what it is asked for is the move
-  // less what the leg lands.
+  // less what the leg lands. The leg's dollars go on with the Dollars
+  // held, so Dollars under the move's own minimum still count next to it.
   final plan = await puller.plan(
     neededUsd: fundUsd - addUsd,
     exclude: venue,
     destination: destination,
+    onwardWithUsd: addUsd,
   );
   return OtherVenuePlan(
     otherUsd: ((other * 100) - 1e-9).ceilToDouble() / 100,
@@ -2776,6 +2851,14 @@ class _FundedChain {
         _landedAt = _now();
         journey.bitcoinLanded(venue);
         _landed(step, 'bitcoin');
+        // The Bitcoin's dollars are this order's until its move takes
+        // them on: no order accepted meanwhile counts them
+        // (committed_funds.dart).
+        try {
+          _ref
+              .read(committedFundsProvider.notifier)
+              .holdLandedDollars(venue, usd: r.plan.targetUsd, runId: id);
+        } catch (_) {}
         orders.update(
             id,
             (rec) =>

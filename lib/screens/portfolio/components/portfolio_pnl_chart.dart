@@ -32,9 +32,12 @@
 //     scrub) with the P&L split fill ([KuteTrendChart.zeroSplit]: marketUp
 //     at 8% above zero, marketDown at 8% below, a faint zero line when the
 //     series crosses it);
-//   * the range row (1W 1M 3M 1Y ALL, the small white pill) centred, 16
+//   * the range row (1W 1M 1Y ALL, the small white pill) centred, 16
 //     px under the plot, 1M to start and remembered for the session;
-//     picking a range morphs the line;
+//     picking a range morphs the line. No 1D here: this is the venues'
+//     own published line, which has no hours to read (Polymarket's is a
+//     daily figure; kPnlVenueLineRanges), so a 1D picked on the Portfolio
+//     hero is the past week here;
 //   * SCRUB: a horizontal drag (or a long press, then slide) puts the P&L
 //     under the finger since the range's start in the figure (ALL: the
 //     P&L at that point) and its moment in the line under it ("Oct 16
@@ -87,6 +90,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
+import 'package:kute/platform/kute_wide_frames.dart'
+    show kuteWindowIsExpanded, kuteWideColumnMax, kuteWideColumnMin, kuteWideGap;
 import 'package:kute/models/balance_history.dart';
 import 'package:kute/models/portfolio_performance.dart';
 import 'package:kute/models/open_pnl_history.dart' show openPnlRangeShown;
@@ -216,12 +221,14 @@ double? pnlRangeChange(List<double> values, BalanceRange range,
 }
 
 /// [data]'s P&L over [range] ending [now] ([pnlRangeChange]); null with
-/// no points.
+/// no points. The past day is the past week on the venue's own line
+/// ([pnlVenueLineRange]).
 double? pnlVenueRangeChange(
     PortfolioPerformance data, BalanceRange range, DateTime now) {
   final series = pnlSeries(data, now);
+  final shown = pnlVenueLineRange(range);
   return pnlRangeChange(
-      kuteTrendWindow(series, series.spanFor(range)).values, range);
+      kuteTrendWindow(series, series.spanFor(shown)).values, shown);
 }
 
 /// The stats strip's figures for the series drawn. Null is not given by
@@ -314,7 +321,8 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
     final data = widget.data;
     final c = context.colors;
     final l10n = context.l10n;
-    final range = ref.watch(pnlChartRangeProvider);
+    // The venues' own line: never the past day (kPnlVenueLineRanges).
+    final range = pnlVenueLineRange(ref.watch(pnlChartRangeProvider));
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
     String money(double value) =>
         !visible ? '••••••' : formatDollars(value.abs());
@@ -498,10 +506,10 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
         width: kPnlRangeRowWidth.w,
         child: KuteChartRangeRow(
           key: const ValueKey('trend-chart-ranges'),
-          labels: [for (final r in BalanceRange.values) r.label],
-          selectedIndex: range.index,
+          labels: [for (final r in kPnlVenueLineRanges) r.label],
+          selectedIndex: kPnlVenueLineRanges.indexOf(range),
           onSelected: (i) => ref.read(pnlChartRangeProvider.notifier).state =
-              BalanceRange.values[i],
+              kPnlVenueLineRanges[i],
         ),
       ),
     );
@@ -521,38 +529,91 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
           chart,
           SizedBox(height: kKuteTrendRangeGap.h),
           ranges,
-          if (stats != null && !stats.isEmpty) ...[
-            SizedBox(height: 24.h),
-            // On the Portfolio, ONE soft card (see the file header).
-            if (flat)
-              PortfolioCardList(
-                key: const ValueKey('statistics-pnl-stats-card'),
-                rows: [
-                  Builder(
-                    builder: (context) => Padding(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: PortfolioRowInset.of(context),
-                          vertical: PortfolioRowInset.verticalOf(context)),
-                      child: PnlStatsStrip(stats: stats),
-                    ),
-                  ),
-                ],
-              )
-            else
-              PnlStatsStrip(stats: stats),
-          ],
+          ..._figures(context, stats, footer),
+          SizedBox(height: flat ? 8.h : 16.h),
+        ],
+      ),
+    );
+  }
+
+  /// The stats strip and the venues under the ranges. Flat, in a column
+  /// wide enough for two readable ones (a laptop's Portfolio, its page
+  /// across the window): the two side by side, each at most a readable
+  /// column, never one card across the chart's width.
+  List<Widget> _figures(
+      BuildContext context, PnlStatsFigures? stats, Widget? footer) {
+    final hasStats = stats != null && !stats.isEmpty;
+    final statsBlock = <Widget>[
+      if (hasStats) ...[
+        SizedBox(height: 24.h),
+        // On the Portfolio, ONE soft card (see the file header).
+        if (widget.flat)
+          PortfolioCardList(
+            key: const ValueKey('statistics-pnl-stats-card'),
+            rows: [
+              Builder(
+                builder: (context) => Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: PortfolioRowInset.of(context),
+                      vertical: PortfolioRowInset.verticalOf(context)),
+                  child: PnlStatsStrip(stats: stats),
+                ),
+              ),
+            ],
+          )
+        else
+          PnlStatsStrip(stats: stats),
+      ],
+    ];
+    List<Widget> venuesBlock(double top) => [
           if (footer != null) ...[
-            SizedBox(height: 28.h),
-            Text(l10n.pnlByVenue,
+            SizedBox(height: top),
+            Text(context.l10n.pnlByVenue,
                 key: const ValueKey('statistics-pnl-by-venue'),
                 style: balancesFlatSectionTitle(context)),
             SizedBox(height: kBalancesTitleGap.h),
             footer,
           ],
-          SizedBox(height: flat ? 8.h : 16.h),
-        ],
-      ),
-    );
+        ];
+    if (!widget.flat ||
+        !hasStats ||
+        footer == null ||
+        !kuteWindowIsExpanded(context)) {
+      return [...statsBlock, ...venuesBlock(28.h)];
+    }
+    Widget half(List<Widget> children) => Expanded(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kuteWideColumnMax),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: children,
+              ),
+            ),
+          ),
+        );
+    return [
+      LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 2 * kuteWideColumnMin + kuteWideGap) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [...statsBlock, ...venuesBlock(28.h)],
+          );
+        }
+        // Side by side, their first lines on one line.
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            half([SizedBox(height: 28.h), ...statsBlock.skip(1)]),
+            const SizedBox(width: kuteWideGap),
+            half(venuesBlock(28.h)),
+          ],
+        );
+      }),
+    ];
   }
 
   /// The page itself (flat) or a Ledger's card, with its insets.
@@ -718,7 +779,7 @@ class PnlVenueRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
-    final range = ref.watch(pnlChartRangeProvider);
+    final range = pnlVenueLineRange(ref.watch(pnlChartRangeProvider));
     final pnl = pnlUsd;
     final quietText = quiet;
     String money(double v) =>

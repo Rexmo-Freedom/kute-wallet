@@ -8,6 +8,12 @@
 // both count the same dollars: the second is refused before anything of
 // it moves (the Dollars door), never funded half way.
 //
+// What an accepted order will SPEND where it already is, the cash at its
+// own venue and the money landing there for it, is held next to this
+// ledger, read from the order itself (`order_cash_holds.dart`, 8 December
+// 2026). Dollars a leg brings home for an order on their way into its
+// venue are held here from their landing ([holdLandedDollars]).
+//
 // One commitment per source and order venue (one funded order per venue
 // at a time: the slips refuse a second accept while one is in flight).
 // It is bound to its funded order's record (`fundedOrdersProvider`) when
@@ -339,6 +345,25 @@ class CommittedFundsNotifier extends Notifier<List<FundsCommitment>>
     final want = _clean(usd);
     if (want < 0.005) return;
     _put(from, venue, want, runId: runId);
+  }
+
+  /// A leg just brought [usd] into Dollars FOR the order on [venue] (the
+  /// other venue's cash come home, its Bitcoin swapped), to go on into
+  /// that venue: they are that order's from the landing, added to what it
+  /// already holds of Dollars, until its move claims them
+  /// ([claimDollars]) or it is over. Before, they sat in Dollars as
+  /// anybody's between the landing and the move on, and an order on the
+  /// other venue accepted in that moment could count them (8 December
+  /// 2026). Held even while the Dollars reading has not caught up with the
+  /// landing: other orders then see a little less for a moment, never the
+  /// same dollars twice.
+  void holdLandedDollars(OneBalanceVenue venue,
+      {required double usd, String? runId}) {
+    final want = _clean(usd);
+    if (want < 0.005) return;
+    final own = heldOn(MoneyPlace.dollars, venue);
+    _put(MoneyPlace.dollars, venue, _clean(own?.usd ?? 0) + want,
+        runId: own?.runId ?? runId);
   }
 
   void _put(MoneyPlace from, OneBalanceVenue venue, double usd,

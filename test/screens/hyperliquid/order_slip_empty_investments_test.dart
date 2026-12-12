@@ -13,10 +13,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/shared/kute_back_button.dart';
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/helpers/auth_grant.dart';
 import 'package:kute/helpers/auth_grant_registry.dart';
 import 'package:kute/helpers/root_navigator.dart' show kuteRootNavigatorKey;
+import 'package:kute/platform/kute_layout.dart' show KuteLayout;
+import 'package:kute/platform/kute_wide_frames.dart' show kuteSidePanelWidth;
 import 'package:kute/helpers/venue_intents.dart';
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/models/currency_conversions.dart';
@@ -44,7 +47,7 @@ import 'package:kute/screens/shared/standing_order_slips.dart'
     show StandingOrderSlips;
 import 'package:kute/services/continuous_haptics.dart';
 import 'package:kute/screens/shared/standing_order_toasts.dart'
-    show StandingOrderToasts;
+    show PlacingToastHold, StandingOrderToasts;
 import 'package:kute/screens/shared/slip_shortfall.dart';
 import 'package:kute/services/funding/settlement_runner.dart'
     show SettlementStepUpHook;
@@ -71,6 +74,7 @@ import '../../helpers/render_png.dart';
 import '../../helpers/fake_swap_orders.dart';
 import '../../helpers/shell_bar_harness.dart';
 import '../../helpers/runtime_policy_fixture.dart';
+import '../../helpers/hl_flat_positions.dart';
 
 const _ownSpark =
     'spark1pgss93sy072yrmtad5cy2srwjhq8ekzuw78yhr808jn6htqfh9w8p8h9mfwlv9';
@@ -100,9 +104,10 @@ class _Currency extends StateNotifier<CurrencyState>
 }
 
 class _Allowed extends Fake implements RuntimeCapabilitiesService {
+  // A loaded policy's own allow: Advanced, and so leverage, are on.
   @override
   CapabilityDecision decision(String id) =>
-      const CapabilityDecision(allowed: true);
+      const CapabilityDecision(allowed: true, reason: 'allowed');
   @override
   String? blockReason(String id) => null;
   @override
@@ -265,14 +270,22 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
     {bool knownEmpty = false,
     String currency = 'USD',
     bool sheet = false,
+    Size? desk,
+    bool column = false,
     bool dark = false}) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = desk ?? const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   installShellBar();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      // Advanced is allowed here, so leverage is unlocked and a queued
+      // order asks the full leverage decision before funding; these tests
+      // are about funding, so it passes (pending_hl_order_funding_test and
+      // hl_exposure_rule_test drive the decision itself).
+      hlLeverageDecisionProvider.overrideWithValue((_, __) async {}),
+      hlFlatPositionsOverride,
       slipKnownEmptySourcesProvider.overrideWith((_) => () async => knownEmpty),
       settingsProvider.overrideWith((_) => SettingsModel(Settings(
             currency: currency,
@@ -311,12 +324,37 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
           ({required bool spot}) async => spot ? const [] : const [_market]),
     ],
     // The bar over the slip is the slip's button (shell_bar_harness.dart).
-    child: sheet
+    child: column
+        // The web's market page on a laptop: the ticket always in its
+        // right column, as a card (HlOrderSlipSheet.columnCard).
+        ? shellBarApp(
+            navigatorKey: kuteRootNavigatorKey,
+            dark: dark,
+            designSize: KuteLayout.designSizeFor(desk!),
+            wrap: (_, child) => RepaintBoundary(key: _shot, child: child),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    key: const ValueKey('open-page'),
+                    onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                            builder: (_) => const _ColumnPage())),
+                    child: const Text('Market'),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : sheet
         // The ticket as the app opens it: a modal sheet over a page on the
         // root navigator, Sal's toasts on the root overlay.
         ? shellBarApp(
             navigatorKey: kuteRootNavigatorKey,
             dark: dark,
+            designSize: desk == null
+                ? const Size(430, 932)
+                : KuteLayout.designSizeFor(desk),
             wrap: (_, child) => RepaintBoundary(key: _shot, child: child),
             home: Builder(
               builder: (context) => Scaffold(
@@ -348,10 +386,55 @@ Future<void> _pumpSlip(WidgetTester tester, FakeHyperliquidMoveRail rail,
           ),
   ));
   await _frames(tester);
-  if (sheet) {
+  if (column) {
+    await tester.tap(find.byKey(const ValueKey('open-page')));
+    await _frames(tester);
+  } else if (sheet) {
     await tester.tap(find.byKey(const ValueKey('open-slip')));
     await _frames(tester);
   }
+}
+
+/// The web's market page as its right column holds the ticket
+/// (hyperliquid/market_detail_sheet.dart, `_deskWebColumn`): the column's
+/// card, a fresh ticket after each "OK", and Sal's placing toast held by
+/// the page until it is left.
+class _ColumnPage extends StatefulWidget {
+  const _ColumnPage();
+
+  @override
+  State<_ColumnPage> createState() => _ColumnPageState();
+}
+
+class _ColumnPageState extends State<_ColumnPage> {
+  final PlacingToastHold _hold = PlacingToastHold();
+  int _generation = 0;
+
+  @override
+  void dispose() {
+    _hold.releaseAfterFrame();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Align(
+          alignment: Alignment.topRight,
+          child: SizedBox(
+            width: 448,
+            child: SingleChildScrollView(
+              child: HlOrderSlipSheet.inPlace(
+                key: ValueKey('ticket-$_generation'),
+                market: _market,
+                entrySource: 'test',
+                columnCard: true,
+                toastHold: _hold,
+                onDone: () => setState(() => _generation++),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 Future<void> _frames(WidgetTester tester, [int n = 10]) async {
@@ -362,7 +445,8 @@ Future<void> _frames(WidgetTester tester, [int n = 10]) async {
 
 
 ProviderContainer _container(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(HlOrderSlipSheet)));
+    ProviderScope.containerOf(tester.element(
+        find.byType(HlOrderSlipSheet, skipOffstage: false)));
 
 void main() {
   late FakeHyperliquidMoveRail rail;
@@ -429,6 +513,161 @@ void main() {
     // Past the autofire grant's own 30-minute life.
     await tester.pump(const Duration(minutes: 31));
   }
+
+  testWidgets(
+      'a 10x Shared order from Advanced, funded from Dollars: after Back it '
+      'stays 10x Shared while it is funded, and a tap on the simple ticket '
+      'takes no new order', (tester) async {
+    // The same policy for the ticket and the order path: Advanced, and so
+    // leverage, allowed by a loaded policy.
+    final allowed = runtimePolicyFixture(allowReason: 'allowed');
+    addTearDown(allowed.dispose);
+    RuntimeCapabilitiesService.debugInstance = allowed;
+    expect(await allowed.refresh(), isTrue);
+    await _pumpSlip(tester, rail);
+    final advanced = find.byKey(const ValueKey('slip-advanced-button'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '20');
+    await tester.pumpAndSettle();
+    Future<void> tapIn(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tapIn(find.descendant(
+        of: find.byKey(const ValueKey('order-slip-leverage-chips')),
+        matching: find.text('10×')));
+    await tapIn(find.byKey(const ValueKey('order-slip-margin-shared')));
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(1));
+    expect(approvals.single.limits[IntentLimit.leverage], 10);
+    expect(approvals.single.limits[VenueLimit.marginMode], 'cross');
+    final pending = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(pending.leverage, 10);
+    expect(pending.isCross, isTrue);
+    // Back while the Dollars are on their way.
+    final back = find.byType(KuteBackButton);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await _frames(tester, 10);
+    }
+    // A tap on the simple ticket while that order is underway: no new
+    // order, at any setting.
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 10);
+    expect(approvals, hasLength(1));
+    // The queued order is still the 10x Shared one.
+    final still = _container(tester).read(pendingHyperliquidOrderProvider)!;
+    expect(still.leverage, 10);
+    expect(still.isCross, isTrue);
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    await release(tester);
+  });
+
+  testWidgets(
+      'a 10x Shared order from Advanced, funded from Dollars, Back, then the '
+      'funded chain stops: the ticket is live again, Try again places a 1x '
+      'Separate order, and a re-opened Advanced lets the choice change',
+      (tester) async {
+    final allowed = runtimePolicyFixture(allowReason: 'allowed');
+    addTearDown(allowed.dispose);
+    RuntimeCapabilitiesService.debugInstance = allowed;
+    expect(await allowed.refresh(), isTrue);
+    await _pumpSlip(tester, rail);
+    final advanced = find.byKey(const ValueKey('slip-advanced-button'));
+    Future<void> tapIn(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    Finder chip(String label) => find.descendant(
+        of: find.byKey(const ValueKey('order-slip-leverage-chips')),
+        matching: find.text(label));
+    await tapIn(advanced);
+    final amount = find.byType(TextField).first;
+    await tester.ensureVisible(amount);
+    await tester.enterText(amount, '50');
+    await tester.pumpAndSettle();
+    await tapIn(chip('10×'));
+    await tapIn(find.byKey(const ValueKey('order-slip-margin-shared')));
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(1));
+    expect(approvals.single.limits[IntentLimit.leverage], 10);
+    // Back while it is funded.
+    final back = find.byType(KuteBackButton);
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await _frames(tester, 10);
+    }
+    // The funded chain stops: its standing order failed, the queued order
+    // with it.
+    final c = _container(tester);
+    final standing = c.read(standingOrdersProvider.notifier);
+    standing.debugReplace([
+      for (final o in c.read(standingOrdersProvider))
+        o.copyWith(state: StandingOrderState.failed),
+    ]);
+    c
+        .read(pendingHyperliquidOrderProvider.notifier)
+        .updateStatus(PendingHlOrderStatus.failed);
+    // A tap in the very frame the order ended, while the screen still
+    // shows the Advanced order: the ticket resets and this tap sends
+    // nothing.
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 10);
+    expect(approvals, hasLength(1), reason: 'the stale tap sent nothing');
+    // A re-opened Advanced page shows and takes the live choice, never the
+    // capture of the stopped order.
+    await tapIn(advanced);
+    expect(find.text('1× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    // The page offers leverage again: no "back to a normal 1x order" line.
+    expect(find.textContaining('back to a normal 1x order', skipOffstage: false),
+        findsNothing);
+    await tapIn(chip('5×'));
+    expect(find.text('5× · Separate balance', skipOffstage: false),
+        findsWidgets);
+    expect(find.text('10× · Shared balance', skipOffstage: false),
+        findsNothing);
+    await tester.tap(find.byType(KuteBackButton).first);
+    await _frames(tester, 10);
+    // The simple ticket again: its next tap is a plain 1x Separate order.
+    final pad = find.byType(AmountKeypad);
+    if (pad.evaluate().isNotEmpty) {
+      for (var i = 0; i < 8; i++) {
+        final bs = find.descendant(
+            of: pad, matching: find.byIcon(Icons.backspace_rounded));
+        if (bs.evaluate().isEmpty) break;
+        await tester.tap(bs);
+        await tester.pump();
+      }
+      for (final key in ['2', '0']) {
+        await tester.tap(find.descendant(of: pad, matching: find.text(key)));
+        await tester.pump();
+      }
+      await _frames(tester, 3);
+    }
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    c.read(pendingHyperliquidOrderProvider.notifier).clear();
+    await _frames(tester, 3);
+    await tapBarPrimary(tester, settle: false);
+    await _frames(tester, 20);
+    expect(approvals, hasLength(2), reason: 'the tap was taken');
+    expect(approvals.last.limits[IntentLimit.leverage], 1);
+    expect(approvals.last.limits[VenueLimit.marginMode], isNot('cross'));
+    AuthGrantRegistry.instance.cancelAutofire(kPendingHlOrderAutofireId);
+    await release(tester);
+  });
 
   // Euros in Settings change nothing on the money path (founder, 8 November
   // 2026): what is typed is what the order carries, in dollars.
@@ -904,6 +1143,146 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  // Founder, 7 December 2026, on the web's desk, of a prediction's slip
+  // reopened from Sal's placing toast: "clicking show the last one without
+  // the bar". The Investing ticket reopens the same way.
+  group('on a laptop', () {
+    const card = ValueKey('kute-dialog-card');
+
+    StandingOrder order() {
+      final at = DateTime.now();
+      return StandingOrder(
+        id: 'so_hl',
+        walletId: 'w',
+        venue: StandingOrderVenue.investing,
+        marketKey: 'BTC',
+        marketTitle: 'BTC · Perp',
+        sideLabel: 'long',
+        isBuy: true,
+        size: 1,
+        approvedPrice: 60000,
+        amountUsd: 10,
+        orderKind: 'market',
+        state: StandingOrderState.funded,
+        createdAt: at,
+        updatedAt: at,
+      );
+    }
+
+    Future<void> done(WidgetTester tester) async {
+      SalToast.debugReset();
+      StandingOrderToasts.debugReset();
+      StandingOrderSlips.debugReset();
+      await release(tester);
+    }
+
+    for (final window in const [Size(1440, 900), Size(1920, 1080)]) {
+      final at = '${window.width.toInt()}x${window.height.toInt()}';
+      testWidgets(
+          'a tap on the placing toast opens the ticket as the side panel, '
+          'in the side\'s colour to its foot, the OK on it ($at)',
+          (tester) async {
+        await tester.runAsync(loadRenderFonts);
+        SalSpriteCache.debugSetManifest(null);
+        addTearDown(SalSpriteCache.debugReset);
+        await _pumpSlip(tester, rail, sheet: true, desk: window);
+        await tapBarPrimary(tester, settle: false);
+        await _frames(tester, 20);
+        expect(barPrimaryLabel(tester), 'OK');
+        final c = _container(tester);
+        c.read(standingOrdersProvider.notifier).debugReplace(
+            [...c.read(standingOrdersProvider), order()]);
+        await _frames(tester, 2);
+        final side = tester
+            .widget<AnimatedContainer>(find
+                .descendant(
+                    of: find.byType(HlOrderSlipSheet),
+                    matching: find.byType(AnimatedContainer))
+                .first)
+            .decoration! as BoxDecoration;
+        await tapBarPrimary(tester, settle: false);
+        await _frames(tester, 10);
+        expect(find.byType(HlOrderSlipSheet), findsNothing);
+        await tester.tap(find.text('Placing your investment'));
+        await _frames(tester, 12);
+        expect(find.byType(HlOrderSlipSheet), findsOneWidget);
+        expect(find.byKey(card), findsOneWidget);
+        // The side panel every sheet is on a laptop (kute_dialog.dart).
+        final rect = tester.getRect(find.byKey(card));
+        expect(rect.right, window.width);
+        expect(rect.top, 0);
+        expect(rect.height, window.height);
+        expect(rect.width, kuteSidePanelWidth);
+        // The whole panel wears the ticket's side colour, foot included.
+        final surface = tester.widget<Container>(find.byKey(card));
+        expect(side.color, isNotNull);
+        expect((surface.decoration! as BoxDecoration).color, side.color);
+        final foot = find.descendant(
+            of: find.byKey(card),
+            matching: find.byKey(const ValueKey('kute-dialog-primary')));
+        expect(find.descendant(of: foot, matching: find.text('OK')),
+            findsOneWidget);
+        expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+        if (_renderOut.isNotEmpty) {
+          await writeRenderPng(tester, _shot,
+              '$_renderOut/desk_${at}_investing_panel_no_band.png');
+        }
+        await done(tester);
+      });
+    }
+
+    testWidgets(
+        'the web column\'s ticket: its OK leaves a fresh ticket there and '
+        'no placing toast beside it; the toast comes up once the page is '
+        'left', (tester) async {
+      await tester.runAsync(loadRenderFonts);
+      SalSpriteCache.debugSetManifest(null);
+      addTearDown(SalSpriteCache.debugReset);
+      const window = Size(1440, 900);
+      await _pumpSlip(tester, rail, desk: window, column: true);
+      final primary = find.descendant(
+          of: find.byKey(const ValueKey('order-slip-in-place-primary')),
+          matching: find.byKey(kuteBarPrimaryButtonKey));
+      await tester.tap(primary);
+      await _frames(tester, 20);
+      KuteBarContext shown() => tester
+          .widget<KuteBarPrimaryButton>(find.descendant(
+              of: find.byKey(const ValueKey('order-slip-in-place-primary')),
+              matching: find.byType(KuteBarPrimaryButton)))
+          .barContext;
+      expect(shown().busyLabel, 'OK');
+      final c = _container(tester);
+      c.read(standingOrdersProvider.notifier).debugReplace(
+          [...c.read(standingOrdersProvider), order()]);
+      await _frames(tester, 2);
+      final first = tester.widget<HlOrderSlipSheet>(
+          find.byType(HlOrderSlipSheet));
+      await tester.tap(primary);
+      await _frames(tester, 10);
+      // A fresh ticket in the column, the order still going, no toast.
+      final fresh = tester.widget<HlOrderSlipSheet>(
+          find.byType(HlOrderSlipSheet));
+      expect(fresh.key, isNot(first.key));
+      expect(c.read(pendingHyperliquidOrderProvider), isNotNull);
+      expect(find.byKey(const ValueKey('sal-toast')), findsNothing);
+      expect(find.text('Placing your investment'), findsNothing);
+      if (_renderOut.isNotEmpty) {
+        await writeRenderPng(tester, _shot,
+            '$_renderOut/desk_1440x900_investing_column_after_ok_no_toast.png');
+      }
+      // The page left: Sal says it at the top.
+      kuteRootNavigatorKey.currentState!.pop();
+      await _frames(tester, 10);
+      expect(find.byKey(const ValueKey('sal-toast')), findsOneWidget);
+      expect(find.text('Placing your investment'), findsOneWidget);
+      SalToast.debugReset();
+      StandingOrderToasts.debugReset();
+      StandingOrderSlips.debugReset();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 31));
+    });
+  });
+
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
     testWidgets('render: the locked ticket saying OK, then the placing toast '
@@ -951,3 +1330,4 @@ void main() {
     await release(tester);
   });
 }
+

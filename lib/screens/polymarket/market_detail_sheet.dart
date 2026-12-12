@@ -1,5 +1,13 @@
 import 'dart:async';
 
+import 'package:kute/platform/web_image.dart' show WebImagesOn;
+import 'package:kute/platform/kute_wide_frames.dart';
+import 'package:kute/screens/shared/kute_side_panel.dart';
+import 'package:kute/screens/shared/kute_desk_market.dart';
+import 'package:kute/screens/shared/position_rows_card.dart'
+    show PositionStatTile, positionTileValueStyle;
+import 'package:kute/screens/home/components/kute_bar_trade_row.dart'
+    show KuteBarTradePill;
 import 'package:kute/screens/shared/kute_page_route.dart';
 import 'package:kute/screens/shared/fitted_title.dart';
 import 'package:kute/providers/unified_search_provider.dart' show SearchCategory;
@@ -9,6 +17,8 @@ import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/helpers/formatters/polymarket_side_labels.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
+import 'package:kute/providers/polymarket_trading_provider.dart'
+    show polymarketTradingProvider;
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show
@@ -21,7 +31,16 @@ import 'package:kute/providers/polymarket_sports_provider.dart'
     show sportsLiveProvider, SportsMatchUpdate;
 import 'package:kute/providers/polymarket_provider.dart'
     show kCryptoPredictAssets, CryptoAssetConfig;
+import 'package:kute/screens/polymarket/components/open_orders_sheet.dart'
+    show PolyMarketOrders;
+import 'package:polybrainz_polymarket/polybrainz_polymarket.dart' show Order;
 import 'package:kute/screens/polymarket/components/bet_slip_sheet.dart';
+import 'package:kute/screens/polymarket/components/bet_slip_in_place.dart';
+import 'package:kute/screens/polymarket/components/crypto_round_card.dart'
+    show CryptoRoundHeroCard, CryptoRoundDeskSlot, CryptoRoundDeskColumn;
+import 'package:kute/platform/kute_layout.dart';
+import 'package:kute/screens/portfolio/components/position_rows.dart'
+    show PolyPositionHeldLine, PolyPositionRow, PortfolioCardList;
 import 'package:kute/screens/share/send_pick_session.dart';
 import 'package:kute/screens/polymarket/components/market_chart.dart';
 import 'package:kute/screens/polymarket/components/poly_chart_history.dart';
@@ -30,6 +49,9 @@ import 'package:kute/screens/shared/kute_action_cards.dart';
 import 'package:kute/screens/polymarket/components/price_format.dart';
 import 'package:kute/screens/polymarket/components/outcome_leading.dart';
 import 'package:kute/screens/polymarket/components/poly_crest_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:kute/platform/web_image_proxy.dart' show WebImageProxy;
+import 'package:kute/helpers/polymarket_artwork.dart' show polymarketArtworkUrl;
 import 'package:kute/screens/polymarket/components/poly_livestream_host.dart';
 import 'package:kute/providers/polymarket_game_lines_provider.dart';
 import 'package:kute/services/polymarket/crypto_round.dart';
@@ -189,6 +211,11 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
   /// page.
   final SendPickSession? sendPick;
 
+  /// EXPANDED: the slip a browse card's button opened (Yes / No, a team),
+  /// shown in the page's side panel from the first frame
+  /// ([BetSlipSheet.presentOnPage]); null: the panel's own quiet open.
+  final BetSlipSheet? initialSlip;
+
   const MarketDetailSheet({
     super.key,
     required this.event,
@@ -196,6 +223,7 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
     this.ledgerWalletId,
     this.source = 'unknown',
     this.sendPick,
+    this.initialSlip,
   });
 
   static const routeName = 'polymarket-market-detail-sheet';
@@ -207,8 +235,13 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
     String? ledgerWalletId,
     String source = 'unknown',
     SendPickSession? sendPick,
+    BetSlipSheet? initialSlip,
   }) {
-    trackViewed(event, source: source, ledgerWalletId: ledgerWalletId);
+    // A card's button opening the page with its slip ([initialSlip]) counts
+    // the slip it opened, as it always has, and no view besides.
+    if (initialSlip == null) {
+      trackViewed(event, source: source, ledgerWalletId: ledgerWalletId);
+    }
     // Drop the active focus before we push the detail route. The
     // predictions search field stays focused when the route pushes,
     // so when the user closes the detail sheet the keyboard
@@ -233,6 +266,7 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
         event: event,
         onDeposit: onDeposit,
         ledgerWalletId: ledgerWalletId,
+        initialSlip: initialSlip,
       );
       return;
     }
@@ -245,6 +279,8 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
       KuteSheetPageRoute(
         settings: const RouteSettings(name: routeName),
         barrierColor: Colors.black.withValues(alpha: 0.4),
+        // Two panes of its own on a wide window.
+        form: false,
         builder: (_) => FastBetScope(
           active: ledgerWalletId == null && polyIsFastBetRound(event.slug),
           child: MarketDetailSheet(
@@ -253,6 +289,7 @@ class MarketDetailSheet extends ConsumerStatefulWidget {
             ledgerWalletId: ledgerWalletId,
             source: source,
             sendPick: ledgerWalletId == null ? sendPick : null,
+            initialSlip: initialSlip,
           ),
         ),
       ),
@@ -385,7 +422,29 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// The chart's height: the Investing market chart's plot over the time
   /// axis ([polyMarketChartHeight]), the same for every market, event and
   /// game, and never grown to fill the screen (founder, 4 November 2026).
-  double get _chartHeight => polyMarketChartHeight();
+  ///
+  /// WIDE (EXPANDED): the chart has the left pane and about half the
+  /// window's height, at least 380 (founder, 24 November 2026: "showing
+  /// the graphs on the left with the interfaces on the right").
+  ///
+  /// The market desk at rest (kute_desk_market.dart): the hero, as tall as
+  /// the window allows over the fold: the window less the header, the
+  /// figure over the chart, its interval row and the bottom gutter, at
+  /// least 420.
+  double get _chartHeight =>
+      kuteMarketFormFactor(context) == KuteFormFactor.expanded
+      ? kuteDeskChartHeight(MediaQuery.sizeOf(context).height,
+          around: _deskHeaderHeight + (_isGameSheet ? 300 : 236))
+      : polyMarketChartHeight();
+
+  /// The page header's height on EXPANDED, measured: the right column's
+  /// first button stands on the line the figure under it starts on.
+  double _deskHeaderHeight = 56;
+
+  void _onDeskHeaderHeight(double h) {
+    if (!mounted || h == _deskHeaderHeight) return;
+    setState(() => _deskHeaderHeight = h);
+  }
 
   /// The event as this sheet lists it: [MarketDetailSheet.event], with any
   /// placeholder outcome the user holds listed again
@@ -456,6 +515,15 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
         ref.read(sportsLiveProvider.notifier).connect();
       }
     });
+    // A card's button opened this page with its slip (EXPANDED): the
+    // slip, already counted, into the side panel ahead of the panel's own
+    // quiet open (which then finds it full).
+    final slip = widget.initialSlip;
+    if (slip != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) BetSlipSheet.presentOnPage(_slipContext, slip);
+      });
+    }
   }
 
   /// Odds ticks: the lightest haptic when the live price of the market on
@@ -611,18 +679,28 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     // A sheet being closed is no longer active: its stream stops with it.
     syncStreamHandoff(context);
     final bar = _barContext();
-    return Scaffold(
-      backgroundColor: context.isDark
-          ? context.colors.gradientBottom
-          : context.colors.background,
-      resizeToAvoidBottomInset: false,
-      body: Container(
-        decoration: AppDecorations.screenGradient(context),
-        child: PlatformSafeArea(
-          child: Column(
+    // WIDE LAYOUTS (platform/kute_layout.dart): a phone as it was; MEDIUM
+    // the same column centred; EXPANDED the page on the left with its
+    // right column, the bet slip's side panel in the column's place once
+    // an outcome is clicked (kute_desk_market.dart).
+    // A browser too narrow for the desk keeps the MEDIUM page.
+    final form = kuteMarketFormFactor(context);
+    final expanded = form == KuteFormFactor.expanded;
+    // EXPANDED: the chart takes the whole left side; the outcomes, the
+    // board and Rules under it keep a readable width at its left.
+    Widget capped(Widget sliver) => expanded
+        ? SliverConstrainedCrossAxis(
+            maxExtent: kuteDeskListMaxWidth, sliver: sliver)
+        : sliver;
+    final page = Column(
             mainAxisSize: MainAxisSize.max,
             children: [
-              _buildHeader(c, bar),
+              if (expanded)
+                KuteDeskMeasure(
+                    onHeight: _onDeskHeaderHeight,
+                    child: _buildHeader(c, bar))
+              else
+                _buildHeader(c, bar),
               // Send mode says it at the top (send_pick_session.dart).
               if (widget.sendPick case final send?)
                 Padding(
@@ -705,6 +783,11 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                                   builder: (context, countRef, _) =>
                                       _buildTweetCounter(countRef, c),
                                 ),
+                              // EXPANDED: the market's figures under the
+                              // chart, one row of stat squares (founder,
+                              // 25 November 2026: what is acted on in the
+                              // right column, the numbers under the chart).
+                              if (expanded) _buildDeskFigures(c),
                             ],
                           ),
                         ),
@@ -713,12 +796,12 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                         // split by party, above its outcomes; nothing for
                         // any other event (special_event_section.dart).
                         // Send mode's bar brings the outcomes up to here.
-                        if (!event.isBinary)
+                        if (!event.isBinary && !expanded)
                           SliverToBoxAdapter(
                               child: SizedBox(key: _outcomesAnchor)),
                         if (!event.isBinary)
-                          PolySpecialEventSection.sliver(event,
-                              onPickOutcome: _openCandidateDetail),
+                          capped(PolySpecialEventSection.sliver(event,
+                              onPickOutcome: _openCandidateDetail)),
                         // Own Consumer, returning slivers: it rebuilds when
                         // the order of the outcomes changes; a price tick
                         // repaints the one row (or board button) it moved.
@@ -727,24 +810,27 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                         // other event with many outcomes keeps the one
                         // outcome list. A Yes/No market has neither: its two
                         // buttons below carry both chances.
-                        if (!event.isBinary)
-                          Consumer(
-                            builder: (context, priceRef, _) => _ladder != null
-                                ? _buildLadder(priceRef, c)
-                                : _showsGameLines
-                                    ? _buildGameMarkets(priceRef, c)
-                                    : _buildMultiOutcomeList(priceRef, c),
-                          ),
-                        SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(height: event.isBinary ? 12.h : 24.h),
-                              _buildRulesRow(),
-                              SizedBox(height: 24.h),
-                            ],
-                          ),
-                        ),
+                        // EXPANDED: they are the right column's
+                        // ([_buildDeskColumn]).
+                        if (!event.isBinary && !expanded) _outcomeSlivers(c),
+                        // EXPANDED: Rules is a card of the right column
+                        // ([_buildDeskColumn]).
+                        if (!expanded)
+                          capped(SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // This market's resting orders (a limit
+                                // set on Advanced), each with its Cancel.
+                                PolyMarketOrders(
+                                    here: _orderHere,
+                                    top: event.isBinary ? 12.h : 24.h),
+                                SizedBox(height: event.isBinary ? 12.h : 24.h),
+                                _buildRulesRow(),
+                                SizedBox(height: 24.h),
+                              ],
+                            ),
+                          )),
                       ]),
                     ),
                     // The last rows (the outcomes, Rules) scroll clear of
@@ -758,13 +844,149 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                   ],
                 ),
               ),
-              _buildTradeBar(bar),
+              _buildTradeBar(bar, inPlace: expanded),
             ],
+          );
+    return Scaffold(
+      backgroundColor: context.isDark
+          ? context.colors.gradientBottom
+          : context.colors.background,
+      resizeToAvoidBottomInset: false,
+      body: Container(
+        decoration: AppDecorations.screenGradient(context),
+        child: PlatformSafeArea(
+          child: BetSlipInPlaceHost(
+            active: expanded,
+            defaultOpener: _openDefaultSlip,
+            // The trade row's round Sal button (an event's "Send to a
+            // friend"): the market sent at once, as on a phone.
+            share: widget.sendPick == null
+                ? KuteBarShare(barContext: bar)
+                : null,
+            child: KeyedSubtree(
+              key: _slipContextKey,
+              child: switch (form) {
+                KuteFormFactor.compact => page,
+                KuteFormFactor.medium => kuteWideColumn(page),
+                // The market desk (kute_desk_market.dart): the page and its
+                // right column at rest, the slip's side panel in the
+                // column's place once an outcome is clicked.
+                KuteFormFactor.expanded => Builder(
+                    builder: (hostContext) => KuteDeskMarket(
+                      open: BetSlipInPlaceHost.isOpenOf(hostContext),
+                      gap: kuteDeskGutter - 20,
+                      left: Padding(
+                        padding:
+                            const EdgeInsets.only(left: kuteDeskGutter - 20),
+                        child: page,
+                      ),
+                      column: _buildDeskColumn(c),
+                      panel: KuteWideSlipPane(
+                          holds: _holdsHere, ordersHere: _orderHere),
+                    ),
+                  ),
+              },
+            ),
           ),
         ),
       ),
     );
   }
+
+  /// The slip's host (bet_slip_in_place.dart) and a context under it, the
+  /// one every slip door on this page opens from: on EXPANDED the slip
+  /// goes to the right pane.
+  final GlobalKey _slipContextKey = GlobalKey();
+  BuildContext get _slipContext => _slipContextKey.currentContext ?? context;
+
+  /// The slip in the right pane takes the page's taps (EXPANDED).
+  bool get _slipInPlace =>
+      _slipContextKey.currentContext != null &&
+      BetSlipInPlaceHost.maybeOf(_slipContextKey.currentContext!) != null;
+
+  /// A resting order of this account on one of this market's outcomes
+  /// (hot wallet only: a Ledger sheet shares the market, not the account).
+  bool _orderHere(Order order) {
+    if (widget.ledgerWalletId != null || order.assetId.isEmpty) return false;
+    for (final o in event.outcomes) {
+      if (o.tokenId == order.assetId || o.noTokenId == order.assetId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// A position held in this market: one of its outcomes' tokens, or of
+  /// its event (never a candidate's page's siblings).
+  bool _holdsHere(PolymarketPosition p) {
+    final token = p.tokenId;
+    if (token != null && token.isNotEmpty) {
+      for (final o in event.outcomes) {
+        if (o.tokenId == token || o.noTokenId == token) return true;
+      }
+    }
+    return !event.isSyntheticBinary &&
+        event.slug.isNotEmpty &&
+        p.eventSlug == event.slug;
+  }
+
+  /// The pane's slip as the page opens (bet_slip_in_place.dart): the
+  /// market on screen as its first button opens it, quietly. [side] 1 is
+  /// the second side (No, the other team). A Yes / No market on Yes; a
+  /// three-way match on its first team; any other event on its leading
+  /// outcome's Yes.
+  void _openDefaultSlip(int side) {
+    if (!mounted) return;
+    if (event.isBinary) {
+      _openBetSlip(side == 1 ? 'no' : 'yes', quiet: true);
+      return;
+    }
+    final wdl = _detectWDLOutcomes();
+    if (wdl != null) {
+      final colors = _wdlLineColors(wdl);
+      _openThreeWaySlip(wdl, side == 1 ? 2 : 0, quiet: true, lineColors: {
+        if (wdl.teamA.tokenId case final t?) t: colors.teamA,
+        if (wdl.draw.tokenId case final t?) t: colors.draw,
+        if (wdl.teamB.tokenId case final t?) t: colors.teamB,
+      });
+      return;
+    }
+    final prices = ref.read(livePriceProvider).prices;
+    // A game opens on its winner market (never a prop that happens to be
+    // priced higher); any other event on its leading outcome.
+    final winner = [
+      for (final o in event.outcomes)
+        if (_kNameVersusRegex.hasMatch(o.name) &&
+            !_kNameStructuredRegex.hasMatch(o.name))
+          o,
+    ];
+    PolymarketOutcome? lead;
+    var leadPrice = -1.0;
+    for (final o in winner.isNotEmpty ? winner : event.outcomes) {
+      final token = o.tokenId;
+      if (token == null || token.isEmpty) continue;
+      final price = prices[token] ?? o.price;
+      if (price > leadPrice) {
+        lead = o;
+        leadPrice = price;
+      }
+    }
+    if (lead == null) return;
+    if (!lead.hasYesNo) {
+      _openBetSlip(lead.name.toLowerCase(), quiet: true);
+      return;
+    }
+    final labels = _sideLabelsFor(lead.name);
+    _openLineBetSlip(lead,
+        second: side == 1,
+        pos: labels.pos,
+        neg: labels.neg,
+        colors: [_listLineColors[lead.tokenId], null]);
+  }
+
+  /// The outcome list's chart colours by token, as it last built: the
+  /// pane's first slip wears its outcome's line as a tap on its row does.
+  Map<String, Color> _listLineColors = const {};
 
   /// The page's Sal context (Send to a friend), held by the scope around
   /// the close button while the page is up (founder, 4 November 2026: no
@@ -856,17 +1078,38 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
           // the Investing header's logo.
           Builder(builder: (_) {
             final iconUrl = event.displayIconUrl;
+            final gap = SizedBox(width: 8.w);
             if (iconUrl == null || iconUrl.isEmpty) {
-              return _buildFallbackIcon(c, 32.w);
+              // Web: no picture, no box (the title takes its place).
+              if (kIsWeb) return const SizedBox.shrink();
+              return Row(mainAxisSize: MainAxisSize.min, children: [
+                _buildFallbackIcon(c, 32.w),
+                gap,
+              ]);
             }
-            return PolyCrestImage(
-              url: iconUrl,
-              size: 32.w,
-              radius: 8.w,
-              fallback: _buildFallbackIcon(c, 32.w),
-            );
+            // Web: a picture the backend routes serve is drawn in the
+            // canvas, none and no gap when it is missing
+            // (PolyPictureLead); any other host is the one remote logo
+            // drawn as an `<img>`, the opened market's own
+            // (web_image.dart, WebImagesOn).
+            if (kIsWeb &&
+                WebImageProxy.proxied(polymarketArtworkUrl(iconUrl) ?? '') !=
+                    null) {
+              return PolyPictureLead(
+                  url: iconUrl, size: 32.w, radius: 8.w, gap: 8.w);
+            }
+            return Row(mainAxisSize: MainAxisSize.min, children: [
+              WebImagesOn(
+                child: PolyCrestImage(
+                  url: iconUrl,
+                  size: 32.w,
+                  radius: 8.w,
+                  fallback: _buildFallbackIcon(c, 32.w),
+                ),
+              ),
+              gap,
+            ]);
           }),
-          SizedBox(width: 8.w),
           Expanded(
             // The whole title: smaller rather than cut.
             child: FittedTitle(
@@ -1458,7 +1701,8 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// ([PolyGameMoreMarkets]). A market on the board is never listed
   /// again. Falls back to the plain outcome list when the game has no
   /// main line.
-  Widget _buildGameMarkets(WidgetRef ref, AppColorsExtension c) {
+  Widget _buildGameMarkets(WidgetRef ref, AppColorsExtension c,
+      {bool desk = false}) {
     final l10n = context.l10n;
     final lines = polyGameLinesFor(ref, event);
     final teams = event.teams.isNotEmpty ? event.teams : _fetchedTeams;
@@ -1699,6 +1943,11 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
       ));
     }
     if (rows.isEmpty) return _buildMultiOutcomeList(ref, c);
+    // EXPANDED: the Winner row is the right column's side buttons, over
+    // this board ([_deskGameSides]); the board shows the other lines.
+    final shown = desk && (wdl != null || moneyline != null || own != null)
+        ? rows.sublist(1)
+        : rows;
 
     // Everything the board does not show, in the event's order: "More
     // markets" sorts it into periods and kinds, and folds away the lines
@@ -1713,8 +1962,9 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // The sheet's own gap between sections (as before "Details").
-        SizedBox(height: 24.h),
+        // The sheet's own gap between sections (as before "Details");
+        // none on the desk's column when its board has no row left.
+        if (shown.isNotEmpty) SizedBox(height: 24.h),
         LiveTokenScope(
           tokens: [
             for (final r in lines.rows) ...[
@@ -1725,13 +1975,13 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < rows.length; i++) ...[
+              for (var i = 0; i < shown.length; i++) ...[
                 Padding(
                   // The list's group headings, to the letter.
                   padding: EdgeInsets.only(
                       top: i == 0 ? 0 : 16.h, bottom: 6.h, left: 4.w),
                   child: Text(
-                    rows[i].label.toUpperCase(),
+                    shown[i].label.toUpperCase(),
                     style: TextStyle(
                       color: c.textTertiary,
                       fontSize: 12.sp,
@@ -1740,7 +1990,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                     ),
                   ),
                 ),
-                Row(children: rows[i].buttons),
+                Row(children: shown[i].buttons),
               ],
             ],
           ),
@@ -1821,7 +2071,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     openingBetSlip = true;
     final yes = market.price.clamp(0.0, 1.0);
     BetSlipSheet.show(
-      context,
+      _slipContext,
       negRisk: event.negRisk,
       marketSlug: event.slug,
       event: event,
@@ -1869,20 +2119,23 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// ([lineColors], by token). Titled by the match, as a two-way game's
   /// slip is: the sides say which outcome.
   void _openThreeWaySlip(PolyWdlOutcomes wdl, int index,
-      {Map<String, Color> lineColors = const {}}) {
-    HapticFeedback.mediumImpact();
+      {Map<String, Color> lineColors = const {}, bool quiet = false}) {
+    if (!quiet) HapticFeedback.mediumImpact();
     openingBetSlip = true;
     final teams = event.teams.isNotEmpty ? event.teams : _fetchedTeams;
     final names =
         gameShortSideNames(wdl.teamAName, wdl.teamBName, teams: teams);
     final sides = [wdl.teamA, wdl.draw, wdl.teamB];
-    TrackingService.track('prediction_outcome_tapped', params: {
-      'outcome_type': 'multi',
-      if (event.category.isNotEmpty) 'category': event.category.toLowerCase(),
-    });
+    if (!quiet) {
+      TrackingService.track('prediction_outcome_tapped', params: {
+        'outcome_type': 'multi',
+        if (event.category.isNotEmpty)
+          'category': event.category.toLowerCase(),
+      });
+    }
     final colors = [for (final o in sides) lineColors[o.tokenId]];
     BetSlipSheet.show(
-      context,
+      _slipContext,
       event: event,
       negRisk: event.negRisk,
       marketQuestion: event.displayTitle,
@@ -2235,35 +2488,11 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// at [prices], in the event's order.
   List<int> _bettableIndices(Map<String, double> prices,
       {Set<String> unpriced = const {}}) {
-    // On a SPORTS MATCH grouping, a sibling sub-market pinned at ~100%
-    // is DECIDED (e.g. "Set 1 Winner" after the set ends) — Gamma keeps
-    // it in the event until official resolution, but there is nothing
-    // left to bet and it clutters the list / hijacks the leading-% hero
-    // (user report: live tennis showed "Set 1 Winner … 100%" as the
-    // headline mid-match). Candidate events are NOT gated: a 99.9%
-    // election favourite is still a real, tradeable market.
-    final isSportsMatch = _detectSportsTeams() != null || event.gameId != null;
-    final outcomes = event.outcomes;
-    // A book with no price to show ([polyShownChanceOf]) is still a market
-    // to bet on: listed, last, with "—".
-    return [
-      for (var i = 0; i < outcomes.length; i++)
-        if (polyShownChanceOf(prices, unpriced, outcomes[i]) == null ||
-            _isBettable(
-                _priceOf(prices, outcomes[i].tokenId, outcomes[i].price),
-                isSportsMatch))
-          i,
-    ];
-  }
-
-  static bool _isBettable(double p, bool isSportsMatch) {
-    if (isSportsMatch && p >= 0.995) return false;
-    // Keep the FULL field — even deep longshots (a 0.01% World Cup team is
-    // a real, tradable contender, not eliminated). Only drop a candidate
-    // priced at exactly 0 (a truly-removed sub-market) and the rare 50/50
-    // placeholder stub Polymarket returns for a candidate with no real
-    // market yet.
-    return p > 0 && (p - 0.5).abs() >= 0.0005;
+    // The one rule ([polyBettableIndices]), shared with the chart's own
+    // composition ([polyEventChart]).
+    return polyBettableIndices(event, prices,
+        unpriced: unpriced,
+        sportsMatch: _detectSportsTeams() != null || event.gameId != null);
   }
 
   /// [_bettableOutcomesFor], watched as a set: rebuilds the caller only
@@ -2408,7 +2637,9 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// rather than sitting on this screen (owner decision); when the market
   /// closes is already one of the sheet's own rows, so the end date is not
   /// among them.
-  Widget _buildRulesRow() => Consumer(
+  /// [desk]: the right column's card (EXPANDED), whose sheet leaves out
+  /// the figures the column already shows as squares.
+  Widget _buildRulesRow({bool desk = false}) => Consumer(
         builder: (context, statsRef, _) {
           final over = _isOverFor(statsRef);
           return KuteActionCardGrid(
@@ -2425,7 +2656,9 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
                 onTap: () => showPolyRulesSheet(
                   context,
                   event,
-                  stats: polyMarketStats(
+                  stats: desk
+                      ? const []
+                      : polyMarketStats(
                     context.l10n,
                     volume24hr: event.volume24hr,
                     volume: event.volume,
@@ -2440,6 +2673,277 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
           );
         },
       );
+
+  // ── The market desk's right column (EXPANDED; kute_desk_market.dart) ──
+
+  /// An event's outcomes as slivers: its ladder, a game's board and "More
+  /// markets", or the outcome list. On a phone and MEDIUM under the chart;
+  /// on EXPANDED ([desk]) the right column's, at the column's width (a
+  /// game's Winner row is then the column's own side buttons, not twice).
+  Widget _outcomeSlivers(AppColorsExtension c, {bool desk = false}) =>
+      Consumer(
+        // Own Consumer, returning slivers: it rebuilds when the order of
+        // the outcomes changes; a price tick repaints the one row (or
+        // board button) it moved. A game shows its main lines as a board
+        // and the rest of its markets under "More markets"; any other
+        // event with many outcomes keeps the one outcome list. A Yes/No
+        // market has neither: its two buttons carry both chances.
+        builder: (context, priceRef, _) => _ladder != null
+            ? _buildLadder(priceRef, c)
+            : _showsGameLines
+                ? _buildGameMarkets(priceRef, c, desk: desk)
+                : _buildMultiOutcomeList(priceRef, c),
+      );
+
+  /// EXPANDED: the market's figures (24h volume, total volume, liquidity,
+  /// when it ends) under the chart as one row of the position page's stat
+  /// squares across the left side (founder, 25 November 2026: "the actual
+  /// predictions should be on the right side"; the numbers under the
+  /// chart, as on the Investing page). Each figure once: the Rules sheet
+  /// opened from the column leaves them out.
+  Widget _buildDeskFigures(AppColorsExtension c) => Consumer(
+        builder: (context, ref, _) {
+          final stats = polyMarketStats(
+            context.l10n,
+            volume24hr: event.volume24hr,
+            volume: event.volume,
+            liquidity: event.liquidity,
+            endDate: event.endDate,
+            ended: _isOverFor(ref),
+            money: (v) => _formatVolume(ref, v),
+            locale: Localizations.localeOf(context).toString(),
+          );
+          if (stats.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
+            child: IntrinsicHeight(
+              key: const ValueKey('poly-desk-figures'),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < stats.length; i++) ...[
+                    if (i > 0) SizedBox(width: 10.w),
+                    Expanded(
+                      child: PositionStatTile(
+                        label: stats[i].label,
+                        value: Text(stats[i].value,
+                            maxLines: 1, style: positionTileValueStyle(c)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+  /// The right column at rest: the page's outcome buttons (the trade
+  /// row's pills, taller; a game's sides), what the person holds here
+  /// (the Portfolio's row, opening the position), then what is bet on:
+  /// an event's outcomes or a game's board and markets, each with its
+  /// own Yes / No ([_outcomeSlivers]), and last the Rules card. Its top on
+  /// the line the figure under the header starts on; it scrolls on its
+  /// own. The figures are under the chart ([_buildDeskFigures]).
+  Widget _buildDeskColumn(AppColorsExtension c) => Consumer(
+        builder: (context, ref, _) {
+          final trades = _deskTrades(ref);
+          final sides = trades.isEmpty ? _deskGameSides(ref) : const [];
+          final held = [
+            for (final p in ref.watch(polymarketActivePositionsProvider))
+              if (_holdsHere(p)) p,
+          ];
+          final gap = SizedBox(height: kKuteActionCardGap.h);
+          return CustomScrollView(
+            key: const ValueKey('poly-desk-column'),
+            primary: false,
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                // From the window's top, on the header's own line
+                // (founder, 25 November 2026: "right bar must be more
+                // towards the top").
+                padding: const EdgeInsets.only(
+                    top: kuteDeskColumnTop, bottom: kuteDeskGutter),
+                sliver: SliverMainAxisGroup(slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (trades.isNotEmpty) ...[
+                          Row(
+                            key: const ValueKey('poly-desk-buttons'),
+                            children: [
+                              for (var i = 0; i < trades.length; i++) ...[
+                                if (i > 0)
+                                  SizedBox(width: kKuteActionCardGap.w),
+                                Expanded(
+                                  flex: trades[i].flex,
+                                  child: KuteBarTradePill(
+                                      trade: trades[i],
+                                      height: kuteDeskButtonHeight),
+                                ),
+                              ],
+                            ],
+                          ),
+                          gap,
+                        ],
+                        if (sides.isNotEmpty) ...[
+                          Row(
+                            key: const ValueKey('poly-desk-buttons'),
+                            children: [
+                              for (var i = 0; i < sides.length; i++) ...[
+                                if (i > 0)
+                                  SizedBox(width: kKuteActionCardGap.w),
+                                Expanded(child: sides[i]),
+                              ],
+                            ],
+                          ),
+                          gap,
+                        ],
+                        if (held.isNotEmpty) ...[
+                          PortfolioCardList(rows: [
+                            for (final p in held)
+                              PolyPositionRow(
+                                  key: ValueKey('desk-position-${p.tokenId}'),
+                                  position: p),
+                          ]),
+                          gap,
+                        ],
+                        // Then its resting orders, each with its Cancel.
+                        PolyMarketOrders(here: _orderHere),
+                      ],
+                    ),
+                  ),
+                  if (!event.isBinary) ...[
+                    // Send mode's bar brings the outcomes up to here.
+                    SliverToBoxAdapter(
+                        child: SizedBox(
+                            key: _outcomesAnchor, width: double.infinity)),
+                    _outcomeSlivers(c, desk: true),
+                    SliverToBoxAdapter(child: gap),
+                  ],
+                  SliverToBoxAdapter(child: _buildRulesRow(desk: true)),
+                ]),
+              ),
+            ],
+          );
+        },
+      );
+
+  /// The right column's pills: a round past its cutoff its one pill to
+  /// the next round; a Yes / No market its pair; anything else none (a
+  /// game's sides are [_deskGameSides]).
+  List<KuteBarTrade> _deskTrades(WidgetRef ref) {
+    if (_nextRoundTrade() case final next?) return [next];
+    if (event.isBinary) return _binaryTrades(ref);
+    return const [];
+  }
+
+  /// A game's winner sides for the right column (two teams, three with a
+  /// draw), as the board's Winner row draws them: the side's name and
+  /// crest over its chance, a slab of its chart line's colour, the same
+  /// slip and the same tap signal. Empty for anything else.
+  List<Widget> _deskGameSides(WidgetRef ref) {
+    if (event.isBinary || !_showsGameLines) return const [];
+    final l10n = context.l10n;
+    final teams = event.teams.isNotEmpty ? event.teams : _fetchedTeams;
+    final lineColors = {
+      for (final line in _gameWinnerLines(ref)) line.tokenId: line.color,
+    };
+    void tapped() => TrackingService.track('live_game_line_tapped', params: {
+          'line_kind': 'moneyline',
+          if (event.category.isNotEmpty)
+            'category': event.category.toLowerCase(),
+        });
+    double live(String? token, double fallback) =>
+        _livePriceFor(ref, token, fallback);
+    Widget button(String id, String label, double price, Color? line,
+            String? crest, VoidCallback onTap) =>
+        PolyGameSideButton(
+          key: ValueKey('poly-desk-side-$id'),
+          label: label,
+          crestUrl: crest,
+          pctText: _formatPctShort(price),
+          lineColor: line,
+          height: kuteDeskButtonHeight,
+          onTap: () {
+            tapped();
+            onTap();
+          },
+        );
+    final wdl = _detectWDLOutcomes();
+    if (wdl != null) {
+      final names =
+          gameShortSideNames(wdl.teamAName, wdl.teamBName, teams: teams);
+      final colors = gameSideColors(event.title, wdl.teamAName, wdl.teamBName);
+      return [
+        button(
+            'a',
+            names.$1,
+            live(wdl.teamA.tokenId, wdl.teamA.price),
+            lineColors[wdl.teamA.tokenId] ?? colors.$1,
+            PolymarketEvent.logoFromTeams(teams, wdl.teamAName),
+            () => _openThreeWaySlip(wdl, 0, lineColors: lineColors)),
+        button(
+            'draw',
+            l10n.betDraw,
+            live(wdl.draw.tokenId, wdl.draw.price),
+            lineColors[wdl.draw.tokenId],
+            null,
+            () => _openThreeWaySlip(wdl, 1, lineColors: lineColors)),
+        button(
+            'b',
+            names.$2,
+            live(wdl.teamB.tokenId, wdl.teamB.price),
+            lineColors[wdl.teamB.tokenId] ?? colors.$2,
+            PolymarketEvent.logoFromTeams(teams, wdl.teamBName),
+            () => _openThreeWaySlip(wdl, 2, lineColors: lineColors)),
+      ];
+    }
+    bool yesNo(String a, String b) =>
+        a.toLowerCase() == 'yes' && b.toLowerCase() == 'no';
+    final ml = polyGameLinesFor(ref, event).moneyline;
+    if (ml != null && !yesNo(ml.sideA, ml.sideB)) {
+      final colors = gameSideColors(event.title, ml.sideA, ml.sideB);
+      final lineA = lineColors[ml.tokenA] ?? colors.$1;
+      final lineB = lineColors[ml.tokenB] ?? colors.$2;
+      final priceA = live(ml.tokenA, ml.priceA);
+      final priceB = live(ml.tokenB, (1 - priceA).clamp(0.0, 1.0).toDouble());
+      void open(bool a) => _openLineBetSlip(ml.toOutcome(),
+          second: !a, pos: ml.sideA, neg: ml.sideB, colors: [lineA, lineB]);
+      return [
+        button('a', ml.sideA, priceA, lineA,
+            PolymarketEvent.logoFromTeams(teams, ml.sideA), () => open(true)),
+        button('b', ml.sideB, priceB, lineB,
+            PolymarketEvent.logoFromTeams(teams, ml.sideB), () => open(false)),
+      ];
+    }
+    final own = event.outcomes;
+    if (own.length == 2 &&
+        !yesNo(own[0].name, own[1].name) &&
+        !own.any((o) => o.hasYesNo)) {
+      final colors = gameSideColors(event.title, own[0].name, own[1].name);
+      final fills = [
+        lineColors[own[0].tokenId] ?? colors.$1,
+        lineColors[own[1].tokenId] ?? colors.$2,
+      ];
+      return [
+        for (final (i, o) in own.indexed)
+          button(
+              i == 0 ? 'a' : 'b',
+              o.name,
+              live(o.tokenId, o.price),
+              fills[i],
+              PolymarketEvent.logoFromTeams(teams, o.name) ?? o.imageUrl,
+              () => _openBetSlip(o.name.toLowerCase(), lineColors: {
+                    for (final (j, side) in own.indexed)
+                      if (side.tokenId != null) side.tokenId!: fills[j],
+                  })),
+      ];
+    }
+    return const [];
+  }
 
   /// The outcome list of an event with many outcomes, as slivers (its
   /// rows are built as they scroll into view).
@@ -2475,6 +2979,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
             for (final line in _chartedOutcomes(ref, _bettableWatched(ref)))
               line.outcome.tokenId!: line.color,
           };
+    _listLineColors = lineColors;
     // A football match's Exact Score: a score list, by result.
     final exact = _buildExactScoreList(sorted, lineColors);
     if (exact != null) return exact;
@@ -2604,202 +3109,42 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
         String teamAName,
         String teamBName,
       }) wdl) {
-    final sides = gameSideColors(event.title, wdl.teamAName, wdl.teamBName);
-    return (teamA: sides.$1, draw: kPolyOutcomeColors[2], teamB: sides.$2);
+    return polyWdlLineColors(event, wdl);
   }
 
   /// Builds the chart against [ref] — the chart Consumer's ref, NOT the
   /// sheet's — so everything watched in here repaints the chart alone.
+  /// A page of ladders charts its selected line; every other event is
+  /// drawn by [polyEventChart], the one composition this page shares with
+  /// the open-position page's chart on the desk.
   MarketChart? _buildChartBody(WidgetRef ref) {
     // A ladder charts its selected line alone, Over and Under, each tag
     // naming its side and line ("Over 8.5"): never six lines whose tags
     // all read "Total Corners".
     if (_ladder != null) return _buildLadderChart(ref);
-    if (event.isBinary) {
-      final yesIdx =
-          event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'yes');
-      final noIdx =
-          event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'no');
-      final lines = <MarketChartLine>[];
-      if (yesIdx >= 0) {
-        final y = event.outcomes[yesIdx];
-        if (y.tokenId != null && y.tokenId!.isNotEmpty) {
-          lines.add(MarketChartLine(
-            tokenId: y.tokenId!,
-            color: _kPolyGreen,
-            // Merge: main's l10n label + nav's LIVE WS price pin (the
-            // chart's right edge tracks incoming ticks and stays in sync
-            // with the Yes/No buttons; `_livePriceFor` ref.watches the
-            // live feed, so a new tick rebuilds this and re-pins).
-            label: context.l10n.yes,
-            livePrice: _livePriceFor(ref, y.tokenId, y.price),
-            thin: polyTokenIsThin(event, y.tokenId),
-          ));
-        }
-      }
-      // Binary markets chart only the Yes probability. The No line is
-      // its exact mirror (No = 1 - Yes), so drawing both just doubles
-      // the ink without adding information; the No side is still
-      // tradeable via the outcome buttons. Fall back to the No token
-      // only when the market has no Yes outcome at all.
-      if (lines.isEmpty && noIdx >= 0) {
-        final n = event.outcomes[noIdx];
-        if (n.tokenId != null && n.tokenId!.isNotEmpty) {
-          lines.add(MarketChartLine(
-            tokenId: n.tokenId!,
-            color: _kPolyRed,
-            label: context.l10n.betNo,
-            livePrice: _livePriceFor(ref, n.tokenId, n.price),
-            thin: polyTokenIsThin(event, n.tokenId),
-          ));
-        }
-      }
-      if (lines.isEmpty) {
-        final tokenId = event.yesTokenId ??
-            (event.outcomes.isNotEmpty ? event.outcomes.first.tokenId : null);
-        if (tokenId == null || tokenId.isEmpty) return null;
-        return MarketChart(
-          tokenId: tokenId,
-          height: _chartHeight,
-          accentColor: _kPolyGreen,
-          bought: _chartBought(ref, [tokenId]),
-          shortMarket: _isShortRound,
-          resolved: _isOverFor(ref),
-          openedAt: polyChartOpenedAt(event),
-          inPlay: event.isInPlay,
-          kindIds: [event.id],
-          thin: polyTokenIsThin(event, tokenId),
-        );
-      }
-      return MarketChart(
-        lines: lines,
-        height: _chartHeight,
-        // Match the charted line: green for Yes, red for the No-only
-        // fallback.
-        accentColor: lines.first.color,
-        bought: _chartBought(ref, [for (final l in lines) l.tokenId]),
-        shortMarket: _isShortRound,
-        resolved: _isOverFor(ref),
-        openedAt: polyChartOpenedAt(event),
-        inPlay: event.isInPlay,
-        kindIds: [event.id],
-      );
-    }
-
-    // A game: the chart tells one story, who is winning. One line per team
-    // in its team colour (and the draw of a three-way match), from the
-    // winner market alone; never the game's most likely markets, which
-    // are totals, spreads and props. Left out until that market is known.
-    if (_isGameSheet) {
-      final winner = _gameWinnerLines(ref);
-      if (winner.isEmpty) return null;
-      return MarketChart(
-        lines: [
-          for (final line in winner)
-            MarketChartLine(
-              tokenId: line.tokenId,
-              color: line.color,
-              label: line.label,
-              livePrice: _livePriceFor(ref, line.tokenId, line.price),
-            ),
-        ],
-        height: _chartHeight,
-        accentColor: winner.first.color,
-        bought: _chartBought(ref, [for (final l in winner) l.tokenId]),
-        shortMarket: _isShortRound,
-        resolved: _isOverFor(ref),
-        openedAt: polyChartOpenedAt(event),
-        inPlay: event.isInPlay,
-        kindIds: [event.id],
-      );
-    }
-
-    // Soccer Win/Draw/Lose: chart the same three series the board shows,
-    // each team in its own colour (the one its figure on the board and its
-    // side of the momentum graph take) and the draw in a third. Never
-    // green and red: on a team those read as up and down.
-    final wdl = _detectWDLOutcomes();
-    if (wdl != null) {
-      final wdlLines = <MarketChartLine>[];
-      void addWdl(PolymarketOutcome o, String label, Color color) {
-        if (o.tokenId != null && o.tokenId!.isNotEmpty) {
-          wdlLines.add(MarketChartLine(
-            tokenId: o.tokenId!,
-            color: color,
-            label: label,
-            livePrice: _livePriceFor(ref, o.tokenId, o.price),
-          ));
-        }
-      }
-
-      final colors = _wdlLineColors(wdl);
-      final names = gameShortSideNames(wdl.teamAName, wdl.teamBName,
-          teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams);
-      addWdl(wdl.teamA, names.$1, colors.teamA);
-      addWdl(wdl.draw, context.l10n.betDraw, colors.draw);
-      addWdl(wdl.teamB, names.$2, colors.teamB);
-      if (wdlLines.length >= 2) {
-        return MarketChart(
-          lines: wdlLines,
-          height: _chartHeight,
-          accentColor: colors.teamA,
-          bought: _chartBought(ref, [for (final l in wdlLines) l.tokenId]),
-          shortMarket: _isShortRound,
-          resolved: _isOverFor(ref),
-          openedAt: polyChartOpenedAt(event),
-          inPlay: event.isInPlay,
-          kindIds: [event.id],
-        );
-      }
-    }
-
-    // The most likely outcomes, a line each. The list under the chart
-    // reads the same assignment for its rows' dots.
-    final lines = <MarketChartLine>[
-      for (final line in _chartedOutcomes(ref, _bettableWatched(ref)))
-        MarketChartLine(
-          tokenId: line.outcome.tokenId!,
-          color: line.color,
-          label: line.outcome.name,
-          livePrice:
-              _livePriceFor(ref, line.outcome.tokenId, line.outcome.price),
-          thin: polyTokenIsThin(event, line.outcome.tokenId),
-        ),
-    ];
-
-    if (lines.isEmpty) return null;
-
-    return MarketChart(
-      lines: lines,
+    return polyEventChart(
+      ref,
+      context,
+      event: event,
+      teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams,
+      sportsTeams: _detectSportsTeams(),
       height: _chartHeight,
-      accentColor: lines.first.color,
-      bought: _chartBought(ref, [for (final l in lines) l.tokenId]),
-      shortMarket: _isShortRound,
       resolved: _isOverFor(ref),
-      openedAt: polyChartOpenedAt(event),
-      inPlay: event.isInPlay,
-      kindIds: [event.id],
+      bought: (tokens) => _chartBought(ref, tokens),
     );
   }
 
   /// A match with a game behind it (two sides in the title, a game id):
   /// its header carries the score and its board the chances, so it has no
   /// headline of its own, and its chart draws the winner market only.
-  bool get _isGameSheet =>
-      !event.isSyntheticBinary &&
-      !event.isBinary &&
-      (event.gameId != null || event.metadataGameId != null) &&
-      _detectSportsTeams() != null;
+  bool get _isGameSheet => polyIsGameSheet(event, _detectSportsTeams());
 
   /// The lines of a game's chart ([polyGameWinnerLines]).
   List<PolyGameChartLine> _gameWinnerLines(WidgetRef ref) =>
-      polyGameWinnerLines(
-        event: event,
-        sportsTeams: _detectSportsTeams(),
-        lines: polyGameLinesFor(ref, event),
-        drawLabel: context.l10n.betDraw,
-        teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams,
-      );
+      polyEventWinnerLines(ref, context,
+          event: event,
+          sportsTeams: _detectSportsTeams(),
+          teams: event.teams.isNotEmpty ? event.teams : _fetchedTeams);
 
   /// The outcomes the chart draws, each with its line's colour. On a game
   /// a team's own line takes its team colour by the one rule the whole
@@ -2807,24 +3152,9 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// title's first team the first colour), whatever its rank; every other
   /// line keeps the palette's.
   List<({PolymarketOutcome outcome, Color color})> _chartedOutcomes(
-      WidgetRef ref, List<PolymarketOutcome> outcomes) {
-    final charted = polyChartedOutcomes(outcomes, kPolyOutcomeColors);
-    if (event.isSyntheticBinary ||
-        (event.gameId == null && event.metadataGameId == null)) {
-      return charted;
-    }
-    final moneyline = polyGameLinesFor(ref, event).winner;
-    final teams = _detectSportsTeams();
-    return [
-      for (final line in charted)
-        (
-          outcome: line.outcome,
-          color: gameLineColor(
-                  event, teams, moneyline, line.outcome.tokenId!) ??
-              line.color,
-        ),
-    ];
-  }
+          WidgetRef ref, List<PolymarketOutcome> outcomes) =>
+      polyEventChartedOutcomes(ref,
+          event: event, sportsTeams: _detectSportsTeams(), outcomes: outcomes);
 
   /// The chart with the game's event markers (and what sits under it) when
   /// this is a match; the chart alone otherwise.
@@ -2838,7 +3168,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
 
   /// A 5 or 15 minute round (`btc-updown-15m-1715250300`): the chart gets
   /// the short range row and opens on LIVE.
-  bool get _isShortRound => RegExp(r'-(5|15)m-').hasMatch(event.slug);
+  bool get _isShortRound => polyChartIsShortRound(event.slug);
 
   /// The user's average price on each of [tokens] they hold, for the
   /// chart's dashed "Bought" line — the same basis the position sheet
@@ -2917,7 +3247,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// the sheet. An event (a multi-outcome list, a game's board) has no
   /// pair: a candidate opens its own Yes / No page, and the bar is the
   /// page's Sal pill.
-  Widget _buildTradeBar(KuteBarContext bar) {
+  Widget _buildTradeBar(KuteBarContext bar, {bool inPlace = false}) {
     // A crypto Up-or-Down round in play past its cutoff (crypto_round.dart's
     // polyRoundBetCutoff: two minutes into a 5m round, the last 3, 5 and
     // 10 minutes of a 15m, 1h and 4h one) is read-only: from then on only
@@ -2936,21 +3266,11 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
         });
       }
     }
-    if (round != null &&
-        widget.sendPick == null &&
-        polyRoundBuyClosed(event.slug,
-            endDate: event.endDate, now: roundNow)) {
-      final use24h = MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false;
+    // EXPANDED: the pill is the right column's ([_deskTrades]).
+    if (_nextRoundTrade() case final next? when !inPlace) {
       return KuteBarContextScope(
         barContext: KuteBarContext.trade(
-          trades: [
-            KuteBarTrade(
-              id: 'next-round',
-              label: context.l10n.predictNextWindow(polyRoundClock(round.end,
-                  locale: context.l10n.localeName, use24h: use24h)),
-              onTap: () => _openNextRound(round),
-            ),
-          ],
+          trades: [next],
           share: KuteBarShare(barContext: bar),
           category: SearchCategory.predictions,
           searchHint: context.l10n.searchPredictionsHint,
@@ -2959,10 +3279,56 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
         child: const SizedBox.shrink(),
       );
     }
+    // EXPANDED: the slip is open in the right pane and its button is
+    // there; the floating bar stays away (founder, 24 November 2026).
+    if (inPlace) {
+      return KuteBarContextScope(
+        barContext: const KuteBarContext.hidden(),
+        child: const SizedBox.shrink(),
+      );
+    }
     if (!event.isBinary) {
       return const SizedBox.shrink();
     }
     return Consumer(builder: (context, priceRef, _) {
+      final sending = widget.sendPick != null;
+      return KuteBarContextScope(
+        barContext: KuteBarContext.trade(
+          trades: _binaryTrades(priceRef),
+          share: sending ? null : KuteBarShare(barContext: bar),
+          category: SearchCategory.predictions,
+          searchHint: context.l10n.searchPredictionsHint,
+          source: 'predictions',
+        ),
+        child: const SizedBox.shrink(),
+      );
+    });
+  }
+
+  /// A round in play past its cutoff, read-only here: the one pill that
+  /// opens the next round ([_buildTradeBar]); null for any other market,
+  /// and in send mode.
+  KuteBarTrade? _nextRoundTrade() {
+    final round = polyCryptoRoundOf(event.slug, endDate: event.endDate);
+    if (round == null ||
+        widget.sendPick != null ||
+        !polyRoundBuyClosed(event.slug,
+            endDate: event.endDate, now: DateTime.now())) {
+      return null;
+    }
+    final use24h = MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false;
+    return KuteBarTrade(
+      id: 'next-round',
+      label: context.l10n.predictNextWindow(polyRoundClock(round.end,
+          locale: context.l10n.localeName, use24h: use24h)),
+      onTap: () => _openNextRound(round),
+    );
+  }
+
+  /// A Yes / No market's two trade pills, as the trade row shows them
+  /// ([_buildTradeBar]; on EXPANDED the right column's buttons).
+  List<KuteBarTrade> _binaryTrades(WidgetRef priceRef) {
+    {
       // The two written off the one price, so they add up to 100.
       final sides = formatPolyChancePair(_liveYesPrice(priceRef));
       // Semantic side labels: Over/Under → OVER/UNDER, moneyline → the two
@@ -2998,32 +3364,23 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
       String displayFor(String l) => sending
           ? sendPickTradeLabel(context.l10n, side(l))
           : side(l);
-      return KuteBarContextScope(
-        barContext: KuteBarContext.trade(
-          trades: [
-            KuteBarTrade(
-              id: 'yes',
-              label: displayFor(labels.pos),
-              value: sides.first,
-              fill: _kPolyGreen,
-              onTap: () => _openBetSlip('yes'),
-            ),
-            KuteBarTrade(
-              id: 'no',
-              label: displayFor(labels.neg),
-              value: sides.second,
-              fill: _kPolyRed,
-              onTap: () => _openBetSlip('no'),
-            ),
-          ],
-          share: sending ? null : KuteBarShare(barContext: bar),
-          category: SearchCategory.predictions,
-          searchHint: context.l10n.searchPredictionsHint,
-          source: 'predictions',
+      return [
+        KuteBarTrade(
+          id: 'yes',
+          label: displayFor(labels.pos),
+          value: sides.first,
+          fill: _kPolyGreen,
+          onTap: () => _openBetSlip('yes'),
         ),
-        child: const SizedBox.shrink(),
-      );
-    });
+        KuteBarTrade(
+          id: 'no',
+          label: displayFor(labels.neg),
+          value: sides.second,
+          fill: _kPolyRed,
+          onTap: () => _openBetSlip('no'),
+        ),
+      ];
+    }
   }
 
   /// The round after [round] (the one in play this sheet shows read-only):
@@ -3066,6 +3423,17 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
       return;
     }
     HapticFeedback.lightImpact();
+    // EXPANDED: the outcome's own chart is a line on this one; a tap
+    // picks it in the slip on the right, on its Yes in its line's colour.
+    if (_slipInPlace) {
+      final named = _sideLabelsFor(cand.name);
+      _openLineBetSlip(cand,
+          second: false,
+          pos: named.pos,
+          neg: named.neg,
+          colors: [lineColors[cand.tokenId], null]);
+      return;
+    }
     final yes = cand.price.clamp(0.0, 1.0);
     // Resolve the candidate's real crest ("Portugal" → flag) — Gamma ships
     // the generic league ball as every sub-market's icon, so cand.imageUrl
@@ -3131,8 +3499,8 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
   /// [lineColors] (by token) tint the slip in the picked outcome's chart
   /// line colour; Yes / No and Up / Down keep the slip's green and red.
   void _openBetSlip(String? outcome,
-      {Map<String, Color> lineColors = const {}}) {
-    HapticFeedback.mediumImpact();
+      {Map<String, Color> lineColors = const {}, bool quiet = false}) {
+    if (!quiet) HapticFeedback.mediumImpact();
     openingBetSlip = true;
     int idx = 0;
     if (outcome != null) {
@@ -3161,10 +3529,13 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     } else {
       outcomeType = 'multi';
     }
-    TrackingService.track('prediction_outcome_tapped', params: {
-      'outcome_type': outcomeType,
-      if (event.category.isNotEmpty) 'category': event.category.toLowerCase(),
-    });
+    if (!quiet) {
+      TrackingService.track('prediction_outcome_tapped', params: {
+        'outcome_type': outcomeType,
+        if (event.category.isNotEmpty)
+          'category': event.category.toLowerCase(),
+      });
+    }
     // Carry the resolved side labels (moneyline team names, OVER/UNDER …)
     // so the slip's toggle + CTA match the detail buttons exactly.
     final labels = _sideLabelsFor(event.title);
@@ -3181,7 +3552,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     ];
     final outcomeColors = colors.any((c) => c != null) ? colors : null;
     BetSlipSheet.show(
-      context,
+      _slipContext,
       event: event,
       negRisk: event.negRisk,
       marketQuestion: event.displayTitle,
@@ -3590,7 +3961,7 @@ PolymarketEvent polyRoundAsEvent(Btc5MinEvent ev, {String? fallbackTitle}) =>
 /// pill, Up/Down split, dedicated Up/Down CTAs, live chart with
 /// target dashed line, trade ticker) all stays in one place — the
 /// same widget rendered on the Predictions list.
-class FiveMinMarketDetailSheet extends StatelessWidget {
+class FiveMinMarketDetailSheet extends StatefulWidget {
   final PolymarketEvent event;
   final VoidCallback? onDeposit;
   final String? ledgerWalletId;
@@ -3600,15 +3971,31 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
   /// page's length); null follows the shared choice.
   final int? minutes;
 
+  /// EXPANDED: the side the panel's slip opens on, as a tap on the round
+  /// card's Up (0) or Down (1) opens it (the Crypto pages' card's buttons
+  /// open the page with it); null: the panel's own quiet Up.
+  final int? initialSide;
+
+  /// EXPANDED: the slip a card's Up / Down opened, shown in the panel
+  /// from the first frame ([BetSlipSheet.presentOnPage]), as
+  /// [MarketDetailSheet.initialSlip].
+  final BetSlipSheet? initialSlip;
+
   const FiveMinMarketDetailSheet({
     super.key,
     required this.event,
     this.onDeposit,
     this.ledgerWalletId,
     this.minutes,
+    this.initialSide,
+    this.initialSlip,
   });
 
   static const routeName = 'polymarket-5min-market-detail-sheet';
+
+  @override
+  State<FiveMinMarketDetailSheet> createState() =>
+      _FiveMinMarketDetailSheetState();
 
   static void show(
     BuildContext context, {
@@ -3616,6 +4003,8 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
     VoidCallback? onDeposit,
     String? ledgerWalletId,
     int? minutes,
+    int? initialSide,
+    BetSlipSheet? initialSlip,
   }) {
     // Skip the slide-up transition entirely when the OS asks to reduce
     // motion (the route still appears, just without the animated slide).
@@ -3625,6 +4014,8 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
       KuteSheetPageRoute(
         settings: const RouteSettings(name: routeName),
         barrierColor: Colors.black.withValues(alpha: 0.4),
+        // Two panes of its own on a wide window.
+        form: false,
         builder: (_) => FastBetScope(
           active: ledgerWalletId == null && polyIsFastBetRound(event.slug),
           child: FiveMinMarketDetailSheet(
@@ -3632,29 +4023,106 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
             onDeposit: onDeposit,
             ledgerWalletId: ledgerWalletId,
             minutes: minutes,
+            initialSide: initialSide,
+            initialSlip: initialSlip,
           ),
         ),
       ),
     );
   }
 
+}
+
+class _FiveMinMarketDetailSheetState extends State<FiveMinMarketDetailSheet> {
+  PolymarketEvent get event => widget.event;
+  VoidCallback? get onDeposit => widget.onDeposit;
+  String? get ledgerWalletId => widget.ledgerWalletId;
+  int? get minutes => widget.minutes;
+
+  final GlobalKey _cardArea = GlobalKey();
+
+  /// EXPANDED: the round card as it last built, for the right column
+  /// (crypto_round_card.dart, CryptoRoundDeskSlot).
+  final ValueNotifier<CryptoRoundHeroCard?> _deskCard =
+      ValueNotifier<CryptoRoundHeroCard?>(null);
+
+  /// The page header's height on EXPANDED, measured: the column's top.
+  double _deskHeaderHeight = 52;
+
+  @override
+  void dispose() {
+    _deskCard.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // The side the person clicked opens in the panel, counted as their
+    // tap, ahead of the panel's own quiet open (which then finds it full).
+    final side = widget.initialSide;
+    if (side != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            kuteMarketFormFactor(context) == KuteFormFactor.expanded) {
+          _openDefaultSlip(side);
+        }
+      });
+    }
+    // A card's Up / Down slip, already counted, into the panel.
+    final slip = widget.initialSlip;
+    if (slip != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        BetSlipSheet.presentOnPage(_cardArea.currentContext ?? context, slip);
+      });
+    }
+  }
+
+  /// The pane's slip (EXPANDED): the round card's own Up or Down, exactly
+  /// as a tap on it opens it (the round it bets on now, rolling to the
+  /// next at its cutoff; bet_slip_in_place.dart).
+  void _openDefaultSlip(int side) {
+    CryptoRoundHeroCard? card;
+    void find(Element e) {
+      if (card != null) return;
+      if (e.widget case final CryptoRoundHeroCard found) {
+        card = found;
+        return;
+      }
+      e.visitChildElements(find);
+    }
+
+    final area = _cardArea.currentContext;
+    if (area is Element) area.visitChildElements(find);
+    final found = card;
+    if (found == null) return;
+    side == 1 ? found.onDown() : found.onUp();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final config = _resolveCryptoConfig(event);
+    // A browser too narrow for the desk keeps the MEDIUM page.
+    final form = kuteMarketFormFactor(context);
+    final expanded = form == KuteFormFactor.expanded;
+    // The rounds of this coin the person holds.
+    bool holds(PolymarketPosition p) {
+      final slug = p.eventSlug;
+      final round = slug == null ? null : polyCryptoRoundOf(slug);
+      return ledgerWalletId == null &&
+          round != null &&
+          polyRoundTicker(round.asset) == config.asset;
+    }
 
-    return Scaffold(
-      backgroundColor: context.isDark
-          ? context.colors.gradientBottom
-          : context.colors.background,
-      resizeToAvoidBottomInset: false,
-      body: Container(
-        decoration: AppDecorations.screenGradient(context),
-        child: PlatformSafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Padding(
+    // EXPANDED: the chart as tall as the window allows over the fold
+    // (the buttons and the prices are the right column's).
+    final chartHeight = expanded
+        ? kuteDeskChartHeight(MediaQuery.sizeOf(context).height,
+            around: _deskHeaderHeight + 196)
+        : 200.0;
+    final header = Padding(
                 padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
                 child: Row(
                   children: [
@@ -3680,9 +4148,24 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
+              );
+    final page = Column(
+            mainAxisSize: MainAxisSize.max,
+            children: [
+              if (expanded)
+                KuteDeskMeasure(
+                  onHeight: (h) {
+                    if (mounted && h != _deskHeaderHeight) {
+                      setState(() => _deskHeaderHeight = h);
+                    }
+                  },
+                  child: header,
+                )
+              else
+                header,
               Expanded(
                 child: SingleChildScrollView(
+                  key: _cardArea,
                   physics: const BouncingScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                   child: Column(
@@ -3697,6 +4180,8 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
                             config: config,
                             onDeposit: onDeposit,
                             roundMinutes: minutes,
+                            // EXPANDED: the live chart has the left pane.
+                            chartHeight: chartHeight,
                           ),
                         )
                       else
@@ -3705,13 +4190,166 @@ class FiveMinMarketDetailSheet extends StatelessWidget {
                           onDeposit: onDeposit,
                           ledgerWalletId: ledgerWalletId,
                           roundMinutes: minutes,
+                          chartHeight: chartHeight,
                         ),
                     ],
                   ),
                 ),
               ),
             ],
+          );
+
+    return Scaffold(
+      backgroundColor: context.isDark
+          ? context.colors.gradientBottom
+          : context.colors.background,
+      resizeToAvoidBottomInset: false,
+      body: Container(
+        decoration: AppDecorations.screenGradient(context),
+        child: PlatformSafeArea(
+          child: BetSlipInPlaceHost(
+            active: expanded,
+            defaultOpener: _openDefaultSlip,
+            child: switch (form) {
+              KuteFormFactor.compact => page,
+              KuteFormFactor.medium => kuteWideColumn(page),
+              // EXPANDED: the slip is open in the right pane with its
+              // button, and the round's own Up / Down sit at the left
+              // pane's foot: the floating bar stays away, as on the
+              // other market pages (_buildTradeBar, inPlace).
+              // The market desk at rest (kute_desk_market.dart): the
+              // round card's chart on the left, its Up / Down, the round
+              // they bet on and its two prices in the right column; the
+              // slip's side panel in the column's place once a side is
+              // clicked.
+              KuteFormFactor.expanded => KuteBarContextScope(
+                  barContext: const KuteBarContext.hidden(),
+                  child: CryptoRoundDeskSlot(
+                    card: _deskCard,
+                    child: Builder(
+                      builder: (hostContext) => KuteDeskMarket(
+                        open: BetSlipInPlaceHost.isOpenOf(hostContext),
+                        gap: kuteDeskGutter - 16,
+                        left: Padding(
+                          padding:
+                              const EdgeInsets.only(left: kuteDeskGutter - 16),
+                          child: page,
+                        ),
+                        column: _deskColumn(holds),
+                        panel: KuteWideSlipPane(holds: holds),
+                      ),
+                    ),
+                  ),
+                ),
+            },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The right column at rest (EXPANDED): the round card's own buttons,
+  /// round line, quick amounts and prices (CryptoRoundDeskColumn), then
+  /// the rounds of this coin the person holds, as the Portfolio lists them.
+  Widget _deskColumn(bool Function(PolymarketPosition p) holds) =>
+      ValueListenableBuilder<CryptoRoundHeroCard?>(
+        valueListenable: _deskCard,
+        builder: (context, card, _) => SingleChildScrollView(
+          key: const ValueKey('poly-desk-column'),
+          primary: false,
+          padding: const EdgeInsets.only(
+              top: kuteDeskColumnTop, bottom: kuteDeskGutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (card != null) CryptoRoundDeskColumn(card: card),
+              Consumer(builder: (context, ref, _) {
+                final held = [
+                  for (final p in ref.watch(polymarketActivePositionsProvider))
+                    if (holds(p)) p,
+                ];
+                if (held.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: EdgeInsets.only(top: kKuteActionCardGap.h),
+                  child: PortfolioCardList(rows: [
+                    for (final p in held)
+                      PolyPositionRow(
+                          key: ValueKey('desk-position-${p.tokenId}'),
+                          position: p),
+                  ]),
+                );
+              }),
+            ],
+          ),
+        ),
+      );
+}
+
+// ── Wide layouts (platform/kute_layout.dart) ─────────────────────────────
+
+/// MEDIUM: the phone's column, centred at [KuteLayout.columnMaxWidth].
+Widget kuteWideColumn(Widget page) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: KuteLayout.columnMaxWidth),
+        child: page,
+      ),
+    );
+
+/// The side panel on EXPANDED: the bet slip open in place
+/// ([BetSlipInPlacePane]), its side colour the panel's surface, and in it,
+/// over its button, the person's positions in this market ([holds]) as
+/// the Portfolio lists them (a tap opens the position, with Sell). With
+/// no slip (a market over, a round with no prices yet) the panel is the
+/// sheet's plain surface.
+class KuteWideSlipPane extends ConsumerWidget {
+  const KuteWideSlipPane({super.key, required this.holds, this.ordersHere});
+
+  final bool Function(PolymarketPosition p) holds;
+
+  /// This market's resting orders, listed under the positions.
+  final bool Function(Order order)? ordersHere;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final held = [
+      for (final p in ref.watch(polymarketActivePositionsProvider))
+        if (holds(p)) p,
+    ];
+    final here = ordersHere;
+    // Followed always (the positions above already build the account in
+    // the app): the orders appear the moment the account reads them.
+    final resting = here != null &&
+        ref.watch(polymarketTradingProvider.select((s) =>
+            (s.valueOrNull?.openOrders ?? const <Order>[]).any(here)));
+    return SlipPanelFooter(
+      // What is held: one plain line each in the slip's own tint, never
+      // the Portfolio's card (founder, 7 December 2026: "looking strange
+      // with the card there"). Its resting orders under it (a limit set
+      // on Advanced), each with its Cancel, in the app's palette.
+      footer: held.isEmpty && !resting
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final p in held)
+                  PolyPositionHeldLine(
+                      key: ValueKey('wide-position-${p.tokenId}'),
+                      position: p),
+                if (resting)
+                  Theme(
+                    data: Theme.of(context),
+                    child: PolyMarketOrders(
+                        here: here,
+                        heading: false,
+                        top: held.isEmpty ? 0 : 10),
+                  ),
+              ],
+            ),
+      child: BetSlipInPlacePane(
+        empty: DecoratedBox(
+          decoration: kuteSidePanelDecoration(context.colors.surface),
+          child: const SizedBox.expand(),
         ),
       ),
     );
@@ -3787,4 +4425,344 @@ class _LeaderHeadline extends StatelessWidget {
       );
     });
   }
+}
+
+// ── The chart of an event, one composition ────────────────────────────
+//
+// What a market page's chart draws for its event, as top-level rules, so
+// the open-position page on the desk draws the very same chart
+// (position_detail_sheet.dart; founder, 7 December 2026, of a held
+// "Warriors vs. Pelicans" on a wide window: "this screen is very mobile
+// oriented. make it work well on desktop"; the standing rule: "Market and
+// position pages share one shape", the chart on the left). The market
+// page's own helpers above read these, never a copy.
+
+/// A match with a game behind it (two sides in the title, a game id): its
+/// chart draws the winner market only.
+bool polyIsGameSheet(PolymarketEvent event, PolySportsTeams? sportsTeams) =>
+    !event.isSyntheticBinary &&
+    !event.isBinary &&
+    (event.gameId != null || event.metadataGameId != null) &&
+    sportsTeams != null;
+
+/// A 5 or 15 minute round (`btc-updown-15m-1715250300`): the chart gets
+/// the short range row and opens on LIVE.
+bool polyChartIsShortRound(String slug) =>
+    RegExp(r'-(5|15)m-').hasMatch(slug);
+
+/// The lines of a game's chart ([polyGameWinnerLines]), read against
+/// [ref] for the game's lines.
+List<PolyGameChartLine> polyEventWinnerLines(
+  WidgetRef ref,
+  BuildContext context, {
+  required PolymarketEvent event,
+  required PolySportsTeams? sportsTeams,
+  required List<PolymarketTeam> teams,
+}) =>
+    polyGameWinnerLines(
+      event: event,
+      sportsTeams: sportsTeams,
+      lines: polyGameLinesFor(ref, event),
+      drawLabel: context.l10n.betDraw,
+      teams: teams,
+    );
+
+/// The colours of a soccer Win/Draw/Lose chart's three lines: each team
+/// its own ([gameSideColors]), the draw a third.
+({Color teamA, Color draw, Color teamB}) polyWdlLineColors(
+    PolymarketEvent event, PolyWdlOutcomes wdl) {
+  final sides = gameSideColors(event.title, wdl.teamAName, wdl.teamBName);
+  return (teamA: sides.$1, draw: kPolyOutcomeColors[2], teamB: sides.$2);
+}
+
+/// The outcomes an event's chart draws out of [outcomes], each with its
+/// line's colour. On a game a team's own line takes its team colour by
+/// the one rule the whole sheet and the open-position screen share
+/// ([gameLineColor]: the title's first team the first colour), whatever
+/// its rank; every other line keeps the palette's.
+List<({PolymarketOutcome outcome, Color color})> polyEventChartedOutcomes(
+  WidgetRef ref, {
+  required PolymarketEvent event,
+  required PolySportsTeams? sportsTeams,
+  required List<PolymarketOutcome> outcomes,
+}) {
+  final charted = polyChartedOutcomes(outcomes, kPolyOutcomeColors);
+  if (event.isSyntheticBinary ||
+      (event.gameId == null && event.metadataGameId == null)) {
+    return charted;
+  }
+  final moneyline = polyGameLinesFor(ref, event).winner;
+  return [
+    for (final line in charted)
+      (
+        outcome: line.outcome,
+        color: gameLineColor(
+                event, sportsTeams, moneyline, line.outcome.tokenId!) ??
+            line.color,
+      ),
+  ];
+}
+
+/// Indices (into [event]'s outcomes) of the outcomes still bettable at
+/// [prices], in the event's order.
+List<int> polyBettableIndices(
+  PolymarketEvent event,
+  Map<String, double> prices, {
+  Set<String> unpriced = const {},
+  required bool sportsMatch,
+}) {
+  // On a SPORTS MATCH grouping, a sibling sub-market pinned at ~100%
+  // is DECIDED (e.g. "Set 1 Winner" after the set ends) — Gamma keeps
+  // it in the event until official resolution, but there is nothing
+  // left to bet and it clutters the list / hijacks the leading-% hero
+  // (user report: live tennis showed "Set 1 Winner … 100%" as the
+  // headline mid-match). Candidate events are NOT gated: a 99.9%
+  // election favourite is still a real, tradeable market.
+  final outcomes = event.outcomes;
+  // A book with no price to show ([polyShownChanceOf]) is still a market
+  // to bet on: listed, last, with "—".
+  return [
+    for (var i = 0; i < outcomes.length; i++)
+      if (polyShownChanceOf(prices, unpriced, outcomes[i]) == null ||
+          _polyIsBettable(
+              _polyPriceOf(prices, outcomes[i].tokenId, outcomes[i].price),
+              sportsMatch))
+        i,
+  ];
+}
+
+double _polyPriceOf(
+    Map<String, double> prices, String? tokenId, double fallback) {
+  if (tokenId == null || tokenId.isEmpty) return fallback;
+  return prices[tokenId] ?? fallback;
+}
+
+bool _polyIsBettable(double p, bool isSportsMatch) {
+  if (isSportsMatch && p >= 0.995) return false;
+  // Keep the FULL field — even deep longshots (a 0.01% World Cup team is
+  // a real, tradable contender, not eliminated). Only drop a candidate
+  // priced at exactly 0 (a truly-removed sub-market) and the rare 50/50
+  // placeholder stub Polymarket returns for a candidate with no real
+  // market yet.
+  return p > 0 && (p - 0.5).abs() >= 0.0005;
+}
+
+/// The freshest price of [tokenId] against [ref]: the live feed's when it
+/// has ticked, else [fallback]. A change to this token's price alone
+/// rebuilds the caller.
+double _polyLivePriceFor(WidgetRef ref, String? tokenId, double fallback) {
+  if (tokenId == null || tokenId.isEmpty) return fallback;
+  final live = ref.watch(livePriceProvider.select((s) => s.prices[tokenId]));
+  return live ?? fallback;
+}
+
+/// THE CHART OF [event] AS ITS MARKET PAGE DRAWS IT (every event but a
+/// page of ladders, which charts its selected line), built against [ref],
+/// the chart's own Consumer's, so what is watched here repaints the chart
+/// alone:
+///
+///   * a Yes / No market: its Yes line (the No line is its mirror);
+///   * a game: one line per team in its team colour, and the draw of a
+///     three-way match, from the winner market alone;
+///   * a soccer Win / Draw / Lose event: the same three series;
+///   * any other event: its most likely outcomes, a line each.
+///
+/// [teams] are the event's teams (its own or the ones read by slug),
+/// [sportsTeams] the match as its header names it. [bought] gives the
+/// dashed "Bought" marks for the tokens the chart draws. [resolved]: the
+/// market is over. [surface]: where the chart sits, for its analytics
+/// (`market`, `position`). Null when there is nothing to draw (a game
+/// whose winner market is not read yet).
+MarketChart? polyEventChart(
+  WidgetRef ref,
+  BuildContext context, {
+  required PolymarketEvent event,
+  required List<PolymarketTeam> teams,
+  required PolySportsTeams? sportsTeams,
+  required double height,
+  required bool resolved,
+  required List<MarketChartBought> Function(List<String> tokens) bought,
+  String surface = 'market',
+}) {
+  final shortRound = polyChartIsShortRound(event.slug);
+  if (event.isBinary) {
+    final yesIdx =
+        event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'yes');
+    final noIdx =
+        event.outcomes.indexWhere((o) => o.name.toLowerCase() == 'no');
+    final lines = <MarketChartLine>[];
+    if (yesIdx >= 0) {
+      final y = event.outcomes[yesIdx];
+      if (y.tokenId != null && y.tokenId!.isNotEmpty) {
+        lines.add(MarketChartLine(
+          tokenId: y.tokenId!,
+          color: _kPolyGreen,
+          // Merge: main's l10n label + nav's LIVE WS price pin (the
+          // chart's right edge tracks incoming ticks and stays in sync
+          // with the Yes/No buttons; the live price is watched, so a new
+          // tick rebuilds this and re-pins).
+          label: context.l10n.yes,
+          livePrice: _polyLivePriceFor(ref, y.tokenId, y.price),
+          thin: polyTokenIsThin(event, y.tokenId),
+        ));
+      }
+    }
+    // Binary markets chart only the Yes probability. The No line is
+    // its exact mirror (No = 1 - Yes), so drawing both just doubles
+    // the ink without adding information; the No side is still
+    // tradeable via the outcome buttons. Fall back to the No token
+    // only when the market has no Yes outcome at all.
+    if (lines.isEmpty && noIdx >= 0) {
+      final n = event.outcomes[noIdx];
+      if (n.tokenId != null && n.tokenId!.isNotEmpty) {
+        lines.add(MarketChartLine(
+          tokenId: n.tokenId!,
+          color: _kPolyRed,
+          label: context.l10n.betNo,
+          livePrice: _polyLivePriceFor(ref, n.tokenId, n.price),
+          thin: polyTokenIsThin(event, n.tokenId),
+        ));
+      }
+    }
+    if (lines.isEmpty) {
+      final tokenId = event.yesTokenId ??
+          (event.outcomes.isNotEmpty ? event.outcomes.first.tokenId : null);
+      if (tokenId == null || tokenId.isEmpty) return null;
+      return MarketChart(
+        tokenId: tokenId,
+        height: height,
+        accentColor: _kPolyGreen,
+        bought: bought([tokenId]),
+        shortMarket: shortRound,
+        resolved: resolved,
+        openedAt: polyChartOpenedAt(event),
+        inPlay: event.isInPlay,
+        surface: surface,
+        kindIds: [event.id],
+        thin: polyTokenIsThin(event, tokenId),
+      );
+    }
+    return MarketChart(
+      lines: lines,
+      height: height,
+      // Match the charted line: green for Yes, red for the No-only
+      // fallback.
+      accentColor: lines.first.color,
+      bought: bought([for (final l in lines) l.tokenId]),
+      shortMarket: shortRound,
+      resolved: resolved,
+      openedAt: polyChartOpenedAt(event),
+      inPlay: event.isInPlay,
+      surface: surface,
+      kindIds: [event.id],
+    );
+  }
+
+  // A game: the chart tells one story, who is winning. One line per team
+  // in its team colour (and the draw of a three-way match), from the
+  // winner market alone; never the game's most likely markets, which
+  // are totals, spreads and props. Left out until that market is known.
+  if (polyIsGameSheet(event, sportsTeams)) {
+    final winner = polyEventWinnerLines(ref, context,
+        event: event, sportsTeams: sportsTeams, teams: teams);
+    if (winner.isEmpty) return null;
+    return MarketChart(
+      lines: [
+        for (final line in winner)
+          MarketChartLine(
+            tokenId: line.tokenId,
+            color: line.color,
+            label: line.label,
+            livePrice: _polyLivePriceFor(ref, line.tokenId, line.price),
+          ),
+      ],
+      height: height,
+      accentColor: winner.first.color,
+      bought: bought([for (final l in winner) l.tokenId]),
+      shortMarket: shortRound,
+      resolved: resolved,
+      openedAt: polyChartOpenedAt(event),
+      inPlay: event.isInPlay,
+      surface: surface,
+      kindIds: [event.id],
+    );
+  }
+
+  // Soccer Win/Draw/Lose: chart the same three series the board shows,
+  // each team in its own colour (the one its figure on the board and its
+  // side of the momentum graph take) and the draw in a third. Never
+  // green and red: on a team those read as up and down.
+  final wdl = polyWdlOutcomes(event, sportsTeams);
+  if (wdl != null) {
+    final wdlLines = <MarketChartLine>[];
+    void addWdl(PolymarketOutcome o, String label, Color color) {
+      if (o.tokenId != null && o.tokenId!.isNotEmpty) {
+        wdlLines.add(MarketChartLine(
+          tokenId: o.tokenId!,
+          color: color,
+          label: label,
+          livePrice: _polyLivePriceFor(ref, o.tokenId, o.price),
+        ));
+      }
+    }
+
+    final colors = polyWdlLineColors(event, wdl);
+    final names =
+        gameShortSideNames(wdl.teamAName, wdl.teamBName, teams: teams);
+    addWdl(wdl.teamA, names.$1, colors.teamA);
+    addWdl(wdl.draw, context.l10n.betDraw, colors.draw);
+    addWdl(wdl.teamB, names.$2, colors.teamB);
+    if (wdlLines.length >= 2) {
+      return MarketChart(
+        lines: wdlLines,
+        height: height,
+        accentColor: colors.teamA,
+        bought: bought([for (final l in wdlLines) l.tokenId]),
+        shortMarket: shortRound,
+        resolved: resolved,
+        openedAt: polyChartOpenedAt(event),
+        inPlay: event.isInPlay,
+        surface: surface,
+        kindIds: [event.id],
+      );
+    }
+  }
+
+  // The most likely outcomes, a line each. The list under the chart
+  // reads the same assignment for its rows' dots. Watched as a set: the
+  // chart rebuilds only when an outcome joins or leaves the bettable
+  // field.
+  final sportsMatch = sportsTeams != null || event.gameId != null;
+  final bettable = ref.watch(livePriceProvider.select((s) => _IndexKey(
+      polyBettableIndices(event, s.prices,
+          unpriced: s.unpriced, sportsMatch: sportsMatch))));
+  final lines = <MarketChartLine>[
+    for (final line in polyEventChartedOutcomes(ref,
+        event: event,
+        sportsTeams: sportsTeams,
+        outcomes: [for (final i in bettable.indices) event.outcomes[i]]))
+      MarketChartLine(
+        tokenId: line.outcome.tokenId!,
+        color: line.color,
+        label: line.outcome.name,
+        livePrice: _polyLivePriceFor(
+            ref, line.outcome.tokenId, line.outcome.price),
+        thin: polyTokenIsThin(event, line.outcome.tokenId),
+      ),
+  ];
+
+  if (lines.isEmpty) return null;
+
+  return MarketChart(
+    lines: lines,
+    height: height,
+    accentColor: lines.first.color,
+    bought: bought([for (final l in lines) l.tokenId]),
+    shortMarket: shortRound,
+    resolved: resolved,
+    openedAt: polyChartOpenedAt(event),
+    inPlay: event.isInPlay,
+    surface: surface,
+    kindIds: [event.id],
+  );
 }

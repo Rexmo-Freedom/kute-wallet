@@ -48,6 +48,16 @@
 //  * PRICE MOVED past the approval: the shell's own (standing_orders_shell
 //    .dart), on the same tag, so it too takes the toast's place.
 //
+//  * ON A LAPTOP the placing toast waits while the order's slip is still
+//    on the page ([PlacingToastHold]; founder, 7 December 2026: "just
+//    have the getting prediction ready on desktop. If user closes it show
+//    this"): a market page keeps its slip in place after the slip's "OK"
+//    (the side panel, the column's ticket), still showing the money on
+//    its way, so the toast beside it only said it twice. It comes up once
+//    that panel is gone (closed, another slip in its place, the page
+//    left), where the order is still on its way. A phone has no such
+//    panel: its slip closes on "OK" and the toast takes over at once.
+//
 // Every toast draws on the root overlay (sal_toast.dart), so the slip's
 // context being gone, or the shell having none, never drops one; sheets
 // open from the root navigator (root_navigator.dart).
@@ -64,6 +74,49 @@ import 'package:kute/screens/shared/standing_order_slips.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show openInvestmentsOrders;
 import 'package:kute/services/standing_orders/standing_orders_provider.dart';
+
+/// Sal's placing toast kept back while the order's slip stays on a
+/// laptop's market page (see the file header). The page owns one: the
+/// slip's "OK" hands its toast over ([keep]) instead of showing it, and
+/// the page lets it go when the panel does ([release]).
+class PlacingToastHold {
+  String? _about;
+  void Function(BuildContext? at)? _show;
+
+  /// Whether a toast is held.
+  bool get holding => _show != null;
+
+  /// Whether the held toast is the order's on [venue] for [marketKey].
+  bool holds(StandingOrderVenue venue, String marketKey) =>
+      _show != null && _about == StandingOrderToasts._keyFor(venue, marketKey);
+
+  /// Holds the placing toast of the order on [venue] for [marketKey]:
+  /// [show] puts it up from a context under the root navigator (null: the
+  /// app's own), and shows nothing once the order is no longer on its
+  /// way. A later one takes an earlier one's place.
+  void keep(StandingOrderVenue venue, String marketKey,
+      void Function(BuildContext? at) show) {
+    _about = StandingOrderToasts._keyFor(venue, marketKey);
+    _show = show;
+  }
+
+  /// The panel is gone: the held toast shows now.
+  void release(BuildContext? at) {
+    final show = _show;
+    _show = null;
+    _about = null;
+    show?.call(at != null && at.mounted ? at : null);
+  }
+
+  /// [release] once this frame is over: from a dispose or a build, where
+  /// nothing may be put on the overlay.
+  void releaseAfterFrame() {
+    if (_show == null) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => release(null))
+      ..ensureVisualUpdate();
+  }
+}
 
 abstract final class StandingOrderToasts {
   /// The one tag every standing order's toast is shown with (see the file

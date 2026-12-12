@@ -6,7 +6,7 @@
 // [BalanceHistoryChart] (the modern line chart with its own headline and
 // change line). The ONLY difference is the series: dollars held on the
 // spending account instead of the bitcoin balance. Like the bitcoin one it
-// has its range row under the plot (1W to ALL, 1M to start, its own
+// has its range row under the plot (1D to ALL, 1M to start, its own
 // choice remembered for the session) and draws each bucket's closing
 // balance (see balance_history.dart).
 

@@ -471,4 +471,377 @@ void main() {
     expect(g(zeroPlain), 255);
     await settle(tester);
   });
+
+  group('the laptop\'s scale (KuteTrendAxes)', () {
+    String dollars(double v, double step) =>
+        '${v < 0 ? '-' : ''}\$${v.abs().toStringAsFixed(step >= 1 ? 0 : 2)}';
+
+    // The plot's own arithmetic, written out: 6 px kept top and bottom, a
+    // tenth of the band-and-gap free above and below.
+    double yOf(KuteTrendScale s, double v, double h) =>
+        (h - 6) - (s.unit(v) + 0.1) / 1.2 * (h - 12);
+
+    test('valueAt is the inverse of unit: linear, a goal to scale, a goal '
+        'squeezed', () {
+      for (final s in [
+        KuteTrendScale.fit([100.0, 300.0]),
+        KuteTrendScale.fit([100.0, 300.0], goal: 450),
+        KuteTrendScale.fit([100.0, 300.0], goal: 2000),
+        KuteTrendScale.fit([-25.0, 40.0]),
+      ]) {
+        for (final v in [-60.0, 0.0, 99.0, 100.0, 250.0, 300.0, 900.0, 2100.0]) {
+          expect(s.valueAt(s.unit(v)), closeTo(v, 1e-6));
+        }
+      }
+    });
+
+    test('linear: three to five round levels, each where the plot draws its '
+        'value, a label whole around it', () {
+      const h = 240.0;
+      final s = KuteTrendScale.fit([0.0, 25.0, 50.0, 37.0]);
+      final levels = kuteTrendLevels(s, height: h, underZero: false);
+      // Tens would be six levels: twenties.
+      expect([for (final l in levels) l.value], [0.0, 20.0, 40.0]);
+      expect(levels.length, inInclusiveRange(3, 5));
+      final step = levels[1].value - levels[0].value;
+      for (final l in levels) {
+        expect(l.step, step);
+        // A multiple of the step: round.
+        expect((l.value / step - (l.value / step).round()).abs(),
+            lessThan(1e-9));
+        expect(l.y, closeTo(yOf(s, l.value, h), 1e-9));
+        expect(l.y, closeTo(kuteTrendPlotY(s, l.value, h), 1e-12));
+        expect(l.y, inInclusiveRange(8.0, h - 8.0));
+      }
+      // Evenly spaced on a linear scale, the highest value at the top.
+      for (var i = 2; i < levels.length; i++) {
+        expect(levels[i - 1].y - levels[i].y,
+            closeTo(levels[0].y - levels[1].y, 1e-9));
+      }
+      expect(levels.first.y, greaterThan(levels.last.y));
+    });
+
+    test('a P&L across zero: zero is a level, exactly, with levels under '
+        'it; a balance never has one under zero', () {
+      const h = 300.0;
+      final s = KuteTrendScale.fit([0.0, 3.0, -25.0, 40.0, 8.0]);
+      final levels = kuteTrendLevels(s, height: h);
+      final zero = levels.where((l) => l.value == 0).single;
+      expect(zero.value.isNegative, isFalse);
+      expect(zero.y, closeTo(yOf(s, 0, h), 1e-9));
+      expect(levels.any((l) => l.value < 0), isTrue);
+      expect(levels.any((l) => l.value > 0), isTrue);
+      expect(levels.length, inInclusiveRange(3, 5));
+      // A flat balance at zero is padded a unit each way: nothing under
+      // zero is written for it.
+      final flat = KuteTrendScale.fit([0.0, 0.0]);
+      final balance =
+          kuteTrendLevels(flat, height: h, underZero: false, minStep: 0.01);
+      expect(balance, isNotEmpty);
+      expect(balance.every((l) => l.value >= 0), isTrue);
+      expect(balance.first.value, 0.0);
+    });
+
+    test('a far goal (the gap squeezed): only the line\'s own band is '
+        'labelled, each level still where the plot draws it', () {
+      const h = 260.0;
+      final s = KuteTrendScale.fit([100.0, 300.0, 250.0], goal: 2000);
+      expect(s.compressed, isTrue);
+      final levels = kuteTrendLevels(s, height: h, underZero: false);
+      expect(levels, isNotEmpty);
+      for (final l in levels) {
+        expect(l.value, lessThanOrEqualTo(300.0));
+        expect(l.y, closeTo(yOf(s, l.value, h), 1e-9));
+        // Under the band's top: the lower part of the plot, never in the
+        // squeezed gap.
+        expect(l.y, greaterThanOrEqualTo(yOf(s, 300, h) - 1e-9));
+      }
+      // Where a linear scale would have put 200 (the goal on a straight
+      // scale) is not where it stands: the label follows the chart's.
+      final linear = KuteTrendScale.fit([100.0, 300.0, 2000.0]);
+      final at200 = levels.firstWhere((l) => l.value == 200);
+      expect((at200.y - yOf(linear, 200, h)).abs(), greaterThan(20));
+    });
+
+    test('a goal to scale: one straight scale, the levels run up to the '
+        'goal, evenly', () {
+      const h = 260.0;
+      final s = KuteTrendScale.fit([100.0, 300.0], goal: 450);
+      expect(s.compressed, isFalse);
+      final levels = kuteTrendLevels(s, height: h, underZero: false);
+      expect(levels.last.value, greaterThan(300));
+      for (var i = 2; i < levels.length; i++) {
+        expect(levels[i - 1].y - levels[i].y,
+            closeTo(levels[0].y - levels[1].y, 1e-9));
+      }
+    });
+
+    test('levels are round in the unit written (sats labelled in a '
+        'currency), never finer than the finest step', () {
+      const h = 240.0;
+      // 600,000 sats at 0.00097 a sat: about 582 of the currency.
+      const perSat = 0.00097;
+      final s = KuteTrendScale.fit([400000.0, 620000.0]);
+      final levels =
+          kuteTrendLevels(s, height: h, unitPerValue: perSat, minStep: 0.01);
+      expect(levels.length, inInclusiveRange(3, 5));
+      for (final l in levels) {
+        final written = l.value * perSat;
+        expect((written / l.step - (written / l.step).round()).abs(),
+            lessThan(1e-6));
+        expect(l.y, closeTo(yOf(s, l.value, h), 1e-9));
+      }
+      // A balance of five sats, flat: whole sats only.
+      final sats = kuteTrendLevels(KuteTrendScale.fit([5.0, 5.0]),
+          height: h, minStep: 1, underZero: false);
+      expect(sats, isNotEmpty);
+      for (final l in sats) {
+        expect(l.step, greaterThanOrEqualTo(1));
+        expect(l.value, l.value.roundToDouble());
+      }
+    });
+
+    test('the dates: the time of day under two days (the first with its '
+        'day), the day up to a year, the month past it; each at its point',
+        () {
+      // A day of quarter hours.
+      final day = [
+        for (var i = 0; i <= 96; i++)
+          DateTime(2026, 12, 9, 10).add(Duration(minutes: 15 * i))
+      ];
+      final hours = kuteTrendTimeLabels(day, 800, null);
+      expect(hours.length, 4);
+      expect(hours.first.text, 'Dec 9 13:00');
+      expect(hours[1].text, '19:00');
+      expect([for (final l in hours.skip(1)) l.text],
+          everyElement(matches(RegExp(r'^\d\d:\d\d$'))));
+      // Each label stands at the point it names.
+      for (final (i, l) in hours.indexed) {
+        final index = ((i + 0.5) / 4 * 96).round();
+        expect(l.x, closeTo(index / 96 * 800, 1e-9));
+      }
+      // A month of days.
+      final month = [
+        for (var i = 0; i <= 30; i++) DateTime(2026, 11, 10).add(Duration(days: i))
+      ];
+      final days = kuteTrendTimeLabels(month, 1360, null);
+      expect(days.length, 8);
+      expect(days.first.text, 'Nov 12');
+      expect([for (final l in days) l.text],
+          everyElement(matches(RegExp(r'^(Nov|Dec) \d+$'))));
+      // Three years of weeks.
+      final years = [
+        for (var i = 0; i <= 156; i++) DateTime(2024, 1, 1).add(Duration(days: 7 * i))
+      ];
+      expect(kuteTrendTimeLabels(years, 700, null).first.text, 'May 2024');
+      // More dates than days on screen: the day where it changes, the
+      // time of day between, never one date twice.
+      final week = [
+        for (var i = 0; i <= 72; i++)
+          DateTime(2026, 12, 7).add(Duration(hours: i))
+      ];
+      final texts = [for (final l in kuteTrendTimeLabels(week, 1700, null)) l.text];
+      expect(texts.toSet().length, texts.length);
+      expect(texts.where((t) => t.contains(':')), isNotEmpty);
+      // One point: nothing to date.
+      expect(kuteTrendTimeLabels([DateTime(2026)], 800, null), isEmpty);
+    });
+
+    Finder scale() => find.byKey(const ValueKey('trend-chart-scale'));
+    Finder dates() => find.byKey(const ValueKey('trend-chart-times'));
+    Finder canvas() => find.descendant(
+        of: find.byType(KuteTrendChart), matching: find.byType(CustomPaint));
+
+    testWidgets('off unless asked: no column, no dates, no hairlines, the '
+        'plot at its full width (a phone, a tablet)', (tester) async {
+      await pump(
+          tester,
+          KuteTrendChart(
+              values: const [10, 12, 11, 15, 14], times: times, height: 240));
+      expect(scale(), findsNothing);
+      expect(dates(), findsNothing);
+      expect(tester.getSize(canvas()).width, tester.getSize(plot()).width);
+      expect((tester.widget<CustomPaint>(canvas()).painter as dynamic).levels,
+          isEmpty);
+      // The chart is the plot alone: nothing under it.
+      expect(tester.getSize(find.byType(KuteTrendChart)).height,
+          closeTo(240, 0.01));
+      await settle(tester);
+    });
+
+    testWidgets('on: each value is written level with where the plot draws '
+        'it, in a column past the end of the line; the dates under the plot',
+        (tester) async {
+      const values = [0.0, 3.0, -25.0, 40.0, 8.0];
+      const h = 300.0;
+      await pump(
+          tester,
+          KuteTrendChart(
+            values: values,
+            times: times,
+            height: h,
+            zeroSplit: true,
+            baseline: 0,
+            axes: KuteTrendAxes(valueLabel: dollars, minStep: 0.01),
+          ));
+      final levels = kuteTrendLevels(
+          kuteTrendScaleOf(values: values, startValue: 0),
+          height: h,
+          minStep: 0.01);
+      expect(levels.length, inInclusiveRange(3, 5));
+      final plotRect = tester.getRect(plot());
+      final canvasRect = tester.getRect(canvas());
+      final column = tester.getRect(scale());
+      // The line's canvas ends where the column starts; together the
+      // chart's width.
+      expect(canvasRect.left, plotRect.left);
+      expect(canvasRect.right, closeTo(column.left, 0.01));
+      expect(column.right, closeTo(plotRect.right, 0.01));
+      expect(column.width, lessThan(plotRect.width * 0.2));
+      for (final l in levels) {
+        final label = find.descendant(
+            of: scale(), matching: find.text(dollars(l.value, l.step)));
+        expect(label, findsOneWidget);
+        final box = tester.getRect(label);
+        // Centred on its level, whole inside the plot's height, and past
+        // the line's last point, its dot and any tag over the line's end.
+        expect(box.center.dy - plotRect.top, closeTo(l.y, 0.6));
+        expect(box.top, greaterThanOrEqualTo(plotRect.top));
+        expect(box.bottom, lessThanOrEqualTo(plotRect.bottom));
+        expect(box.left, greaterThanOrEqualTo(canvasRect.right));
+      }
+      expect(find.descendant(of: scale(), matching: find.text('\$0')),
+          findsOneWidget);
+      // The painter draws a hairline at the same heights.
+      expect((tester.widget<CustomPaint>(canvas()).painter as dynamic).levels,
+          [for (final l in levels) l.y]);
+      // The dates' row, under the plot.
+      final row = tester.getRect(dates());
+      expect(row.top, closeTo(plotRect.bottom, 0.01));
+      expect(row.height, kKuteTrendTimeAxisHeight);
+      expect(find.descendant(of: dates(), matching: find.byType(Text)),
+          findsWidgets);
+      await settle(tester);
+    });
+
+    testWidgets('a far goal: the levels stay in the line\'s band, under the '
+        'goal and its tag; the tag is in the plot, never under a label',
+        (tester) async {
+      const values = [100.0, 300.0, 250.0];
+      const h = 260.0;
+      await pump(
+          tester,
+          KuteTrendChart(
+            values: values,
+            times: times.sublist(0, 3),
+            height: h,
+            goal: const KuteTrendGoal(value: 2000, label: 'Next \$2,000'),
+            axes: KuteTrendAxes(valueLabel: dollars),
+          ));
+      final s =
+          kuteTrendScaleOf(values: values, startValue: 100, goal: 2000);
+      final plotRect = tester.getRect(plot());
+      final labels = tester
+          .widgetList<Text>(
+              find.descendant(of: scale(), matching: find.byType(Text)))
+          .toList();
+      expect(labels, isNotEmpty);
+      for (final t in labels) {
+        final v = double.parse(t.data!.replaceAll(RegExp(r'[^0-9.\-]'), ''));
+        expect(v, lessThanOrEqualTo(300));
+        final box = tester.getRect(
+            find.descendant(of: scale(), matching: find.text(t.data!)));
+        expect(box.center.dy - plotRect.top,
+            closeTo(kuteTrendPlotY(s, v, h), 0.6));
+        // Under the goal line.
+        expect(box.top - plotRect.top,
+            greaterThan(kuteTrendPlotY(s, 2000, h) + 20));
+      }
+      await settle(tester);
+    });
+
+    testWidgets('figures hidden (no value writer): no values, no '
+        'hairlines, the plot at its full width; the dates stay',
+        (tester) async {
+      await pump(
+          tester,
+          KuteTrendChart(
+            values: const [10, 12, 11, 15, 14],
+            times: times,
+            height: 240,
+            axes: const KuteTrendAxes(),
+          ));
+      expect(scale(), findsNothing);
+      expect(tester.getSize(canvas()).width, tester.getSize(plot()).width);
+      expect((tester.widget<CustomPaint>(canvas()).painter as dynamic).levels,
+          isEmpty);
+      expect(dates(), findsOneWidget);
+      expect(find.descendant(of: dates(), matching: find.byType(Text)),
+          findsWidgets);
+      await settle(tester);
+    });
+
+    testWidgets('another series morphs: every frame\'s levels are the levels '
+        'of the line that frame draws', (tester) async {
+      KuteTrendChart chart(List<double> values) => KuteTrendChart(
+            values: values,
+            height: 240,
+            live: false,
+            axes: KuteTrendAxes(valueLabel: dollars),
+          );
+      await pump(tester, chart(const [10, 12, 11, 15, 14]));
+      await tester.pumpWidget(app(chart(const [100, 400, 250, 900, 700])));
+      var frames = 0;
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        final dynamic painter = tester.widget<CustomPaint>(canvas()).painter;
+        final drawn = (painter.values as List).cast<double>();
+        final levels = kuteTrendLevels(
+            kuteTrendScaleOf(
+                values: drawn, startValue: painter.startValue as double),
+            height: 240,
+            underZero: false);
+        expect(painter.levels, [for (final l in levels) l.y]);
+        final labels = [
+          for (final t in tester.widgetList<Text>(
+              find.descendant(of: scale(), matching: find.byType(Text))))
+            t.data!
+        ];
+        expect(labels, [for (final l in levels) dollars(l.value, l.step)]);
+        if (drawn.length == kKuteTrendMorphSamples) frames++;
+      }
+      // Some of those frames were the morph's own.
+      expect(frames, greaterThan(0));
+      expect(tester.takeException(), isNull);
+      await settle(tester);
+    });
+
+    testWidgets('a scrub reads the points across the narrower plot, and the '
+        'column reads the last', (tester) async {
+      final reported = <KuteTrendPoint?>[];
+      await pump(
+          tester,
+          KuteTrendChart(
+            values: const [10, 12, 11, 15, 14],
+            times: times,
+            height: 240,
+            onScrub: reported.add,
+            axes: KuteTrendAxes(valueLabel: dollars),
+          ));
+      final rect = tester.getRect(canvas());
+      final w = rect.width - 6;
+      final g = await tester.startGesture(Offset(rect.left + w / 2, rect.center.dy));
+      await g.moveBy(const Offset(30, 0));
+      await g.moveTo(Offset(rect.left + w / 2, rect.center.dy));
+      await tester.pump();
+      expect(reported.last!.index, 2);
+      await g.moveTo(Offset(tester.getRect(scale()).center.dx, rect.center.dy));
+      await tester.pump();
+      expect(reported.last!.index, 4);
+      await g.up();
+      await tester.pump();
+      expect(reported.last, isNull);
+      await settle(tester);
+    });
+  });
 }

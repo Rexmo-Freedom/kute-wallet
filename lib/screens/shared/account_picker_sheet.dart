@@ -125,14 +125,9 @@ class AccountPickerSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: 10.h),
-            Container(
-              width: 36.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: c.dragHandle,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+            // The app's handle: nothing to drag in a laptop's side panel,
+            // where it draws only its room (kute_dialog.dart).
+            AppDecorations.dragHandle(context),
             SizedBox(height: 16.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w),

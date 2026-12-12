@@ -40,6 +40,7 @@ import 'package:kute/helpers/formatters/currency_formatter.dart';
 import 'package:kute/helpers/user_error_copy.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/breez/lnurl_model.dart';
+import 'package:kute/platform/kute_wide_frames.dart' show KuteDialogScope;
 import 'package:kute/providers/address_provider.dart';
 import 'package:kute/providers/address_receive_provider.dart';
 import 'package:kute/models/account.dart';
@@ -315,10 +316,13 @@ class _ConfirmReceiveState extends ConsumerState<ConfirmReceive> {
       // Money arrived on the address shown last time: this open is when
       // it rotates (SparkDepositAddressRotation), never while a screen
       // is up.
-      if (SparkDepositAddressRotation.apply()) {
+      unawaited(SparkDepositAddressRotation.apply(
+              pickSpendingWallet(ref.read(settingsProvider))?.id)
+          .then((due) {
+        if (!due || !mounted) return;
         ref.invalidate(getSparkBitcoinAddressProvider);
         ref.invalidate(initialAddressesProvider);
-      }
+      }));
       _dropFailedAddress();
       _primeReceiveRefresh();
       _balanceWatchTimer?.cancel();
@@ -1882,16 +1886,21 @@ class _EditUsernameModalSheetState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 36.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: c.textTertiary.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(2.r),
+                  // Nothing to drag in a laptop's side panel
+                  // (kute_dialog.dart): the handle's room only.
+                  if (KuteDialogScope.inDialog(context))
+                    SizedBox(height: 4.h)
+                  else
+                    Center(
+                      child: Container(
+                        width: 36.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: c.textTertiary.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
                       ),
                     ),
-                  ),
                   SizedBox(height: 20.h),
                   Text(
                     context.l10n.editLightningAddress,

@@ -164,7 +164,8 @@ class _PendingShareLinkDetailState
           title: row.marketTitle,
           venue: row.venue,
           challenge: row.challenge),
-      onShared: (result) => ShareLinkEvents.shared(row.kind, result: result),
+      onShared: (result) =>
+          ShareLinkEvents.shared(row.kind, result: result, linkId: row.id),
     );
   }
 
@@ -177,7 +178,7 @@ class _PendingShareLinkDetailState
     try {
       await ref.read(shareLinksApiProvider).cancel(row.id);
       ShareLinksStore.setStatus(row.id, ShareLinkStatus.cancelled);
-      ShareLinkEvents.cancelled(row.kind);
+      ShareLinkEvents.cancelled(row.kind, linkId: row.id);
       if (mounted) Navigator.of(context).maybePop();
     } on ShareLinkApiException catch (e) {
       // Already claimed or paid: the backend refuses; the row follows.
