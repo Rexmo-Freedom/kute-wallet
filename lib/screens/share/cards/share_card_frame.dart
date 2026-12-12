@@ -60,7 +60,9 @@
 //     [ShareCardBalancedText], deadpan and PG, share_card_copy.dart /
 //     brag_lines.dart), a quiet line ("Claim it on Kute", 15 w600, muted),
 //     then the footer.
-//   * FOOTER ([ShareCardFooter]): the "kute." wordmark (22) on the left
+//   * FOOTER ([ShareCardFooter]): the address "kutemoney.com" (17, its
+//     dot in the wordmark's orange; founder, 12 December 2026: "on the
+//     cards say kutemoney.com instead of kute") on the left
 //     (Sal's small face tile before it only on a card without a pose);
 //     the code in a quiet capsule on the right ("CODE" muted, "JOAO42" in
 //     the full ink, 13), big enough to type from the image.
@@ -163,8 +165,8 @@ class ShareCardPalette {
   /// The speedometer's empty track.
   final Color track;
 
-  /// The wordmark's dot ("kute."): the app's orange, the ink on the
-  /// bitcoin card (orange on orange would vanish).
+  /// The footer address's dot ("kutemoney.com"): the app's orange, the
+  /// ink on the bitcoin card (orange on orange would vanish).
   final Color dot;
 
   /// The edge on a light card; null on the others.
@@ -1686,8 +1688,10 @@ class ShareCardFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final word = shareCardText(22, FontWeight.w700, palette.ink,
-        spacing: -0.7, height: 1.0);
+    // The address where the card leads, not the bare name: 17, so the
+    // code's capsule keeps its room beside it.
+    final word = shareCardText(17, FontWeight.w700, palette.ink,
+        spacing: -0.5, height: 1.0);
     final c = code?.trim() ?? '';
     return Row(
       children: [
@@ -1701,9 +1705,12 @@ class ShareCardFooter extends StatelessWidget {
         Text.rich(
           key: ValueKey('$keyPrefix-wordmark'),
           TextSpan(children: [
-            TextSpan(text: 'kute', style: word),
+            TextSpan(text: 'kutemoney', style: word),
             TextSpan(text: '.', style: word.copyWith(color: palette.dot)),
+            TextSpan(text: 'com', style: word),
           ]),
+          maxLines: 1,
+          softWrap: false,
         ),
         const SizedBox(width: 12),
         // The code in a quiet capsule: the label muted, the code itself

@@ -40,7 +40,6 @@
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -49,6 +48,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kute/platform/web_card_clipboard.dart';
 import 'package:kute/platform/web_image.dart' show WebImagesOff;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/balance_history.dart' show BalanceRange;
@@ -61,6 +61,8 @@ import 'package:kute/screens/share/brag/brag_data.dart';
 import 'package:kute/screens/share/brag/pnl_share_card.dart';
 import 'package:kute/screens/share/cards/share_card_frame.dart'
     show ShareCardSal, kShareCardRadius, kShareCardSize;
+import 'package:kute/screens/share/cards/share_card_preview.dart'
+    show captureCardPng, copyCardImage;
 import 'package:kute/screens/share/share_market_sheet.dart'
     show shareLinkWithReferral, shareRefOfLink;
 import 'package:kute/services/share_target.dart' show newShareToken;
@@ -189,20 +191,30 @@ class _BragPreviewSheetState extends ConsumerState<BragPreviewSheet> {
         : (Offset.zero & const Size(1, 1));
     setState(() => _busy = true);
     try {
-      final image = await boundary.toImage(pixelRatio: kBragCardPixelRatio);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (bytes == null) return;
-      final file = XFile.fromData(bytes.buffer.asUint8List(),
-          mimeType: 'image/png', name: 'kute-${data.kind.name}.png');
-      final debug = BragPreviewSheet.debugSharer;
       var opened = true;
-      if (debug != null) {
-        await debug(file, text);
-      } else {
-        final r = await SharePlus.instance.share(ShareParams(
-            files: [file], text: text, sharePositionOrigin: origin));
-        opened = r.status != ShareResultStatus.dismissed;
+      // In a laptop's browser the card is copied, not handed to the share
+      // menu (share_card_preview.dart); nothing awaited before this, the
+      // clipboard is written inside the tap.
+      final copied = WebCardClipboard.active &&
+          await copyCardImage(
+              context,
+              captureCardPng(boundary, pixelRatio: kBragCardPixelRatio)
+                  .catchError((_) => null),
+              text: text);
+      if (!copied) {
+        final bytes =
+            await captureCardPng(boundary, pixelRatio: kBragCardPixelRatio);
+        if (bytes == null) return;
+        final file = XFile.fromData(bytes,
+            mimeType: 'image/png', name: 'kute-${data.kind.name}.png');
+        final debug = BragPreviewSheet.debugSharer;
+        if (debug != null) {
+          await debug(file, text);
+        } else {
+          final r = await SharePlus.instance.share(ShareParams(
+              files: [file], text: text, sharePositionOrigin: origin));
+          opened = r.status != ShareResultStatus.dismissed;
+        }
       }
       if (opened) {
         TrackingService.track('brag_shared', params: {
