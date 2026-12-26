@@ -335,8 +335,8 @@ class KuteSearchAnchor {
 }
 
 /// Opens the unified search surface as a scroll-controlled bottom sheet
-/// using the app's shared sheet chrome. The query is reset on open so a
-/// fresh open starts empty; the category is seeded to [initialCategory]
+/// using the app's shared sheet chrome. The query starts empty unless
+/// [initialQuery] is provided. The category is seeded to [initialCategory]
 /// (default [SearchCategory.all]) so callers can pre-select a section —
 /// e.g. the Predictions screen passes [SearchCategory.predictions].
 ///
@@ -370,6 +370,9 @@ Future<void> showKuteSearch(
   // [walletId] (the transactions-only scope).
   String? ledgerWalletId,
   String? searchHint,
+  // Prefill a regular search. Unlike initialQuestion, this never submits
+  // to Sal or saves to Recent on open.
+  String? initialQuery,
   // The bar's context (kute_bar_context.dart): its recommended rows and
   // prompts on top of the sheet, the composer scoped to its venue.
   KuteBarContext? barContext,
@@ -392,6 +395,7 @@ Future<void> showKuteSearch(
   KuteSearchAnchor? anchor,
 }) async {
   assert(walletId == null || ledgerWalletId == null);
+  assert(initialQuestion == null || initialQuery == null);
   // The social send off (config/feature_flags.dart): never in send mode,
   // the plain search instead.
   if (!socialSendEnabled) sendPick = null;
@@ -476,6 +480,7 @@ Future<void> showKuteSearch(
             scopedTabs: walletId == null && !ledgerMarkets ? scopedTabs : null,
             walletId: walletId,
             searchHint: searchHint,
+            initialQuery: initialQuery,
             barContext: barContext,
             initialQuestion: initialQuestion,
             composerKey: composerKey,
@@ -957,6 +962,7 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
   final List<(SearchCategory, String)>? scopedTabs;
   final String? walletId;
   final String? searchHint;
+  final String? initialQuery;
   final bool embedded;
 
   /// A centred panel from MEDIUM up (see WIDE in the file header): the
@@ -990,6 +996,7 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
     this.scopedTabs,
     this.walletId,
     this.searchHint,
+    this.initialQuery,
     this.embedded = false,
     this.panel = false,
     this.attached = false,
@@ -1023,6 +1030,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
   // the scope chip comes and goes on the first and the last keystroke, not
   // only once a query is published.
   bool _draft = false;
+  bool _blocked = false;
   @override
   void initState() {
     super.initState();
@@ -1035,8 +1043,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     // 2026: "still too dense"): the blocks have the screen and the
     // composer waits at the bottom edge until the person taps it. Nothing
     // else runs on open: results, and the live sports feed they use, wait
-    // for the first query. The one exception is an [initialQuestion],
-    // asked as soon as the sheet has settled (never mid-slide).
+    // for the first query. A supplied question waits for the sheet to settle.
     final question = widget.initialQuestion?.trim() ?? '';
     if (question.isNotEmpty) {
       _controller.text = question;
@@ -1045,6 +1052,19 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         _initialQuestion = Timer(KuteMotion.sheetInDuration, () {
           if (mounted) unawaited(_submit());
         });
+      });
+    } else {
+      final query = widget.initialQuery?.trim() ?? '';
+      if (query.isEmpty) return;
+      _controller.value = TextEditingValue(
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
+      );
+      _draft = true;
+      // Use the same privacy check as a typed query. An edit or dismissal
+      // before the first frame wins over this handoff.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _queryGeneration == 0) _onChanged(query);
       });
     }
   }
@@ -1075,7 +1095,12 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     _queryDebounce?.cancel();
     ref.read(searchQueryProvider.notifier).state = '';
     final draft = value.trim().isNotEmpty;
-    if (draft != _draft) setState(() => _draft = draft);
+    if (draft != _draft || _blocked) {
+      setState(() {
+        _draft = draft;
+        _blocked = false;
+      });
+    }
     if (!draft) return;
     _queryDebounce = Timer(
       const Duration(milliseconds: 150),
@@ -1093,6 +1118,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     if (!mounted || generation != _queryGeneration) return;
     if (!safe) {
       ref.read(searchQueryProvider.notifier).state = '';
+      setState(() => _blocked = true);
       return;
     }
     if (!ref.read(advisorSessionProvider).isActive) {
@@ -1494,7 +1520,12 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         bodyKey = 'results';
       }
     } else if (hasDraft) {
-      body = SearchEmptyState(text: context.l10n.searchSearching, sad: false);
+      body = SearchEmptyState(
+        text: _blocked
+            ? context.l10n.salPrivateInputBlocked
+            : context.l10n.searchSearching,
+        sad: false,
+      );
       bodyKey = 'draft';
     } else {
       // The search home: Recent, Moving now and the trending predictions,

@@ -34,6 +34,7 @@ import 'package:kute/providers/polymarket_sports_provider.dart';
 import 'package:kute/providers/unified_search_provider.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
     show KuteTopSearchField;
+import 'package:kute/screens/search/intent_search.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart'
     show AppBottomSheetContainer;
@@ -561,6 +562,44 @@ void main() {
     expect(tester.widget<Text>(words).data, label);
     container.read(kuteBarContextProvider.notifier).remove(hidden);
     await tester.pump();
+    await _close(tester);
+  });
+
+  testWidgets('home query opens results without asking Sal', (tester) async {
+    await _pump(tester, const Size(1440, 900));
+    final context = tester.element(find.text('Pill'));
+    final container = ProviderScope.containerOf(context, listen: false);
+    final dismissed = showIntentSearch(context, '  tesla  ');
+    await tester.pump();
+    // Let the input guard's cached dictionary Future resolve outside
+    // the fake clock, just as for a typed query in _type.
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.controller.text, 'tesla');
+    expect(container.read(searchQueryProvider), 'tesla');
+    expect(_twoColumns, findsOneWidget);
+    expect(container.read(advisorSessionProvider).isActive, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await dismissed;
+    await _close(tester);
+  });
+
+  testWidgets('private home input never reaches market search', (tester) async {
+    await _pump(tester, const Size(1440, 900));
+    final context = tester.element(find.text('Pill'));
+    final container = ProviderScope.containerOf(context, listen: false);
+    final dismissed = showIntentSearch(context, 'test@example.invalid');
+    await tester.pumpAndSettle();
+    expect(find.text(context.l10n.salPrivateInputBlocked), findsOneWidget);
+    expect(container.read(searchQueryProvider), isEmpty);
+    expect(container.read(advisorSessionProvider).isActive, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await dismissed;
     await _close(tester);
   });
 

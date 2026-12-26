@@ -69,7 +69,7 @@ void main() {
       final mode = dark ? 'dark' : 'light';
       testWidgets('start $label $mode: Sal and the two actions, no sparks',
           (tester) async {
-        await deskFullAssets(tester);
+        await deskFullAssets(tester, clips: SalIdleScene.welcome.clips);
         await pumpDeskPage(tester,
             size: size,
             dark: dark,
@@ -82,7 +82,10 @@ void main() {
         final sal = find.descendant(
             of: find.byType(Start), matching: find.byType(SalSprite));
         expect(sal, findsOneWidget);
-        expect(tester.widget<SalSprite>(sal).clip, 'body_idle');
+        final director = find.ancestor(
+            of: sal, matching: find.byType(SalIdleDirector));
+        expect(tester.widget<SalIdleDirector>(director).scene,
+            SalIdleScene.welcome);
         // "Log in" is a real second button (founder,
         // 1 December 2026): the bar's light pill, the pair's width,
         // right above Create account, no longer a grey text link.
@@ -135,7 +138,8 @@ void main() {
     final mode = dark ? 'dark' : 'light';
     testWidgets('the split screens\' brand half 1440x900 $mode: no sparks',
         (tester) async {
-      await deskFullAssets(tester);
+      await deskFullAssets(tester,
+          clips: ['idle', 'blink', ...SalIdleScene.welcome.clips]);
       await pumpDeskPage(tester,
           size: const Size(1440, 900),
           dark: dark,

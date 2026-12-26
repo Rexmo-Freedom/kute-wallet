@@ -1,6 +1,7 @@
 // lib/screens/creation/start.dart
 //
-// The welcome screen: Log in (pill) over Create account (the bar).
+// The welcome screen. Web groups the two actions with Sal. Native keeps
+// Log in above the floating Create account bar.
 //
 // WE FOUND YOUR WALLET (founder, 1 December 2026: "if we detect a passkey
 // we instantly open a sheet saying we have detected that you have had a
@@ -29,6 +30,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
+import 'package:kute/screens/shared/kute_wordmark.dart';
+import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/helpers/passkey_account_name.dart';
 import 'package:kute/providers/settings_provider.dart';
@@ -57,7 +60,7 @@ class Start extends ConsumerStatefulWidget {
   final LocalAuthentication? localAuth;
 
   @override
-  _StartState createState() => _StartState();
+  ConsumerState<Start> createState() => _StartState();
 }
 
 class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
@@ -221,7 +224,8 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_animationsStarted) return;
+    // The web page is actionable from the first frame. Only Sal moves.
+    if (KuteLayout.web || _animationsStarted) return;
     _animationsStarted = true;
 
     final reduceMotion =
@@ -256,8 +260,23 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  void _begin({required bool recover}) {
+    // A manual choice always supersedes a previous passkey offer.
+    PasskeyFoundHandoff.clear();
+    TrackingService.onboardingCtaTapped(
+        recover ? 'already_have_wallet' : 'get_started');
+    ref.read(recoveryModeProvider.notifier).state = recover;
+    context.push('/set_pin');
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (KuteLayout.web) {
+      return _WebWelcome(
+        create: () => _begin(recover: false),
+        logIn: () => _begin(recover: true),
+      );
+    }
     final c = context.colors;
     final isLight = !context.isDark;
     final accentColor = isLight ? c.accent : context.colors.accent;
@@ -439,13 +458,7 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
               child: KuteBarSecondaryPill(
                 label: l10n.startLogIn,
                 width: width,
-                onTap: () {
-                  // Another flow than the offer's: drop its hand-off.
-                  PasskeyFoundHandoff.clear();
-                  TrackingService.onboardingCtaTapped('already_have_wallet');
-                  ref.read(recoveryModeProvider.notifier).state = true;
-                  context.push('/set_pin');
-                },
+                onTap: () => _begin(recover: true),
               ),
             ),
             // THE BAR IS THE BUTTON (kute_bar_context.dart): Create account
@@ -453,12 +466,7 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
             KuteBarContextScope(
               barContext: KuteBarContext.primary(
                 label: l10n.createAccount,
-                onPrimary: () {
-                  PasskeyFoundHandoff.clear();
-                  TrackingService.onboardingCtaTapped('get_started');
-                  ref.read(recoveryModeProvider.notifier).state = false;
-                  context.push('/set_pin');
-                },
+                onPrimary: () => _begin(recover: false),
                 source: 'start',
                 disabledLabel: null,
                 pairedWidth: width,
@@ -476,6 +484,90 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// Web entry is one group, including the buttons. The start route is
+/// already silent in the floating bar, so there is no second CTA.
+class _WebWelcome extends StatelessWidget {
+  const _WebWelcome({required this.create, required this.logIn});
+
+  final VoidCallback create;
+  final VoidCallback logIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = KuteBarPrimaryButton.labelStyle(context);
+    return Scaffold(
+      backgroundColor: context.colors.background,
+      body: SafeArea(
+        minimum: const EdgeInsets.all(24),
+        child: LayoutBuilder(builder: (context, box) {
+          final compact = box.maxHeight < 460;
+          final size = min(
+              box.maxWidth, (box.maxHeight * .23).clamp(88.0, 176.0).toDouble());
+          return Center(
+            child: SingleChildScrollView(
+              child: SizedBox(
+                width: 272,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: _WelcomeSal(size: size)),
+                    SizedBox(height: compact ? 4 : 10),
+                    Semantics(
+                      header: true,
+                      child: KuteWordmark(size: compact ? 36 : 46),
+                    ),
+                    SizedBox(height: compact ? 24 : 40),
+                    FilledButton(
+                      onPressed: create,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.ctaFill,
+                        foregroundColor: context.ctaOnColor,
+                        minimumSize: const Size(0, KuteBarPrimaryButton.height),
+                        textStyle: label,
+                      ),
+                      child:
+                          Text(l10n.createWallet, textAlign: TextAlign.center),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton(
+                      onPressed: logIn,
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.colors.textPrimary,
+                        textStyle: label.copyWith(fontWeight: FontWeight.w500),
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: Text(l10n.startLogIn, textAlign: TextAlign.center),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _WelcomeSal extends StatelessWidget {
+  const _WelcomeSal({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: SalIdleDirector(
+          scene: SalIdleScene.welcome,
+          minGap: const Duration(seconds: 1),
+          maxGap: const Duration(seconds: 3),
+          size: size,
+          fallback: KuteDogIdle(size: size),
+        ),
+      );
 }
 
 /// THE BRAND SIDE of a split screen on EXPANDED (round three, founder 25
@@ -506,6 +598,7 @@ class _StartBrandSideState extends State<StartBrandSide>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (KuteLayout.web) return;
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduce) {
       _breatheController.stop();
@@ -530,6 +623,10 @@ class _StartBrandSideState extends State<StartBrandSide>
     return LayoutBuilder(builder: (context, constraints) {
       final w = constraints.maxWidth;
       final h = constraints.maxHeight;
+      if (KuteLayout.web) {
+        // The PIN form carries its own wordmark.
+        return Center(child: _WelcomeSal(size: min(240.0, min(w, h) * .55)));
+      }
       // The Start screen's 220 box around Sal, a little larger on a wide
       // half.
       final box = (w * 0.42).clamp(220.0, 320.0);
