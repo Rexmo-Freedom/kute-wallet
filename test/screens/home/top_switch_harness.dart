@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart';
-import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/providers/advisor_provider.dart' show aiEnabledProvider;
 import 'package:kute/providers/currency_conversions_provider.dart'
     show currentBtcUsdProvider;
@@ -96,11 +95,8 @@ Future<GoRouter> pumpTopSwitchShell(
   addTearDown(() => RuntimeCapabilitiesService.debugInstance = null);
   final router = GoRouter(initialLocation: location, routes: [
     StatefulShellRoute(
-      navigatorContainerBuilder: (context, shell, children) => AppShell(
-        navigationShell: shell,
-        hasHomeComposer: home != null,
-        children: children,
-      ),
+      navigatorContainerBuilder: (context, shell, children) =>
+          AppShell(navigationShell: shell, children: children),
       builder: (context, state, shell) => shell,
       branches: [
         for (final (path, page) in [
@@ -113,16 +109,12 @@ Future<GoRouter> pumpTopSwitchShell(
           StatefulShellBranch(routes: [
             GoRoute(
               path: path,
-              pageBuilder: (_, state) =>
-                  NoTransitionPage<void>(key: state.pageKey, child: page),
+              pageBuilder: (_, state) => NoTransitionPage<void>(
+                  key: state.pageKey, child: page),
             ),
           ]),
       ],
     ),
-    GoRoute(
-        path: '/send',
-        name: 'pay_send',
-        builder: (_, __) => const Scaffold(body: Text('send route'))),
     GoRoute(
         path: '/settings',
         builder: (_, __) => const Scaffold(body: Text('settings route'))),
@@ -163,7 +155,7 @@ Future<GoRouter> pumpTopSwitchShell(
     ],
     // The app's own ScreenUtil setup (app_widget.dart).
     child: ScreenUtilInit(
-      designSize: KuteLayout.designSizeFor(size),
+      designSize: const Size(430, 932),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (_, __) => MaterialApp.router(

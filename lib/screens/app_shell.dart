@@ -40,9 +40,8 @@ import 'package:kute/providers/nav_bar_visibility_provider.dart';
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
 import 'package:kute/models/settings_model.dart' show WalletConfig;
-import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/shell_wallet_provider.dart'
-    show shellVenueOwnerProvider, shellWalletProvider;
+    show shellVenueOwnerProvider;
 import 'package:kute/screens/home/components/kute_top_nav_bar.dart';
 import 'package:kute/screens/home/shell_venue_tabs.dart'
     show shellDrawsPredictionsTab, shellDrawsTradingTab, shellShowsUsdTab;
@@ -224,15 +223,10 @@ class AppShell extends ConsumerStatefulWidget {
   /// The branch navigators, one per tab, laid out in the [PageView].
   final List<Widget> children;
 
-  /// When the spending branch supplies its own header, its input also owns
-  /// horizontal drags. A shell with a plain branch keeps the tab strip.
-  final bool hasHomeComposer;
-
   const AppShell({
     super.key,
     required this.navigationShell,
     required this.children,
-    this.hasHomeComposer = true,
   });
 
   @override
@@ -572,19 +566,8 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     _reduceMotion = KuteMotion.reduce(context);
+    final swipes = _swipes = KuteLayout.isCompact(context);
     final int currentIndex = widget.navigationShell.currentIndex;
-    final spendingHome = widget.hasHomeComposer &&
-        _kShellTabs[currentIndex] == ActiveNavTab.home &&
-        ref.watch(shellWalletProvider) == null &&
-        ref.watch(settingsProvider
-            .select((s) => s.activeWallet?.isSparkWallet == true));
-    final dashboard = spendingHome &&
-        widget.navigationShell.shellRouteContext.routerState.uri
-                .queryParameters['tab'] ==
-            'activity';
-    // The command surface owns its header, drawer and horizontal text selection.
-    final intentHome = spendingHome && !dashboard;
-    final swipes = _swipes = !intentHome && KuteLayout.isCompact(context);
     // An Investments pill change while that tab is on screen swaps the
     // venue sockets over, the way a tab change does.
     ref.listen(investmentsTabProvider, (_, __) {
@@ -684,28 +667,16 @@ class _AppShellState extends ConsumerState<AppShell>
           // The ONE persistent top nav bar. Reads the shell's current index
           // for its active tab, routes taps back through [_selectTab] (not
           // `context.go`) so the branch switches without a remount.
-          if (!intentHome)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Row(
-                children: [
-                  if (dashboard)
-                    SafeArea(
-                      bottom: false,
-                      child: BackButton(onPressed: () => context.go('/home')),
-                    ),
-                  Expanded(
-                    child: KuteTopNavBar(
-                      activeTab: _kShellTabs[currentIndex],
-                      onSelectTab: _selectTab,
-                      pagePosition: _page,
-                    ),
-                  ),
-                ],
-              ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: KuteTopNavBar(
+              activeTab: _kShellTabs[currentIndex],
+              onSelectTab: _selectTab,
+              pagePosition: _page,
             ),
+          ),
         ],
       ),
     );

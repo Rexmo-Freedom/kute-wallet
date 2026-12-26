@@ -1,7 +1,6 @@
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
-import 'package:kute/screens/home/intent_home.dart';
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart';
 import 'package:kute/theme/kute_motion.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
@@ -495,13 +494,6 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
 
     final bool needsBackup =
         ref.watch(pendingSpendingWalletBackupProvider) != null;
-    if (activeWallet.isSparkWallet && homeActivityRequest(context) == null) {
-      return IntentHome(
-        wallet: activeWallet,
-        needsBackup: needsBackup,
-        onRefresh: _handleRefresh,
-      );
-    }
     final bool isEuropeanUser = country != null &&
         ['AT', 'BE', 'DE', 'ES', 'FR', 'IT', 'NL', 'PT'].contains(country);
 
