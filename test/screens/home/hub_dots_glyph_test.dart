@@ -1,8 +1,4 @@
-// The top bar's hub glyph: a rounded "+" with a gear badge. It paints in
-// light and dark at any pixel ratio; the two swap prominence (the gear
-// grows in, a hold, then the "+" again) when it appears and then now and
-// then, a quick swap on each press, nothing ticking in between; it holds still under Reduce Motion,
-// while its tickers are off and (for new plays) while a route covers it.
+// The four-dot hub icon keeps its idle pulse, press and reduced motion.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +25,7 @@ Widget _app({
           child: TickerMode(
             enabled: ticking,
             child: Center(
-              child: HubPlusGearGlyph(
+              child: HubDotsGlyph(
                 color: context.colors.textPrimary,
                 pressed: pressed,
                 interval: interval,
@@ -42,11 +38,23 @@ Widget _app({
 
 AnimationController _controller(WidgetTester tester) => tester
     .widget<AnimatedBuilder>(find.descendant(
-        of: find.byType(HubPlusGearGlyph),
+        of: find.byType(HubDotsGlyph),
         matching: find.byType(AnimatedBuilder)))
     .animation as AnimationController;
 
 void main() {
+  testWidgets('the resting hub shows four dots in a square', (tester) async {
+    await tester.pumpWidget(_app(reduce: true));
+    expect(
+      find.byType(HubDotsGlyph),
+      paints
+        ..circle(x: 7, y: 7, radius: 3)
+        ..circle(x: 7, y: 17, radius: 3)
+        ..circle(x: 17, y: 7, radius: 3)
+        ..circle(x: 17, y: 17, radius: 3),
+    );
+  });
+
   testWidgets('paints every frame in light and dark at 1x, 2x and 3x',
       (tester) async {
     for (final dark in [false, true]) {
@@ -54,7 +62,7 @@ void main() {
         tester.view.devicePixelRatio = dpr;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(_app(dark: dark));
-        expect(tester.getSize(find.byType(HubPlusGearGlyph)),
+        expect(tester.getSize(find.byType(HubDotsGlyph)),
             const Size.square(24));
         for (var ms = 0; ms <= 1800; ms += 50) {
           await tester.pump(const Duration(milliseconds: 50));
@@ -70,7 +78,7 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pump();
     expect(_controller(tester).isAnimating, isTrue);
-    // One swap and back, under two seconds.
+    // One pulse and back, under two seconds.
     expect(_controller(tester).duration, const Duration(milliseconds: 1700));
     await tester.pump(const Duration(milliseconds: 850));
     expect(_controller(tester).isAnimating, isTrue);
@@ -83,7 +91,7 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
-  testWidgets('a press plays a quick swap', (tester) async {
+  testWidgets('a press plays a quick pulse', (tester) async {
     final pressed = _Ping();
     addTearDown(pressed.dispose);
     await tester.pumpWidget(_app(pressed: pressed));
@@ -104,7 +112,7 @@ void main() {
     await tester.pumpWidget(_app(reduce: true, pressed: pressed));
     expect(
         find.descendant(
-            of: find.byType(HubPlusGearGlyph),
+            of: find.byType(HubDotsGlyph),
             matching: find.byType(AnimatedBuilder)),
         findsNothing);
     pressed.ping();
@@ -139,7 +147,7 @@ void main() {
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
-            child: HubPlusGearGlyph(color: context.colors.textPrimary),
+            child: HubDotsGlyph(color: context.colors.textPrimary),
           ),
         ),
       ),

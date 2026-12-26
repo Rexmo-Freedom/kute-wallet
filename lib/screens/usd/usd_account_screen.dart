@@ -195,6 +195,7 @@
 // phone, MEDIUM and the stacked Overview of a narrow EXPANDED window are
 // untouched.
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'dart:async' show unawaited;
@@ -320,7 +321,7 @@ enum InvestmentsTab {
   activity('activity', Icons.receipt_long_rounded),
   investing('investing', Icons.trending_up_rounded),
   predictions('predictions', Icons.donut_large_rounded),
-  positions('positions', Icons.pie_chart_rounded);
+  positions('positions', BootstrapIcons.bar_chart);
 
   const InvestmentsTab(this.key, this.icon);
 
@@ -2010,7 +2011,7 @@ class UsdAccountActionBar extends ConsumerWidget {
   /// activity" as a pill, the same `quick_action_tapped` `portfolio` the
   /// bar sends (the pill reports [portfolioActionId] from its source).
   static KuteDockAction portfolioAction(BuildContext context) => KuteDockAction(
-        icon: Icons.pie_chart_outline_rounded,
+        icon: BootstrapIcons.bar_chart,
         label: context.l10n.walletPortfolioAction,
         trackingId: portfolioActionId,
         onTap: () => openPortfolioScreen(context),
@@ -2030,22 +2031,22 @@ class UsdAccountActionBar extends ConsumerWidget {
         // "Move" (founder, 25 November 2026: "make sure swap button in
         // dollars is called move"), in each language's own (moveVerb).
         KuteDockAction(
-          icon: Icons.swap_horiz_rounded,
+          icon: BootstrapIcons.arrow_left_right,
           label: context.l10n.moveVerb,
           trackingId: 'swap',
           onTap: () => swap(context),
         ),
-        // The plain receive arrow, moving as the hub's "+" does (founder,
+        // The plain receive arrow, moving like the hub dots (founder,
         // 7 November 2026; receive_arrow_glyph.dart).
         KuteDockAction(
-          icon: Icons.south_west_rounded,
+          icon: BootstrapIcons.arrow_down_left,
           glyph: receiveArrowGlyph,
           label: context.l10n.receive,
           trackingId: 'receive',
           onTap: () => receive(context),
         ),
         KuteDockAction(
-          icon: Icons.north_east_rounded,
+          icon: BootstrapIcons.arrow_up_right,
           label: context.l10n.send,
           trackingId: 'send',
           // The Receive sheet, turned around (usd_withdraw_screen.dart):

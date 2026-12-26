@@ -1,3 +1,4 @@
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
@@ -1447,12 +1448,12 @@ class _HomeActions extends ConsumerWidget {
     // The Predictions (USDC) card: Deposit · Portfolio · Withdraw.
     return KuteCompactActions(source: source, actions: [
       KuteDockAction(
-          icon: Icons.south_west_rounded,
+          icon: BootstrapIcons.arrow_down_left,
           label: context.l10n.deposit,
           trackingId: 'deposit',
           onTap: () => fundPredictions(true)),
       KuteDockAction(
-          icon: Icons.pie_chart_rounded,
+          icon: BootstrapIcons.bar_chart,
           label: context.l10n.walletPortfolioAction,
           trackingId: 'portfolio',
           strongIcon: true,
@@ -1462,7 +1463,7 @@ class _HomeActions extends ConsumerWidget {
                   builder: (_) => const KuteFormColumn(
                       child: OpenInvestmentsScreen(source: 'home'))))),
       KuteDockAction(
-          icon: Icons.north_east_rounded,
+          icon: BootstrapIcons.arrow_up_right,
           label: context.l10n.withdraw,
           trackingId: 'withdraw',
           onTap: () => fundPredictions(false)),

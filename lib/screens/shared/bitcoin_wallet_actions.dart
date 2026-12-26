@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:kute/screens/scanner/scanner_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,13 +57,13 @@ bool _pinBitcoinWallet(
 /// top, then Another crypto. A
 /// watch-only or hardware wallet has no Dollars and nothing to receive
 /// another coin into, so its Receive opens the QR itself. Every Receive
-/// wears the plain receive arrow, moving as the hub's "+" does
+/// wears the plain receive arrow, moving like the hub dots
 /// ([ReceiveArrowGlyph]).
 List<KuteDockAction> bitcoinWalletDockActions(
     BuildContext context, WidgetRef ref, WalletConfig wallet) {
   return [
     KuteDockAction(
-      icon: Icons.south_west_rounded,
+      icon: BootstrapIcons.arrow_down_left,
       glyph: receiveArrowGlyph,
       label: context.l10n.receive,
       trackingId: 'receive',
@@ -77,7 +78,7 @@ List<KuteDockAction> bitcoinWalletDockActions(
       },
     ),
     KuteDockAction(
-      icon: Icons.north_east_rounded,
+      icon: BootstrapIcons.arrow_up_right,
       label: context.l10n.send,
       trackingId: 'send',
       onTap: wallet.isExternalAddress || wallet.isSigner
@@ -195,7 +196,7 @@ List<KuteDockAction> bitcoinHomeDockActions(
 KuteDockAction bitcoinScanDockAction(
     BuildContext context, WidgetRef ref, WalletConfig wallet) {
   return KuteDockAction(
-    icon: Icons.qr_code_scanner_rounded,
+    icon: Icons.crop_free_rounded,
     label: context.l10n.scan,
     trackingId: 'scan',
     onTap: () {
@@ -229,7 +230,7 @@ class BitcoinWalletPrimaryActions extends ConsumerWidget {
     // not on offer ([openBitcoinPurchase]).
     final scan = PoolHeaderShortcut(
       label: context.l10n.scan,
-      icon: Icons.qr_code_scanner_rounded,
+      icon: Icons.crop_free_rounded,
       showLabel: false,
       onTap: () {
         TrackingService.quickAction('scan', source: source);

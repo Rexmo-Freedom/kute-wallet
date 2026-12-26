@@ -7,10 +7,7 @@
 // occupy the whole top bar"): the wallet list, switch wallet and Add wallet,
 // Notifications in its header and a Settings row. For any other wallet its
 // tab chips ([ServiceTabStrip]) fill the row up to the button in the same way.
-// Its glyph is a rounded "+" with a small gear badge at its lower right
-// (owner decision October 2026: one glyph for "add" and "settings", the two
-// jobs behind it; it is the only door to the hub on the shell, and a pushed
-// wallet screen opens the hub from its name).
+// Four dots open the hub. Pushed wallet screens open it from the wallet name.
 // Mounted at the TOP of the shell so the tabs are always visible and
 // consistent across screens; the bottom is the dock.
 //
@@ -124,7 +121,7 @@ class KuteTopNavBar extends ConsumerWidget {
                 ),
               ),
               if (!centred) SizedBox(width: 12.w),
-              // The ONE trailing button: the +-and-gear into the Financial
+              // The ONE trailing button: the four-dot into the Financial
               // hub.
               SizedBox(
                 width: slot,
@@ -646,7 +643,7 @@ class _KuteLockup extends StatelessWidget {
   }
 }
 
-/// The Financial hub door: the "+"-with-a-gear glyph ([HubPlusGearGlyph])
+/// The Financial hub door: the four-dot glyph ([HubDotsGlyph])
 /// in the neutral square chip (founder, 8 November 2026: "should be square
 /// like it was before"), right of the tab strip. It opens the hub sheet: wallets and Add wallet, with
 /// Settings and Notifications side by side in its header. The
@@ -662,7 +659,7 @@ class _FinancialHubButton extends StatefulWidget {
 }
 
 class _FinancialHubButtonState extends State<_FinancialHubButton> {
-  /// Pinged on each press, so the glyph's gear turns a quick tooth.
+  /// Pinged on each press, so the dots pulse.
   final _pressed = _Ping();
 
   @override
@@ -722,7 +719,7 @@ class _FinancialHubButtonState extends State<_FinancialHubButton> {
                       ]
                     : null,
               ),
-              child: HubPlusGearGlyph(
+              child: HubDotsGlyph(
                   color: c.textPrimary, size: 24.sp, pressed: _pressed),
             ),
           ),
@@ -736,59 +733,29 @@ class _Ping extends ChangeNotifier {
   void ping() => notifyListeners();
 }
 
-/// One play of the hub glyph, a swap of prominence: the gear grows and
-/// moves in towards the centre (turning a tooth) while the "+" shrinks
-/// back to the top left, it holds there, then they swap back (the gear
-/// turning another tooth) to the rest frame. As fractions of the play:
-/// the swap in ends at [_kHubInEnd], the swap back starts at
-/// [_kHubOutStart].
+/// The dots move slightly inward, hold, then return to the grid.
 const int _kHubBeatMs = 1700;
 const double _kHubInEnd = 650 / 1700;
 const double _kHubOutStart = 1050 / 1700;
 
-/// A press: the same swap, quickly.
+/// A press: the same pulse, quickly.
 const int _kHubPressMs = 500;
 const double _kHubPressInEnd = 190 / 500;
 const double _kHubPressOutStart = 280 / 500;
 
-/// How prominent the gear is at [v] (0..1 through a play): 0 at rest, 1
+/// How far the dots move inward at [v] (0..1 through a play): 0 at rest, 1
 /// while held, eased in and out between.
-double _hubSwap(double v, double inEnd, double outStart) {
+double _hubPulse(double v, double inEnd, double outStart) {
   if (v <= 0 || v >= 1) return 0;
   if (v < inEnd) return Curves.easeInOut.transform(v / inEnd);
   if (v <= outStart) return 1;
   return 1 - Curves.easeInOut.transform((v - outStart) / (1 - outStart));
 }
 
-/// The gear's turn at [v], in teeth: one on the way in, one on the way
-/// back, so it ends where it began (six teeth, 60° a tooth).
-double _hubTurn(double v, double inEnd, double outStart) {
-  if (v <= 0 || v >= 1) return 0;
-  if (v < inEnd) return Curves.easeInOut.transform(v / inEnd);
-  if (v <= outStart) return 1;
-  return 1 + Curves.easeInOut.transform((v - outStart) / (1 - outStart));
-}
-
-/// One glyph for the hub's two jobs: a thick rounded "+" (add) with a
-/// small solid gear badge over its lower-right (settings), the gear in a
-/// cut-out ring so the two shapes stay apart. On the 24-unit grid of the
-/// app's rounded header icons with 2-unit strokes; painted in device
-/// pixels so the plus lands on whole pixels, and the cut-out is cleared
-/// rather than filled, so the chip's own colour shows through in light
-/// and dark. Takes [color] straight from the theme.
-///
-/// Motion is a short beat, not a loop: when it appears and then once every
-/// [interval], the two swap prominence ([_kHubBeatMs]): the gear grows in
-/// towards the centre, turning, as the "+" shrinks back to the top left;
-/// a hold; then they swap back. Each press plays a quick swap
-/// ([_kHubPressMs], via [pressed]). The gear keeps its cut-out ring at
-/// every frame, so the two never merge. Nothing ticks in between. No new play
-/// starts while another route covers this one (one in flight finishes;
-/// coming back into view plays once), and it holds still while the app is
-/// in the background, while its tickers are off, and for good under
-/// Reduce Motion.
-class HubPlusGearGlyph extends StatefulWidget {
-  const HubPlusGearGlyph({
+/// Four dots for the hub. Keep the existing press, idle and reduced-motion
+/// timing on the same button.
+class HubDotsGlyph extends StatefulWidget {
+  const HubDotsGlyph({
     super.key,
     required this.color,
     this.size = 24,
@@ -806,10 +773,10 @@ class HubPlusGearGlyph extends StatefulWidget {
   final Duration interval;
 
   @override
-  State<HubPlusGearGlyph> createState() => _HubPlusGearGlyphState();
+  State<HubDotsGlyph> createState() => _HubDotsGlyphState();
 }
 
-class _HubPlusGearGlyphState extends State<HubPlusGearGlyph>
+class _HubDotsGlyphState extends State<HubDotsGlyph>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
   Timer? _next;
@@ -818,7 +785,7 @@ class _HubPlusGearGlyphState extends State<HubPlusGearGlyph>
   bool _covered = false;
   bool _foreground = true;
 
-  /// Whether the play in flight is a press (gear only, quick).
+  /// Whether the play in flight is a quick press.
   bool _press = false;
 
   bool get _halted => _reduce || _tickerOff || !_foreground;
@@ -840,7 +807,7 @@ class _HubPlusGearGlyphState extends State<HubPlusGearGlyph>
   }
 
   @override
-  void didUpdateWidget(HubPlusGearGlyph old) {
+  void didUpdateWidget(HubDotsGlyph old) {
     super.didUpdateWidget(old);
     if (old.pressed != widget.pressed) {
       old.pressed?.removeListener(_onPressed);
@@ -917,28 +884,22 @@ class _HubPlusGearGlyphState extends State<HubPlusGearGlyph>
 
   @override
   Widget build(BuildContext context) {
-    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
     final size = Size.square(widget.size);
     if (_reduce) {
-      return CustomPaint(
-          size: size, painter: _HubPlusGearPainter(widget.color, dpr));
+      return CustomPaint(size: size, painter: _HubDotsPainter(widget.color));
     }
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          var swap = 0.0, turn = 0.0;
-          if (_controller.isAnimating) {
-            final v = _controller.value;
-            final inEnd = _press ? _kHubPressInEnd : _kHubInEnd;
-            final outStart = _press ? _kHubPressOutStart : _kHubOutStart;
-            swap = _hubSwap(v, inEnd, outStart);
-            turn = _hubTurn(v, inEnd, outStart);
-          }
+          final pulse = _hubPulse(
+            _controller.value,
+            _press ? _kHubPressInEnd : _kHubInEnd,
+            _press ? _kHubPressOutStart : _kHubOutStart,
+          );
           return CustomPaint(
             size: size,
-            painter:
-                _HubPlusGearPainter(widget.color, dpr, swap: swap, turn: turn),
+            painter: _HubDotsPainter(widget.color, pulse),
           );
         },
       ),
@@ -946,133 +907,26 @@ class _HubPlusGearGlyphState extends State<HubPlusGearGlyph>
   }
 }
 
-class _HubPlusGearPainter extends CustomPainter {
-  const _HubPlusGearPainter(this.color, this.dpr,
-      {this.swap = 0, this.turn = 0});
+class _HubDotsPainter extends CustomPainter {
+  const _HubDotsPainter(this.color, [this.pulse = 0]);
 
   final Color color;
-  final double dpr;
-
-  /// How prominent the gear is: 0 the rest frame (big "+", gear badge),
-  /// 1 the swap held (big gear, small "+" at the top left).
-  final double swap;
-
-  /// How many teeth (60° each) the gear has turned.
-  final double turn;
-
-  // On the 24-unit grid, at rest: the plus about (11, 11), arms 7 either
-  // way, 2-unit strokes; the gear badge about (18.5, 18.5), six teeth,
-  // its cut-out and its hole. Held: the plus about (4, 4), arms 2.8,
-  // 1.6-unit strokes, and the gear about (13.5, 13.5) at [_gearBig] times
-  // its size, its cut-out clear of the plus, so neither covers the other.
-  static const double _plus = 11;
-  static const double _arm = 7;
-  static const double _stroke = 2;
-  static const double _plusSmall = 4;
-  static const double _armSmall = 2.8;
-  static const double _strokeSmall = 1.6;
-  static const double _gear = 18.5;
-  static const double _gearIn = 13.5;
-  static const double _gearBig = 9 / 5.4;
-  static const int _teeth = 6;
-  static const double _tip = 5.4;
-  static const double _root = 4.1;
-  static const double _tipHalf = 0.26; // radians either side of a tooth
-  static const double _rootHalf = 0.3;
-  static const double _gap = 1.5;
-  static const double _hole = 1.7;
-
-  /// The filled gear, centred on [centre], [k] device px a unit, turned
-  /// [rotation] radians.
-  static Path _gearPath(Offset centre, double k, double rotation) {
-    final rTip = _tip * k, rRoot = _root * k;
-    Offset polar(double r, double a) =>
-        centre + Offset(r * math.cos(a), r * math.sin(a));
-    const pitch = 2 * math.pi / _teeth;
-    // Half a pitch off vertical: a gap at the top, as the candidate sat.
-    final start = -math.pi / 2 + pitch / 2 + rotation;
-    final tipRect = Rect.fromCircle(center: centre, radius: rTip);
-    final rootRect = Rect.fromCircle(center: centre, radius: rRoot);
-    final gear = Path();
-    for (var i = 0; i < _teeth; i++) {
-      final a = start + i * pitch;
-      if (i == 0) {
-        final p0 = polar(rRoot, a - _rootHalf);
-        gear.moveTo(p0.dx, p0.dy);
-      } else {
-        gear.arcTo(
-            rootRect, a - pitch + _rootHalf, pitch - 2 * _rootHalf, false);
-      }
-      final up = polar(rTip, a - _tipHalf);
-      gear.lineTo(up.dx, up.dy);
-      gear.arcTo(tipRect, a - _tipHalf, 2 * _tipHalf, false);
-      final down = polar(rRoot, a + _rootHalf);
-      gear.lineTo(down.dx, down.dy);
-    }
-    gear.arcTo(rootRect, start + (_teeth - 1) * pitch + _rootHalf,
-        pitch - 2 * _rootHalf, false);
-    gear.close();
-    return gear;
-  }
+  final double pulse;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(1 / dpr);
-    // Device pixels per grid unit; the grid centred in the square.
-    final side = size.shortestSide * dpr;
-    final k = side / 24;
-    canvas.translate(((size.width * dpr - side) / 2).roundToDouble(),
-        ((size.height * dpr - side) / 2).roundToDouble());
-
-    // A layer, so the gear's cut-out clears the plus to the chip beneath.
-    canvas.saveLayer(Rect.fromLTWH(-k, -k, 26 * k, 26 * k), Paint());
-
-    double lerp(double a, double b) => a + (b - a) * swap;
-
-    // The plus: a whole number of device pixels wide, centred so both
-    // strokes' edges land on pixel boundaries, at every frame.
-    final w = math.max(1, (lerp(_stroke, _strokeSmall) * k).round()).toDouble();
-    double onGrid(double v) =>
-        w % 2 == 0 ? v.roundToDouble() : (v - 0.5).roundToDouble() + 0.5;
-    final at = lerp(_plus, _plusSmall) * k;
-    final pc = Offset(onGrid(at), onGrid(at));
-    final arm = (lerp(_arm, _armSmall) * k).roundToDouble();
-    final pen = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    canvas.drawLine(pc - Offset(arm, 0), pc + Offset(arm, 0), pen);
-    canvas.drawLine(pc - Offset(0, arm), pc + Offset(0, arm), pen);
-
-    // The gear in its cut-out (a fixed-width ring at every size), and its
-    // hole.
-    final g = lerp(_gear, _gearIn) * k;
-    final gc = Offset(g, g);
-    final gk = k * lerp(1, _gearBig);
-    final badge = _gearPath(gc, gk, turn * 2 * math.pi / _teeth);
-    final clear = Paint()..blendMode = BlendMode.clear;
-    canvas.drawPath(badge, clear);
-    canvas.drawPath(
-        badge,
-        Paint()
-          ..blendMode = BlendMode.clear
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = _gap * 2 * k);
-    canvas.drawPath(badge, Paint()..color = color);
-    canvas.drawCircle(gc, _hole * gk, clear);
-
-    canvas.restore(); // layer
-    canvas.restore();
+    final ink = Paint()..color = color;
+    final center = size.center(Offset.zero);
+    final unit = size.shortestSide / 24;
+    final offset = (5 - pulse) * unit;
+    for (final dx in [-offset, offset]) {
+      for (final dy in [-offset, offset]) {
+        canvas.drawCircle(center + Offset(dx, dy), 3 * unit, ink);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _HubPlusGearPainter old) =>
-      old.color != color ||
-      old.dpr != dpr ||
-      old.swap != swap ||
-      old.turn != turn;
+  bool shouldRepaint(_HubDotsPainter old) =>
+      color != old.color || pulse != old.pulse;
 }

@@ -116,7 +116,7 @@ Future<(FakeScannerCameras, GoRouter)> _pump(WidgetTester tester,
 }
 
 Future<void> _openScanner(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
+  await tester.tap(find.byIcon(Icons.crop_free_rounded));
   await tester.pumpAndSettle();
 }
 

@@ -1,3 +1,4 @@
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -44,14 +45,14 @@ class LedgerAccountActionBar extends ConsumerWidget {
         : [
             if (onPortfolio)
               KuteDockAction(
-                icon: Icons.south_west_rounded,
+                icon: BootstrapIcons.arrow_down_left,
                 label: l10n.deposit,
                 trackingId: 'deposit',
                 onTap: funding.deposit,
               )
             else
               KuteDockAction(
-                icon: Icons.pie_chart_rounded,
+                icon: BootstrapIcons.bar_chart,
                 label: l10n.walletPortfolioAction,
                 trackingId: 'portfolio',
                 solid: true,
@@ -62,7 +63,7 @@ class LedgerAccountActionBar extends ConsumerWidget {
                         : InvestmentsProduct.trading),
               ),
             KuteDockAction(
-              icon: Icons.north_east_rounded,
+              icon: BootstrapIcons.arrow_up_right,
               label: l10n.withdraw,
               trackingId: 'withdraw',
               onTap: funding.withdraw,

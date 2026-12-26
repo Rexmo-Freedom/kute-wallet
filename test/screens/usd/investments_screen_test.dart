@@ -29,6 +29,7 @@
 // pinned bar with a small copy of the total and a chevron that brings
 // everything back, as does scrolling to the very top.
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -529,9 +530,9 @@ void main() {
         ['buy_dollars', 'swap', 'receive', 'send']);
     expect(actions.map((a) => a.icon), [
       Icons.attach_money_rounded,
-      Icons.swap_horiz_rounded,
-      Icons.south_west_rounded,
-      Icons.north_east_rounded
+      BootstrapIcons.arrow_left_right,
+      BootstrapIcons.arrow_down_left,
+      BootstrapIcons.arrow_up_right
     ]);
     expect(find.text(l10n.receive), findsOneWidget);
     expect(find.text(l10n.send), findsOneWidget);
