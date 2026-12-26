@@ -49,7 +49,8 @@ class PortfolioEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => KuteDockClearance(
         child: Center(
           child: SingleChildScrollView(
-            child: NoActivityState(title: title, cycles: 3),
+            child: NoActivityState(
+              scene: SalIdleScene.positions, title: title, cycles: 3),
           ),
         ),
       );
@@ -88,6 +89,7 @@ class PortfolioSectionEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NoActivityState(
+        scene: SalIdleScene.positions,
         padding: EdgeInsets.symmetric(horizontal: 24.w),
         title: title,
         cycles: 3,

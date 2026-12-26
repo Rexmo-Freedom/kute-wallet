@@ -311,7 +311,7 @@ class KuteSearchAnchor {
   const KuteSearchAnchor({
     required this.rect,
     required this.label,
-    this.clip = 'idle',
+    this.clip = 'search',
     this.button = false,
     this.now,
   });

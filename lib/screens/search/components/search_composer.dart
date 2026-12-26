@@ -327,7 +327,7 @@ class KuteSearchFieldLine extends StatelessWidget {
     required this.label,
     required this.height,
     this.surfaceKey,
-    this.clip = 'idle',
+    this.clip = 'search',
     this.focused = false,
     this.onTap,
     this.onFocusChange,

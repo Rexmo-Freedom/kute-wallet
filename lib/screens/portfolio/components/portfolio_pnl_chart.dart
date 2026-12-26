@@ -350,6 +350,7 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
             : Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.h),
                 child: NoActivityState(
+                  scene: SalIdleScene.history,
                   key: const ValueKey('statistics-pnl-no-history'),
                   title: l10n.pnlNoHistoryTitle,
                   subtitle: l10n.pnlChartNoHistory,

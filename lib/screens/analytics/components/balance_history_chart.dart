@@ -178,6 +178,7 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
     // chart's own caption.
     if (!hasHistory) {
       return NoActivityState(
+        scene: SalIdleScene.history,
         key: const ValueKey('balance-chart-no-history'),
         title: l10n.balanceNoHistoryTitle,
         subtitle: l10n.balanceNoHistorySub,

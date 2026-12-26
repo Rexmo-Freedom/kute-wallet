@@ -764,6 +764,7 @@ class _BalancesOverviewState extends State<BalancesOverview> {
               key: const ValueKey('portfolio-balance-no-positions'),
               padding: EdgeInsets.symmetric(vertical: 24.h),
               child: NoActivityState(
+                  scene: SalIdleScene.positions,
                   title: l10n.portfolioNoOpenPositions,
                   cycles: 3,
                   compact: true),

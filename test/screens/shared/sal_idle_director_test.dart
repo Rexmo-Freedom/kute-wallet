@@ -117,6 +117,48 @@ Future<List<(int, String)>> _watch(WidgetTester tester, Duration span) async {
 void main() {
   tearDown(SalSpriteCache.debugReset);
 
+  for (final scene in [
+    SalIdleScene.activity,
+    SalIdleScene.welcome,
+    SalIdleScene.positions,
+    SalIdleScene.history,
+  ]) {
+    testWidgets('${scene.name} opens in motion and changes gesture',
+        (tester) async {
+      _stage(names: scene.clips);
+      await tester.pumpWidget(_app(SalIdleDirector(
+        scene: scene,
+        size: 160,
+        minGap: const Duration(seconds: 1),
+        maxGap: const Duration(seconds: 1),
+        fallback: const SizedBox(),
+      )));
+      await tester.pump();
+      expect(_clip(tester), scene.clips.first);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_drawn(tester)!.frame, greaterThan(0));
+      final beats = await _watch(tester, const Duration(seconds: 4));
+      expect(beats, isNotEmpty);
+      expect(beats.first.$2, isNot(scene.clips.first));
+      expect(scene.clips, contains(beats.first.$2));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('empty activity keeps its magnifier still under Reduce Motion',
+      (tester) async {
+    _stage(names: SalIdleScene.activity.clips);
+    await tester.pumpWidget(_app(const SalIdleDirector(
+      scene: SalIdleScene.activity,
+      size: 160,
+      fallback: SizedBox(),
+    ), reduce: true));
+    await tester.pump(const Duration(seconds: 20));
+    expect(_clip(tester), 'body_search');
+    expect(_drawn(tester)!.frame, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
       'still in the hero pose: nothing moves until the first beat, 8–15 s '
       'in', (tester) async {

@@ -1267,17 +1267,27 @@ const List<String> kSalIdleBeats = [
   'hero_stretch',
 ];
 
-/// The empty states' Sal (see the file header): still in the hero pose, a
-/// beat every [minGap]–[maxGap], sleep after [sleepAfter] without a
-/// pointer anywhere, wake on the next one. One [SalSprite] for all of it:
-/// a beat takes the screen from the held pose with the 120 ms dissolve and
-/// holds its own last frame (the hero pose again), and the beats are
-/// decoded once on mount.
+/// The first clip sets the mood immediately. Later gestures are chosen
+/// without repeating the last one. The standard scene starts at rest.
+enum SalIdleScene {
+  standard(kSalIdleBeats),
+  activity(['body_search', 'body_think', 'body_nod']),
+  welcome(['body_wag', 'body_think', 'body_nod']),
+  positions(['body_nod', 'body_search', 'body_think']),
+  history(['body_think', 'body_search', 'body_shake_no']);
+
+  const SalIdleScene(this.clips);
+  final List<String> clips;
+}
+
+/// One sprite switches between gestures, sleep and wake. The web reads
+/// only the current sheet and the upcoming gesture while awake.
 class SalIdleDirector extends StatefulWidget {
   const SalIdleDirector({
     super.key,
     required this.size,
     required this.fallback,
+    this.scene = SalIdleScene.standard,
     this.minGap = const Duration(seconds: 8),
     this.maxGap = const Duration(seconds: 15),
     this.sleepAfter = const Duration(seconds: 60),
@@ -1288,6 +1298,7 @@ class SalIdleDirector extends StatefulWidget {
 
   /// What [SalSprite] draws when the hero sheet itself is missing.
   final Widget fallback;
+  final SalIdleScene scene;
   final Duration minGap;
   final Duration maxGap;
   final Duration sleepAfter;
@@ -1348,6 +1359,11 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
     _density = SalSpriteCache.densityFor(dpr);
     if (!_started) {
       _started = true;
+      if (widget.scene != SalIdleScene.standard) {
+        _clip = widget.scene.clips.first;
+        _last = _clip;
+        _phase = _DirectorPhase.beat;
+      }
       unawaited(_loadPool());
     }
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -1358,7 +1374,7 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
       _onScreen = onScreen;
       if (reduce) {
         _phase = _DirectorPhase.rest;
-        _clip = kSalHeroLoop;
+        _clip = widget.scene.clips.first;
         SalSpotlight.release(this);
       }
       _liveChanged(wasLive);
@@ -1392,7 +1408,7 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
 
   Future<void> _loadPool() async {
     final names = <String>[];
-    for (final c in kSalIdleBeats) {
+    for (final c in widget.scene.clips) {
       if (await SalSpriteCache.exists(c)) names.add(c);
     }
     final sleep = await SalSpriteCache.exists(kSalHeroSleep);
@@ -1403,20 +1419,23 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
       _hasSleep = sleep;
       _hasWake = wake;
     });
+    if (_live && _phase == _DirectorPhase.beat &&
+        !SalSpotlight.heldByOther(this)) {
+      SalSpotlight.hold(this);
+    }
     _armNext();
     _armSleep();
-    // The web decodes only the hero loop now (what he shows first); every
+    // The web decodes only the opening clip now (what he shows first); every
     // other sheet is read ahead of when it plays ([_armNext], [_armSleep],
     // [_sleep]) and given up by the cap when it is not, so the page never
     // holds all five at once (see the file header).
     if (SalSpriteCache.webLimits) {
-      unawaited(SalSpriteCache.warm([kSalHeroLoop], _density));
+      unawaited(SalSpriteCache.warm([_clip], _density));
       return;
     }
     // The beats decoded once, now, so no beat ever waits on a read; a
     // clip that cannot be read leaves the pool here and now.
     unawaited(SalSpriteCache.warm([
-      kSalHeroLoop,
       ...names,
       if (sleep) kSalHeroSleep,
       if (wake) kSalHeroWake,
@@ -1455,7 +1474,7 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
   }
 
   /// Web: picks the beat the armed timer will play (never the same twice
-  /// in a row) and reads its sheet now, 8–15 s ahead of it.
+  /// in a row) and reads its sheet ahead of time.
   void _prepareNextBeat() {
     final choices = _pool.length > 1
         ? [for (final c in _pool) if (c != _last) c]
@@ -1581,7 +1600,7 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
     _armSleep();
   }
 
-  /// The beat played through: he holds its last frame (the hero pose)
+  /// The beat played through: he holds its last frame
   /// and the next one is timed from here. [back]: from a clip he cannot
   /// hold (asleep without a wake, a beat that cannot be read), the hero
   /// pose itself.
@@ -1634,6 +1653,12 @@ class _SalIdleDirectorState extends State<SalIdleDirector>
       clip: clip,
       cue: _cue,
       size: widget.size,
+      speed: switch (clip) {
+        kSalHeroSleep => .62,
+        'body_search' => .84,
+        'body_think' || 'body_wag' => .9,
+        _ => 1.0,
+      },
       loop: _phase == _DirectorPhase.sleeping ? null : false,
       paused: _phase == _DirectorPhase.rest,
       onComplete: playing ? _rest : null,

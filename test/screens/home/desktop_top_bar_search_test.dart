@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/providers/active_shell_tab_provider.dart'
@@ -102,6 +103,9 @@ void main() {
     expect(kuteTopBarMode.value, KuteTopBarMode.labels);
     expect(find.descendant(of: bar, matching: field), findsOneWidget);
     expect(button, findsNothing);
+    final sal = find.descendant(
+        of: field, matching: find.byKey(const ValueKey('kute-top-search-sal')));
+    expect(tester.widget<SalSprite>(sal).clip, 'search');
     final rect = tester.getRect(field);
     expect(rect.center.dx, moreOrLessEquals(1100, epsilon: 1));
     expect(rect.width, moreOrLessEquals(420, epsilon: 0.5));

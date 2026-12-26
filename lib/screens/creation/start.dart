@@ -291,11 +291,10 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                           width: 220.w,
                           height: 220.w,
                           child: Center(
-                            // The 3D Sal idling (he breathes, wags, blinks
-                            // and glances around); the rig until the
-                            // sheets exist.
-                            child: SalSprite(
-                              clip: 'body_idle',
+                            child: SalIdleDirector(
+                              scene: SalIdleScene.welcome,
+                              minGap: const Duration(seconds: 1),
+                              maxGap: const Duration(seconds: 3),
                               size: 160.w,
                               fallback: KuteDogIdle(size: 160.w),
                             ),
@@ -577,8 +576,10 @@ class _StartBrandSideState extends State<StartBrandSide>
                         width: box,
                         height: box,
                         child: Center(
-                          child: SalSprite(
-                            clip: 'body_idle',
+                          child: SalIdleDirector(
+                            scene: SalIdleScene.welcome,
+                            minGap: const Duration(seconds: 1),
+                            maxGap: const Duration(seconds: 3),
                             size: 160 * scale,
                             fallback: KuteDogIdle(size: 160 * scale),
                           ),

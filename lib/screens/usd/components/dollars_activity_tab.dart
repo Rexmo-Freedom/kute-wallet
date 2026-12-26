@@ -1132,6 +1132,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 NoActivityState(
+                  scene: SalIdleScene.positions,
                   padding: EdgeInsets.symmetric(horizontal: 24.w),
                   title: l10n.portfolioNoOpenPositions,
                   cycles: 3,

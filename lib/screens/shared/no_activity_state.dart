@@ -3,13 +3,8 @@
 // Portfolio view (Open, Orders, Activity, Statistics), each with its own
 // headline. Kept in one place so every surface stays identical.
 //
-// Sal is the 3D hero here (founder, 31 October 2026), calm (12 November
-// 2026; [SalIdleDirector], sal_sprite.dart): still in the hero pose, one
-// beat (a blink, a look around, a stretch) every 8–15 s while on screen,
-// asleep after a minute without a touch, awake on the next one. Until that
-// sheet exists he sits down and sits (`body_sit_down` → `body_sit`), and
-// the painted rig idles until any sheet exists. Quiet under Reduce
-// Motion.
+// Activity opens with Sal searching for transactions. Other surfaces
+// select a scene without changing the layout or the reduced-motion path.
 //
 // The Portfolio screen's three sections (Portfolio, P&L Charts, Activity)
 // all draw it the same way (founder, 1 November 2026: "empty states must
@@ -28,6 +23,8 @@ import 'package:kute/screens/shared/kute_dog_rig.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/kute_taglines.dart';
 import 'package:kute/theme/app_theme.dart';
+
+export 'package:kute/screens/shared/sal_sprite.dart' show SalIdleScene;
 
 class NoActivityState extends StatefulWidget {
   /// Outer padding around the GIF + text block. Defaults to the Home
@@ -52,8 +49,11 @@ class NoActivityState extends StatefulWidget {
   final double? salSize;
   final double? titleSize;
 
+  final SalIdleScene scene;
+
   const NoActivityState(
       {super.key,
+      this.scene = SalIdleScene.activity,
       this.padding,
       this.title,
       this.subtitle,
@@ -172,11 +172,11 @@ class _NoActivityStateState extends State<NoActivityState>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // The 3D Sal (founder, 31 October 2026): the hero loop with
-            // its one-shots, sleep and wake; until that sheet lands he
-            // sits down and sits (`body_sit`), and the rig idles until any
-            // sheet exists.
             SalIdleDirector(
+              key: ValueKey(widget.scene),
+              scene: widget.scene,
+              minGap: const Duration(seconds: 1),
+              maxGap: const Duration(seconds: 3),
               size: salSize,
               fallback: SalSprite.sequence(
                 first: 'body_sit_down',

@@ -1624,7 +1624,7 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
   /// The words and Sal's clip the field last wore under a context that
   /// says something (see [build]).
   String? _label;
-  String _clip = 'idle';
+  String _clip = 'search';
 
   @override
   Widget build(BuildContext context) {
@@ -1636,10 +1636,11 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
     final stack = ref.watch(kuteBarContextProvider);
     final top = kuteBarTop(stack);
     if (top == null || !top.hidden) {
-      _label = top != null && top.current && top.kind == KuteBarKind.search
-          ? top.label
-          : context.l10n.searchOrManageAi;
-      _clip = top?.clip ?? 'idle';
+      final search = top != null && top.current && top.kind == KuteBarKind.search
+          ? top
+          : null;
+      _label = search?.label ?? context.l10n.searchOrManageAi;
+      _clip = search?.clip ?? 'search';
     }
     final label = _label ?? context.l10n.searchOrManageAi;
     // The bar's own outlined buttons (KuteTopBarActions): their height,

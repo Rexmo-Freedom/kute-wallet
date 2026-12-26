@@ -1385,6 +1385,7 @@ class _SubTabEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NoActivityState(
+      scene: SalIdleScene.history,
       key: const ValueKey('statistics-empty'),
       title: text,
       compact: true,
