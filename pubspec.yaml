@@ -252,8 +252,6 @@ flutter:
     - lib/assets/kute_logo.png
     - lib/assets/kute_dog.svg
     - lib/assets/kute_dog_dark.svg
-    - lib/assets/kute_dog.gif
-    - lib/assets/kute_dog_dark.gif
     - lib/assets/sol.svg
     - lib/assets/sui-sui-logo.svg
     - lib/assets/trx.svg
@@ -315,15 +313,13 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  # Sal mark E (vector): the orange Sal head with the red band on white
-  # (#FFFFFF to #F3F5F8), full-bleed 1024 RGB. The 3D Sal stays for the splash
-  # and in-app art; the flat pixel Sal in kute_logo*.png stays for the
-  # notification icon.
+  # Sal in velvet. Use the cutout on the system dark background.
   image_path_android: "lib/assets/kute_icon.png"
   image_path_ios: "lib/assets/kute_icon.png"
+  image_path_ios_dark_transparent: "lib/assets/kute_icon_dark.png"
   remove_alpha_ios: true
   background_color_ios: "#FFFFFF"
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#FFF3DC"
   # the Sal head on transparent, already placed inside the 66dp safe circle
   # of the 108dp canvas, so no extra inset
   adaptive_icon_foreground: "lib/assets/kute_icon_adaptive_fg.png"
@@ -343,7 +339,7 @@ flutter_native_splash:
   # made iOS dark mode flash a white splash before booting into the black
   # app. Now light=white / dark=black on BOTH platforms + Android 12.
   color_dark_ios: "#000000"
-  # 3D Sal (full body, idle, Cycles render of the v5 rig). Lighting is baked,
+  # 3D Sal (first frame of the Blender hero animation). Lighting is baked,
   # so light and dark use the same render; both keys kept on purpose.
   image: lib/assets/sal/splash.png
   image_dark: lib/assets/sal/splash_dark.png
