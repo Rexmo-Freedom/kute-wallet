@@ -5,6 +5,9 @@ import 'package:kute/screens/shared/kute_bar_context.dart' show kuteBarScroll;
 import 'package:kute/providers/active_shell_tab_provider.dart'
     show ActiveNavTab, activeShellTabProvider;
 import 'package:kute/providers/auth_provider.dart';
+import 'package:kute/notifications/firebase.dart';
+import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/screens/settings/connected_ais.dart';
 import 'package:kute/screens/recovery/restore_secrets_screen.dart'
     show restoreSecretsReturnProvider;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -231,6 +234,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       if (next && prev != true) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _shareLinksWhenBack('unlock');
+          _openReviewAfterUnlock();
         });
       }
     });
@@ -270,6 +274,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     // over the tab shell once a wallet is unlocked and the router is in the
     // shell (after the PIN, after onboarding, or right away).
     _router.routerDelegate.addListener(_openParkedShareTarget);
+    if (connectorEnabled) {
+      FirebaseService.reviewSignal.addListener(_openReviewAfterUnlock);
+      _router.routerDelegate.addListener(_openReviewAfterUnlock);
+    }
     ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
       if (next) _openParkedShareTarget();
     });
@@ -689,6 +697,29 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
+  void _openReviewAfterUnlock() {
+    if (!connectorEnabled || !mounted || !FirebaseService.reviewSignal.value) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !FirebaseService.reviewSignal.value ||
+          !ref.read(sessionUnlockedProvider)) {
+        return;
+      }
+      final path = _router.routerDelegate.currentConfiguration.uri.path;
+      final navigator = AppRouter.rootNavigatorKey.currentState;
+      if (!AppRouter.isShellPath(path) ||
+          navigator == null ||
+          navigator.canPop()) {
+        return;
+      }
+      FirebaseService.reviewSignal.value = false;
+      unawaited(ConnectedAIs.open(navigator.context));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _onShareLinksStoreChanged() {
     _openParkedShareTarget();
     if (!mounted || ShareLinksStore.parkedClaimId == null) return;
@@ -715,6 +746,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _capabilities?.removeListener(_onCapabilitiesChanged);
     ShareLinksStore.revision.removeListener(_onShareLinksStoreChanged);
     _router.routerDelegate.removeListener(_openParkedShareTarget);
+    if (connectorEnabled) {
+      FirebaseService.reviewSignal.removeListener(_openReviewAfterUnlock);
+      _router.routerDelegate.removeListener(_openReviewAfterUnlock);
+    }
     _router.routerDelegate.removeListener(_offerWebSheets);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

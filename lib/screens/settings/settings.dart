@@ -41,6 +41,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:kute/notifications/push_permission.dart';
+import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/screens/settings/connected_ais.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:kute/models/hyperliquid_market.dart' show HlFill;
@@ -259,6 +261,12 @@ class _SettingsState extends ConsumerState<Settings> {
         ),
       _buildAutoLockSection(context, ref),
       const _NotificationsRow(),
+      if (connectorEnabled)
+        _SettingsRow(
+          title: 'Connected AIs',
+          icon: Icons.link_rounded,
+          onTap: () => ConnectedAIs.open(context),
+        ),
       // Hidden until it ships (feature_flags.dart).
       if (showAnalyticsOptOut) _buildAnalyticsSection(context),
     ]);

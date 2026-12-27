@@ -1,0 +1,92 @@
+import 'dart:convert';
+
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:kute/models/affiliate_model.dart';
+import 'package:kute/services/connector/wallet_snapshot.dart';
+import 'package:kute/services/http/shared_http_client.dart';
+
+const connectorEnabled = bool.fromEnvironment('KUTE_MCP');
+
+class ConnectorApi {
+  ConnectorApi(this.stillUnlocked);
+  final bool Function() stillUnlocked;
+
+  // Recheck ownership after a session renewal, before each send and on return.
+  Future<Map<String, dynamic>> _post(String route,
+      [Map<String, Object> fields = const {}]) async {
+    final base = Uri.parse(dotenv.env['BACKEND'] ?? '');
+    if (!stillUnlocked() ||
+        base.scheme != 'https' ||
+        base.host.isEmpty ||
+        base.userInfo.isNotEmpty) {
+      throw StateError('Unavailable');
+    }
+    final uri = base.resolve('/api/v1/connector/$route');
+    final result = await AffiliateService.sendWithSession('connector', (auth) {
+      if (!stillUnlocked()) throw StateError('Locked');
+      return SharedHttpClient.post(uri,
+          headers: {...auth, 'Content-Type': 'application/json'},
+          body: jsonEncode(fields),
+          kind: HttpCallKind.userAction,
+          timeout: const Duration(seconds: 12));
+    });
+    if (!stillUnlocked() ||
+        result.statusCode < 200 ||
+        result.statusCode >= 300) {
+      throw StateError('Unavailable');
+    }
+    return result.statusCode == 204
+        ? <String, dynamic>{}
+        : jsonDecode(result.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> inspect(String pair) =>
+      _post('inspect', {'pair': pair});
+  Future<Map<String, dynamic>> connections() => _post('connections');
+  Future<void> approve(
+      String id, String pair, DollarsSnapshot snapshot, String? device) async {
+    await _post('approve', {
+      'id': id,
+      'pair': pair,
+      'snapshot': snapshot.toJson(),
+      if (device != null) 'device': device
+    });
+  }
+
+  Future<void> refresh(String id, DollarsSnapshot snapshot) async {
+    await _post('refresh', {'id': id, 'snapshot': snapshot.toJson()});
+  }
+
+  Future<void> disconnect(String id) async {
+    await _post('disconnect', {'id': id});
+  }
+
+  Future<void> dismiss(String review) async {
+    await _post('dismiss', {'id': review});
+  }
+
+  Future<void> device(String id, String token) async {
+    await _post('device', {'id': id, 'device': token});
+  }
+}
+
+/// Accept only the known simulated review. No payload is forwarded to order
+/// funding, signing, a URL launcher or venue code.
+bool isDemoOrder(Object? v) {
+  const fixture = {
+    'version': 1,
+    'kind': 'limit_order',
+    'venue': 'hyperliquid',
+    'marketType': 'spot',
+    'marketId': 'DEMO_MARKET',
+    'side': 'buy',
+    'quantity': '0.5',
+    'quantityUnit': 'base',
+    'limitPrice': '20.00',
+    'quoteCurrency': 'USDC',
+    'timeInForce': 'GTC'
+  };
+  return v is Map &&
+      v.length == fixture.length &&
+      fixture.entries.every((e) => v[e.key] == e.value);
+}

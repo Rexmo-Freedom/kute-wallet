@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "source": "demo",
+  "capturedAt": "2026-12-20T12:00:00.000Z",
+  "bitcoin": {
+    "balanceSats": 125000
+  },
+  "dollars": {
+    "totalCents": 10000,
+    "availableCents": 8200,
+    "investedCents": 1800,
+    "pendingCents": 0
+  },
+  "positions": {
+    "hyperliquid": [
+      {
+        "market": "DEMO",
+        "side": "long",
+        "quantity": 2,
+        "leverage": 1,
+        "valueCents": 1200
+      }
+    ],
+    "polymarket": [
+      {
+        "market": "Example market",
+        "outcome": "Yes",
+        "quantity": 10,
+        "valueCents": 600
+      }
+    ]
+  },
+  "activity": [
+    {
+      "at": "2026-12-20T11:00:00.000Z",
+      "asset": "BTC",
+      "direction": "received",
+      "amountBaseUnits": 25000,
+      "confirmed": true
+    }
+  ],
+  "history": {
+    "bitcoinSats": [
+      {
+        "at": "2026-12-19T12:00:00.000Z",
+        "value": 100000
+      },
+      {
+        "at": "2026-12-20T12:00:00.000Z",
+        "value": 125000
+      }
+    ],
+    "dollarsCashCents": [
+      {
+        "at": "2026-12-19T12:00:00.000Z",
+        "value": 7500
+      },
+      {
+        "at": "2026-12-20T12:00:00.000Z",
+        "value": 8200
+      }
+    ]
+  }
+}
