@@ -16,9 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
     show KuteBarPrimaryButton;
 import 'package:kute/screens/shared/kute_bar_context.dart' show KuteBarTrade;
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
-import 'package:kute/screens/shared/market_pair_button.dart'
-    show marketPairDecoration;
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
 
@@ -98,15 +97,15 @@ class _KuteDeskTradeButtonState extends State<KuteDeskTradeButton> {
                 color: ink,
                 fontSize: widget.compact ? 14 : 17,
                 letterSpacing: widget.compact ? -0.1 : -0.2);
-    final decoration = fill != null
-        ? marketPairDecoration(fill, borderRadius: radius)
-        : BoxDecoration(
-            color: isLight ? KuteBarSurface.fill(context) : c.surface,
-            borderRadius: radius,
-            border: Border.all(
-                color: isLight ? KuteBarSurface.edge : c.borderSubtle,
-                width: isLight ? KuteBarSurface.edgeWidth : 0.5),
-          );
+    final tint = fill ?? (isLight ? KuteBarSurface.fill(context) : c.surface);
+    final decoration = BoxDecoration(
+      borderRadius: radius,
+      border: fill == null
+          ? Border.all(
+              color: isLight ? KuteBarSurface.edge : c.borderSubtle,
+              width: isLight ? KuteBarSurface.edgeWidth : 0.5)
+          : null,
+    );
     return Semantics(
       button: true,
       label: trade.label,
@@ -122,25 +121,29 @@ class _KuteDeskTradeButtonState extends State<KuteDeskTradeButton> {
               HapticFeedback.lightImpact();
               trade.onTap();
             },
-            child: AnimatedContainer(
-              key: ValueKey('kute-desk-trade-${trade.id}'),
-              duration: const Duration(milliseconds: 120),
-              height: height,
-              padding: EdgeInsets.symmetric(
-                  horizontal: widget.compact ? 18 : 16),
-              alignment: Alignment.center,
-              decoration: decoration,
-              // The hover wash: the ink at a whisper over the fill.
-              foregroundDecoration: BoxDecoration(
-                color: ink.withValues(alpha: _hover ? 0.08 : 0),
-                borderRadius: radius,
-              ),
-              child: Text(
-                trade.label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: style,
+            child: KuteGlass(
+              borderRadius: radius,
+              tint: tint,
+              child: AnimatedContainer(
+                key: ValueKey('kute-desk-trade-${trade.id}'),
+                duration: const Duration(milliseconds: 120),
+                height: height,
+                padding:
+                    EdgeInsets.symmetric(horizontal: widget.compact ? 18 : 16),
+                alignment: Alignment.center,
+                decoration: decoration,
+                // The hover wash: the ink at a whisper over the fill.
+                foregroundDecoration: BoxDecoration(
+                  color: ink.withValues(alpha: _hover ? 0.08 : 0),
+                  borderRadius: radius,
+                ),
+                child: Text(
+                  trade.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
               ),
             ),
           ),

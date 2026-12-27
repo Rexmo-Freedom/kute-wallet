@@ -12,6 +12,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
 
@@ -69,6 +70,11 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+Color? _tint(WidgetTester tester) => tester
+    .widget<KuteGlass>(
+        find.ancestor(of: _button, matching: find.byType(KuteGlass)))
+    .tint;
+
 BoxDecoration _decoration(WidgetTester tester) {
   final box = tester.widget<AnimatedContainer>(_button);
   return box.decoration! as BoxDecoration;
@@ -96,7 +102,7 @@ void main() {
     expect(find.text('Enter an amount'), findsOneWidget);
     expect(find.text('Create request'), findsNothing);
     final d = _decoration(tester);
-    expect(d.color, light.textPrimary,
+    expect(_tint(tester), light.textPrimary,
         reason: 'the bar\'s one dark fill in light mode, never white');
     expect((d.border! as Border).top.color, KuteBarSurface.edge);
     expect(_labelColor(tester, 'Enter an amount'), KuteBarSurface.disabledInk);
@@ -118,9 +124,9 @@ void main() {
     final notifier = await _pump(tester, ctx(false));
     notifier.value = ctx(true);
     await tester.pump();
-    expect(_decoration(tester).color, light.textPrimary);
+    expect(_tint(tester), light.textPrimary);
     await tester.pump(const Duration(milliseconds: 120));
-    expect(_decoration(tester).color, light.textPrimary,
+    expect(_tint(tester), light.textPrimary,
         reason: 'no lerp through white on the way to the action');
     expect(find.text('Enter an amount'), findsOneWidget,
         reason: 'the old words still leaving');
@@ -128,7 +134,7 @@ void main() {
         reason: 'the new words rising');
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Enter an amount'), findsNothing);
-    expect(_decoration(tester).color, light.textPrimary);
+    expect(_tint(tester), light.textPrimary);
     expect(_labelColor(tester, 'Create request'), Colors.white);
     await tester.tap(_button);
     await tester.pump(const Duration(milliseconds: 500));
@@ -156,7 +162,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Sending…'), findsOneWidget);
     expect(_shimmer, findsOneWidget);
-    expect(_decoration(tester).color, light.textPrimary,
+    expect(_tint(tester), light.textPrimary,
         reason: 'busy keeps the action look');
     // The shimmer sweeps: a band 30% of the width, moving right.
     final width = tester.getSize(_button).width;

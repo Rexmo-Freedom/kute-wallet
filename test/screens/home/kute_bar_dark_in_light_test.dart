@@ -1,4 +1,4 @@
-// Flat actions stay readable in both themes and during state changes.
+// Glass actions stay readable in both themes and during state changes.
 // Sal on his own has no halo or filled background.
 
 import 'dart:ui' as ui;
@@ -13,6 +13,7 @@ import 'package:kute/l10n/l10n.dart';
 import 'package:kute/providers/advisor_provider.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
 
@@ -95,13 +96,19 @@ Future<void> _settle(WidgetTester tester) async {
 BoxDecoration _decoration(WidgetTester tester, Finder box) =>
     tester.widget<AnimatedContainer>(box).decoration! as BoxDecoration;
 
+Color? _buttonTint(WidgetTester tester) => tester
+    .widget<KuteGlass>(
+        find.ancestor(of: _buttonBox, matching: find.byType(KuteGlass)))
+    .tint;
+
 Color? _ink(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text).last).style?.color;
 
 /// Floating actions keep contrast without shadows.
 void _expectDark(WidgetTester tester, Finder box) {
   final d = _decoration(tester, box);
-  expect(d.color, AppColorsExtension.light().textPrimary);
+  expect(box == _buttonBox ? _buttonTint(tester) : d.color,
+      AppColorsExtension.light().textPrimary);
   expect(d.borderRadius, KuteBarSurface.radius);
   expect(d.boxShadow, isNull);
 }
@@ -240,7 +247,7 @@ void main() {
             label: 'Close position',
             style: KuteBarPrimaryStyle.destructive,
             onPrimary: () {}));
-    expect(_decoration(tester, _buttonBox).color, AppColors.marketDown);
+    expect(_buttonTint(tester), AppColors.marketDown);
     expect(_ink(tester, 'Close position'), Colors.white);
     await _pop(tester);
 
@@ -255,7 +262,8 @@ void main() {
             style: slip,
             onPrimary: () {}));
     final d = _decoration(tester, _buttonBox);
-    expect(d.color, Colors.white, reason: 'never black on a tinted slip');
+    expect(_buttonTint(tester), Colors.white,
+        reason: 'never black on a tinted slip');
     expect((d.border! as Border).top.color, AppColorsExtension.light().border);
     await _pop(tester);
   });
@@ -269,7 +277,7 @@ void main() {
     await _pop(tester);
     await _push(tester,
         ctx: KuteBarContext.primary(label: 'Continue', onPrimary: () {}));
-    expect(_decoration(tester, _buttonBox).color, c.textPrimary);
+    expect(_buttonTint(tester), c.textPrimary);
     expect(_ink(tester, 'Continue'), c.background);
     await _pop(tester);
     await _push(
@@ -279,7 +287,7 @@ void main() {
             disabledLabel: 'Enter an amount',
             enabled: false,
             onPrimary: () {}));
-    expect(_decoration(tester, _buttonBox).color, c.surface);
+    expect(_buttonTint(tester), c.surface);
     expect(_ink(tester, 'Enter an amount'), c.textSecondary);
     await _pop(tester);
   });

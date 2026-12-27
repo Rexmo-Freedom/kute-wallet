@@ -11,12 +11,11 @@ import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
     show KuteBarPrimaryButton;
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/screens/shared/kute_morph_label.dart' show KuteMorphSize;
 import 'package:kute/screens/shared/kute_share_badge.dart';
 import 'package:kute/screens/shared/kute_motion.dart'
     show KutePressable, kuteReduceMotion;
-import 'package:kute/screens/shared/market_pair_button.dart'
-    show marketPairDecoration;
 import 'package:kute/screens/shared/rolling_number_text.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
@@ -98,17 +97,15 @@ class KuteBarTradePill extends StatelessWidget {
         KuteBarPrimaryButton.labelStyle(context, weight: FontWeight.w800)
             .copyWith(color: ink);
     final value = trade.value;
-    final BoxDecoration decoration = fill != null
-        // The pinned pair's own slab, in the bar's pill shape.
-        ? marketPairDecoration(fill,
-            borderRadius: KuteBarPrimaryButton.radius)
-        : BoxDecoration(
-            color: isLight ? KuteBarSurface.fill(context) : c.surface,
-            borderRadius: KuteBarPrimaryButton.radius,
-            border: Border.all(
-                color: isLight ? KuteBarSurface.edge : c.borderSubtle,
-                width: isLight ? KuteBarSurface.edgeWidth : 0.5),
-          );
+    final tint = fill ?? (isLight ? KuteBarSurface.fill(context) : c.surface);
+    final decoration = BoxDecoration(
+      borderRadius: KuteBarPrimaryButton.radius,
+      border: fill == null
+          ? Border.all(
+              color: isLight ? KuteBarSurface.edge : c.borderSubtle,
+              width: isLight ? KuteBarSurface.edgeWidth : 0.5)
+          : null,
+    );
     return Semantics(
       button: true,
       label: value == null ? trade.label : '${trade.label}, $value',
@@ -123,42 +120,46 @@ class KuteBarTradePill extends StatelessWidget {
           // A mouse's pointer on a laptop.
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-          child: Container(
-            key: ValueKey('kute-bar-trade-${trade.id}'),
-            height: height ?? KuteBarPrimaryButton.height,
-            padding: EdgeInsets.symmetric(horizontal: 14.w),
-            alignment: Alignment.center,
-            decoration: decoration,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    trade.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: style,
-                  ),
-                ),
-                if (value != null) ...[
-                  SizedBox(width: 6.w),
-                  // The live figure rolls, as it did on the pinned pair.
-                  RollingNumberText(
-                    key: ValueKey('kute-bar-trade-${trade.id}-value'),
-                    text: value,
-                    duration: reduce
-                        ? Duration.zero
-                        : const Duration(milliseconds: 250),
-                    style: style.copyWith(
-                      color: ink.withValues(alpha: 0.85),
-                      fontFeatures: const [FontFeature.tabularFigures()],
+            child: KuteGlass(
+              borderRadius: KuteBarPrimaryButton.radius,
+              tint: tint,
+              child: Container(
+                key: ValueKey('kute-bar-trade-${trade.id}'),
+                height: height ?? KuteBarPrimaryButton.height,
+                padding: EdgeInsets.symmetric(horizontal: 14.w),
+                alignment: Alignment.center,
+                decoration: decoration,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        trade.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: style,
+                      ),
                     ),
-                  ),
-                ],
-              ],
+                    if (value != null) ...[
+                      SizedBox(width: 6.w),
+                      // The live figure rolls, as it did on the pinned pair.
+                      RollingNumberText(
+                        key: ValueKey('kute-bar-trade-${trade.id}-value'),
+                        text: value,
+                        duration: reduce
+                            ? Duration.zero
+                            : const Duration(milliseconds: 250),
+                        style: style.copyWith(
+                          color: ink.withValues(alpha: 0.85),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
           ),
         ),
       ),

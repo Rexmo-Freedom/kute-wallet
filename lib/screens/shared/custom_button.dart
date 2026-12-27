@@ -1,6 +1,7 @@
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsWide;
 import 'package:kute/theme/app_theme.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -149,8 +150,10 @@ class _AppButtonState extends State<AppButton>
     // near-white dark fill, and still correct for any forced `color:`).
     // Secondary's surface fill would resolve near-invisibly, so it pins
     // `textPrimary`. Callers can override with `textColor`.
+    final neutral =
+        widget.variant == AppButtonVariant.secondary && widget.color == null;
     final effectiveTextColor = widget.textColor ??
-        (widget.variant == AppButtonVariant.secondary
+        (neutral || widget.isOutlined
             ? c.textPrimary
             : contrastingOnColor(effectiveColor));
 
@@ -185,14 +188,29 @@ class _AppButtonState extends State<AppButton>
           // makes the disabled affordance obvious without looking like
           // a render bug.
           opacity: _isDisabled ? 0.35 : 1.0,
-          child: Container(
+          child: SizedBox(
             width: double.infinity,
             height: widget.height ?? (widget.compact ? 48.h : 56.h),
-            decoration: _buildDecoration(effectiveColor),
-            child: Center(
-              child: widget.isLoading
-                  ? _buildLoading(effectiveTextColor)
-                  : _buildLabel(effectiveTextColor),
+            child: KuteGlass(
+              borderRadius: AppRadius.buttonBorder,
+              tint: neutral || widget.isOutlined ? null : effectiveColor,
+              child: Container(
+                decoration: widget.isOutlined
+                    ? BoxDecoration(
+                        borderRadius: AppRadius.buttonBorder,
+                        border: Border.all(
+                          color: neutral
+                              ? c.border
+                              : effectiveColor.withValues(alpha: .45),
+                          width: 1.5,
+                        ),
+                      )
+                    : null,
+                alignment: Alignment.center,
+                child: widget.isLoading
+                    ? _buildLoading(effectiveTextColor)
+                    : _buildLabel(effectiveTextColor),
+              ),
             ),
           ),
         ),
@@ -269,43 +287,6 @@ class _AppButtonState extends State<AppButton>
       ],
     );
   }
-
-  BoxDecoration _buildDecoration(Color effectiveColor) {
-    if (widget.isOutlined) {
-      // A secondary outline takes the theme's border: its own fill colour
-      // is the screen surface, so a 30% tint of it drew no visible edge and
-      // the button read as bare text.
-      final quiet =
-          widget.variant == AppButtonVariant.secondary && widget.color == null;
-      return BoxDecoration(
-        color: quiet
-            ? Colors.transparent
-            : effectiveColor.withValues(alpha: 0.08),
-        borderRadius: AppRadius.buttonBorder,
-        border: Border.all(
-            color: quiet
-                ? context.colors.border
-                : effectiveColor.withValues(alpha: 0.3),
-            width: 1.5),
-      );
-    }
-
-    // Secondary is a quiet surface action: hairline border so it reads as a
-    // button on the matching screen background.
-    if (widget.variant == AppButtonVariant.secondary && widget.color == null) {
-      return BoxDecoration(
-        color: effectiveColor,
-        borderRadius: AppRadius.buttonBorder,
-        border: Border.all(
-            color: context.colors.borderSubtle, width: 0.5),
-      );
-    }
-
-    return BoxDecoration(
-      color: effectiveColor,
-      borderRadius: AppRadius.buttonBorder,
-    );
-  }
 }
 
 /// Backward-compatible alias for [AppButton].
@@ -351,7 +332,7 @@ class CustomButton extends StatelessWidget {
 /// - **Font:** 16.sp, w500
 /// - **Border radius:** shared action corners
 /// - **Text color:** theme's textSecondary
-/// - **No background**
+/// - **Neutral glass**
 class AppTextButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -390,14 +371,17 @@ class AppTextButton extends StatelessWidget {
     return kuteButtonWidthCap(context, SizedBox(
       width: double.infinity,
       height: 44.h,
-      child: glyph == null
-          ? TextButton(onPressed: onPressed, style: style, child: label)
-          : TextButton.icon(
-              onPressed: onPressed,
-              style: style,
-              icon: Icon(glyph, size: 18.sp),
-              label: label,
-            ),
+      child: KuteGlass(
+        borderRadius: AppRadius.buttonBorder,
+        child: glyph == null
+            ? TextButton(onPressed: onPressed, style: style, child: label)
+            : TextButton.icon(
+                onPressed: onPressed,
+                style: style,
+                icon: Icon(glyph, size: 18.sp),
+                label: label,
+              ),
+      ),
     ));
   }
 }

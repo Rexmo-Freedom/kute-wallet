@@ -79,6 +79,7 @@ class Home extends ConsumerStatefulWidget {
   const Home({super.key, this.panes = false, this.bitcoin = false});
 
   final bool bitcoin;
+  static const Widget bitcoinFigure = _BitcoinAccountFront(overview: true);
 
   /// The EXPANDED Bitcoin home only (bitcoin_home_panes.dart): no hero
   /// (its balance and actions are the desktop top bar's), the activity on
@@ -501,14 +502,14 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
       if (widget.bitcoin) {
         return WalletAccountPage.bitcoin(
           key: ValueKey(activeWallet.id),
-          balance: const _BitcoinAccountFront(overview: true),
+          balance: Home.bitcoinFigure,
         );
       }
       return WalletOverview(
         key: ValueKey(activeWallet.id),
         wallet: activeWallet,
         needsBackup: needsBackup,
-        bitcoin: const _BitcoinAccountFront(overview: true),
+        bitcoin: Home.bitcoinFigure,
         controller: _scrollController,
         onRefresh: _handleRefresh,
       );

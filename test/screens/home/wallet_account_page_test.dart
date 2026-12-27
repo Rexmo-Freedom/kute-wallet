@@ -20,7 +20,8 @@ import '../usd/dollars_overview_no_cut_test.dart' show longPositions;
 import '../usd/investments_harness.dart';
 
 const _account = UsdAccountScreen(
-  overview: WalletAccountPage.dollars(),
+  overview: WalletAccountPage.dollars(
+      balance: WalletFigure(value: '125,000 Sats', detail: '£ 120.00')),
   initialTab: InvestmentsTab.activity,
 );
 const _bitcoin = WalletAccountPage.bitcoin(
@@ -67,7 +68,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
             tester
-                .widget<AllActivityPreview>(find.byType(AllActivityPreview))
+                .widget<AllActivityPreview>(
+                    find.byType(AllActivityPreview, skipOffstage: false))
                 .scope,
             scope);
         expect(find.byType(WalletFrame), findsOneWidget);
@@ -76,20 +78,21 @@ void main() {
             find.byKey(const ValueKey('account-tab-bitcoin')),
             find.byKey(const ValueKey('account-tab-dollars')),
             find.byType(WalletActions),
-            find.byKey(const ValueKey('wallet-account-details')),
-            find.byType(AllActivityPreview),
+            find.byKey(const ValueKey('wallet-account-details'),
+                skipOffstage: false),
+            find.byType(AllActivityPreview, skipOffstage: false),
           ])
             tester.getRect(finder),
         ];
       }
 
       final btc = geometry(ActivityScope.bitcoin);
-      expect(find.text('Goals'), findsOneWidget);
+      expect(find.text('Goals', skipOffstage: false), findsOneWidget);
       child.value = _account;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       final usd = geometry(ActivityScope.investments);
-      expect(find.text('Portfolio'), findsOneWidget);
+      expect(find.text('Portfolio', skipOffstage: false), findsOneWidget);
       expect(find.textContaining('Available'), findsOneWidget);
       expect(find.textContaining('Invested'), findsOneWidget);
       expect(usd, btc);
@@ -106,6 +109,12 @@ void main() {
         balancePrivacy: 1,
         textScale: 1.65,
         locale: const Locale('pt'));
+    await tester.scrollUntilVisible(find.byType(WalletActions), 140,
+        scrollable: find
+            .descendant(
+                of: find.byType(CustomScrollView).first,
+                matching: find.byType(Scrollable))
+            .first);
     expect(find.textContaining('82'), findsNothing);
     expect(find.textContaining('18'), findsNothing);
     expect(find.textContaining('100'), findsNothing);
@@ -114,7 +123,7 @@ void main() {
     await unmountInvestments(tester);
   });
 
-  testWidgets('Switch assets, then navigate home without an extra sheet',
+  testWidgets('A deep link starts expanded, switching stays on that page',
       (tester) async {
     final router = GoRouter(initialLocation: bitcoinAccountLocation, routes: [
       GoRoute(
@@ -130,12 +139,12 @@ void main() {
     await pumpInvestments(tester, child: Router.withConfig(config: router));
     await tapAndPump(tester, find.byKey(const ValueKey('account-tab-dollars')));
     expect(router.routeInformationProvider.value.uri.toString(),
-        '/usd?tab=activity');
-    expect(find.text('Portfolio'), findsOneWidget);
+        bitcoinAccountLocation);
+    expect(find.text('Portfolio', skipOffstage: false), findsOneWidget);
     await tapAndPump(tester, find.byKey(const ValueKey('account-tab-bitcoin')));
     expect(router.routeInformationProvider.value.uri.toString(),
         bitcoinAccountLocation);
-    expect(find.text('Goals'), findsOneWidget);
+    expect(find.text('Goals', skipOffstage: false), findsOneWidget);
     await tapAndPump(tester, find.byType(BackButton));
     expect(find.text('Overview'), findsOneWidget);
     await unmountInvestments(tester);
@@ -176,7 +185,8 @@ void main() {
     }
     expect(find.byKey(const ValueKey('portfolio-square')), findsNothing);
     expect(find.byKey(const ValueKey('portfolio-lone')), findsNothing);
-    expect(find.byType(AllActivityPreview), findsOneWidget);
+    expect(
+        find.byType(AllActivityPreview, skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });

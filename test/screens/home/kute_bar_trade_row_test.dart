@@ -18,6 +18,8 @@ import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
     show KuteSalPill;
 import 'package:kute/screens/home/components/kute_shell_bar.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_desk_trade_buttons.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_bar_surface.dart';
 
@@ -93,11 +95,64 @@ bool _tapLands(WidgetTester tester, Finder finder) {
 Finder _trade(String id) => find.byKey(ValueKey('kute-bar-trade-$id'));
 final Finder _share = find.byKey(const ValueKey('kute-bar-share'));
 
+Color? _tint(WidgetTester tester, String id) => tester
+    .widget<KuteGlass>(
+        find.ancestor(of: _trade(id), matching: find.byType(KuteGlass)))
+    .tint;
+
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
     KuteBarRouteObserver.reset();
   });
+
+  for (final compact in [false, true]) {
+    testWidgets(
+        'Desk trade glass keeps its tint, size and tap (compact $compact)',
+        (tester) async {
+      await _pump(tester);
+      var tapped = '';
+      await _push(
+          tester,
+          Scaffold(
+            body: Center(
+              child: KuteDeskTradeButtons(
+                compact: compact,
+                trades: [
+                  KuteBarTrade(
+                      id: 'buy',
+                      label: 'Buy',
+                      fill: AppColors.marketUp,
+                      onTap: () => tapped = 'buy'),
+                  KuteBarTrade(
+                      id: 'sell',
+                      label: 'Sell',
+                      fill: AppColors.marketDown,
+                      onTap: () => tapped = 'sell'),
+                ],
+              ),
+            ),
+          ));
+      for (final (id, tint) in [
+        ('buy', AppColors.marketUp),
+        ('sell', AppColors.marketDown)
+      ]) {
+        final button = find.byKey(ValueKey('kute-desk-trade-$id'));
+        final glass =
+            find.ancestor(of: button, matching: find.byType(KuteGlass));
+        expect(tester.widget<KuteGlass>(glass).tint, tint);
+        expect(tester.getRect(glass), tester.getRect(button));
+        expect(
+            tester.getSize(button).height,
+            compact
+                ? kuteDeskTradeButtonCompactHeight
+                : kuteDeskTradeButtonHeight);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(tapped, id);
+      }
+    });
+  }
 
   testWidgets(
       'the row: Invest twice Short\'s width, the round Sal button at the '
@@ -146,10 +201,10 @@ void main() {
     // At the foot, never over the screen's edge.
     expect(s.bottom, lessThanOrEqualTo(844));
     expect(s.bottom, greaterThan(844 - 20));
-    // The market's solid colours, the words in white.
+    // The market's glass tints, the words in white.
     final up = tester.widget<Container>(_trade('invest')).decoration!
         as BoxDecoration;
-    expect(up.color, AppColors.marketUp);
+    expect(_tint(tester, 'invest'), AppColors.marketUp);
     expect(up.gradient, isNull);
     expect(up.boxShadow, isNull);
     expect(up.borderRadius, KuteBarPrimaryButton.radius);
@@ -202,7 +257,7 @@ void main() {
     // Dark in light mode (founder, 7 November 2026; kute_bar_surface.dart).
     final neutral =
         tester.widget<Container>(_trade('sell')).decoration! as BoxDecoration;
-    expect(neutral.color, AppColorsExtension.light().textPrimary);
+    expect(_tint(tester, 'sell'), AppColorsExtension.light().textPrimary);
     expect((neutral.border! as Border).top.color, KuteBarSurface.edge);
     expect(
         tester

@@ -1,3 +1,4 @@
+import 'package:kute/screens/home/home.dart' show Home;
 import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/helpers/root_navigator.dart';
 import 'package:kute/screens/bank/bank_screen.dart';
@@ -1010,7 +1011,7 @@ class AppRouter {
                     return NoTransitionPage<void>(
                       key: state.pageKey,
                       child: UsdAccountScreen(
-                          overview: const WalletAccountPage.dollars(),
+                          overview: const WalletAccountPage.dollars(balance: Home.bitcoinFigure),
                           initialTab: InvestmentsTab.fromKey(tab),
                           initialSection: PortfolioSection.forLink(tab)),
                     );

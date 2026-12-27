@@ -107,6 +107,7 @@ import 'package:kute/screens/search/components/search_composer.dart'
 import 'package:kute/screens/search/components/search_morph.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/screens/shared/kute_motion.dart'
     show KutePressable, kuteReduceMotion;
 import 'package:kute/screens/shared/kute_morph_label.dart';
@@ -1352,34 +1353,35 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
           return SizedBox(
             width: width,
             height: KuteBarPrimaryButton.height,
-            child: AnimatedContainer(
-              key: const ValueKey('kute-bar-primary-button'),
-              duration: duration,
-              // The fill, the ink's ground and the hairline change on the
-              // settle: a decoration lerp never rides the spring
-              // (kute_motion.dart). The width is the room's (above).
-              curve: reduce ? Curves.linear : KuteMotion.settle,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: radius,
-                border: Border.all(color: border, width: isLight ? 1.0 : 0.5),
-              ),
-              child: ClipRRect(
-                borderRadius: radius,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    content,
-                    if (busy && !reduce)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: _Shimmer(
-                            animation: _shimmer,
-                            color: ink.withValues(alpha: 0.12),
+            child: KuteGlass(
+              borderRadius: radius,
+              tint: fill,
+              child: AnimatedContainer(
+                key: const ValueKey('kute-bar-primary-button'),
+                duration: duration,
+                // Keep the hairline on the settle and the width on the spring.
+                curve: reduce ? Curves.linear : KuteMotion.settle,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: border, width: isLight ? 1.0 : 0.5),
+                ),
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      content,
+                      if (busy && !reduce)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: _Shimmer(
+                              animation: _shimmer,
+                              color: ink.withValues(alpha: 0.12),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

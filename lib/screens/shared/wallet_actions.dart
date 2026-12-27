@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/theme/app_theme.dart';
+import 'package:kute/screens/shared/kute_glass.dart';
 
 /// The same three money actions on the wallet and the Dollars account.
 class WalletActions extends StatelessWidget {
@@ -48,11 +49,11 @@ class WalletActions extends StatelessWidget {
             ]),
           ),
       ];
-      return Material(
-        color: c.textPrimary.withValues(alpha: .055),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
+      return KuteGlass(
+        borderRadius: BorderRadius.circular(13),
+        padding: const EdgeInsets.all(3),
+        child: Material(
+          type: MaterialType.transparency,
           child: stacked
               ? Column(children: buttons)
               : Row(children: [

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -18,6 +17,8 @@ import 'package:kute/screens/home/home.dart';
 import 'package:kute/screens/home/wallet_more.dart';
 import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/shared/service_tab_strip.dart';
+import 'package:kute/screens/shared/all_activity.dart';
+import 'package:kute/screens/shared/wallet_actions.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
 
@@ -30,7 +31,8 @@ final _track = find.byKey(const ValueKey('home-tab-switch-track'));
 final _home = find.descendant(of: _switch, matching: find.text('Home'));
 final _more = find.byKey(const ValueKey('wallet-more'));
 final _dollars = find.text('Dollars');
-const _account = UsdAccountScreen(overview: WalletAccountPage.dollars());
+const _account = UsdAccountScreen(
+    overview: WalletAccountPage.dollars(balance: Home.bitcoinFigure));
 final _page = find.byType(WalletAccountPage);
 final _btcTab = find.byKey(const ValueKey('account-tab-bitcoin'));
 final _usdTab = find.byKey(const ValueKey('account-tab-dollars'));
@@ -65,42 +67,47 @@ void main() {
     OpenOnce.reset();
   });
 
-  testWidgets('Home opens either account with the same controls',
+  testWidgets('Both balances expand in place and never change the Home route',
       (tester) async {
     final events = _events();
-    final router = await pumpTopSwitchShell(tester,
-        home: Builder(
-            builder: (context) => Home(
-                  bitcoin:
-                      GoRouterState.of(context).uri.queryParameters['asset'] ==
-                          'bitcoin',
-                )),
-        dollars: _account);
+    final router =
+        await pumpTopSwitchShell(tester, home: const Home(), dollars: _account);
     await _settle(tester);
-    for (final asset in WalletAsset.values) {
-      final label = asset == WalletAsset.bitcoin ? 'Bitcoin' : 'Dollars';
-      expect(find.byType(WalletOverview), findsOneWidget);
-      await tester.tap(find.descendant(
-          of: find.byType(WalletBalances), matching: find.text(label)));
+    final frame = tester.element(find.byType(WalletFrame));
+    final balance = tester.getRect(find.byType(WalletBalances));
+    for (final (label, scope) in [
+      ('Bitcoin', ActivityScope.bitcoin),
+      ('Dollars', ActivityScope.investments)
+    ]) {
+      final target = find.descendant(
+          of: find.byType(WalletBalances), matching: find.text(label));
+      await tester.tap(target);
       await _settle(tester);
       expect(find.byType(KuteTopNavBar), findsNothing);
       expect(_switch, findsNothing);
-      expect(tester.widget<WalletAccountPage>(_page).asset, asset);
+      expect(_page, findsNothing);
+      expect(tester.element(find.byType(WalletFrame)), same(frame));
+      expect(tester.getRect(find.byType(WalletBalances)), balance);
+      expect(
+          tester
+              .widget<AllActivityPreview>(find.byType(AllActivityPreview))
+              .scope,
+          scope);
+      expect(find.byType(WalletActions), findsOneWidget);
       expect(find.byTooltip('Scan'), findsOneWidget);
       expect(find.byTooltip('More'), findsOneWidget);
-      await tester.tap(find.byTooltip('Home'));
+      expect(router.routeInformationProvider.value.uri.toString(), '/home');
+      await tester.tap(target);
       await _settle(tester);
-      expect(router.routeInformationProvider.value.uri.path, '/home');
-      expect(find.byType(WalletOverview), findsOneWidget);
-      expect(find.text('Financial hub'), findsNothing);
+      expect(find.byType(WalletActions), findsNothing);
+      expect(find.text('Get paid'), findsOneWidget);
+      expect(
+          tester
+              .widget<AllActivityPreview>(find.byType(AllActivityPreview))
+              .scope,
+          ActivityScope.all);
     }
-    expect(
-        events,
-        contains(predicate<(String, Map<String, Object>?)>((e) =>
-            e.$1 == 'shell_tab_changed' &&
-            e.$2!['method'] == 'tap' &&
-            e.$2!['from_tab'] == 'usd' &&
-            e.$2!['to_tab'] == 'home')));
+    expect(events.where((e) => e.$1 == 'shell_tab_changed'), isEmpty);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 7));
