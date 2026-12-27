@@ -1,20 +1,43 @@
-// The Investments market lists' grouping (market_groups.dart): runs of
-// groupable markets share Home Activity's grouped card, every other market
-// keeps its own card and breaks the run.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/theme/app_theme.dart';
 
 void main() {
-  test('consecutive groupable markets share a segment; others stand alone',
-      () {
+  for (final dark in [false, true]) {
+    testWidgets('market sections only paint a bottom divider (dark=$dark)',
+        (tester) async {
+      await tester.pumpWidget(ScreenUtilInit(
+          builder: (_, __) => MaterialApp(
+                theme: ThemeData(extensions: [
+                  dark ? AppColorsExtension.dark() : AppColorsExtension.light(),
+                ]),
+                home: const Scaffold(body: MarketRowGroup(child: Text('BTC'))),
+              )));
+      final group = find.byType(MarketRowGroup);
+      final panel =
+          find.descendant(of: group, matching: find.byType(DecoratedBox));
+      final surface =
+          tester.widget<DecoratedBox>(panel).decoration as BoxDecoration;
+      expect(surface.color, isNull);
+      expect(surface.boxShadow, isNull);
+      expect(surface.borderRadius, isNull);
+      expect(
+          surface.border,
+          Border(
+              bottom: BorderSide(
+                  color: tester.element(group).colors.borderSubtle,
+                  width: .5)));
+    });
+  }
+
+  test('consecutive groupable markets share a segment; others stand alone', () {
     final segs = marketSegments(['a', 'b', 'X', 'c', 'Y', 'Z', 'd', 'e', 'f'],
         (s) => s == s.toLowerCase());
-    expect([for (final s in segs) (s.items.join(), s.grouped)], [
+    expect([
+      for (final s in segs) (s.items.join(), s.grouped)
+    ], [
       ('ab', true),
       ('X', false),
       ('c', true),
@@ -48,7 +71,7 @@ void main() {
         ),
       ),
     ));
-    final groups = find.byType(PremiumGroupContainer);
+    final groups = find.byType(MarketRowGroup);
     expect(groups, findsNWidgets(2));
     expect(find.descendant(of: groups.at(0), matching: find.byType(Divider)),
         findsNWidgets(2));
@@ -81,8 +104,7 @@ void main() {
             .map((c) => c.isEmpty ? null : c.first),
         [0, 1, 2, null]);
     // Cards of their own: dealt by height, as before.
-    expect(
-        marketGridDealEven<int>([0, 1, 2], 2, groups: (i) => i != 0),
+    expect(marketGridDealEven<int>([0, 1, 2], 2, groups: (i) => i != 0),
         marketGridDeal<int>([0, 1, 2], 2, weight: (i) => i != 0 ? 1 : 3));
   });
 }

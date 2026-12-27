@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
@@ -399,16 +400,15 @@ void main() {
   });
 
   testWidgets(
-      'in a group the row has no card of its own and keeps its ink; alone '
-      'it is the card', (tester) async {
+      'only standalone rows draw their own separator and grouped rows keep their ink', (tester) async {
     await _pump(tester, _market());
     final alone = find.byType(HlMarketCard);
-    final card = AppDecorations.card(tester.element(alone));
-    bool hasCard() => tester
+    final divider = marketSectionDecoration(tester.element(alone));
+    bool hasDivider() => tester
         .widgetList<Container>(
             find.descendant(of: alone, matching: find.byType(Container)))
-        .any((c) => c.decoration == card);
-    expect(hasCard(), isTrue);
+        .any((c) => c.decoration == divider);
+    expect(hasDivider(), isTrue);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(ProviderScope(
@@ -432,7 +432,7 @@ void main() {
       ),
     ));
     await tester.pump();
-    expect(hasCard(), isFalse);
+    expect(hasDivider(), isFalse);
     for (final c in tester.widgetList<Container>(
         find.descendant(of: alone, matching: find.byType(Container)))) {
       final d = c.decoration;

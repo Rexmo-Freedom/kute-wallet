@@ -39,6 +39,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart'
     show HlMarketDirectory;
@@ -264,11 +265,11 @@ class HlListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titleStyle = AppTextStyles.settingsTitle(context);
-    // In a group the list draws the card; the row keeps its ink.
+    // In a group the list draws the separator. Keep the whole row tappable.
     final grouped = inGroup;
     final radius = grouped ? null : BorderRadius.circular(AppRadius.lg);
     return Container(
-      decoration: grouped ? null : AppDecorations.card(context),
+      decoration: grouped ? null : marketSectionDecoration(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,

@@ -23,7 +23,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/platform/kute_layout.dart';
-import 'package:kute/screens/shared/market_groups.dart' show kMarketGridGutter;
+import 'package:kute/screens/shared/market_groups.dart' show marketSectionDecoration, kMarketGridGutter;
 import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/screens/polymarket/components/live_token_scope.dart';
 import 'package:kute/screens/polymarket/components/market_card.dart';
@@ -274,7 +274,7 @@ class PolyTopMarketCard extends ConsumerWidget {
         // The wide body is as tall as its content (no empty band).
         constraints: BoxConstraints(
             minHeight: wide ? 0 : kPolyTopMarketCardHeight.w),
-        decoration: AppDecorations.card(context).copyWith(borderRadius: radius),
+        decoration: marketSectionDecoration(context),
         child: Material(
           color: Colors.transparent,
           borderRadius: radius,

@@ -33,6 +33,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart'
@@ -361,7 +362,7 @@ class HlWideFeaturedSkeleton extends StatelessWidget {
       child: Container(
         key: const ValueKey('hl-wide-featured-skeleton'),
         height: kKuteWideFeaturedHeight,
-        decoration: AppDecorations.card(context),
+        decoration: marketSectionDecoration(context),
         padding: const EdgeInsets.all(20),
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,

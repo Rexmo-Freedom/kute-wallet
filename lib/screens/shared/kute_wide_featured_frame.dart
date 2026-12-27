@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/theme/app_theme.dart';
 
 /// The featured card's height (logical px), on every page that has one.
@@ -74,7 +75,7 @@ class KuteWideFeaturedFrame extends StatelessWidget {
     return Container(
       key: ValueKey(keyPrefix),
       height: kKuteWideFeaturedHeight,
-      decoration: AppDecorations.card(context),
+      decoration: marketSectionDecoration(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.xl),

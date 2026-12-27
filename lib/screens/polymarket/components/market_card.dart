@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
@@ -645,11 +646,11 @@ class MarketCard extends ConsumerWidget {
 
     final game = polyCardGame(title, outcomes, live: livePrices);
     final shape = polyCardShape(game, outcomes);
-    // In a group the list draws the card; the row keeps its ink.
+    // In a group the list draws the separator. Keep the whole row tappable.
     final radius = inGroup ? null : BorderRadius.circular(AppRadius.lg);
 
     return Container(
-      decoration: inGroup ? null : AppDecorations.card(context),
+      decoration: inGroup ? null : marketSectionDecoration(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,

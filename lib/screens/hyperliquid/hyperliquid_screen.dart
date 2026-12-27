@@ -44,7 +44,6 @@ import 'package:kute/screens/hyperliquid/market_detail_sheet.dart'
     show HlMarketDetailSheet;
 import 'package:kute/screens/hyperliquid/components/hl_watchlist_sheet.dart'
     show showHlWatchlistSheet;
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/screens/polymarket/components/poly_browse_bar.dart'
     show PolyAutoScrollRow, PolyDrillRow, kuteBackPill;
@@ -1306,7 +1305,7 @@ class _HlGroupSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: 8.h),
-        child: PremiumGroupContainer(
+        child: MarketRowGroup(
           child: SkeletonRowList(
             count: 5,
             padding: EdgeInsets.zero,

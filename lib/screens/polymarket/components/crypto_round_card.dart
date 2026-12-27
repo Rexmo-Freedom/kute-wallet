@@ -23,6 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/providers/polymarket_provider.dart';
 import 'package:kute/screens/home/components/btc_predict_chart.dart';
@@ -310,11 +311,7 @@ class CompactCryptoCard extends StatelessWidget {
     return Container(
       key: const ValueKey('crypto-round-compact'),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: marketSectionDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -820,11 +817,7 @@ class CryptoRoundHeroCard extends StatelessWidget {
       key: const ValueKey('crypto-round-full'),
       // The rows' 14 inset, so the coins' logos stand in one column.
       padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 14.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: marketSectionDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

@@ -17,6 +17,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/providers/polymarket_live_prices_provider.dart'
@@ -287,7 +288,7 @@ class PolyWideCard extends StatelessWidget {
 
     return Container(
       key: const ValueKey('poly-wide-card'),
-      decoration: AppDecorations.card(context),
+      decoration: marketSectionDecoration(context),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.xl),

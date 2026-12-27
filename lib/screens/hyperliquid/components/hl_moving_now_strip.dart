@@ -24,7 +24,7 @@
 //
 // Each square (HlMovingNowCard) is drawn as the home's Latest square:
 // half the row less the 10 gap wide, [kActivitySquareHeight] tall at
-// least, the grouped card's ground ([PremiumGroupContainer]), 14 padding.
+// least, a section divider, 14 padding.
 // The logo (40, the Latest icon's size) at the top-left with the 24h
 // change on its right as the row writes it ("▲ 3.9%", coloured, 13), and
 // at the bottom the market's name quiet (13, secondary) over the live
@@ -64,7 +64,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/screens/shared/market_groups.dart'
-    show kMarketGridGutter, marketSquaresPerRow;
+    show marketSectionDecoration, kMarketGridGutter, marketSquaresPerRow;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -88,7 +88,6 @@ import 'package:kute/screens/hyperliquid/components/hl_market_card.dart'
 import 'package:kute/screens/hyperliquid/market_detail_sheet.dart';
 import 'package:kute/screens/shared/all_activity.dart'
     show ActivitySquareGrid;
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
 import 'package:kute/screens/shared/kute_skeleton.dart'
     show KuteSkeleton, SkeletonBar, SkeletonCircle;
@@ -555,7 +554,7 @@ class HlMovingNowStripSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final decoration = PremiumGroupContainer.decorationOf(context);
+    final decoration = marketSectionDecoration(context);
     final height = hlMovingNowCardHeight(context);
     Widget square(double height) => Container(
           height: height,
@@ -684,7 +683,7 @@ class _HlMovingNowCardState extends ConsumerState<HlMovingNowCard> {
       ),
     ];
 
-    final decoration = PremiumGroupContainer.decorationOf(context);
+    final decoration = marketSectionDecoration(context);
     final radius = decoration.borderRadius as BorderRadius?;
     // On EXPANDED a square too narrow for its line beside the name and
     // the price draws it across the square, the square that much taller

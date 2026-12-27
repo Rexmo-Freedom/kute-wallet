@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart';
 import 'package:kute/screens/polymarket/components/poly_browse_bar.dart'
@@ -17,7 +18,6 @@ import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/screens/polymarket/components/market_card.dart';
 import 'package:kute/screens/polymarket/components/top_markets_strip.dart';
 import 'package:kute/screens/polymarket/polymarket_screen.dart';
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/kute_pill_tabs.dart';
 import 'package:kute/services/tracking_service.dart';
 
@@ -190,7 +190,7 @@ void main() {
         expect(groups, findsNWidgets(2));
         final context = tester.element(cards.first);
         for (final g in tester.widgetList<DecoratedSliver>(groups)) {
-          expect(g.decoration, PremiumGroupContainer.decorationOf(context));
+          expect(g.decoration, marketSectionDecoration(context));
         }
         Finder inGroup(int g, Finder f) =>
             find.descendant(of: groups.at(g), matching: f);

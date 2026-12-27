@@ -1,25 +1,38 @@
-// The Investments market lists, grouped the way Home's Activity is (founder
-// decision, October 2026, "style A"): runs of one-line markets share ONE
-// card — Home's own grouped card (PremiumGroupContainer: surface, 20 radius,
-// soft shadow), rows split by its inset hairline — while a market that
-// needs a card of its own (a Predictions event with many outcomes, a game)
-// stays its own card and breaks the run: group → card → group.
-//
-// Investing groups every market; Predictions groups its plain Yes/No
-// markets. The lists use the sliver form (lazy: a category can hold a few
-// hundred markets, each subscribed to live prices); the Ledger tab's short
-// sections use the column form.
+// Investing and Predictions share a flat list. Plain markets can share a
+// section. Games and markets with multiple outcomes get their own section.
+// Slivers keep long feeds lazy, and short wallet lists use the same inset.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/platform/kute_wide_frames.dart' show kuteBrowseColumnsFor;
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KuteStaggerIn;
 import 'package:kute/theme/app_theme.dart';
 
-/// A run of markets drawn as one grouped card, or one market as its own
-/// card.
+/// A single hairline separates markets without boxing in the price chart.
+BoxDecoration marketSectionDecoration(BuildContext context) => BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: context.colors.borderSubtle, width: .5),
+      ),
+    );
+
+/// The narrow lists and their loading state share a horizontal inset.
+class MarketRowGroup extends StatelessWidget {
+  const MarketRowGroup({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        child: DecoratedBox(
+          decoration: marketSectionDecoration(context),
+          child: child,
+        ),
+      );
+}
+
+/// A run of simple markets, or a single multi-outcome event.
 class MarketSegment<T> {
   const MarketSegment(this.items, {required this.grouped});
 
@@ -48,10 +61,8 @@ List<MarketSegment<T>> marketSegments<T>(
   return out;
 }
 
-/// The space between a group and a card of its own: room for the group's
-/// soft shadow, which falls below it (Home's day groups have their date
-/// between them).
-double marketSegmentGap() => 16.h;
+/// The rows already have their own vertical padding.
+double marketSegmentGap() => 6.h;
 
 /// The hairline between two rows of a group: Home Activity's, starting
 /// [indent] from the card's left edge (where the row's text starts). The
@@ -73,7 +84,7 @@ typedef MarketGroupDivider = Widget Function(
 /// the first or the last row.
 Widget _clipped(Widget row, {required bool first, required bool last}) {
   if (!first && !last) return row;
-  final r = Radius.circular(PremiumGroupContainer.radius);
+  final r = Radius.circular(10.r);
   return ClipRRect(
     borderRadius: BorderRadius.vertical(
       top: first ? r : Radius.zero,
@@ -313,7 +324,7 @@ List<Widget> _marketGroupColumnSlivers<T>(
     }
     final rows = seg.items;
     final body = DecoratedSliver(
-      decoration: PremiumGroupContainer.decorationOf(context),
+      decoration: marketSectionDecoration(context),
       sliver: SliverList.separated(
         itemCount: rows.length,
         separatorBuilder: (context, _) => divider(context, dividerIndent),
@@ -351,7 +362,7 @@ List<Widget> marketGroupColumn<T>(
     if (s > 0) out.add(SizedBox(height: space));
     if (seg.grouped) {
       final rows = seg.items;
-      out.add(PremiumGroupContainer(
+      out.add(MarketRowGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

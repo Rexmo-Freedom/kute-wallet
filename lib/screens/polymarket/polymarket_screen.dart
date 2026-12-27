@@ -41,7 +41,6 @@ import 'package:kute/screens/polymarket/components/round_window_label.dart';
 import 'package:kute/services/polymarket/crypto_next_round.dart';
 import 'package:kute/screens/polymarket/components/market_card.dart';
 import 'package:kute/screens/polymarket/components/poly_wide_card.dart';
-import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/screens/polymarket/components/poly_category_icons.dart';
 import 'package:kute/screens/polymarket/components/poly_crest_image.dart';
@@ -1212,7 +1211,7 @@ class _PolymarketScreenState extends ConsumerState<PolymarketScreen> {
             child: Padding(
               padding: EdgeInsets.only(top: 8.h),
               // The grouped card the list lands in, with skeleton rows.
-              child: PremiumGroupContainer(
+              child: MarketRowGroup(
                 child: SkeletonRowList(
                   count: 4,
                   padding: EdgeInsets.zero,
@@ -2406,11 +2405,7 @@ class _MoreCryptoMarketsCard extends StatelessWidget {
     return Container(
       key: const ValueKey('crypto-more-rounds'),
       padding: EdgeInsets.fromLTRB(14.w, 4.h, 14.w, 4.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: marketSectionDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2850,11 +2845,7 @@ class _FiveMinTile extends ConsumerWidget {
           : Container(
               height: wide ? 92.h : null,
               padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(18.r),
-                border: Border.all(color: c.borderSubtle, width: 0.5),
-              ),
+              decoration: marketSectionDecoration(context),
               child: body,
             );
       return KuteSkeleton(
@@ -2890,11 +2881,7 @@ class _FiveMinTile extends ConsumerWidget {
       child: Container(
         height: wide ? 92.h : null,
         padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(18.r),
-          border: Border.all(color: c.borderSubtle, width: 0.5),
-        ),
+        decoration: marketSectionDecoration(context),
         child: body,
       ),
     );
@@ -3151,11 +3138,7 @@ class HeroEventCardState extends ConsumerState<HeroEventCard> {
         widget.onTap();
       },
       child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: c.borderSubtle, width: 0.5),
-        ),
+        decoration: marketSectionDecoration(context),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
           child: Column(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/screens/shared/market_groups.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/services/polymarket/market_buy_quote.dart'
@@ -277,8 +278,7 @@ void main() {
   });
 
   testWidgets(
-      'in a group a market has no card of its own and keeps its ink; alone '
-      'it is the card', (tester) async {
+      'only standalone rows draw their own separator and grouped rows keep their ink', (tester) async {
     MarketCard yesNo({required bool inGroup}) => MarketCard(
           title: 'Will it rain?',
           outcomes: const [
@@ -291,18 +291,18 @@ void main() {
           inGroup: inGroup,
         );
     final block = find.byType(MarketCard);
-    bool hasCard() {
-      final card = AppDecorations.card(tester.element(block));
+    bool hasDivider() {
+      final divider = marketSectionDecoration(tester.element(block));
       return tester
           .widgetList<Container>(
               find.descendant(of: block, matching: find.byType(Container)))
-          .any((c) => c.decoration == card);
+          .any((c) => c.decoration == divider);
     }
 
     await _pump(tester, yesNo(inGroup: false));
-    expect(hasCard(), isTrue);
+    expect(hasDivider(), isTrue);
     await _pump(tester, yesNo(inGroup: true));
-    expect(hasCard(), isFalse);
+    expect(hasDivider(), isFalse);
     final ink = find.descendant(of: block, matching: find.byType(InkWell));
     expect(tester.getSize(ink.first), tester.getSize(block));
     // The title starts where the group's hairline does (the test frame
