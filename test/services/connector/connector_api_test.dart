@@ -133,6 +133,16 @@ void main() {
       ]);
     });
 
+    test('connector setup uses the configured HTTPS origin and public path',
+        () {
+      expect(
+          ConnectorApi.publicEndpoint.toString(), 'https://backend.test/mcp');
+      dotenv.loadFromString(
+          envString: 'BACKEND=https://staging.test:8443/api/v1/');
+      expect(ConnectorApi.publicEndpoint.toString(),
+          'https://staging.test:8443/mcp');
+    });
+
     test('blocks locked sessions and unsafe destinations before transport',
         () async {
       await run(() async {
@@ -142,9 +152,13 @@ void main() {
         for (final base in [
           'http://backend.test',
           'https://user@backend.test',
+          'https://backend.test/?secret=private',
+          'https://backend.test/#/connect-ai?pair=SECRET',
+          'https://[invalid',
           '/relative'
         ]) {
-          dotenv.loadFromString(envString: 'BACKEND=$base');
+          dotenv.loadFromString(envString: 'BACKEND="$base"');
+          expect(ConnectorApi.publicEndpoint, isNull, reason: base);
           await expectLater(
               api.approve('id', 'pair', snapshot, null), throwsStateError);
         }

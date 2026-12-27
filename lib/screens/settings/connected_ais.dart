@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/platform/platform_caps.dart';
@@ -310,7 +311,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     _clear();
     _message = updating
         ? 'Figures updated.'
-        : 'Approved. Return to your browser and select Continue.';
+        : 'Approved. Return to your browser and choose Continue after approving.';
     await _reload();
   }
 
@@ -538,6 +539,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     final draft = g['review'] is String && _live(g['reviewUntil']);
     final permissions = parsePermissions(g['scope']);
     final access = g['accessLog'];
+    final capturedAt = g['capturedAt'];
     final live = ref.read(connectorUpdatesProvider).contains(id);
     return [
       const Divider(height: 32),
@@ -549,6 +551,8 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
         Text('Continue in the browser by ${_time(g['expiresAt'])}.')
       else
         Text('Expires ${_time(g['expiresAt'])}'),
+      if (capturedAt is String && DateTime.tryParse(capturedAt) != null)
+        Text('Last shared ${_time(capturedAt)}'),
       if (g['lastRead'] != null) Text('Last read ${_time(g['lastRead'])}'),
       if (access is List && access.isNotEmpty)
         ExpansionTile(
@@ -681,8 +685,10 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                     for (final g in _grants.where((g) => _live(g['expiresAt'])))
                       ..._connection(g),
                     if (_grants.isNotEmpty) const Divider(height: 28),
+                    const _ConnectorSetup(),
+                    const SizedBox(height: 8),
                     const Text(
-                        'Enter the code from the browser where you started connecting to Kute.'),
+                        'Already started? Enter the 12 characters shown in your browser.'),
                     const SizedBox(height: 14),
                     TextField(
                         controller: _code,
@@ -710,5 +716,69 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                         child: Semantics(
                             liveRegion: true, child: Text(_message!))),
                 ])));
+  }
+}
+
+/// Kept outside the access review. Copying the public URL never creates a
+/// request, grants access or includes anything from the selected wallet.
+class _ConnectorSetup extends StatefulWidget {
+  const _ConnectorSetup();
+
+  @override
+  State<_ConnectorSetup> createState() => _ConnectorSetupState();
+}
+
+class _ConnectorSetupState extends State<_ConnectorSetup> {
+  String? _feedback;
+
+  Future<void> _copy(String endpoint) async {
+    String message;
+    try {
+      await Clipboard.setData(ClipboardData(text: endpoint));
+      message = 'URL copied';
+    } catch (_) {
+      message = 'Select the URL above to copy it manually.';
+    }
+    if (mounted) setState(() => _feedback = message);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final endpoint = ConnectorApi.publicEndpoint?.toString();
+    return ExpansionTile(
+        title: const Text('Connect by URL'),
+        tilePadding: EdgeInsets.zero,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        childrenPadding: const EdgeInsets.only(bottom: 14),
+        onExpansionChanged: (_) => setState(() => _feedback = null),
+        children: [
+          if (endpoint == null)
+            const Text('This build has no secure connector URL.')
+          else ...[
+            const Text(
+                '1. In your assistant, add a remote MCP connector. Paste this URL and choose OAuth. Only assistants registered with Kute can connect.'),
+            Row(children: [
+              Expanded(child: SelectableText(endpoint)),
+              IconButton(
+                  tooltip: 'Copy connector URL',
+                  onPressed: () => _copy(endpoint),
+                  icon: const Icon(Icons.copy_rounded, size: 20)),
+            ]),
+            if (_feedback != null)
+              Semantics(liveRegion: true, child: Text(_feedback!)),
+            const SizedBox(height: 8),
+            const Text(
+                '2. On the Kute page, open Kute on the web or use the code below the QR image. Scan or enter it here within 5 minutes.'),
+            const SizedBox(height: 12),
+            const Text(
+                '3. Check the assistant, wallet, permissions and expiry. Share only what you choose, then return to the browser and select “Continue after approving”.'),
+            const SizedBox(height: 12),
+            const Text(
+                'Only Dollars is selected by default. Access lasts 15 minutes unless you choose 24 hours. Use Disconnect here to stop access, then reconnect for new permissions. The assistant may keep previous answers.'),
+            const SizedBox(height: 12),
+            const Text(
+                'No API key is needed. Keep your code, PIN and recovery phrase out of chat. Assistants cannot trade or move money.'),
+          ]
+        ]);
   }
 }

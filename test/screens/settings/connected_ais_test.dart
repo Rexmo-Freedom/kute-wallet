@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,56 @@ void main() {
     return container;
   }
 
+  testWidgets('setup copies only the public URL and never starts pairing',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = setupWallet();
+    final calls = <String>[];
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs()))));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Copy connector URL'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'ABCD EFGH JKLM');
+      await tester.tap(find.text('Connect by URL'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('choose OAuth'), findsOneWidget);
+      expect(find.textContaining('within 5 minutes'), findsOneWidget);
+      expect(find.textContaining('15 minutes'), findsOneWidget);
+      expect(find.textContaining('Disconnect'), findsOneWidget);
+      await tester.tap(find.byTooltip('Copy connector URL'));
+      await tester.pumpAndSettle();
+      expect(copied, ['https://backend.test/mcp']);
+      expect(find.text('URL copied'), findsOneWidget);
+      expect(calls, ['connections']);
+      container.read(appLockedProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Connect by URL'), findsNothing);
+      expect(find.byTooltip('Copy connector URL'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((request) async {
+              calls.add(request.url.pathSegments.last);
+              return http.Response('{"connections":[]}', 200);
+            }));
+  });
+
   testWidgets(
       'pair, review a Dollars snapshot, unlock a demo, dismiss and disconnect',
       (tester) async {
@@ -92,6 +143,7 @@ void main() {
       await tester.tap(find.text('Review access'));
       await tester.pumpAndSettle();
       expect(calls, ['connections', 'inspect']);
+      expect(find.text('Connect by URL'), findsNothing);
       expect(find.text('Connect Example?'), findsOneWidget);
       expect(find.text(r'$82.00'), findsOneWidget);
       expect(find.text(r'$18.00'), findsOneWidget);
@@ -104,13 +156,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(connected, isTrue);
       expect(find.text('Disconnect'), findsOneWidget);
+      expect(find.textContaining('Last shared'), findsNothing);
       demo = true;
       FirebaseService.reviewSignal.value = true;
       await tester.pumpAndSettle();
       expect(find.text('0.5 DEMO_MARKET'), findsOneWidget);
+      expect(find.textContaining('Last shared'), findsOneWidget);
+      expect(find.textContaining('Last read'), findsOneWidget);
       container.read(appLockedProvider.notifier).state = true;
       await tester.pumpAndSettle();
       expect(find.text('0.5 DEMO_MARKET'), findsNothing);
+      expect(find.textContaining('Last shared'), findsNothing);
       container.read(appLockedProvider.notifier).state = false;
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dismiss demo'));
@@ -163,6 +219,8 @@ void main() {
                             ...grant,
                             'expiresAt': until,
                             if (demo) ...{
+                              'capturedAt': '2026-12-24T15:00:00Z',
+                              'lastRead': '2026-12-24T15:05:00Z',
                               'review': 'review',
                               'reviewUntil': until
                             }

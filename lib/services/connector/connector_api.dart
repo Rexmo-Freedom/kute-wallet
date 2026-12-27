@@ -12,14 +12,29 @@ class ConnectorApi {
   ConnectorApi(this.stillUnlocked);
   final bool Function() stillUnlocked;
 
+  static Uri? get _backend {
+    final raw = dotenv.isInitialized ? dotenv.env['BACKEND'] : null;
+    final uri = raw == null ? null : Uri.tryParse(raw);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    return uri;
+  }
+
+  /// Copy only the public resource on the configured API origin. The wallet
+  /// URL can contain a one-time pairing secret and is never used here.
+  static Uri? get publicEndpoint => _backend?.resolve('/mcp');
+
   // Recheck ownership after a session renewal, before each send and on return.
   Future<Map<String, dynamic>> _post(String route,
       [Map<String, Object> fields = const {}]) async {
-    final base = Uri.parse(dotenv.env['BACKEND'] ?? '');
-    if (!stillUnlocked() ||
-        base.scheme != 'https' ||
-        base.host.isEmpty ||
-        base.userInfo.isNotEmpty) {
+    final base = _backend;
+    if (!stillUnlocked() || base == null) {
       throw StateError('Unavailable');
     }
     final uri = base.resolve('/api/v1/connector/$route');
