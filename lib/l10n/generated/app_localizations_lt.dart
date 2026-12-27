@@ -11208,8 +11208,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get connectOwnAiTitle => 'Prijunkite savo DI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Leiskite Claude, ChatGPT ar Grok valdyti jūsų piniginę';
+  String get connectOwnAiSubtitle => 'Pasirink, kuo dalytis su asistentu';
 
   @override
   String get financialHubAndSettings => 'Finansų centras ir nustatymai';

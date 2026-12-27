@@ -11204,7 +11204,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get connectOwnAiSubtitle =>
-      'Lascia che Claude, ChatGPT o Grok gestiscano il tuo wallet';
+      'Scegli cosa condividere con il tuo assistente';
 
   @override
   String get financialHubAndSettings => 'Hub finanziario e impostazioni';

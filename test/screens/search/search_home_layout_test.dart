@@ -51,12 +51,12 @@ import 'package:kute/screens/search/components/search_composer.dart';
 import 'package:kute/screens/search/components/search_rows.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
-import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
-    show CapabilityUnavailableSheet;
+import 'package:kute/screens/settings/connected_ais.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/sal_sprite.dart'
     show SalSprite, SalSpriteCache, kSalSpriteDir;
 import 'package:kute/services/advisor/advisor_input_guard.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/services/http/shared_http_client.dart';
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart';
 import 'package:kute/services/search_recent_store.dart';
@@ -153,6 +153,7 @@ final _navigator = GlobalKey<NavigatorState>();
 Future<void> _open(WidgetTester tester,
     {int recent = 2,
     bool movers = true,
+    bool Function()? offerConnection,
     Size screen = _screen,
     SearchCategory category = SearchCategory.all,
     bool liveSal = false}) async {
@@ -172,6 +173,8 @@ Future<void> _open(WidgetTester tester,
   addTearDown(() => SearchRecentStore.entries.value = const []);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      connectorInviteProvider.overrideWith(
+          (_) async => offerConnection?.call() ?? true),
       aiEnabledProvider.overrideWith((_) async => true),
       sportsLiveProvider.overrideWith(_Sports.new),
       unifiedSearchResultsProvider
@@ -572,7 +575,7 @@ void main() {
 
   testWidgets(
       'Connect your own AI: one short band first under the composer, the '
-      'three marks, gone once there is a query; a tap opens Unavailable',
+      'three marks, gone once there is a query; a tap opens Connected AIs',
       (tester) async {
     final events = <(String, Map<String, Object>?)>[];
     TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
@@ -587,7 +590,8 @@ void main() {
         await inter.load();
       });
     }
-    await _open(tester);
+    var connected = false;
+    await _open(tester, offerConnection: () => !connected);
     final card = find.byKey(const ValueKey('search-home-connect-ai'));
     expect(card, findsOneWidget);
     if (frames != null) {
@@ -612,7 +616,7 @@ void main() {
         tester.getRect(find.byKey(const ValueKey('search-home-connect-ai-logos')));
     final title = tester.getRect(find.text('Connect your own AI'));
     final line = tester
-        .getRect(find.text('Let Claude, ChatGPT or Grok manage your wallet'));
+        .getRect(find.text('Choose what to share with your assistant'));
     expect(marks.height, 28);
     expect(marks.left, greaterThan(title.right));
     // 12 padding inside the 1 px hairline.
@@ -623,9 +627,9 @@ void main() {
     expect(marks.top, moreOrLessEquals(band.top + 13, epsilon: 0.5));
     expect(band.bottom - line.bottom, moreOrLessEquals(13, epsilon: 0.5));
     expect(find.text('Connect your own AI'), findsOneWidget);
-    expect(find.text('Let Claude, ChatGPT or Grok manage your wallet'),
+    expect(find.text('Choose what to share with your assistant'),
         findsOneWidget);
-    // Claude, ChatGPT and Grok, in that order.
+    // Claude, ChatGPT and Gemini, in that order.
     final logos = tester.widgetList<SvgPicture>(find.descendant(
         of: find.byKey(const ValueKey('search-home-connect-ai-logos')),
         matching: find.byType(SvgPicture)));
@@ -633,7 +637,7 @@ void main() {
     expect(kConnectOwnAiLogos, [
       'lib/assets/ai/claude.svg',
       'lib/assets/ai/chatgpt.svg',
-      'lib/assets/ai/grok.svg',
+      'lib/assets/ai/gemini.svg',
     ]);
     // Full width, under the composer, over the first block, on screen.
     final rect = tester.getRect(card);
@@ -651,16 +655,24 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     expect(card, findsOneWidget);
-    // The tap: the shared Unavailable sheet, counted as a search tap.
+    // The tap: the same connection sheet as Settings, counted as a search tap.
     await tester.tap(find.text('Connect your own AI'));
     await tester.pumpAndSettle();
-    expect(find.byType(CapabilityUnavailableSheet), findsOneWidget);
+    expect(find.byType(ConnectedAIs), findsOneWidget);
     expect(
         events.where((e) => e.$1 == 'search_result_tapped').single.$2?[
             'result_type'],
         'connect_own_ai');
     _navigator.currentState!.pop();
     await tester.pumpAndSettle();
+    expect(card, findsOneWidget); // Cancelled setup.
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    connected = true;
+    _navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(card, findsNothing);
+    expect(find.byType(SearchBlockHeader), findsWidgets);
     await _close(tester);
   });
 

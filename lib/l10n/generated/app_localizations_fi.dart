@@ -11165,8 +11165,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get connectOwnAiTitle => 'Yhdistä oma tekoälysi';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Anna Clauden, ChatGPT:n tai Grokin hallita lompakkoasi';
+  String get connectOwnAiSubtitle => 'Valitse, mitä jaat avustajasi kanssa';
 
   @override
   String get financialHubAndSettings => 'Raha-asiat ja asetukset';

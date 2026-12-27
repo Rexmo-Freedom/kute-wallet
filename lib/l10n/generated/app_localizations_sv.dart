@@ -11152,8 +11152,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get connectOwnAiTitle => 'Anslut din egen AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Låt Claude, ChatGPT eller Grok hantera din plånbok';
+  String get connectOwnAiSubtitle => 'Välj vad du delar med din assistent';
 
   @override
   String get financialHubAndSettings => 'Finanscenter och inställningar';

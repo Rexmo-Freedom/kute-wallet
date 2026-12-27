@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/platform/platform_caps.dart';
 import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/scanner/scanner_sheet.dart';
+import 'package:kute/screens/settings/connector_setup.dart';
 import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -36,6 +37,10 @@ class ConnectedAIs extends ConsumerStatefulWidget {
           builder: (_) => ConnectedAIs(pair: pair, review: review));
     } finally {
       _visible = false;
+      if (context.mounted) {
+        ProviderScope.containerOf(context, listen: false)
+            .invalidate(connectorInviteProvider);
+      }
     }
   }
 
@@ -613,10 +618,48 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     ];
   }
 
+  Widget _setup() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ConnectorSetup(),
+          const SizedBox(height: 8),
+          const Text('Enter the 12 characters shown in your browser.'),
+          const SizedBox(height: 14),
+          TextField(
+              controller: _code,
+              enabled: !_busy,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 16,
+              decoration: InputDecoration(
+                  suffixIcon: PlatformCaps.hasCamera
+                      ? IconButton(
+                          tooltip: 'Scan connection code',
+                          icon: const Icon(Icons.qr_code_scanner),
+                          onPressed: _busy ? null : () => _run(_scan))
+                      : null,
+                  labelText: 'Connection code',
+                  counterText: '',
+                  border: OutlineInputBorder()),
+              onSubmitted: (_) => _run(_inspect)),
+          _primary('Review access', _inspect),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     ref.watch(connectorUpdatesProvider);
     ref.watch(appVisibleProvider);
+    ref.listen(appVisibleProvider, (previous, visible) {
+      if (visible &&
+          _active &&
+          !_busy &&
+          _request == null &&
+          _code.text.isEmpty) {
+        unawaited(_run(_reload));
+      }
+    });
     ref.listen(sessionUnlockedProvider, (_, unlocked) {
       if (!unlocked) setState(_clear);
     });
@@ -627,6 +670,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     final settings = ref.watch(settingsProvider);
     final visible = unlocked && settings.activeWalletId == _wallet && _active;
     final preview = _request;
+    final connected = connectedUntil(_grants, DateTime.now()) != null;
     var loadingVenues = false;
     if (visible &&
         preview != null &&
@@ -684,31 +728,18 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                   else ...[
                     for (final g in _grants.where((g) => _live(g['expiresAt'])))
                       ..._connection(g),
-                    if (_grants.isNotEmpty) const Divider(height: 28),
-                    const _ConnectorSetup(),
-                    const SizedBox(height: 8),
-                    const Text(
-                        'Already started? Enter the 12 characters shown in your browser.'),
-                    const SizedBox(height: 14),
-                    TextField(
-                        controller: _code,
-                        enabled: !_busy,
-                        textCapitalization: TextCapitalization.characters,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        maxLength: 16,
-                        decoration: InputDecoration(
-                            suffixIcon: PlatformCaps.hasCamera
-                                ? IconButton(
-                                    tooltip: 'Scan connection code',
-                                    icon: const Icon(Icons.qr_code_scanner),
-                                    onPressed: _busy ? null : () => _run(_scan))
-                                : null,
-                            labelText: 'Connection code',
-                            counterText: '',
-                            border: OutlineInputBorder()),
-                        onSubmitted: (_) => _run(_inspect)),
-                    _primary('Review access', _inspect),
+                    if (_grants.any((g) => _live(g['expiresAt'])))
+                      const Divider(height: 28),
+                    if (connected)
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text('Connect another assistant'),
+                        children: [_setup()],
+                      )
+                    else if (!_busy ||
+                        _grants.isNotEmpty ||
+                        _code.text.isNotEmpty)
+                      _setup(),
                   ],
                   if (visible && _message != null)
                     Padding(
@@ -716,69 +747,5 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                         child: Semantics(
                             liveRegion: true, child: Text(_message!))),
                 ])));
-  }
-}
-
-/// Kept outside the access review. Copying the public URL never creates a
-/// request, grants access or includes anything from the selected wallet.
-class _ConnectorSetup extends StatefulWidget {
-  const _ConnectorSetup();
-
-  @override
-  State<_ConnectorSetup> createState() => _ConnectorSetupState();
-}
-
-class _ConnectorSetupState extends State<_ConnectorSetup> {
-  String? _feedback;
-
-  Future<void> _copy(String endpoint) async {
-    String message;
-    try {
-      await Clipboard.setData(ClipboardData(text: endpoint));
-      message = 'URL copied';
-    } catch (_) {
-      message = 'Select the URL above to copy it manually.';
-    }
-    if (mounted) setState(() => _feedback = message);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final endpoint = ConnectorApi.publicEndpoint?.toString();
-    return ExpansionTile(
-        title: const Text('Connect by URL'),
-        tilePadding: EdgeInsets.zero,
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        childrenPadding: const EdgeInsets.only(bottom: 14),
-        onExpansionChanged: (_) => setState(() => _feedback = null),
-        children: [
-          if (endpoint == null)
-            const Text('This build has no secure connector URL.')
-          else ...[
-            const Text(
-                '1. In your assistant, add a remote MCP connector. Paste this URL and choose OAuth. Only assistants registered with Kute can connect.'),
-            Row(children: [
-              Expanded(child: SelectableText(endpoint)),
-              IconButton(
-                  tooltip: 'Copy connector URL',
-                  onPressed: () => _copy(endpoint),
-                  icon: const Icon(Icons.copy_rounded, size: 20)),
-            ]),
-            if (_feedback != null)
-              Semantics(liveRegion: true, child: Text(_feedback!)),
-            const SizedBox(height: 8),
-            const Text(
-                '2. On the Kute page, open Kute on the web or use the code below the QR image. Scan or enter it here within 5 minutes.'),
-            const SizedBox(height: 12),
-            const Text(
-                '3. Check the assistant, wallet, permissions and expiry. Share only what you choose, then return to the browser and select “Continue after approving”.'),
-            const SizedBox(height: 12),
-            const Text(
-                'Only Dollars is selected by default. Access lasts 15 minutes unless you choose 24 hours. Use Disconnect here to stop access, then reconnect for new permissions. The assistant may keep previous answers.'),
-            const SizedBox(height: 12),
-            const Text(
-                'No API key is needed. Keep your code, PIN and recovery phrase out of chat. Assistants cannot trade or move money.'),
-          ]
-        ]);
   }
 }

@@ -11181,7 +11181,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get connectOwnAiSubtitle =>
-      'Hagyd, hogy a Claude, a ChatGPT vagy a Grok kezelje a tárcádat';
+      'Válaszd ki, mit osztasz meg az asszisztenseddel';
 
   @override
   String get financialHubAndSettings => 'Pénzügyi központ és beállítások';

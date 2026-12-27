@@ -3266,7 +3266,7 @@
   "searchInvestmentsOrManageAi": "投資を検索、またはAIで管理",
   "searchOrManageAi": "検索、またはAIで管理",
   "connectOwnAiTitle": "自分のAIを接続",
-  "connectOwnAiSubtitle": "Claude、ChatGPT、Grokにウォレットを管理させましょう",
+  "connectOwnAiSubtitle": "アシスタントと共有する情報を選択",
   "chartPeriodPastDay": "過去24時間",
   "chartPeriodPastWeek": "過去1週間",
   "chartPeriodPastMonth": "過去1か月",

@@ -11193,8 +11193,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get connectOwnAiTitle => 'Povežite svojo UI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Naj vašo denarnico upravljajo Claude, ChatGPT ali Grok';
+  String get connectOwnAiSubtitle => 'Izberi, kaj želiš deliti s pomočnikom';
 
   @override
   String get financialHubAndSettings => 'Finančno središče in nastavitve';

@@ -11155,8 +11155,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get connectOwnAiTitle => 'Forbind din egen AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Lad Claude, ChatGPT eller Grok styre din tegnebog';
+  String get connectOwnAiSubtitle => 'Vælg, hvad du deler med din assistent';
 
   @override
   String get financialHubAndSettings => 'Økonomisk overblik og indstillinger';

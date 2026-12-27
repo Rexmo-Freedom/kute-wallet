@@ -11211,8 +11211,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get connectOwnAiTitle => 'Conecta tu propia IA';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Deja que Claude, ChatGPT o Grok gestionen tu cartera';
+  String get connectOwnAiSubtitle => 'Elige qué compartir con tu asistente';
 
   @override
   String get financialHubAndSettings => 'Centro financiero y ajustes';

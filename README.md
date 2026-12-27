@@ -45,6 +45,27 @@ iOS and macOS builds from a fresh checkout also need one in `ios/Runner/` and
 The helper refuses to overwrite existing files. Keep real configuration and
 signing files outside Git.
 
+## Assistant connections
+
+For a staging build, set `BACKEND` to the HTTPS origin of the matching
+OAuth server. The server must expose `/mcp` and register each supported
+assistant and its redirect URI. The connector is off by default.
+
+```sh
+fvm flutter run -d chrome --dart-define=KUTE_MCP=true
+fvm flutter test --no-pub --dart-define=KUTE_MCP=true test/screens/settings/connected_ais_test.dart test/screens/settings/connector_setup_test.dart
+```
+
+Unlock the spending wallet and open **Search → Connect your own AI**.
+Claude opens with the public URL filled in. For ChatGPT or Gemini, paste
+the copied URL into the custom server form if your account supports it.
+Select OAuth, check the permissions in Kute and finish in the browser.
+On a phone, scan or enter the code from the computer. Keep pairing codes
+out of chat. This flow never requests a personal AI API key.
+
+The shortcut disappears once the assistant finishes authorization.
+**Settings → Connected AIs** stays available to review or disconnect access.
+
 ## Releases
 
 GitHub CI checks pull requests and builds a debug APK with the fixture. Release

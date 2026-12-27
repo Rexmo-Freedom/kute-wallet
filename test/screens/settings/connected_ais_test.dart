@@ -14,6 +14,8 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/one_balance_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
 import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
@@ -63,6 +65,99 @@ void main() {
     return container;
   }
 
+  test('only completed, unexpired grants count, through the last expiry', () {
+    final now = DateTime.utc(2026, 12, 27);
+    final expired = {'expiresAt': now.toIso8601String(), 'pending': false};
+    final later = now.add(const Duration(hours: 2));
+    final pending = {'expiresAt': later.toIso8601String(), 'pending': true};
+    expect(
+        connectedUntil([
+          expired,
+          pending,
+          {'expiresAt': 'bad', 'pending': false}
+        ], now),
+        isNull);
+    expect(
+        connectedUntil([
+          {...pending, 'pending': false},
+          {
+            'expiresAt': now.add(const Duration(hours: 1)).toIso8601String(),
+            'pending': false
+          },
+        ], now),
+        later);
+  });
+
+  testWidgets('search invite tracks the server, foreground, expiry and lock',
+      (tester) async {
+    final container = setupWallet();
+    var pending = true;
+    var active = true;
+    var calls = 0;
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: Consumer(builder: (_, ref, __) {
+          final invite =
+              ref.watch(connectorInviteProvider).asData?.value == true;
+          return SizedBox(key: ValueKey(invite));
+        }),
+      ));
+      await tester.pumpAndSettle();
+      final invite = find.byKey(const ValueKey(true));
+      if (!connectorEnabled) {
+        expect(invite, findsNothing);
+        expect(calls, 0);
+        return;
+      }
+      expect(invite, findsOneWidget);
+      expect(calls, 1);
+      pending = false;
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(invite, findsNothing);
+      expect(calls, 2);
+      active = false;
+      await tester.pump(const Duration(seconds: 25));
+      await tester.pumpAndSettle();
+      expect(invite, findsOneWidget);
+      container.read(appVisibleProvider.notifier).state = false;
+      await tester.pumpAndSettle();
+      expect(invite, findsNothing);
+      active = true;
+      container.read(appVisibleProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(invite, findsNothing);
+      active = false;
+      container.invalidate(connectorInviteProvider);
+      await tester.pumpAndSettle();
+      expect(invite, findsOneWidget);
+      container.read(appLockedProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(invite, findsNothing);
+      expect(calls, 5);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((request) async {
+              expect(request.url.path, '/api/v1/connector/connections');
+              calls++;
+              return http.Response(
+                  jsonEncode({
+                    'connections': [
+                      if (active)
+                        {
+                          'pending': pending,
+                          'expiresAt': DateTime.now()
+                              .toUtc()
+                              .add(const Duration(seconds: 20))
+                              .toIso8601String()
+                        }
+                    ]
+                  }),
+                  200);
+            }));
+  });
+
   testWidgets('setup copies only the public URL and never starts pairing',
       (tester) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -88,6 +183,8 @@ void main() {
               theme: ThemeData(extensions: [AppColorsExtension.light()]),
               home: const Scaffold(body: ConnectedAIs()))));
       await tester.pumpAndSettle();
+      expect(find.textContaining('Open Kute on the web'), findsOneWidget);
+      expect(find.textContaining('Connect with '), findsNothing);
       expect(find.byTooltip('Copy connector URL'), findsNothing);
       await tester.enterText(find.byType(TextField), 'ABCD EFGH JKLM');
       await tester.tap(find.text('Connect by URL'));
@@ -155,6 +252,15 @@ void main() {
       await tester.tap(find.text('Share and allow demo'));
       await tester.pumpAndSettle();
       expect(connected, isTrue);
+      expect(find.text('Connect by URL'), findsNothing);
+      expect(find.text('Connect another assistant'), findsOneWidget);
+      expect(find.text('Review access'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.text('Connect another assistant'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review access'), findsOneWidget);
+      await tester.tap(find.text('Connect another assistant'));
+      await tester.pumpAndSettle();
       expect(find.text('Disconnect'), findsOneWidget);
       expect(find.textContaining('Last shared'), findsNothing);
       demo = true;
@@ -175,6 +281,7 @@ void main() {
       await tester.tap(find.text('Disconnect'));
       await tester.pumpAndSettle();
       expect(connected, isFalse);
+      expect(find.text('Connect by URL'), findsOneWidget);
       expect(calls, [
         'connections',
         'inspect',
@@ -217,6 +324,7 @@ void main() {
                         if (connected)
                           {
                             ...grant,
+                            'pending': false,
                             'expiresAt': until,
                             if (demo) ...{
                               'capturedAt': '2026-12-24T15:00:00Z',

@@ -142,8 +142,9 @@ import 'package:kute/screens/shared/components/sheet_detail_row.dart'
     show SheetAnimatedSize;
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/shared/kute_action_cards.dart';
-import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
-    show showCapabilityUnavailableSheet;
+import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/settings/connector_setup.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_share_actions.dart'
     show KuteBarPreview, KuteMarketBarAction, KuteMarketBarContext;
@@ -1768,6 +1769,19 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
           ),
         ],
       );
+    // A late connection check can resize either desktop panel. With Reduce
+    // Motion, lay out the new height directly (no zero-duration controller).
+    Widget sizePanel({required Widget child}) {
+      final duration = kuteMotion(context, KuteMotion.sheetInDuration);
+      if (duration == Duration.zero) return child;
+      return AnimatedSize(
+        duration: duration,
+        curve: KuteMotion.sheetIn,
+        alignment: Alignment.topCenter,
+        child: child,
+      );
+    }
+
     if (attachedFrame != null) {
       // The attached panel (see THE TOP BAR'S FIELD in the file header):
       // the field typed in at the bar's own place, the same content
@@ -1824,11 +1838,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
                     decoration: kuteAttachedPanelDecoration(context),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.xxl),
-                      child: AnimatedSize(
-                        duration:
-                            kuteMotion(context, KuteMotion.sheetInDuration),
-                        curve: KuteMotion.sheetIn,
-                        alignment: Alignment.topCenter,
+                      child: sizePanel(
                         child: Container(
                           key: const ValueKey('search-panel'),
                           padding: EdgeInsets.only(bottom: 16.h),
@@ -1852,10 +1862,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       // top stands still, so it only grows and shrinks downward.
       return scoped(Material(
         type: MaterialType.transparency,
-        child: AnimatedSize(
-          duration: kuteMotion(context, KuteMotion.sheetInDuration),
-          curve: KuteMotion.sheetIn,
-          alignment: Alignment.topCenter,
+        child: sizePanel(
           child: Container(
             key: const ValueKey('search-panel'),
             clipBehavior: Clip.antiAlias,
@@ -2763,7 +2770,8 @@ class _SearchHome extends ConsumerWidget {
         // Under the composer, before anything else; the home (and so the
         // card) gives way to the results as soon as there is a query.
         // Never in send mode.
-        if (send == null) ...[
+        if (send == null &&
+            ref.watch(connectorInviteProvider).asData?.value == true) ...[
           const KuteStaggerIn(index: 0, child: _ConnectOwnAiCard()),
           gap,
         ],
@@ -2898,25 +2906,12 @@ class _SearchHome extends ConsumerWidget {
   }
 }
 
-/// The marks on the Connect your own AI card, in order: Claude, ChatGPT,
-/// Grok (the official marks, from Simple Icons and Lobe Icons; lib/assets/ai).
-const List<String> kConnectOwnAiLogos = [
-  'lib/assets/ai/claude.svg',
-  'lib/assets/ai/chatgpt.svg',
-  'lib/assets/ai/grok.svg',
+/// Use the same marks as the assistant chooser (Simple Icons and Lobe Icons).
+final kConnectOwnAiLogos = [
+  for (final host in ConnectorHost.values) host.logo,
 ];
 
-/// CONNECT YOUR OWN AI (founder, 2 November 2026: "the option to connect
-/// the wallet with your own local AI ... shown as a bigger card ... on the
-/// search sheet", then "must be smaller"): one short full-width band on the
-/// big cards' soft card ([KuteActionCard.surfaceOf]), a smaller radius
-/// (16), 12 padding: "Connect your own AI" (15, w600)
-/// with the Claude, ChatGPT and Grok marks in overlapping white discs of
-/// [_disc] at its end, and "Let Claude, ChatGPT or Grok manage your
-/// wallet" (13, textSecondary) across the band's whole width under them,
-/// one line in English (two at most). Not live yet: a tap opens the
-/// shared Unavailable sheet (the Dollars row's old Manage with AI did the
-/// same) and counts as a search tap (`connect_own_ai`).
+/// The existing shortcut in Sal search. Management stays in Settings.
 class _ConnectOwnAiCard extends ConsumerWidget {
   const _ConnectOwnAiCard();
 
@@ -3000,11 +2995,8 @@ class _ConnectOwnAiCard extends ConsumerWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () {
             _trackSearchResultTap(ref, 'connect_own_ai');
-            unawaited(showCapabilityUnavailableSheet(
-              context,
-              message: l10n.capabilityUnavailable,
-              surface: 'connect_own_ai',
-            ));
+            FocusScope.of(context).unfocus();
+            unawaited(ConnectedAIs.open(context));
           },
           child: band,
         ),

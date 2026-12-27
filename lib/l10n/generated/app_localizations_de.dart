@@ -11232,8 +11232,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get connectOwnAiTitle => 'Eigene KI verbinden';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Lass Claude, ChatGPT oder Grok dein Wallet verwalten';
+  String get connectOwnAiSubtitle => 'Wähle, was du mit deiner KI teilst';
 
   @override
   String get financialHubAndSettings => 'Finanz-Hub und Einstellungen';

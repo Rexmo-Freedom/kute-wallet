@@ -11149,8 +11149,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get connectOwnAiTitle => 'Připoj vlastní AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Nech Claude, ChatGPT nebo Grok spravovat tvou peněženku';
+  String get connectOwnAiSubtitle => 'Vyber, co chceš sdílet s asistentem';
 
   @override
   String get financialHubAndSettings => 'Finanční centrum a nastavení';

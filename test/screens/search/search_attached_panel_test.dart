@@ -42,6 +42,7 @@ import 'package:kute/screens/shared/kute_back_button.dart'
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/theme/app_theme.dart';
 
 class _Advisor extends AdvisorSessionNotifier {
@@ -131,6 +132,7 @@ Future<void> _pump(
   OpenOnce.reset();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      connectorInviteProvider.overrideWith((_) async => true),
       aiEnabledProvider.overrideWith((_) async => true),
       advisorSessionProvider.overrideWith(_Advisor.new),
       sportsLiveProvider.overrideWith(_Sports.new),

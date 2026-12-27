@@ -7507,11 +7507,11 @@
   },
   "connectOwnAiTitle": "Connect your own AI",
   "@connectOwnAiTitle": {
-    "description": "Title of the big card on the search sheet's home: connect the wallet to the person's own AI assistant (not live yet; opens the Unavailable sheet)."
+    "description": "Title of the search shortcut to connect an assistant before any active grant."
   },
-  "connectOwnAiSubtitle": "Let Claude, ChatGPT or Grok manage your wallet",
+  "connectOwnAiSubtitle": "Choose what to share with your assistant",
   "@connectOwnAiSubtitle": {
-    "description": "Line under Connect your own AI on the search sheet's home. Claude, ChatGPT and Grok are product names, never translated."
+    "description": "The user chooses which wallet data an assistant can read."
   },
   "financialHubAndSettings": "Financial hub and settings",
   "@financialHubAndSettings": {

@@ -11175,8 +11175,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get connectOwnAiTitle => 'Свържи своя AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Нека Claude, ChatGPT или Grok управляват портфейла ти';
+  String get connectOwnAiSubtitle => 'Избери какво да споделиш с асистента си';
 
   @override
   String get financialHubAndSettings => 'Финансов център и настройки';
