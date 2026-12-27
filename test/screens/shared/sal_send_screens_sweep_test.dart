@@ -82,14 +82,15 @@ void main() {
 
   test('the widgets the send screens draw Sal with are the 3D Sal', () {
     // KuteMascot (the claim screens) and BrandMark (the Review's From
-    // square, the rows' marks) are SalSprites with the rig or the SVG as
-    // their fallback only.
+    // square, the rows' marks) are SalSprites. Wallet marks use a
+    // static Blender frame when their sheet is offline.
     final mascot = File('lib/screens/shared/kute_mascot.dart').readAsStringSync();
     expect(mascot, contains('return SalSprite('));
     expect(mascot, contains('fallback: KuteDogLoop('));
     final mark = File('lib/screens/shared/wallet_icon.dart').readAsStringSync();
     expect(mark, contains('return SalSprite('));
-    expect(mark, contains('fallback: SvgPicture.asset(kuteDogAsset(context)'));
+    expect(mark, contains('fallback: SalStill.face(size: size)'));
+    expect(mark, isNot(contains('kute_dog.svg')));
     // The result sheet: the rig only as the sprite's fallback, said once.
     final sheet =
         File('lib/screens/shared/kute_success_overlay.dart').readAsStringSync();

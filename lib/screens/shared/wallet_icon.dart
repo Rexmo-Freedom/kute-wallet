@@ -9,13 +9,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 /// Whether [asset] is the Kute dog (the Spending wallet's own mark).
 bool isKuteDogAsset(String? asset) =>
-    asset == kuteDogLightAsset || asset == kuteDogDarkAsset;
+    asset == kuteDogLightAsset;
 
 /// A wallet's or provider's mark at [size] (a square): where the mark is
-/// the Kute dog it is the 3D Sal's `idle` still (sal_sprite.dart), the
-/// theme's pixel SVG under it until the sheets exist (founder, 31 October
-/// 2026: every pixel-Sal glyph in a title or a row is the 3D face); any
-/// other mark is its SVG, [tint]ed when given (a monochrome brand logo).
+/// the Kute dog, use the Blender face throughout loading and playback.
+/// Other marks keep their SVG and optional monochrome [tint].
 class BrandMark extends StatelessWidget {
   const BrandMark(
       {super.key, required this.asset, required this.size, this.tint});
@@ -47,8 +45,7 @@ class BrandMark extends StatelessWidget {
       return SalSprite(
         clip: clip,
         size: size,
-        fallback: SvgPicture.asset(kuteDogAsset(context),
-            width: size, height: size),
+        fallback: SalStill.face(size: size),
       );
     }
     return SvgPicture.asset(
@@ -88,7 +85,7 @@ class WalletVisual {
     // Signer device
     if (isSigner) {
       return const WalletVisual(
-        svgAsset: 'lib/assets/kute_dog.svg',
+        svgAsset: kuteDogLightAsset,
         icon: Icons.phonelink_lock_rounded,
         color: Color(0xFFF7931A),
         showLockBadge: true,
@@ -108,7 +105,7 @@ class WalletVisual {
       switch (walletType) {
         case 'kute':
           return const WalletVisual(
-            svgAsset: 'lib/assets/kute_dog.svg',
+            svgAsset: kuteDogLightAsset,
             icon: Icons.smartphone_rounded,
             color: Color(0xFFF7931A),
             showLockBadge: true,
@@ -172,7 +169,7 @@ class WalletVisual {
 
     // Hot wallet / Spark — use Kute dog mascot
     return const WalletVisual(
-      svgAsset: 'lib/assets/kute_dog.svg',
+      svgAsset: kuteDogLightAsset,
       icon: Icons.bolt_rounded,
       color: AppColors.accent,
     );

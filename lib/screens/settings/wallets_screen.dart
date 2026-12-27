@@ -399,14 +399,10 @@ class _WalletTypeTile extends StatelessWidget {
       height: 44.sp,
       child: Center(
         child: svg != null
-            ? SvgPicture.asset(
-                svg,
-                width: 32.sp,
-                height: 32.sp,
-                fit: BoxFit.contain,
-                colorFilter: mono
-                    ? ColorFilter.mode(c.textPrimary, BlendMode.srcIn)
-                    : null,
+            ? BrandMark(
+                asset: svg,
+                size: 32.sp,
+                tint: mono ? c.textPrimary : null,
               )
             : Icon(visual.icon, color: visual.color, size: 28.sp),
       ),

@@ -31,7 +31,6 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/screens/search/components/search_composer.dart';
 import 'package:kute/screens/search/components/search_rows.dart'
@@ -310,10 +309,7 @@ class _MorphBoxState extends State<_MorphBox>
                                   SalSprite(
                                     clip: 'search',
                                     size: sprite,
-                                    fallback: SvgPicture.asset(
-                                        kuteDogAsset(context),
-                                        width: sprite,
-                                        height: sprite),
+                                    fallback: SalStill.search(size: sprite),
                                   ),
                                   SizedBox(
                                       width: lerpDouble(6.w,

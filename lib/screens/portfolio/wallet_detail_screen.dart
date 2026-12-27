@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:kute/screens/shared/kute_blur.dart';
 import 'package:kute/screens/shared/wallet_icon.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -742,12 +741,10 @@ class _WalletLogo extends StatelessWidget {
       width: 30.sp,
       height: 30.sp,
       child: svg != null
-          ? SvgPicture.asset(
-              svg,
-              fit: BoxFit.contain,
-              colorFilter: mono
-                  ? ColorFilter.mode(c.textPrimary, BlendMode.srcIn)
-                  : null,
+          ? BrandMark(
+              asset: svg,
+              size: 30.sp,
+              tint: mono ? c.textPrimary : null,
             )
           : Icon(visual.icon, color: visual.color, size: 26.sp),
     );

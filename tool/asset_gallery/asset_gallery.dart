@@ -223,10 +223,9 @@ class _AssetGalleryState extends State<AssetGallery> {
                   _Cell(
                       label: 'BrandMark dog $s',
                       child: BrandMark(asset: kuteDogLightAsset, size: s)),
-                _Cell(
-                    label: 'dog SVG (fallback)',
-                    child: SvgPicture.asset(kuteDogAsset(context),
-                        width: 32, height: 32)),
+                const _Cell(
+                    label: 'Sal still (fallback)',
+                    child: SalStill.face(size: 32)),
               ]),
             ],
             if (_on(AssetGallery.svg)) ...[

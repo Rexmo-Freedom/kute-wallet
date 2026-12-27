@@ -43,7 +43,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
@@ -183,8 +182,7 @@ class KuteSearchComposer extends StatelessWidget {
             SalSprite(
               clip: 'search',
               size: spriteSize,
-              fallback: SvgPicture.asset(kuteDogAsset(context),
-                  width: spriteSize, height: spriteSize),
+              fallback: SalStill.search(size: spriteSize),
             )
           else
             SizedBox(

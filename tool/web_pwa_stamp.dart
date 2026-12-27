@@ -103,6 +103,10 @@ void main(List<String> args) {
       'install.js',
       'breez_boot.js',
       'bdk_boot.js',
+      // A cold offline launch can paint Sal without any animation sheets.
+      'assets/lib/assets/sal/kute_dog_face.png',
+      'assets/lib/assets/sal/kute_dog_body.png',
+      'assets/lib/assets/sal/kute_dog_search.png',
       'assets/FontManifest.json',
       'assets/AssetManifest.bin.json',
       'assets/AssetManifest.bin',

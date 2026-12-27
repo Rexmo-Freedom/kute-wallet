@@ -140,6 +140,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:kute/helpers/kute_dog_asset.dart';
 
 /// Where the sheets and the manifest live.
 const String kSalSpriteDir = 'lib/assets/sal';
@@ -1199,7 +1200,10 @@ class _SalSpriteState extends State<SalSprite>
   @override
   Widget build(BuildContext context) {
     if (_clip == null) {
-      return _failed
+      // Static first frames can render while loading. An animated
+      // fallback may start a second clock or a different clip, so it
+      // remains reserved for a definitive failure.
+      return _failed || widget.fallback is SalStill
           ? widget.fallback
           : SizedBox(width: widget.size, height: widget.size);
     }
