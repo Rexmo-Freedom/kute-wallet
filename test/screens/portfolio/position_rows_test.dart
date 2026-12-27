@@ -16,10 +16,23 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/polymarket_model.dart'
-    show PolymarketEvent, PolymarketOutcome;
+    show Btc5MinEvent, PolymarketEvent, PolymarketOutcome, PolymarketPricePoint;
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
+import 'package:kute/providers/hyperliquid_sparkline_provider.dart';
+import 'package:kute/providers/polymarket_card_spark_provider.dart';
+import 'package:kute/providers/polymarket_provider.dart'
+    show
+        BtcPriceSnapshot,
+        CryptoPredictState,
+        CryptoRoundKey,
+        CryptoRoundNotifier,
+        cryptoRoundProvider;
+import 'package:kute/screens/home/components/btc_predict_chart.dart'
+    show BtcPredictChart;
+import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart'
+    show HlSparkline;
 import 'package:kute/providers/placing_polymarket_bet_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition;
@@ -64,6 +77,70 @@ class _Prices extends LivePriceNotifier {
   @override
   void unregisterCardTokens(List<String> tokens) {}
 }
+
+/// An Investing market's series for the lone card's line.
+class _Spark extends HlSparklineNotifier {
+  @override
+  HlSparkline? build(String wire) =>
+      const HlSparkline(closes: [90, 92, 91, 95, 94, 97], day: 0);
+}
+
+/// No Investing series at all.
+class _NoSpark extends HlSparklineNotifier {
+  @override
+  HlSparkline? build(String wire) => null;
+}
+
+/// A prediction's week line.
+class _Week extends PolyCardSparkNotifier {
+  @override
+  List<PolymarketPricePoint>? build(({String tokenId, String interval}) arg) {
+    final now = DateTime.now();
+    return [
+      for (var i = 0; i < 6; i++)
+        PolymarketPricePoint(
+            timestamp: now.subtract(Duration(days: 6 - i)),
+            price: 0.5 + i * 0.04),
+    ];
+  }
+}
+
+/// The 5-minute round in play right now, with a live series.
+class _Round extends CryptoRoundNotifier {
+  @override
+  Future<CryptoPredictState> build(CryptoRoundKey arg) async {
+    final start = _roundStart();
+    return CryptoPredictState(
+      asset: arg.asset,
+      currentPrice: 97120,
+      priceToBeat: 97080,
+      event: Btc5MinEvent(
+          slug: _roundSlug(),
+          title: 'Bitcoin Up or Down',
+          windowStartTime: start,
+          endDate: start.add(const Duration(minutes: 5)),
+          upPrice: 0.6,
+          downPrice: 0.4),
+      priceHistory: [
+        for (var i = 0; i < 30; i++)
+          BtcPriceSnapshot(
+              timestamp: DateTime.now().subtract(Duration(seconds: 30 - i)),
+              price: 97060 + i * 2.0),
+      ],
+      secondsRemaining: 120,
+    );
+  }
+}
+
+/// The start of the 5-minute round in play on the real clock.
+DateTime _roundStart() {
+  final now = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+  return DateTime.fromMillisecondsSinceEpoch((now ~/ 300) * 300 * 1000,
+      isUtc: true);
+}
+
+String _roundSlug() =>
+    'btc-updown-5m-${_roundStart().millisecondsSinceEpoch ~/ 1000}';
 
 /// The live feed the rows read (none by default).
 LivePriceState _livePrices = const LivePriceState();
@@ -132,6 +209,20 @@ const _nvda = HlPerpPosition(
     leverageType: 'isolated',
     leverageValue: 1,
     maxLeverage: 10);
+
+/// [_btc] at 1x: nothing of leverage anywhere.
+const _btc1x = HlPerpPosition(
+    coin: 'BTC',
+    szi: 0.00012,
+    entryPx: 90120,
+    positionValue: 11.22,
+    unrealizedPnl: 0.4,
+    returnOnEquity: 0.04,
+    liquidationPx: null,
+    marginUsed: 10.82,
+    leverageType: 'cross',
+    leverageValue: 1,
+    maxLeverage: 40);
 
 final _nvdaMarket = HlMarket(
     coin: 'NVDA',
@@ -485,15 +576,16 @@ void main() {
   });
 
   testWidgets(
-      'a Hyperliquid long: the coin logo, "Long · 0.00012 BTC", no entry '
-      'price, no chance bar, never a leverage figure', (tester) async {
+      'a Hyperliquid long at 3x: the coin logo, "Long · 3x · 0.00012 BTC" '
+      '(founder, 1 December 2026: the leverage after the side), no entry '
+      'price, no chance bar, no liquidation on the list row',
+      (tester) async {
     await _pump(tester, const HlPositionRow(position: _btc));
     expect(find.byType(HlCoinIcon), findsOneWidget);
     expect(_text(tester, 'portfolio-row-title'), 'Bitcoin');
-    expect(_text(tester, 'portfolio-row-subtitle'), 'Long · 0.00012 BTC');
+    expect(_text(tester, 'portfolio-row-subtitle'), 'Long · 3x · 0.00012 BTC');
     expect(find.textContaining('entry'), findsNothing);
     expect(find.byType(PortfolioChanceBar), findsNothing);
-    expect(find.textContaining('3x'), findsNothing);
     expect(find.textContaining('Liq'), findsNothing);
     final pnl = _figure(tester, 'portfolio-row-pnl');
     expect(_figure(tester, 'portfolio-row-pnl-usd').text, r'$0.40');
@@ -857,7 +949,8 @@ void main() {
 
     testWidgets(
         'an odd count: the squares two by two, the last the full-width '
-        'compact card, its long name whole', (tester) async {
+        'lone card (founder, 1 December 2026), its long name whole',
+        (tester) async {
       await _pump(
           tester,
           width: 375,
@@ -869,7 +962,8 @@ void main() {
           ]));
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
-      final wide = find.byKey(const ValueKey('portfolio-wide'));
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      final wide = find.byKey(const ValueKey('portfolio-lone'));
       expect(wide, findsOneWidget);
       final title = tester.widget<Text>(find.descendant(
           of: wide, matching: find.byKey(const ValueKey('portfolio-row-title'))));
@@ -879,7 +973,7 @@ void main() {
 
     for (final (name, rows) in [
       ('a square', 2),
-      ('the wide card', 1),
+      ('the lone card', 1),
     ]) {
       testWidgets(
           '$name with balances hidden: the value and the P&L masked with no '
@@ -910,13 +1004,18 @@ void main() {
         expect(find.text('Long'), findsNWidgets(rows));
         final value =
             tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-value')).first);
-        final usd =
-            tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-pnl-usd')).first);
         final percent =
             tester.widget<RollingFigure>(find.byKey(const ValueKey('portfolio-row-pnl')).first);
         expect(value.text, '••••••');
-        expect(usd.text, '••••••');
-        expect(percent.text, '••%');
+        if (rows == 1) {
+          // The lone card writes the P&L as the desk card does, on one line.
+          expect(percent.text, '•••••• · ••%');
+        } else {
+          final usd = tester.widget<RollingFigure>(
+              find.byKey(const ValueKey('portfolio-row-pnl-usd')).first);
+          expect(usd.text, '••••••');
+          expect(percent.text, '••%');
+        }
         expect(percent.style.color, AppColorsExtension.light().textSecondary);
         await tester.tap(find.text('P0'));
         expect(tapped, 1);
@@ -1028,11 +1127,16 @@ void main() {
       }
     });
 
-    testWidgets('the lone full-width card: under the line, the list row\'s bar',
-        (tester) async {
+    testWidgets(
+        'the lone card (founder, 1 December 2026): under the line, across '
+        'the card\'s inner width', (tester) async {
       await held(tester, [const PolyPositionRow(position: _kane)]);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+      final lone = find.byKey(const ValueKey('portfolio-lone'));
+      expect(lone, findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      expect(tester.getSize(find.byKey(bar)).width,
+          moreOrLessEquals(tester.getSize(lone).width - 2 * 14.w, epsilon: 1));
       final widget = tester.widget<PortfolioChanceBar>(find.byKey(bar));
       expect(widget.chance, _kane.currentPrice);
       expect(widget.entry, _kane.avgPrice);
@@ -1143,7 +1247,7 @@ void main() {
       ]);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(2));
-      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-lone')), findsOneWidget);
       expect(find.byKey(const ValueKey('portfolio-row-value')),
           findsNWidgets(3));
       expect(find.byKey(const ValueKey('portfolio-row-pnl')), findsNothing);
@@ -1216,5 +1320,451 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(bar), findsNothing);
     });
+  });
+
+  group('the lone card (founder, 1 December 2026)', () {
+    const lone = ValueKey('portfolio-lone');
+    const line = ValueKey('portfolio-lone-line');
+
+    /// The titles whose lone line was asked for (a series or a round feed
+    /// is only ever started from there).
+    final asked = <String>[];
+    PortfolioPositionRow row(String title, {String value = r'$12.34'}) =>
+        PortfolioPositionRow(
+          key: ValueKey(title),
+          leading: const SizedBox(),
+          title: title,
+          subtitle: 'Long · 0.5 BTC',
+          value: value,
+          pnl: const (text: '+5.4%', tone: PortfolioPnlTone.up),
+          pnlAmount: r'$0.61',
+          onTap: () {},
+          loneLine: (w) {
+            asked.add(title);
+            return SizedBox(
+                key: const ValueKey('portfolio-lone-line'),
+                width: w,
+                height: 56);
+          },
+        );
+
+    testWidgets('one alone and the odd last one under two squares are both '
+        'the lone card (founder, 1 December 2026: "what about 3 cards, the '
+        '3rd one is bad also"); only that card asks for a line',
+        (tester) async {
+      asked.clear();
+      await _pump(tester, width: 375,
+          PortfolioPositionSquares(holdings: true, rows: [row('A')]));
+      expect(find.byKey(lone), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      expect(asked.toSet(), {'A'});
+      asked.clear();
+      await _pump(tester, width: 375, height: 900,
+          PortfolioPositionSquares(
+              holdings: true, rows: [row('A'), row('B'), row('C')]));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(lone), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsNothing);
+      final squares = find.byKey(const ValueKey('portfolio-square'));
+      expect(squares, findsNWidgets(2));
+      // The squares never ask; the card under them does.
+      expect(asked.toSet(), {'C'});
+      expect(
+          find.descendant(
+              of: find.byKey(lone), matching: find.text('C')),
+          findsOneWidget);
+      // Directly under the squares, the same gap as before, as wide as
+      // the two of them.
+      final a = tester.getRect(squares.at(0));
+      final b = tester.getRect(squares.at(1));
+      final card = tester.getRect(find.byKey(lone));
+      expect(card.top, moreOrLessEquals(a.bottom + kPortfolioSquareGap.w,
+          epsilon: 0.5));
+      expect(card.left, moreOrLessEquals(a.left, epsilon: 0.5));
+      expect(card.right, moreOrLessEquals(b.right, epsilon: 0.5));
+      // Five: four squares and the lone card.
+      asked.clear();
+      await _pump(tester, width: 375, height: 1200,
+          PortfolioPositionSquares(holdings: true, rows: [
+            for (final t in ['A', 'B', 'C', 'D', 'E']) row(t),
+          ]));
+      expect(find.byKey(const ValueKey('portfolio-square')), findsNWidgets(4));
+      expect(find.byKey(lone), findsOneWidget);
+      expect(asked.toSet(), {'E'});
+      // Asked without holdings, one alone stays the wide card.
+      await _pump(tester, width: 375,
+          PortfolioPositionSquares(rows: [row('A')]));
+      expect(find.byKey(lone), findsNothing);
+      expect(find.byKey(const ValueKey('portfolio-wide')), findsOneWidget);
+    });
+
+    testWidgets('the P&L as the desk card writes it, beside the name',
+        (tester) async {
+      await _pump(tester,
+          PortfolioPositionSquares(holdings: true, rows: [row('A')]));
+      expect(_figure(tester, 'portfolio-row-pnl').text, r'▲ $0.61 · 5.4%');
+      expect(_figure(tester, 'portfolio-row-value').text, r'$12.34');
+    });
+
+    const long = 'Will the Federal Reserve cut interest rates by more than '
+        'fifty basis points at the December 2026 meeting';
+    for (final count in [1, 3]) {
+      for (final scale in [1.0, 1.5, 2.0]) {
+        testWidgets(
+            '$count card${count == 1 ? '' : 's'} at 375 pt and '
+            '${(scale * 100).round()} % text nothing is cut: the lone card\'s '
+            'name whole, the figures and the line inside the card',
+            (tester) async {
+          await _pump(
+              tester,
+              width: 375,
+              height: 1400,
+              textScale: scale,
+              PortfolioPositionSquares(holdings: true, rows: [
+                if (count == 3) ...[row('A'), row('B')],
+                row(long, value: r'$123,456,789.00'),
+              ]));
+          expect(tester.takeException(), isNull);
+          final card = find.byKey(lone);
+          Finder inCard(String key) =>
+              find.descendant(of: card, matching: find.byKey(ValueKey(key)));
+          final title = tester.widget<Text>(inCard('portfolio-row-title'));
+          expect(title.data, long);
+          expect(title.maxLines, isNull);
+          expect(title.overflow, isNull);
+          final box = tester.getRect(card);
+          for (final key in [
+            'portfolio-row-figures',
+            'portfolio-row-subtitle',
+            'portfolio-lone-line',
+          ]) {
+            final r = tester.getRect(inCard(key));
+            expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: key);
+            expect(r.left, greaterThanOrEqualTo(box.left - 0.5), reason: key);
+            expect(r.bottom, lessThanOrEqualTo(box.bottom + 0.5), reason: key);
+          }
+        });
+      }
+    }
+
+    testWidgets('Investing: the desk card\'s sparkline across the inner '
+        'width under the header; no series, no line row', (tester) async {
+      await _pump(tester,
+          overrides: [hyperliquidSparklineProvider.overrideWith(_Spark.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [HlPositionRow(position: _btc)]));
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byKey(lone));
+      final at = tester.getRect(find.byKey(line));
+      expect(at.width, moreOrLessEquals(card.width - 2 * 14.w, epsilon: 1));
+      expect(at.top, greaterThanOrEqualTo(
+          tester.getRect(find.byKey(const ValueKey('portfolio-row-subtitle'))).bottom - 0.5));
+      expect(card.height, greaterThan(at.height + 40.w));
+    });
+
+    testWidgets('Investing with no series: no line row, the card closes up',
+        (tester) async {
+      await _pump(tester,
+          overrides: [hyperliquidSparklineProvider.overrideWith(_NoSpark.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [HlPositionRow(position: _btc1x)]));
+      expect(find.byKey(line), findsNothing);
+      expect(find.byKey(lone), findsOneWidget);
+      // The header alone: the picture and the padding.
+      expect(tester.getRect(find.byKey(lone)).height,
+          lessThan(14.w * 2 + kPortfolioSquareIcon.w + 24));
+    });
+
+    testWidgets('a prediction: its week line, then the chance bar under it '
+        'across the inner width', (tester) async {
+      await _pump(tester,
+          height: 600,
+          overrides: [polyCardSparkProvider.overrideWith(_Week.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [PolyPositionRow(position: _kane)]));
+      expect(tester.takeException(), isNull);
+      final at = tester.getRect(find.byKey(line));
+      final bar = tester.getRect(find.byKey(const ValueKey('portfolio-row-chance')));
+      expect(bar.top, greaterThanOrEqualTo(at.bottom));
+      expect(bar.width, moreOrLessEquals(at.width, epsilon: 1));
+    });
+
+    testWidgets('balances hidden: the figures masked, no entry tick, the '
+        'market line stays', (tester) async {
+      await _pump(tester,
+          height: 600,
+          balancePrivacy: 1,
+          overrides: [polyCardSparkProvider.overrideWith(_Week.new)],
+          const PortfolioPositionSquares(
+              holdings: true, rows: [PolyPositionRow(position: _kane)]));
+      expect(_figure(tester, 'portfolio-row-value').text, '••••••');
+      expect(find.byKey(line), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-row-chance')), findsOneWidget);
+      expect(find.byKey(const ValueKey('portfolio-row-entry-tick')),
+          findsNothing);
+    });
+
+    testWidgets('a 5-minute round in play: the round card\'s chart against '
+        'its target, the time left in its countdown pill', (tester) async {
+      final slug = _roundSlug();
+      await _pump(tester,
+          height: 600,
+          overrides: [
+            cryptoRoundProvider.overrideWith(_Round.new),
+            polyCardSparkProvider.overrideWith(_Week.new),
+            polyPositionEventProvider(slug).overrideWith((_) => null),
+          ],
+          PortfolioPositionSquares(holdings: true, rows: [
+            PolyPositionRow(
+                position: PolymarketPosition(
+                    marketId: 'round',
+                    marketQuestion: 'Bitcoin Up or Down - 5 minutes',
+                    outcome: 'Up',
+                    size: 10,
+                    avgPrice: 0.5,
+                    currentPrice: 0.6,
+                    pnl: 1,
+                    pnlPercent: 20,
+                    isResolved: false,
+                    tokenId: 'round-up',
+                    eventSlug: slug)),
+          ]));
+      expect(tester.takeException(), isNull);
+      expect(find.descendant(
+              of: find.byKey(line), matching: find.byType(BtcPredictChart)),
+          findsOneWidget);
+      final pill = find.byKey(const ValueKey('portfolio-lone-countdown'));
+      expect(pill, findsOneWidget);
+      expect(
+          find.descendant(
+              of: pill, matching: find.textContaining(RegExp(r'^\d\d:\d\d$'))),
+          findsOneWidget);
+      final chart = tester.getRect(find.byType(BtcPredictChart));
+      expect(tester.getRect(find.byKey(line)).height,
+          moreOrLessEquals(kPortfolioLoneLineHeight.h + 12.h, epsilon: 1));
+      expect(chart.right, lessThanOrEqualTo(tester.getRect(pill).left));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  });
+
+  group('the long name (founder, 8 December 2026: "when the text is big '
+      'please make the card look better")', () {
+    const across = ValueKey('portfolio-card-across');
+    const spark = ValueKey('test-spark');
+    const fact = ValueKey('test-fact');
+    // The test font is a square a letter: these stand five lines tall in
+    // the column a desk card's line and figures leave, two across the card.
+    const long = 'Tesla SpaceX merger by 2027';
+    const longLine = 'Yes · Tesla SpaceX merger by 2027';
+
+    PortfolioPositionRow row(String title,
+            {String subtitle = 'Yes',
+            String value = r'$9.56',
+            bool facts = false,
+            bool pnl = true}) =>
+        PortfolioPositionRow(
+          leading: const SizedBox(),
+          title: title,
+          subtitle: subtitle,
+          value: value,
+          pnl: pnl ? const (text: '−4.4%', tone: PortfolioPnlTone.down) : null,
+          pnlAmount: pnl ? r'$0.44' : null,
+          detail: pnl ? null : 'Waiting',
+          holdingChance: pnl ? 0.478 : null,
+          entry: 0.5,
+          onTap: () {},
+          spark: (w, h) => SizedBox(key: spark, width: w, height: h),
+          loneLine: (w) => SizedBox(
+              key: const ValueKey('portfolio-lone-line'), width: w, height: 56),
+          facts: facts
+              ? (w) => SizedBox(key: fact, width: w, height: 20)
+              : null,
+        );
+
+    Widget desk(PortfolioPositionRow row) =>
+        PortfolioPositionDeskCards(rows: [row]);
+    Widget lone(PortfolioPositionRow row) =>
+        PortfolioPositionSquares(holdings: true, rows: [row]);
+    Rect at(WidgetTester tester, String key) =>
+        tester.getRect(find.byKey(ValueKey(key)));
+    int lines(WidgetTester tester) =>
+        (at(tester, 'portfolio-row-title').height / (15.sp * 1.25)).round();
+
+    testWidgets('the laptop\'s Open positions column (a 398 desk card): a '
+        'name more than two lines tall beside the line and the figures is '
+        'written across the card over them, whole, the rest where it was',
+        (tester) async {
+      await _pump(tester, width: 430, desk(row(long)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final title =
+          tester.widget<Text>(find.byKey(const ValueKey('portfolio-row-title')));
+      expect(title.data, long);
+      expect(title.maxLines, isNull);
+      expect(title.overflow, isNull);
+      expect(lines(tester), 2);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      final bar = at(tester, 'portfolio-row-chance');
+      final value = at(tester, 'portfolio-row-value');
+      final change = at(tester, 'portfolio-row-pnl');
+      final line = tester.getRect(find.byKey(spark));
+      final card = at(tester, 'portfolio-desk');
+      // Over the side, the bar, the market's line and the figures.
+      for (final under in [side, bar, value, change, line]) {
+        expect(under.top, greaterThanOrEqualTo(name.bottom - 0.5));
+        expect(under.bottom, lessThanOrEqualTo(card.bottom - 16.h + 0.5));
+      }
+      // The side under the name's first letter, the bar under the side,
+      // then the line, then the figures at the card's edge.
+      expect(side.left, moreOrLessEquals(name.left, epsilon: 0.5));
+      expect(bar.top, greaterThanOrEqualTo(side.bottom));
+      expect(line.left, greaterThanOrEqualTo(bar.right));
+      expect(value.left, greaterThanOrEqualTo(line.right));
+      expect(change.right, moreOrLessEquals(card.right - 18.w, epsilon: 1.5));
+      expect(_figure(tester, 'portfolio-row-value').text, r'$9.56');
+      expect(_figure(tester, 'portfolio-row-pnl').text, r'▼ $0.44 · 4.4%');
+    });
+
+    testWidgets('a name that stands two lines or fewer there is drawn as '
+        'before, beside the figures', (tester) async {
+      for (final name in ['Nvidia', 'Fed cut']) {
+        await _pump(tester, width: 430, desk(row(name)));
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(across), findsNothing, reason: name);
+        final title = at(tester, 'portfolio-row-title');
+        final value = at(tester, 'portfolio-row-value');
+        expect(title.top, lessThan(value.bottom), reason: name);
+        expect(value.left, greaterThan(title.right), reason: name);
+        await _pump(tester, width: 375, lone(row(name)));
+        expect(find.byKey(across), findsNothing, reason: name);
+      }
+    });
+
+    testWidgets('written across, a name breaks into lines of about the same '
+        'length, never a last word alone', (tester) async {
+      await _pump(tester, width: 430, desk(row(long)));
+      final name = at(tester, 'portfolio-row-title');
+      // "Tesla SpaceX" over "merger by 2027", not "Tesla SpaceX merger"
+      // over "by 2027".
+      final letter = 15.sp - 0.2;
+      expect(name.width, moreOrLessEquals(14 * letter, epsilon: 2));
+      final card = at(tester, 'portfolio-desk');
+      expect(name.width, lessThan(card.width - 36.w - 52.w));
+    });
+
+    testWidgets('a long line under a short name goes across with it; the '
+        'bar, the facts, the line and the figures are the row under them',
+        (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, desk(row('Bitcoin', subtitle: longLine, facts: true)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      expect(side.top, greaterThanOrEqualTo(name.bottom));
+      expect(side.height, lessThanOrEqualTo(2 * 13.sp * 1.3 + 0.5));
+      for (final under in [
+        at(tester, 'portfolio-row-chance'),
+        tester.getRect(find.byKey(fact)),
+        tester.getRect(find.byKey(spark)),
+        at(tester, 'portfolio-row-value'),
+      ]) {
+        expect(under.top, greaterThanOrEqualTo(side.bottom - 0.5));
+      }
+      expect(tester.getRect(find.byKey(fact)).top,
+          greaterThan(at(tester, 'portfolio-row-chance').bottom));
+    });
+
+    testWidgets('the lone card on a 375 pt phone: the name across the card, '
+        'the side and the figures under it, then the line and the bar as '
+        'before', (tester) async {
+      await _pump(tester, width: 375, height: 600, lone(row(long)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      final name = at(tester, 'portfolio-row-title');
+      final side = at(tester, 'portfolio-row-subtitle');
+      final figures = at(tester, 'portfolio-row-figures');
+      final line = at(tester, 'portfolio-lone-line');
+      final bar = at(tester, 'portfolio-row-chance');
+      final card = at(tester, 'portfolio-lone');
+      expect(side.top, greaterThanOrEqualTo(name.bottom));
+      expect(side.left, moreOrLessEquals(name.left, epsilon: 0.5));
+      expect(figures.top, greaterThanOrEqualTo(name.bottom));
+      // The card's hairline border is inside its width.
+      expect(figures.right, moreOrLessEquals(card.right - 14.w, epsilon: 1.5));
+      expect(line.top, greaterThanOrEqualTo(figures.bottom));
+      expect(line.width, moreOrLessEquals(card.width - 28.w, epsilon: 2.5));
+      expect(bar.top, greaterThanOrEqualTo(line.bottom));
+    });
+
+    testWidgets('a waiting order\'s card (the amount over "Waiting", its bar '
+        'and line as the facts): the same rule', (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, desk(row(long, pnl: false, facts: true)));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(across), findsOneWidget);
+      expect(_figure(tester, 'portfolio-row-detail').text, 'Waiting');
+      expect(tester.getRect(find.byKey(fact)).top,
+          greaterThanOrEqualTo(at(tester, 'portfolio-row-subtitle').bottom));
+    });
+
+    testWidgets('balances hidden: the same rule, the figures masked, no '
+        'entry tick', (tester) async {
+      await _pump(tester,
+          width: 430, height: 600, balancePrivacy: 1, desk(row(long)));
+      expect(find.byKey(across), findsOneWidget);
+      expect(_figure(tester, 'portfolio-row-value').text, '••••••');
+      expect(find.byKey(const ValueKey('portfolio-row-entry-tick')),
+          findsNothing);
+    });
+
+    for (final (shape, width) in [
+      ('desk', 372.0),
+      ('desk', 430.0),
+      ('desk', 552.0),
+      ('desk', 832.0),
+      ('lone', 375.0),
+      ('lone', 430.0),
+      ('lone', 552.0),
+      ('lone', 832.0),
+    ]) {
+      for (final scale in [1.0, 1.5, 2.0]) {
+        testWidgets(
+            'the $shape card ${(width - 32).round()} wide at '
+            '${(scale * 100).round()} % text: the founder\'s market whole, '
+            'everything inside the card', (tester) async {
+          const market = 'Tesla and SpaceX merger officially announced by '
+              'December 31, 2027';
+          final card = row(market, value: r'$123,456.00', facts: true);
+          await _pump(tester,
+              width: width,
+              height: 2400,
+              textScale: scale,
+              shape == 'desk' ? desk(card) : lone(card));
+          expect(tester.takeException(), isNull);
+          final title = tester
+              .widget<Text>(find.byKey(const ValueKey('portfolio-row-title')));
+          expect(title.data, market);
+          expect(title.maxLines, isNull);
+          expect(title.overflow, isNull);
+          final box = at(tester, 'portfolio-$shape');
+          for (final key in [
+            'portfolio-row-title',
+            'portfolio-row-subtitle',
+            'portfolio-row-value',
+            'portfolio-row-pnl',
+            'portfolio-row-chance',
+          ]) {
+            final r = at(tester, key);
+            expect(r.left, greaterThanOrEqualTo(box.left - 0.5), reason: key);
+            expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: key);
+            expect(r.top, greaterThanOrEqualTo(box.top - 0.5), reason: key);
+            expect(r.bottom, lessThanOrEqualTo(box.bottom + 0.5), reason: key);
+          }
+        });
+      }
+    }
   });
 }

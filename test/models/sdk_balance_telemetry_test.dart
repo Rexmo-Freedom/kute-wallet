@@ -7,7 +7,7 @@ import 'package:kute/models/breez/sdk_balance_telemetry.dart';
 import 'package:kute/providers/usd_account_provider.dart';
 import 'package:kute/services/tracking_service.dart';
 
-GetInfoResponse _info(int? units) => GetInfoResponse(
+GetInfoResponse _info(int? units) => GetInfoResponse(recoverableFundsSats: BigInt.zero, 
       identityPubkey: 'private identity',
       balanceSats: BigInt.zero,
       tokenBalances: units == null

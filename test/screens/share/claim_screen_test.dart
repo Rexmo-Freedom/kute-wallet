@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/models/share_link_model.dart';
 import 'package:kute/screens/share/claim_screen.dart';
 import 'package:kute/services/share_links_store.dart';
@@ -101,8 +102,13 @@ void main() {
     expect(find.text('It arrives when Ana opens Kute.'), findsOneWidget);
     expect(kuteBarPrimaryWithText('Open the market'), findsOneWidget);
     expect(kuteBarPrimaryWithText('Claim'), findsNothing);
-    expect(env.paramsOf('share_link_claimed').single,
-        {'kind': 'dollars', 'asset': 'USDB', 'amount': 12.5});
+    expect(env.paramsOf('share_link_claimed').single, {
+      'kind': 'dollars',
+      'asset': 'USDB',
+      'amount': 12.5,
+      // The pair reference of the link id (the sender's events match).
+      'share_ref': TrackingService.orderRef('lnk_1'),
+    });
     // Nothing identifying went out.
     for (final e in env.events) {
       expect(e.$2?.values.map((v) => '$v'),

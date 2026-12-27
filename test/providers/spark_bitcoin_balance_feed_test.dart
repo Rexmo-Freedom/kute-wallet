@@ -71,7 +71,7 @@ class _Wallet {
       final reading = sats;
       nextReadGate = null;
       if (gate != null) await gate.future;
-      return spark.GetInfoResponse(
+      return spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
           identityPubkey: 'id',
           balanceSats: BigInt.from(reading),
           tokenBalances: {});

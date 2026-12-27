@@ -143,6 +143,11 @@ void main() {
     await tester.tap(find.text(_l10n.tapToRetry));
     await tester.pumpAndSettle();
     expect(cameras.opened, hasLength(2));
+    expect(first.userTaps, everyElement(isFalse),
+        reason: 'opening the sheet is not a tap on the camera');
+    expect(cameras.last.userTaps.first, isTrue,
+        reason: 'the retry starts straight from its tap, so a browser may '
+            'ask again');
     expect(first.disposed, isTrue);
     expect(cameras.last.running, isTrue);
     expect(find.text(_l10n.receiveCameraUnavailable), findsNothing);

@@ -4,17 +4,20 @@
 // (test/fixtures/branta/staging_payments.json, fetched 12 November 2026).
 //
 // Checks the whole chain Send relies on, per rail: on-chain bitcoin, a
-// Lightning invoice, USDC and USDT on Polygon (`pol:`), the swapped-address
+// Lightning invoice, USDC and USDT on Polygon, the swapped-address
 // warning, and the privacy model: what reaches Branta is the encrypted
 // id (or the invoice encrypted under its own hash), never the address,
 // the invoice or the secret; a bare address sends nothing at all.
 //
-// branta 4.3.0's stablecoin rails (`eth:`, `bsc:`, `tron:`, `sol:`) have
-// no published staging sample codes yet (developer.branta.pro lists the
-// Polygon ones only), so their group publishes each through the package's
-// own `addPayment` into an in-memory registry (the addresses are the ones
-// Branta's own multi-rail round-trip test uses) and verifies the code it
-// hands back: the same encryption, parsing and binding as a real code.
+// Since branta 4.4.0 a stablecoin code is an ERC-681 transfer
+// (`ethereum:<token>@<chainId>/transfer?address=…`); the Polygon samples
+// are the staging ones (published as `pol:` codes) in that form, same id
+// and secret. The other rails have no staging samples, so their group
+// publishes each through the package's own `addPayment` into an in-memory
+// registry and verifies the code it hands back: the same encryption,
+// parsing and binding as a real code. The old chain codes (`pol:`,
+// `eth:`, `bsc:`, `tron:`, `sol:`) are answered `unknown` without a
+// lookup, so USDT on Tron and USDC/USDT on Solana never show a payee.
 
 import 'dart:convert';
 import 'dart:io';
@@ -40,12 +43,14 @@ const _tamperedCode = 'bitcoin:$_swapped?branta_id=6SpYCe23r79x0t8rNvmjWqhrg8hen
     '&branta_secret=$_btcSecret';
 
 const _usdcAddr = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
-const _usdcCode = 'pol:$_usdcAddr?value=50&user=send&currency=USD'
+const _usdcCode = 'ethereum:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359@137'
+    '/transfer?address=$_usdcAddr&uint256=5e7&user=send&currency=USD'
     '&branta_id=8rnGGWZcg%2Fg3He1OK6yZ6OLOEyusldwIDaoPImRzWjoUGguyXKotuF8ZlGbCZN9TRqx3PdXjvHDdwffdVvIZxmZ00xJvxA%3D%3D'
     '&branta_secret=0515039f-2c31-4467-b62a-4e919079a44e';
 
 const _usdtAddr = '0x278297528c32eCa01295B0d2135984d3442ec963';
-const _usdtCode = 'pol:$_usdtAddr?value=50&user=send&currency=USD'
+const _usdtCode = 'ethereum:0xc2132D05D31c914a87C6611C10748AEb04B58e8F@137'
+    '/transfer?address=$_usdtAddr&uint256=5e7&user=send&currency=USD'
     '&branta_id=4WYE9J4TjNitdX7AL%2Fw7frpYdKGwSKHCS5zpFXl%2FlQGwpsQi4%2Fgv5MxgujPFzYMbIKqg2rtyYGpzJCllEA6Qudbi7lLkiA%3D%3D'
     '&branta_secret=c0fab1ee-1526-4efa-b991-9ee138a44cd2';
 
@@ -150,6 +155,15 @@ void main() {
     expectNothingLeaked([_usdtAddr, 'c0fab1ee-1526-4efa-b991-9ee138a44cd2']);
   });
 
+  test('the old pol: form of the same sample: no lookup, no payee', () async {
+    const old = 'pol:$_usdcAddr?value=50&user=send&currency=USD'
+        '&branta_id=8rnGGWZcg%2Fg3He1OK6yZ6OLOEyusldwIDaoPImRzWjoUGguyXKotuF8ZlGbCZN9TRqx3PdXjvHDdwffdVvIZxmZ00xJvxA%3D%3D'
+        '&branta_secret=0515039f-2c31-4467-b62a-4e919079a44e';
+    service.noteInput(old);
+    expect(await service.lookup(_usdcAddr, BrantaRail.usdcPolygon), isNull);
+    expect(requests, isEmpty);
+  });
+
   test('a bare address or a bare 0x reaches Branta not at all', () async {
     expect(await service.lookup(_btcAddr, BrantaRail.bitcoinOnchain), isNull);
     expect(await service.lookup(_usdcAddr, BrantaRail.usdcPolygon), isNull);
@@ -160,7 +174,7 @@ void main() {
     expect(requests, isEmpty);
   });
 
-  group('branta 4.3.0 stablecoin rails, round trip', () {
+  group('branta 4.4.0 stablecoin rails, round trip', () {
     // Published payments, by their encrypted destination value.
     final registry = <String, Map<String, dynamic>>{};
     final lookups = <Uri>[];
@@ -201,25 +215,30 @@ void main() {
     });
 
     /// A merchant's code for [address] on [type], as Branta hands it out.
+    /// [prefix] is the code up to its query: `ethereum:<token>@<chainId>
+    /// /transfer` (the deposit address goes in `address=`), or an old chain
+    /// scheme such as `tron:<address>`.
     Future<({String code, String secret})> publish(
-        String scheme, String address, DestinationType type) async {
+        String prefix, String address, DestinationType type) async {
       final result = await publisher.addPayment(
           PaymentBuilder().addDestination(address, type: type).build());
       final id = result.payment.destinations.single.value;
+      final params = '&branta_id=${Uri.encodeComponent(id)}'
+          '&branta_secret=${Uri.encodeComponent(result.secret)}';
       return (
-        code: '$scheme:$address?value=50&currency=USD'
-            '&branta_id=${Uri.encodeComponent(id)}'
-            '&branta_secret=${Uri.encodeComponent(result.secret)}',
+        code: prefix.startsWith('ethereum:')
+            ? '$prefix?address=$address&uint256=5e7$params'
+            : '$prefix?value=50&currency=USD$params',
         secret: result.secret,
       );
     }
 
-    // (scheme, address, Branta type, Kute's rail, Kute's chain slug,
-    // asset, a rail on the same address Kute must not badge)
+    const deposit = '0x278297528c32eCa01295B0d2135984d3442ec963';
+    // (ERC-681 prefix, Branta type, Kute's rail, Kute's chain slug, asset,
+    // a rail on the same address Kute must not badge)
     final rails = [
       (
-        'eth',
-        '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer',
         DestinationType.usdcEthereum,
         BrantaRail.usdcEthereum,
         'ethereum',
@@ -227,8 +246,7 @@ void main() {
         BrantaRail.usdtEthereum,
       ),
       (
-        'eth',
-        '0xBF5550253939187432Ef4dccE8089765d3DCb47f',
+        'ethereum:0xdAC17F958D2ee523a2206206994597C13D831ec7@1/transfer',
         DestinationType.usdtEthereum,
         BrantaRail.usdtEthereum,
         'ethereum',
@@ -236,8 +254,7 @@ void main() {
         BrantaRail.usdtPolygon,
       ),
       (
-        'bsc',
-        '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+        'ethereum:0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d@56/transfer',
         DestinationType.usdcBsc,
         BrantaRail.usdcBsc,
         'bsc',
@@ -245,8 +262,7 @@ void main() {
         BrantaRail.usdcEthereum,
       ),
       (
-        'bsc',
-        '0x55d398326f99059fF775485246999027B3197955',
+        'ethereum:0x55d398326f99059fF775485246999027B3197955@56/transfer',
         DestinationType.usdtBsc,
         BrantaRail.usdtBsc,
         'bsc',
@@ -254,38 +270,44 @@ void main() {
         BrantaRail.usdcBsc,
       ),
       (
-        'tron',
-        'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb',
-        DestinationType.usdtTron,
-        BrantaRail.usdtTron,
-        'tron',
-        'USDT',
-        BrantaRail.usdtSolana,
-      ),
-      (
-        'sol',
-        'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
-        DestinationType.usdtSolana,
-        BrantaRail.usdtSolana,
-        'solana',
-        'USDT',
-        BrantaRail.usdcSolana,
-      ),
-      (
-        'sol',
-        '7EqQdEULxWcraVx3mXKFjc84LhCkMGZCkRuDofycyinf',
-        DestinationType.usdcSolana,
-        BrantaRail.usdcSolana,
-        'solana',
+        'ethereum:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913@8453/transfer',
+        DestinationType.usdcBase,
+        BrantaRail.usdcBase,
+        'base',
         'USDC',
-        BrantaRail.usdtSolana,
+        BrantaRail.usdtBase,
+      ),
+      (
+        'ethereum:0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2@8453/transfer',
+        DestinationType.usdtBase,
+        BrantaRail.usdtBase,
+        'base',
+        'USDT',
+        BrantaRail.usdcBase,
+      ),
+      (
+        'ethereum:0xaf88d065e77c8cC2239327C5EDb3A432268e5831@42161/transfer',
+        DestinationType.usdcArbitrum,
+        BrantaRail.usdcArbitrum,
+        'arbitrum',
+        'USDC',
+        BrantaRail.usdtArbitrum,
+      ),
+      (
+        'ethereum:0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9@42161/transfer',
+        DestinationType.usdtArbitrum,
+        BrantaRail.usdtArbitrum,
+        'arbitrum',
+        'USDT',
+        BrantaRail.usdcArbitrum,
       ),
     ];
 
-    for (final (scheme, address, type, rail, chain, asset, wrong) in rails) {
+    for (final (prefix, type, rail, chain, asset, wrong) in rails) {
       test('${type.jsonValue}: the payee only when paid on that very rail',
           () async {
-        final (:code, :secret) = await publish(scheme, address, type);
+        const address = deposit;
+        final (:code, :secret) = await publish(prefix, address, type);
         // What Kute pays for this code: its address, on this rail.
         expect(bareRecipientAddress(code), address);
         expect(bareCrossChainRecipient(code), address);
@@ -309,6 +331,29 @@ void main() {
       });
     }
 
+    test('Tron and Solana codes: no verify code since 4.4.0, so no payee',
+        () async {
+      for (final (prefix, address, type, rail) in [
+        (
+          'tron:T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb',
+          'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb',
+          DestinationType.usdtTron,
+          BrantaRail.usdtTron
+        ),
+        (
+          'sol:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+          'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+          DestinationType.usdtSolana,
+          BrantaRail.usdtSolana
+        ),
+      ]) {
+        final (:code, secret: _) = await publish(prefix, address, type);
+        payees.noteInput(code);
+        expect(await payees.lookup(address, rail), isNull);
+      }
+      expect(lookups, isEmpty);
+    });
+
     test('eth: and bsc: codes name their network for the Dollars Send', () {
       expect(
           evmPaymentChainId('eth:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
@@ -319,21 +364,14 @@ void main() {
           56);
     });
 
-    test('a swapped Tron or Solana address: the warning, never a payee',
-        () async {
-      const tron = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
-      const swappedTron = 'TXyZ1111111111111111111111111111111';
-      final t = await publish('tron', tron, DestinationType.usdtTron);
-      final swapped = t.code.replaceFirst(tron, swappedTron);
-      payees.noteInput(swapped);
-      expect(await payees.lookup(swappedTron, BrantaRail.usdtTron),
-          const BrantaPayee.tampered());
-
-      const sol = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
-      const swappedSol = '11111111111111111111111111111111';
-      final s = await publish('sol', sol, DestinationType.usdtSolana);
-      payees.noteInput(s.code.replaceFirst(sol, swappedSol));
-      expect(await payees.lookup(swappedSol, BrantaRail.usdtSolana),
+    test('a swapped deposit address: the warning, never a payee', () async {
+      const swapped = '0x1111111111111111111111111111111111111111';
+      final t = await publish(
+          'ethereum:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913@8453/transfer',
+          deposit,
+          DestinationType.usdcBase);
+      payees.noteInput(t.code.replaceFirst(deposit, swapped));
+      expect(await payees.lookup(swapped, BrantaRail.usdcBase),
           const BrantaPayee.tampered());
     });
 

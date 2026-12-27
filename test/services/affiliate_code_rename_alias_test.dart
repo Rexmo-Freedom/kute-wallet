@@ -87,4 +87,15 @@ void main() {
     await TrackingService.identifyWithAffiliate('NEWCODE2');
     expect(aliases(), isEmpty);
   });
+
+  test('identify sets self_ref, the one-way reference of the own code',
+      () async {
+    await TrackingService.identifyWithAffiliate('SELFREF7');
+    final identify = calls.lastWhere((c) => c.method == 'identify');
+    final props =
+        Map<String, Object?>.from((identify.arguments as Map)['userProperties']);
+    expect(props['self_ref'], TrackingService.orderRef('SELFREF7'));
+    // A share link carrying this code puts the same value on the opener.
+    expect(props['self_ref'], startsWith('ref_'));
+  });
 }

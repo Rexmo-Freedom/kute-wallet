@@ -496,7 +496,7 @@ void main() {
         when(() => sdk.addEventListener()).thenAnswer((_) => events.stream);
         when(() => sdk.disconnect()).thenAnswer((_) async {});
         when(() => sdk.getInfo(request: any(named: 'request')))
-            .thenAnswer((_) async => GetInfoResponse(
+            .thenAnswer((_) async => GetInfoResponse(recoverableFundsSats: BigInt.zero, 
                   identityPubkey: 'id',
                   balanceSats: BigInt.from(1000),
                   tokenBalances: {

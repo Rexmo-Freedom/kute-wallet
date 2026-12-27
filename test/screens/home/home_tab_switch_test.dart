@@ -1,6 +1,6 @@
 // The top of the homes (founder, 8 November 2026, option A): the Bitcoin |
 // Dollars switch, its thumb on the shell's own page position, filling the
-// bar from the page's 16 margin up to the round +-and-gear (founder, 12
+// bar from the page's 16 margin up to the round four-dot (founder, 12
 // November 2026). Everything runs in the real AppShell:
 //
 //   * a tap slides the thumb and switches the branch, reporting as it did;
@@ -305,7 +305,7 @@ void main() {
     await pumpTopSwitchShell(tester);
     await _settle(tester);
 
-    expect(find.byType(HubPlusGearGlyph), findsOneWidget);
+    expect(find.byType(HubDotsGlyph), findsOneWidget);
     expect(find.bySemanticsLabel('Financial hub and settings'), findsOneWidget);
     // The neutral square chip, not a circle.
     final square = tester.widget<Container>(
@@ -317,10 +317,10 @@ void main() {
 
     // A press plays the glyph's quick swap as the finger lands.
     final glyph = find.descendant(
-        of: find.byType(HubPlusGearGlyph),
+        of: find.byType(HubDotsGlyph),
         matching: find.byType(AnimatedBuilder));
     final finger =
-        await tester.startGesture(tester.getCenter(find.byType(HubPlusGearGlyph)));
+        await tester.startGesture(tester.getCenter(find.byType(HubDotsGlyph)));
     await tester.pump(const Duration(milliseconds: 120));
     final controller =
         tester.widget<AnimatedBuilder>(glyph).listenable as AnimationController;
@@ -339,7 +339,7 @@ void main() {
     final events = _events();
     await pumpTopSwitchShell(tester, location: '/usd');
     await _settle(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await _settle(tester);
     expect(
         events,
@@ -351,7 +351,7 @@ void main() {
       (tester) async {
     await pumpTopSwitchShell(tester, size: const Size(320, 568));
     await _settle(tester);
-    final centre = tester.getCenter(find.byType(HubPlusGearGlyph));
+    final centre = tester.getCenter(find.byType(HubDotsGlyph));
     // Just past the drawn square (about 34 here), inside the 44 pt target.
     await tester.tapAt(centre + const Offset(-21, 0));
     await _settle(tester);
@@ -383,7 +383,7 @@ void main() {
     expect(_switch, findsNothing);
     final strip = tester.getRect(find.byType(ServiceTabStrip));
     expect(strip.left, moreOrLessEquals(12.w));
-    expect(find.byType(HubPlusGearGlyph), findsOneWidget);
+    expect(find.byType(HubDotsGlyph), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

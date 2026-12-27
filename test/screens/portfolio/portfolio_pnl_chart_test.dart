@@ -218,6 +218,13 @@ void main() {
 
     Finder plot() => find.byKey(const ValueKey('trend-chart-plot'));
 
+    /// The chart's own range row (the venues' own line's ranges).
+    KuteChartRangeRow rangeRow(WidgetTester tester) => tester
+        .widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow));
+
+    /// Where [range]'s pill sits in that row.
+    int selected(BalanceRange range) => kPnlVenueLineRanges.indexOf(range);
+
     /// The points the month draws out of [data].
     List<double> monthValues(PortfolioPerformance data) {
       final s = pnlSeries(data, now);
@@ -249,8 +256,15 @@ void main() {
       await pump(tester, upMonth());
       final row = tester
           .widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow));
-      expect(row.labels, ['1W', '1M', '3M', '1Y', 'ALL']);
-      expect(row.selectedIndex, BalanceRange.month.index);
+      // The venues' own published line: no 1D (it has no hours to read;
+      // kPnlVenueLineRanges), the Balance charts' other ranges.
+      // No 3M (founder, 10 December 2026: "i also do not want the 3M
+      // options").
+      expect(row.labels, ['1W', '1M', '1Y', 'ALL']);
+      expect(find.text('1D'), findsNothing);
+      expect(find.text('3M'), findsNothing);
+      expect(row.labels, [for (final r in kPnlVenueLineRanges) r.label]);
+      expect(row.selectedIndex, selected(BalanceRange.month));
       expect(tester.getTopLeft(find.byType(KuteChartRangeRow)).dy,
           closeTo(tester.getBottomLeft(plot()).dy + 16 * 390 / 430, 1));
       expect(chart(tester).values, monthValues(upMonth()));
@@ -259,7 +273,7 @@ void main() {
 
       await tester.tap(find.text('1W'));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(chart(tester).selectedRange, BalanceRange.week.index);
+      expect(rangeRow(tester).selectedIndex, selected(BalanceRange.week));
       expect(headline(tester), '+\$12.40');
       expect(header(tester), 'Past week');
 
@@ -278,15 +292,38 @@ void main() {
       ]);
       addTearDown(container.dispose);
       await pump(tester, upMonth(), container: container);
-      await tester.tap(find.text('3M'));
+      await tester.tap(find.text('1Y'));
       await tester.pump(const Duration(milliseconds: 400));
       await pump(tester, upThenDown(), container: container);
+      expect(rangeRow(tester).selectedIndex, selected(BalanceRange.year));
+      expect(container.read(pnlChartRangeProvider), BalanceRange.year);
+      await settle(tester);
+    });
+
+    testWidgets(
+        '1D picked on the Portfolio hero is the past week here: the '
+        'venues\' own line is never read by the hour', (tester) async {
+      final container = ProviderContainer(overrides: [
+        settingsProvider.overrideWith((_) => SettingsModel(settings())),
+        pnlChartRangeProvider.overrideWith((ref) => BalanceRange.day),
+      ]);
+      addTearDown(container.dispose);
+      await pump(tester, upThenDown(), container: container);
+      expect(rangeRow(tester).labels, ['1W', '1M', '1Y', 'ALL']);
+      expect(rangeRow(tester).selectedIndex, selected(BalanceRange.week));
+      expect(header(tester), 'Past week');
+      // −25 a week ago to −6.38 now, the week's own figure.
+      expect(headline(tester), '+\$18.62');
+      // The pick itself is kept for the hero.
+      expect(container.read(pnlChartRangeProvider), BalanceRange.day);
+      expect(pnlVenueLineRange(BalanceRange.day), BalanceRange.week);
+      for (final r in kPnlVenueLineRanges) {
+        expect(pnlVenueLineRange(r), r);
+      }
+      expect(kPnlVenueLineRanges, isNot(contains(BalanceRange.day)));
       expect(
-          tester
-              .widget<KuteChartRangeRow>(find.byType(KuteChartRangeRow))
-              .selectedIndex,
-          BalanceRange.threeMonths.index);
-      expect(container.read(pnlChartRangeProvider), BalanceRange.threeMonths);
+          pnlVenueRangeChange(upThenDown(), BalanceRange.day, now),
+          pnlVenueRangeChange(upThenDown(), BalanceRange.week, now));
       await settle(tester);
     });
 
@@ -632,7 +669,7 @@ void main() {
       await tester.tap(find.text('1W'));
       await tester.pump(const Duration(milliseconds: 400));
       await pump(tester, upMonth(), eventVenue: 'hyperliquid');
-      expect(chart(tester).selectedRange, BalanceRange.week.index);
+      expect(rangeRow(tester).selectedIndex, selected(BalanceRange.week));
       expect(headline(tester), '+\$12.40');
       expect(header(tester), 'Past week');
       await settle(tester);

@@ -6,6 +6,7 @@
 // this sheet; Referrals follows affiliate.program, Rate the app taking its
 // card where it is withheld, as on Settings.
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -152,9 +153,9 @@ BoxDecoration? _surfaceOf(WidgetTester tester, Finder card) {
   return tester.widget<Container>(boxes.first).decoration as BoxDecoration?;
 }
 
-/// Opens the hub from the top bar's + and gear.
+/// Opens the hub from the top bar's four dots.
 Future<void> _openHub(WidgetTester tester) async {
-  await tester.tap(find.byType(HubPlusGearGlyph));
+  await tester.tap(find.byType(HubDotsGlyph));
   await tester.pumpAndSettle();
 }
 
@@ -191,20 +192,20 @@ void main() {
     OpenOnce.reset();
   });
 
-  testWidgets('one +-and-gear button opens the Financial hub', (tester) async {
+  testWidgets('one four-dot button opens the Financial hub', (tester) async {
     final semantics = tester.ensureSemantics();
     final events = _events();
     await _pump(tester);
     // One button, one glyph: no separate gear or + on the bar.
-    expect(find.byType(HubPlusGearGlyph), findsOneWidget);
-    expect(find.byIcon(Icons.settings_rounded), findsNothing);
+    expect(find.byType(HubDotsGlyph), findsOneWidget);
+    expect(find.byIcon(BootstrapIcons.gear), findsNothing);
     expect(find.byIcon(Icons.add_rounded), findsNothing);
     expect(find.bySemanticsLabel('Financial hub and settings'), findsOneWidget);
     final glyph =
-        tester.widget<HubPlusGearGlyph>(find.byType(HubPlusGearGlyph));
+        tester.widget<HubDotsGlyph>(find.byType(HubDotsGlyph));
     expect(glyph.color,
-        tester.element(find.byType(HubPlusGearGlyph)).colors.textPrimary);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+        tester.element(find.byType(HubDotsGlyph)).colors.textPrimary);
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     expect(find.text('Financial hub'), findsOneWidget);
     expect(find.text('Spending'), findsOneWidget);
@@ -222,7 +223,7 @@ void main() {
       const ValueKey('hub-card-support'),
     ]);
     expect(grid.oneLineTitles, isTrue);
-    expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+    expect(find.byIcon(BootstrapIcons.gear), findsOneWidget);
     expect(find.text('Security and more'), findsOneWidget);
     expect(find.text('Referrals'), findsOneWidget);
     expect(find.text('Invite friends'), findsOneWidget);
@@ -264,7 +265,7 @@ void main() {
   testWidgets('the hub has no Portfolio row (it lives inside Investments)',
       (tester) async {
     await _pump(tester, activeTab: ActiveNavTab.trading);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('hub-portfolio')), findsNothing);
     expect(find.text('Portfolio'), findsNothing);
@@ -274,7 +275,7 @@ void main() {
   testWidgets('the button names the tab it was opened on', (tester) async {
     final events = _events();
     await _pump(tester, activeTab: ActiveNavTab.predictions);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     expect(find.text('Financial hub'), findsOneWidget);
     expect(
@@ -287,7 +288,7 @@ void main() {
       (tester) async {
     final events = _events();
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
@@ -302,7 +303,7 @@ void main() {
       (tester) async {
     final events = _events();
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Support'));
     await tester.pumpAndSettle();
@@ -315,7 +316,7 @@ void main() {
 
   testWidgets('Referrals closes the hub and opens /affiliate', (tester) async {
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Referrals'));
     await tester.pumpAndSettle();
@@ -331,12 +332,12 @@ void main() {
     await _openHub(tester);
     expect(find.text('Financial hub'), findsOneWidget);
     expect(find.text('Referrals'), findsNothing);
-    expect(find.byIcon(Icons.group_rounded), findsNothing);
+    expect(find.byIcon(BootstrapIcons.people), findsNothing);
     expect(_hubCard('referral'), findsNothing);
     expect(_hubCard('rate'), findsOneWidget);
     expect(find.text('Rate the app'), findsOneWidget);
     expect(find.text('Leave a review'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(BootstrapIcons.star), findsOneWidget);
     expect(find.textContaining('Not available'), findsNothing);
     final grid = tester
         .widget<KuteActionCardGrid>(find.byKey(const ValueKey('hub-cards')));
@@ -346,7 +347,7 @@ void main() {
       const ValueKey('hub-card-support'),
     ]);
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.byIcon(Icons.support_agent_rounded), findsOneWidget);
+    expect(find.byIcon(BootstrapIcons.question_circle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -553,10 +554,10 @@ void main() {
             ),
           ])),
     ]);
-    await tester.tap(find.byType(HubPlusGearGlyph));
+    await tester.tap(find.byType(HubDotsGlyph));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
     expect(find.byType(Badge), findsNothing);
-    expect(find.byIcon(Icons.support_agent_rounded), findsOneWidget);
+    expect(find.byIcon(BootstrapIcons.question_circle), findsOneWidget);
   });
 }

@@ -4,7 +4,13 @@ import 'package:kute/services/runtime_capabilities_service.dart'
     show runtimeCapabilitiesProvider;
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
     show showCapabilityDecisionSheet;
-import 'package:kute/providers/unified_search_provider.dart' show SearchCategory;
+import 'package:kute/providers/unified_search_provider.dart'
+    show SearchCategory;
+import 'package:kute/platform/kute_layout.dart' show KuteFormFactor;
+import 'package:kute/platform/kute_wide_frames.dart';
+import 'package:kute/screens/shared/kute_desk_market.dart'
+    show KuteDeskMeasure, KuteDeskUnderPanel, kuteMarketFormFactor;
+import 'package:kute/screens/shared/kute_detail_panes.dart';
 import 'package:kute/screens/shared/kute_page_route.dart';
 import 'package:kute/screens/shared/kute_share_actions.dart';
 import 'package:kute/screens/share/brag/brag_data.dart'
@@ -17,8 +23,19 @@ import 'package:kute/screens/shared/fitted_title.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KuteStillWhenCovered;
 import 'package:kute/screens/polymarket/components/round_window_label.dart';
 import 'package:kute/screens/polymarket/components/live_token_scope.dart';
+import 'package:kute/screens/polymarket/components/line_ladder.dart'
+    show polyLadderBoard;
 import 'package:kute/screens/polymarket/components/market_chart.dart'
-    show formatPolyBoughtCents;
+    show MarketChart, MarketChartBought, MarketChartLine,
+        formatPolyBoughtCents;
+import 'package:kute/screens/polymarket/components/poly_chart_history.dart'
+    show polyChartOpenedAt;
+import 'package:kute/services/polymarket/thin_history.dart'
+    show polyTokenIsThin;
+import 'package:kute/services/polymarket/confirmed_sales.dart'
+    show PolymarketConfirmedSale;
+import 'package:kute/providers/polymarket_trading_provider.dart'
+    show polymarketTradingProvider;
 import 'package:kute/screens/polymarket/components/outcome_leading.dart'
     show kPolyOutcomeColors, polyChartedOutcomes;
 import 'package:kute/screens/polymarket/components/position_chance_bar.dart';
@@ -54,8 +71,15 @@ import 'package:kute/screens/polymarket/components/poly_livestream_host.dart';
 import 'package:kute/screens/polymarket/components/price_format.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/polymarket/components/sell_sheet.dart';
+import 'package:kute/screens/polymarket/components/open_orders_sheet.dart'
+    show PolyMarketOrders;
+import 'package:kute/services/polymarket/limit_order_rules.dart';
 import 'package:kute/screens/polymarket/market_detail_sheet.dart'
-    show MarketDetailSheet;
+    show
+        MarketDetailSheet,
+        polyChartIsShortRound,
+        polyEventChart,
+        polyIsGameSheet;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/polymarket/components/poly_market_stats.dart'
     show polyRulesCard;
@@ -74,6 +98,20 @@ import 'package:kute/services/polymarket/fast_bet_window.dart';
 
 const Color _kPolyGreen = AppColors.marketUp;
 const Color _kPolyRed = AppColors.marketDown;
+
+/// Whether a Predictions position's page in this window is the market
+/// page's shape (see the file header): where that page is its desk, the
+/// chart on the left and the column on the right. EXPANDED, and in a
+/// browser a window wide enough for the desk ([kuteMarketFormFactor]),
+/// so the two pages are the same shape in the same window.
+bool polyPositionDeskIsInPlace(BuildContext context) =>
+    kuteIsExpanded(context) &&
+    kuteMarketFormFactor(context) == KuteFormFactor.expanded;
+
+/// The dial's widest in the desk's right column: the what-if tool under
+/// the position's figures, never the column's hero (on a phone it takes
+/// the page's width, to its own 380 cap).
+const double kPolyDeskDialWidth = 300;
 
 // The open-position screen of a Predictions bet. It reads like the market
 // sheet of the same market: a game shows its two teams with the score
@@ -124,6 +162,41 @@ const Color _kPolyRed = AppColors.marketDown;
 // about it", opening the won card (founder, 4 November 2026: past wins
 // brag too), the round Sal button beside it; otherwise the page's Sal
 // pill, "Send to a friend".
+//
+// ON THE DESK THE PAGE IS THE MARKET PAGE'S SHAPE (founder, 7 December
+// 2026, of a held "Warriors vs. Pelicans" on a 2000 px browser window,
+// the dial in a narrow column in the middle of an empty page: "this
+// screen is very mobile oriented. make it work well on desktop"; his
+// standing rule: "Market and position pages share one shape", the chart
+// on the left, a column of cards on the right). Where the market page is
+// its desk ([polyPositionDeskIsInPlace]: EXPANDED, and in a browser a
+// window wide enough for the desk), the left side is the market's own
+// chart across the rest of the window, under the game's header when it
+// is a game: the chart its market page draws ([polyEventChart], the one
+// composition, the held outcome marked on its line by the dashed "Bought"
+// line as that page marks it), or, when that chart has no line for what
+// is held (the No side, a prop of a game, an outcome outside the ones
+// charted), the held outcome's own line alone in the same chart. The
+// right column is the position, top to bottom: what it is worth with its
+// change and the held side, the two tiles, the dial as the what-if tool
+// at a size that does not outweigh them ([kPolyDeskDialWidth]), "Protect
+// it", the resting orders, the cards. Watching the stream, the player is
+// where the chart was and the column stays whole. Sell is the bar's
+// button under the column, its ticket and every sheet the side panel.
+// A phone, MEDIUM and an EXPANDED browser window under the desk's width
+// are as they were.
+//
+// SOLD, THE PAGE LEAVES (founder, 7 December 2026: "once sell is done,
+// exit the screen also, nothing else to do there right"). A phone and
+// MEDIUM close this page before the sell ticket opens ([_leaveForSell]),
+// so they are back where the position was opened from once it is sold.
+// On EXPANDED the page stays under the ticket's side panel, and used to
+// stay on a position that no longer existed: now, when the ticket
+// records a sale that closes the position (the trading state's confirmed
+// sale for this token, [PolymarketConfirmedSale.closesPosition]), this
+// page's route goes as the ticket closes, so the sold confirmation closes
+// onto where the position was opened from. A sale that leaves shares held
+// keeps the page.
 
 class PositionDetailSheet extends ConsumerStatefulWidget {
   final PolymarketPosition position;
@@ -163,8 +236,7 @@ class PositionDetailSheet extends ConsumerStatefulWidget {
   /// While the needle is dragged, the what-if tile's large figure (the
   /// profit or loss at the explored chance) and its "Worth then $17.00".
   static const thenPnlFigureKey = ValueKey('poly-position-worth-then-pnl');
-  static const thenWorthCaptionKey =
-      ValueKey('poly-position-worth-then-value');
+  static const thenWorthCaptionKey = ValueKey('poly-position-worth-then-value');
 
   /// The payout tile's figure ("$4.98") and its "Paid $4.32".
   static const payoutFigureKey = ValueKey('poly-position-payout-figure');
@@ -183,25 +255,29 @@ class PositionDetailSheet extends ConsumerStatefulWidget {
     TrackingService.predictionsPositionDetailViewed(
         dialHintShown: !PolyDialDragMemory.dragged);
     final navigator = Navigator.of(context, rootNavigator: true);
-    OpenOnce.run(key, () => navigator.push(
-      // The detail sheet's rise (kute_page_route.dart): the settle easing
-      // with the 0.97 → 1 scale, down on the close easing.
-      KuteSheetPageRoute(
-        settings: const RouteSettings(name: routeName),
-        barrierColor: Colors.black.withValues(alpha: 0.4),
-        // Still while the sell slip (or any sheet) covers it, so its tick
-        // animations never share the frames of the slip being scrolled.
-        builder: (_) => FastBetScope(
-          active: polyIsFastBetRound(position.eventSlug),
-          child: KuteStillWhenCovered(
-            child: PositionDetailSheet(
-              position: position,
-              onDeposit: onDeposit,
-            ),
-          ),
-        ),
-      ),
-    ));
+    OpenOnce.run(
+        key,
+        () => navigator.push(
+              // The detail sheet's rise (kute_page_route.dart): the settle easing
+              // with the 0.97 → 1 scale, down on the close easing.
+              KuteSheetPageRoute(
+                settings: const RouteSettings(name: routeName),
+                barrierColor: Colors.black.withValues(alpha: 0.4),
+                // EXPANDED: across the window, two panes (kute_detail_panes.dart).
+                wide: KuteWideMode.full,
+                // Still while the sell slip (or any sheet) covers it, so its tick
+                // animations never share the frames of the slip being scrolled.
+                builder: (_) => FastBetScope(
+                  active: polyIsFastBetRound(position.eventSlug),
+                  child: KuteStillWhenCovered(
+                    child: PositionDetailSheet(
+                      position: position,
+                      onDeposit: onDeposit,
+                    ),
+                  ),
+                ),
+              ),
+            ));
   }
 
   @override
@@ -253,6 +329,68 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
   late bool _dialHint = !PolyDialDragMemory.dragged;
   late final bool _dialHintRoom = _dialHint;
 
+  /// This page's route, for [_onSales] (read where reading it is allowed).
+  ModalRoute<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  /// The position was sold whole while this page was up: it left once.
+  bool _soldAway = false;
+
+  /// SOLD, THE PAGE LEAVES (see the file header): the sell ticket has
+  /// recorded a sale of this page's token that closes the position (one
+  /// that was not on record [before]), so the page goes and the person is
+  /// back where the position was opened from. A sale that leaves shares
+  /// held changes nothing here. Only a page that was pushed
+  /// ([PositionDetailSheet.show]) is taken away.
+  void _onSales(List<PolymarketConfirmedSale> before,
+      List<PolymarketConfirmedSale> now) {
+    final token = widget.position.tokenId;
+    if (_soldAway || !mounted || token == null || token.isEmpty) return;
+    final closed = now.any(
+        (s) => s.tokenId == token && s.closesPosition && !before.contains(s));
+    if (!closed) return;
+    final route = _route;
+    if (route == null || !route.isActive || route.settings is Page) return;
+    _soldAway = true;
+    _leaveOnceTicketCloses(route);
+  }
+
+  /// How many frames [_leaveOnceTicketCloses] waits for the ticket at
+  /// most (its snap is under half a second).
+  static const int _kSoldLeaveFrames = 240;
+
+  /// The page goes when the sell ticket over it has closed, not under it:
+  /// the ticket finishes first (its band snaps, sell_sheet.dart) and
+  /// nothing changes beside it meanwhile. Then the page closes as it
+  /// always closes, or is taken from under the sold confirmation when
+  /// that is already up.
+  void _leaveOnceTicketCloses(ModalRoute<dynamic> route, [int frame = 0]) {
+    final navigator = route.navigator;
+    if (navigator == null || !route.isActive) return;
+    // The route on top, read without popping anything.
+    String? top;
+    navigator.popUntil((r) {
+      top = r.settings.name;
+      return true;
+    });
+    if (top == SellSheet.routeName && frame < _kSoldLeaveFrames) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _leaveOnceTicketCloses(route, frame + 1));
+      WidgetsBinding.instance.scheduleFrame();
+      return;
+    }
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
+  }
+
   @override
   void dispose() {
     _logWhatIf(sellTapped: false);
@@ -279,7 +417,9 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
   }
 
   void _onExploreEnd(double whatIf,
-      {required double live, double? entry, required Map<String, Object> kind}) {
+      {required double live,
+      double? entry,
+      required Map<String, Object> kind}) {
     _whatIf.value = null;
     _sellAt.value = whatIf;
     _pendingWhatIf = {
@@ -352,7 +492,9 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
   bool _limitSellBlocked() {
     final decision =
         ref.read(runtimeCapabilitiesProvider).decision('trading.advanced');
-    if (decision.allowed) return false;
+    // "Coming soon" is withheld too, as the slips' Advanced pill reads it
+    // (advancedTradingOffered).
+    if (decision.allowed && !decision.comingSoon) return false;
     unawaited(showCapabilityDecisionSheet(context, decision,
         capability: 'trading.advanced', surface: 'position_limit_sell'));
     return true;
@@ -364,12 +506,32 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
     _sellAtTimer?.cancel();
     if (_limitSellBlocked()) return;
     _logWhatIf(sellTapped: true);
-    context.pop();
+    _leaveForSell();
     SellSheet.show(context,
         position: pos,
         source: 'position_whatif',
         startWithLimit: true,
         limitPrice: polyWhatIfSellPrice(at));
+  }
+
+  /// Before the sell ticket opens: on a phone and MEDIUM this screen
+  /// closes and the ticket opens over what was under it, as always. On a
+  /// laptop (EXPANDED) the page stays and the ticket opens as the side
+  /// panel at the window's right edge over its right pane, the dial
+  /// keeping the rest (founder, 25 November 2026: "these ones also be
+  /// side bars"; kute_wide_frames.dart, KuteSideFlow).
+  void _leaveForSell() {
+    if (kuteIsExpanded(context)) {
+      KuteSideFlow.arm();
+      return;
+    }
+    context.pop();
+  }
+
+  /// A sheet this page opens (Details, Closing conditions): on a laptop
+  /// the side panel too, as the sell ticket ([_leaveForSell]).
+  void _sidePanelOnLaptop() {
+    if (kuteIsExpanded(context)) KuteSideFlow.arm();
   }
 
   /// "View market": the event's sheet. When that sheet is already under
@@ -396,6 +558,7 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
   /// ([rows]), the screen keeping only what is at risk. Once: a second tap
   /// while it opens or is open does nothing.
   void _showDetails(PolymarketPosition pos, List<PositionRow> rows) {
+    _sidePanelOnLaptop();
     unawaited(OpenOnce.run(
         'poly-position-details:${pos.tokenId ?? pos.marketId}',
         () => showAppBottomSheet<void>(
@@ -409,12 +572,12 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
   /// Details.
   void _showClosingConditions(String description) {
     final pos = widget.position;
+    _sidePanelOnLaptop();
     unawaited(OpenOnce.run(
         'poly-position-closing:${pos.tokenId ?? pos.marketId}',
         () => showAppBottomSheet<void>(
               context: context,
-              builder: (_) =>
-                  _ClosingConditionsSheet(description: description),
+              builder: (_) => _ClosingConditionsSheet(description: description),
             )));
   }
 
@@ -435,6 +598,18 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                 p.outcome == position.outcome)
             .firstOrNull ??
         position;
+    // SOLD, THE PAGE LEAVES ([_onSales]). The account exists once the
+    // holdings above have been read; a test that overrides them without
+    // it has no sale to hear of.
+    if (ref.exists(polymarketTradingProvider)) {
+      // Null until the account has been read: a sale already on record
+      // when it first is read is not one made from this page.
+      ref.listen<List<PolymarketConfirmedSale>?>(
+          polymarketTradingProvider
+              .select((s) => s.valueOrNull?.confirmedSales), (before, now) {
+        if (before != null && now != null) _onSales(before, now);
+      });
+    }
     // The page's own token is kept on the live feed while it is open, so
     // the value and the chart tick with the book rather than waiting on
     // the positions list to have subscribed it. addTokens is idempotent.
@@ -498,11 +673,23 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
     final watching = watchingStream;
     syncStreamHandoff(context);
     final hasToken = pos.tokenId != null && pos.tokenId!.isNotEmpty;
+    // EXPANDED: the page across the window, two panes
+    // (kute_detail_panes.dart). Elsewhere as it was.
+    final wide = kuteIsExpanded(context);
+    // THE DESK: the market page's shape, its chart on the left and the
+    // position a column on the right (see the file header).
+    final chartInPlace =
+        wide && hasToken && polyPositionDeskIsInPlace(context);
+    // What the position is worth and where its chance stands (the dial,
+    // or the bar once settled) is on the page: always on the desk, where
+    // it is the right column's; elsewhere not while the stream plays in
+    // its place.
+    final showFigure = hasToken && (chartInPlace || !watching);
     // Open (a live price, not settled: not won, lost, claimable or
     // claimed): the gauge, with the chance in its middle. A market past
     // its end and waiting for the result still trades, so it counts. A
     // settled position keeps the bar.
-    final showGauge = !watching && hasToken && !pos.isResolved;
+    final showGauge = showFigure && !pos.isResolved;
     // The event's teams (read by slug when the event came without them)
     // and, when it is a match, its two sides as the market sheet names
     // them.
@@ -511,14 +698,15 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
     final headerTeams = event == null
         ? const <PolymarketTeam>[]
         : (event.teams.isNotEmpty ? event.teams : fetchedTeams);
-    final sportsTeams = event == null ? null : _sportsTeams(event, fetchedTeams);
+    final sportsTeams =
+        event == null ? null : _sportsTeams(event, fetchedTeams);
     // When the market ends ("Ends Dec 9, 00:00", "Ends today at 21:00", a
     // countdown under an hour, what an ended market waits for, "Settled"
     // (polyPositionEndsText)): a line right under
     // the chance, dial or bar (founder, 6 November 2026); with neither on
     // screen (the stream playing), over the options.
     final hasExpiry = pos.isResolved || pos.endDateStr?.isNotEmpty == true;
-    final expiryUnderChance = !watching && hasToken;
+    final expiryUnderChance = showFigure;
     Widget buildExpiry() => Consumer(builder: (context, expiryRef, _) {
           // While a game is being played its header says where it is; the
           // market's scheduled end (already past) would only mislead.
@@ -557,9 +745,8 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
             resolved: pos.isResolved,
             // The game's header already says when it kicks off; a match's
             // end is its kickoff.
-            quietBeforeEnd: event != null &&
-                sportsTeams != null &&
-                event.kickoff != null,
+            quietBeforeEnd:
+                event != null && sportsTeams != null && event.kickoff != null,
             // Over but not claimable yet: say what is being waited for
             // (position_awaiting.dart).
             ended: over,
@@ -626,6 +813,143 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
               currentPrice: currentPrice,
               imageUrl: headerImage),
     );
+    // The profit or loss since the buy, large, with what
+    // it is worth now under it (founder, 11 November
+    // 2026: the value is the top left over the dial, so
+    // the tile leads with the result; the Sell sheet's
+    // own word for it, "Profits"), and what it pays if
+    // the held side wins (once settled: what it paid),
+    // each on its own tile. No cost known (just filled,
+    // listed before its entry is priced): no P&L, never
+    // the whole value as a profit, as on its card; the
+    // value alone, as the tile's figure. While the
+    // needle is dragged only the first tile changes, to
+    // the what-if profit with "Worth then" under it, so
+    // the header's what-if value is never a tile's large
+    // figure; the payout tile stays as it is (founder,
+    // 11 November 2026: two profit tiles side by side
+    // read the same). Balances hidden: every sum masked,
+    // no colour.
+    final Widget tiles = ValueListenableBuilder<double?>(
+      valueListenable: _whatIf,
+      builder: (context, whatIf, _) {
+        final worthLabel = pos.isResolved
+            ? context.l10n.betCurrentValue
+            : context.l10n.polyPosWorthNow;
+        // A profit tile: [change] large, signed, in the
+        // up / down colour (flat, "$0.00" plain), and
+        // "[worthLabel] [worth]" under it. Rolling
+        // digits, so it visibly ticks with the live
+        // price (quicker while scrubbing).
+        PositionStatTile profitTile({
+          required Key key,
+          required String label,
+          required double change,
+          required String worthLabel,
+          required double worth,
+          required Key figureKey,
+          required Key captionKey,
+          Duration duration = const Duration(milliseconds: 250),
+        }) {
+          final flat = polyResultIsFlat(change);
+          return PositionStatTile(
+            key: key,
+            label: label,
+            value: RollingNumberText(
+              key: figureKey,
+              text: shown(flat
+                  ? formatDollars(0)
+                  : '${change > 0 ? '+' : '-'}'
+                      '${formatDollars(change.abs())}'),
+              style: positionTileValueStyle(c,
+                  color: !balanceVisible || flat
+                      ? null
+                      : (change > 0 ? _kPolyGreen : _kPolyRed)),
+              duration: duration,
+            ),
+            caption: RollingNumberText(
+              key: captionKey,
+              text: '$worthLabel '
+                  '${shown(formatDollars(worth))}',
+              style: positionTileCaptionStyle(c),
+              duration: duration,
+            ),
+          );
+        }
+
+        // The value alone (no cost known).
+        PositionStatTile worthTile(Key key, String label, double worth) =>
+            PositionStatTile(
+              key: key,
+              label: label,
+              value: RollingNumberText(
+                text: shown(formatDollars(worth)),
+                style: positionTileValueStyle(c),
+              ),
+            );
+
+        const nowKey = ValueKey('poly-position-value');
+        const thenKey = ValueKey('poly-position-worth-then');
+        final dragging = whatIf != null && showGauge;
+        final then = dragging ? pos.size * whatIf : 0.0;
+        final PositionStatTile left;
+        if (dragging) {
+          left = costBasis > 0
+              ? profitTile(
+                  key: thenKey,
+                  label: context.l10n.portfolioProfitLoss,
+                  change: then - costBasis,
+                  worthLabel: context.l10n.polyPosWorthThen,
+                  worth: then,
+                  figureKey: PositionDetailSheet.thenPnlFigureKey,
+                  captionKey: PositionDetailSheet.thenWorthCaptionKey,
+                  duration: const Duration(milliseconds: 120),
+                )
+              : worthTile(thenKey, context.l10n.polyPosWorthThen, then);
+        } else {
+          left = costBasis > 0
+              ? profitTile(
+                  key: nowKey,
+                  label: context.l10n.portfolioProfitLoss,
+                  change: pnl,
+                  worthLabel: worthLabel,
+                  worth: currentValue,
+                  figureKey: PositionDetailSheet.pnlFigureKey,
+                  captionKey: PositionDetailSheet.worthCaptionKey,
+                )
+              : worthTile(nowKey, worthLabel, currentValue);
+        }
+        return PositionStatTiles(
+          left: left,
+          right: PositionStatTile(
+            key: const ValueKey('poly-position-payout'),
+            label: pos.isResolved
+                ? context.l10n.payout
+                : context.l10n.polyPosIfWins(pos.outcome),
+            // A dollar a share if the held side wins.
+            value: Text(
+              pos.isResolved && !won
+                  ? context.l10n.betNoPayout
+                  : shown(formatDollars(pos.size)),
+              key: PositionDetailSheet.payoutFigureKey,
+              maxLines: 1,
+              style: positionTileValueStyle(c),
+            ),
+            caption: costBasis > 0
+                ? Text(
+                    '${context.l10n.paid} '
+                    '${shown(investedText)}',
+                    key: PositionDetailSheet.paidCaptionKey,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: positionTileCaptionStyle(c),
+                  )
+                : null,
+          ),
+        );
+      },
+    );
+
     return Scaffold(
       backgroundColor: context.isDark
           ? context.colors.gradientBottom
@@ -638,7 +962,11 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
             mainAxisSize: MainAxisSize.max,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+                // EXPANDED: the close on the page's left gutter, over the
+                // panes' edge (kute_detail_panes.dart).
+                padding: wide
+                    ? kuteWidePadding(context).copyWith(top: 8.h, bottom: 4.h)
+                    : EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
                 child: Row(
                   children: [
                     KuteBarContextScope(
@@ -652,14 +980,15 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                     if (headerImage != null && headerImage.isNotEmpty) ...[
                       // PolyCrestImage (not raw CachedNetworkImage) so SVG
                       // flags / team crests render: Polymarket serves many
-                      // national-team icons as `.svg`.
-                      PolyCrestImage(
+                      // national-team icons as `.svg`. Web: only a picture
+                      // the backend routes draw, else none and no gap.
+                      PolyPictureLead(
                         url: headerImage,
                         size: 32.w,
                         radius: 8.w,
+                        gap: 8.w,
                         label: pos.marketQuestion,
                       ),
-                      SizedBox(width: 8.w),
                     ],
                     Expanded(
                       // The whole title: smaller rather than cut.
@@ -684,15 +1013,53 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                   // The foot scrolls clear of the floating Sell (and of
                   // the home indicator: the page runs to the screen's foot
                   // on iOS).
-                  padding: EdgeInsets.fromLTRB(
-                      20.w,
-                      0,
-                      20.w,
-                      kuteBarScrollClearance.h +
-                          MediaQuery.paddingOf(context).bottom),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                  // THE DESK: the chart runs to the window's foot; only
+                  // the right column, which the bar floats over, keeps
+                  // the bar's clearance ([_panes]).
+                  padding: (wide
+                          ? kuteWidePadding(context)
+                          : EdgeInsets.symmetric(horizontal: 20.w))
+                      .copyWith(
+                          top: 0,
+                          bottom: (chartInPlace
+                                  ? kuteDeskGutter
+                                  : kuteBarScrollClearance.h) +
+                              MediaQuery.paddingOf(context).bottom),
+                  child: _panes(
+                    wide,
+                    chartInPlace: chartInPlace,
+                    // THE DESK: the market's chart, in the stream's place
+                    // while that is not watched (as on the market page).
+                    chart: chartInPlace && !watching
+                        ? _deskChart(
+                            pos,
+                            eventDetails,
+                            costBasis: costBasis,
+                            teams: headerTeams,
+                            sportsTeams: sportsTeams,
+                            // To the window's foot: the window less the
+                            // page's header, what stands over the chart
+                            // in its pane (measured: the game's header,
+                            // the stream's toggle) and the foot's gutter.
+                            height: kuteDeskChartHeight(
+                                MediaQuery.sizeOf(context).height,
+                                around: MediaQuery.paddingOf(context)
+                                        .vertical +
+                                    _kDeskPageHeader +
+                                    12.h +
+                                    (_deskLeadHeight ??
+                                        10.h +
+                                            (event != null &&
+                                                    sportsTeams != null
+                                                ? _kDeskGameHeader
+                                                : 0) +
+                                            (hasStream
+                                                ? _kDeskStreamToggle
+                                                : 0)) +
+                                    kuteDeskGutter),
+                          )
+                        : null,
+                    lead: [
                       SizedBox(height: 10.h),
                       // Watching: the stream at the top, as on the market
                       // sheet.
@@ -722,8 +1089,15 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                       if (hasStream && !watching) ...[
                         SizedBox(height: 8.h),
                         buildMediaToggle(c),
+                        // THE DESK: then the chart, as on the market page.
+                        if (chartInPlace) SizedBox(height: 14.h),
                       ],
-                      if (!watching && hasToken) ...[
+                    ],
+                    // What the position is worth and where its chance
+                    // stands: under the lead on a phone, the right
+                    // column's top on the desk.
+                    figure: [
+                      if (showFigure) ...[
                         SizedBox(height: hasStream ? 14.h : 8.h),
                         LiveTokenScope(
                           tokens: [if (!pos.isResolved) pos.tokenId!],
@@ -777,8 +1151,8 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Flexible(
-                                          child: ValueListenableBuilder<
-                                              double?>(
+                                          child:
+                                              ValueListenableBuilder<double?>(
                                             valueListenable: _whatIf,
                                             builder: (context, whatIf, _) {
                                               final worth = whatIf == null
@@ -790,19 +1164,14 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                                               final percent = whatIf == null
                                                   ? pnlPercent
                                                   : (costBasis > 0
-                                                      ? change /
-                                                          costBasis *
-                                                          100
+                                                      ? change / costBasis * 100
                                                       : 0.0);
                                               return PolyPositionResultLine(
-                                                valueText:
-                                                    formatDollars(worth),
+                                                valueText: formatDollars(worth),
                                                 // No cost known: no change
                                                 // claimed, never the whole
                                                 // value as a profit.
-                                                pnl: costBasis > 0
-                                                    ? change
-                                                    : 0,
+                                                pnl: costBasis > 0 ? change : 0,
                                                 pnlPercent: percent,
                                                 masked: !balanceVisible,
                                                 boughtText: bought == null
@@ -816,8 +1185,7 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                                         SizedBox(width: 12.w),
                                         Flexible(
                                           child: Padding(
-                                            padding:
-                                                EdgeInsets.only(top: 3.h),
+                                            padding: EdgeInsets.only(top: 3.h),
                                             child: FittedBox(
                                               fit: BoxFit.scaleDown,
                                               alignment: Alignment.topRight,
@@ -833,18 +1201,34 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                                       ],
                                     ),
                                     SizedBox(height: 8.h),
-                                    PolyPositionSpeedometer(
-                                      chance: currentPrice,
-                                      entry: bought,
-                                      side: pos.outcome,
-                                      hintDrag: _dialHint,
-                                      colorAt: colorAt,
-                                      onExploreStart: _onExploreStart,
-                                      onExplore: (h) => _whatIf.value = h,
-                                      onExploreEnd: (h) => _onExploreEnd(h,
-                                          live: currentPrice,
-                                          entry: bought,
-                                          kind: kind),
+                                    // THE DESK: the two tiles right under
+                                    // what it is worth, then the dial as
+                                    // the what-if tool, no wider than
+                                    // [kPolyDeskDialWidth] (the tile it
+                                    // moves is the one over it).
+                                    if (chartInPlace) ...[
+                                      SizedBox(height: 6.h),
+                                      tiles,
+                                      SizedBox(height: 14.h),
+                                    ],
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                          maxWidth: chartInPlace
+                                              ? kPolyDeskDialWidth
+                                              : double.infinity),
+                                      child: PolyPositionSpeedometer(
+                                        chance: currentPrice,
+                                        entry: bought,
+                                        side: pos.outcome,
+                                        hintDrag: _dialHint,
+                                        colorAt: colorAt,
+                                        onExploreStart: _onExploreStart,
+                                        onExplore: (h) => _whatIf.value = h,
+                                        onExploreEnd: (h) => _onExploreEnd(h,
+                                            live: currentPrice,
+                                            entry: bought,
+                                            kind: kind),
+                                      ),
                                     ),
                                     SizedBox(height: 2.h),
                                     // Under the chance: when it ends, over
@@ -873,8 +1257,8 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                               }
                               final lineColor = event == null
                                   ? null
-                                  : _heldLineColor(barRef, event,
-                                      sportsTeams, tokenId);
+                                  : _heldLineColor(
+                                      barRef, event, sportsTeams, tokenId);
                               final spec = polyPositionChanceBarSpec(
                                 outcome: pos.outcome,
                                 chance:
@@ -926,8 +1310,9 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                           ),
                         ),
                       ],
-
-                      SizedBox(height: 20.h),
+                    ],
+                    // Then, under the hero (on EXPANDED, the right pane).
+                    actions: [
                       // Actions first (founder, 6 November 2026): what can
                       // be done to the position, right under the dial, as
                       // the option cards (kute_action_cards.dart; a lone
@@ -948,8 +1333,7 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                               title: context.l10n.positionProtectIt,
                               subtitle: context.l10n.optionProtectSellSub,
                               onTap: () {
-                                TrackingService.track(
-                                    'position_protect_tapped',
+                                TrackingService.track('position_protect_tapped',
                                     params: {
                                       'venue': 'polymarket',
                                       ...VenueAnalytics.pmKindParams([
@@ -961,7 +1345,7 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                                       'target': 'limit_sell',
                                     });
                                 if (_limitSellBlocked()) return;
-                                context.pop();
+                                _leaveForSell();
                                 SellSheet.show(context,
                                     position: pos,
                                     source: 'position_protect',
@@ -972,154 +1356,21 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                         ),
                         SizedBox(height: 12.h),
                       ],
-
-                      // The profit or loss since the buy, large, with what
-                      // it is worth now under it (founder, 11 November
-                      // 2026: the value is the top left over the dial, so
-                      // the tile leads with the result; the Sell sheet's
-                      // own word for it, "Profits"), and what it pays if
-                      // the held side wins (once settled: what it paid),
-                      // each on its own tile. No cost known (just filled,
-                      // listed before its entry is priced): no P&L, never
-                      // the whole value as a profit, as on its card; the
-                      // value alone, as the tile's figure. While the
-                      // needle is dragged only the first tile changes, to
-                      // the what-if profit with "Worth then" under it, so
-                      // the header's what-if value is never a tile's large
-                      // figure; the payout tile stays as it is (founder,
-                      // 11 November 2026: two profit tiles side by side
-                      // read the same). Balances hidden: every sum masked,
-                      // no colour.
-                      ValueListenableBuilder<double?>(
-                        valueListenable: _whatIf,
-                        builder: (context, whatIf, _) {
-                          final worthLabel = pos.isResolved
-                              ? context.l10n.betCurrentValue
-                              : context.l10n.polyPosWorthNow;
-                          // A profit tile: [change] large, signed, in the
-                          // up / down colour (flat, "$0.00" plain), and
-                          // "[worthLabel] [worth]" under it. Rolling
-                          // digits, so it visibly ticks with the live
-                          // price (quicker while scrubbing).
-                          PositionStatTile profitTile({
-                            required Key key,
-                            required String label,
-                            required double change,
-                            required String worthLabel,
-                            required double worth,
-                            required Key figureKey,
-                            required Key captionKey,
-                            Duration duration =
-                                const Duration(milliseconds: 250),
-                          }) {
-                            final flat = polyResultIsFlat(change);
-                            return PositionStatTile(
-                              key: key,
-                              label: label,
-                              value: RollingNumberText(
-                                key: figureKey,
-                                text: shown(flat
-                                    ? formatDollars(0)
-                                    : '${change > 0 ? '+' : '-'}'
-                                        '${formatDollars(change.abs())}'),
-                                style: positionTileValueStyle(c,
-                                    color: !balanceVisible || flat
-                                        ? null
-                                        : (change > 0
-                                            ? _kPolyGreen
-                                            : _kPolyRed)),
-                                duration: duration,
-                              ),
-                              caption: RollingNumberText(
-                                key: captionKey,
-                                text: '$worthLabel '
-                                    '${shown(formatDollars(worth))}',
-                                style: positionTileCaptionStyle(c),
-                                duration: duration,
-                              ),
-                            );
-                          }
-
-                          // The value alone (no cost known).
-                          PositionStatTile worthTile(
-                                  Key key, String label, double worth) =>
-                              PositionStatTile(
-                                key: key,
-                                label: label,
-                                value: RollingNumberText(
-                                  text: shown(formatDollars(worth)),
-                                  style: positionTileValueStyle(c),
-                                ),
-                              );
-
-                          const nowKey = ValueKey('poly-position-value');
-                          const thenKey = ValueKey('poly-position-worth-then');
-                          final dragging = whatIf != null && showGauge;
-                          final then = dragging ? pos.size * whatIf : 0.0;
-                          final PositionStatTile left;
-                          if (dragging) {
-                            left = costBasis > 0
-                                ? profitTile(
-                                    key: thenKey,
-                                    label: context.l10n.portfolioProfitLoss,
-                                    change: then - costBasis,
-                                    worthLabel: context.l10n.polyPosWorthThen,
-                                    worth: then,
-                                    figureKey:
-                                        PositionDetailSheet.thenPnlFigureKey,
-                                    captionKey: PositionDetailSheet
-                                        .thenWorthCaptionKey,
-                                    duration:
-                                        const Duration(milliseconds: 120),
-                                  )
-                                : worthTile(thenKey,
-                                    context.l10n.polyPosWorthThen, then);
-                          } else {
-                            left = costBasis > 0
-                                ? profitTile(
-                                    key: nowKey,
-                                    label: context.l10n.portfolioProfitLoss,
-                                    change: pnl,
-                                    worthLabel: worthLabel,
-                                    worth: currentValue,
-                                    figureKey:
-                                        PositionDetailSheet.pnlFigureKey,
-                                    captionKey:
-                                        PositionDetailSheet.worthCaptionKey,
-                                  )
-                                : worthTile(nowKey, worthLabel, currentValue);
-                          }
-                          return PositionStatTiles(
-                            left: left,
-                            right: PositionStatTile(
-                              key: const ValueKey('poly-position-payout'),
-                              label: pos.isResolved
-                                  ? context.l10n.payout
-                                  : context.l10n.polyPosIfWins(pos.outcome),
-                              // A dollar a share if the held side wins.
-                              value: Text(
-                                pos.isResolved && !won
-                                    ? context.l10n.betNoPayout
-                                    : shown(formatDollars(pos.size)),
-                                key: PositionDetailSheet.payoutFigureKey,
-                                maxLines: 1,
-                                style: positionTileValueStyle(c),
-                              ),
-                              caption: costBasis > 0
-                                  ? Text(
-                                      '${context.l10n.paid} '
-                                      '${shown(investedText)}',
-                                      key: PositionDetailSheet.paidCaptionKey,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: positionTileCaptionStyle(c),
-                                    )
-                                  : null,
-                            ),
-                          );
-                        },
-                      ),
-
+                      // The position's resting orders (a protective sell,
+                      // a limit buy for more), each with its Cancel.
+                      if (pos.tokenId case final token? when token.isNotEmpty)
+                        PolyMarketOrders(
+                          key: const ValueKey('poly-position-orders'),
+                          here: (o) => o.assetId == token,
+                          bottom: 12.h,
+                        ),
+                    ],
+                    // The profit and payout tiles (on EXPANDED under the
+                    // dial, on the left; on the desk in the right column,
+                    // inside the figure over the dial while it is open).
+                    tiles: tiles,
+                    tilesInFigure: chartInPlace && showGauge,
+                    rest: [
                       // The journey since the buy stays read while the
                       // page is up, for the brag card's line (the round
                       // Sal button beside Sell opens the card in profit).
@@ -1139,7 +1390,6 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                         SizedBox(height: 16.h),
                         buildExpiry(),
                       ],
-
 
                       SizedBox(height: 12.h),
                       // The cards to read more, two side by side (founder,
@@ -1257,7 +1507,7 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
                     label: context.l10n.sell,
                     // The sell slip, as the pinned button opened it.
                     onPrimary: () {
-                      context.pop();
+                      _leaveForSell();
                       SellSheet.show(context, position: pos);
                     },
                     // Never off: an open position can always be sold.
@@ -1275,6 +1525,244 @@ class _PositionDetailSheetState extends ConsumerState<PositionDetailSheet>
           ),
         ),
       ),
+    );
+  }
+
+  /// The scrolling body: [lead] (the stream, the game) and [figure]
+  /// (the dial or the bar), then [actions] (Protect it), [tiles] (the
+  /// profit and the payout) and [rest] (the cards to read more) as on a
+  /// phone; on EXPANDED two panes (kute_detail_panes.dart): the dial with
+  /// the tiles under it centred at the dial's size on the left, the
+  /// actions and the cards a phone column on the right with Sell under it.
+  ///
+  /// THE DESK ([chartInPlace], see the file header): the left pane is the
+  /// [lead] over [chart] across the pane, to the window's foot; the right
+  /// pane is the position, [figure] (which holds the tiles over the dial
+  /// while it is open, [tilesInFigure]), the actions, the tiles of a
+  /// settled one and the cards, clear of the bar that floats under it.
+  Widget _panes(bool wide,
+      {required bool chartInPlace,
+      required Widget? chart,
+      required List<Widget> lead,
+      required List<Widget> figure,
+      required List<Widget> actions,
+      required Widget tiles,
+      required bool tilesInFigure,
+      required List<Widget> rest}) {
+    if (!wide) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ...lead,
+          ...figure,
+          SizedBox(height: 20.h),
+          ...actions,
+          tiles,
+          ...rest,
+        ],
+      );
+    }
+    if (chartInPlace) {
+      return KuteDetailPanes(
+        hero: Column(
+          key: const ValueKey('poly-position-desk-left'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Measured: the chart takes the rest of the window's height.
+            KuteDeskMeasure(
+              onHeight: _onDeskLeadHeight,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: lead,
+              ),
+            ),
+            if (chart != null) chart,
+          ],
+        ),
+        // Under a side panel (Sell, Details) the pane fades away.
+        details: KuteDeskUnderPanel(
+          child: Column(
+            key: const ValueKey('poly-position-desk-column'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ...figure,
+              SizedBox(height: tilesInFigure ? 8.h : 20.h),
+              ...actions,
+              if (!tilesInFigure) tiles,
+              ...rest,
+              // The last card scrolls clear of the floating Sell.
+              SizedBox(height: kuteBarScrollClearance.h - kuteDeskGutter),
+            ],
+          ),
+        ),
+      );
+    }
+    return KuteDetailPanes(
+      // About the dial's own widest (position_speedometer.dart).
+      heroMaxWidth: 520,
+      hero: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [...lead, ...figure, SizedBox(height: 20.h), tiles],
+      ),
+      // Under a side panel (Sell, Details) the pane fades away.
+      details: KuteDeskUnderPanel(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [SizedBox(height: 10.h), ...actions, ...rest],
+        ),
+      ),
+    );
+  }
+
+  /// The page header's row on the desk (the close button; its 8 and 4 of
+  /// padding are added where it is used), and, until the left pane's lead
+  /// is measured ([_onDeskLeadHeight]), what a game's header and the
+  /// stream's toggle take over the chart.
+  static const double _kDeskPageHeader = 44;
+  static const double _kDeskGameHeader = 114;
+  static const double _kDeskStreamToggle = 62;
+
+  /// What stands over the desk's chart in its pane (the game's header,
+  /// the stream's toggle), measured: the chart runs from under it to the
+  /// window's foot.
+  double? _deskLeadHeight;
+
+  void _onDeskLeadHeight(double h) {
+    if (!mounted || h == _deskLeadHeight) return;
+    setState(() => _deskLeadHeight = h);
+  }
+
+  /// The event's ladders, worked out once per event (line_ladder.dart).
+  PolymarketEvent? _ladderMemoEvent;
+  bool _ladderMemo = false;
+
+  bool _isLadderEvent(PolymarketEvent event) {
+    if (!identical(event, _ladderMemoEvent)) {
+      _ladderMemoEvent = event;
+      _ladderMemo = polyLadderBoard(event) != null;
+    }
+    return _ladderMemo;
+  }
+
+  /// THE DESK'S CHART (see the file header): the chart the position's
+  /// market page draws ([polyEventChart], the one composition), the held
+  /// outcome marked on its line by the dashed "Bought" line as that page
+  /// marks it; when that chart has no line for what is held (the No side
+  /// of a Yes / No market, a prop of a game, a ladder's line, an outcome
+  /// outside the ones charted) or there is no event to read, the held
+  /// outcome's own line alone, in its side's colour. A game's chart
+  /// carries the game's markers and momentum as on its market page
+  /// ([polyGameChart]). While the event is being read the chart's room is
+  /// kept, so nothing moves when it lands. Its own Consumer: a price tick
+  /// repaints the chart alone.
+  Widget _deskChart(
+    PolymarketPosition pos,
+    AsyncValue<PolymarketEvent?>? eventDetails, {
+    required double costBasis,
+    required List<PolymarketTeam> teams,
+    required PolySportsTeams? sportsTeams,
+    required double height,
+  }) {
+    final token = pos.tokenId!;
+    final event = eventDetails?.valueOrNull;
+    if (event == null && (eventDetails?.isLoading ?? false)) {
+      return SizedBox(
+          key: const ValueKey('poly-position-desk-chart'), height: height);
+    }
+    return KeyedSubtree(
+      key: const ValueKey('poly-position-desk-chart'),
+      child: Consumer(builder: (context, chartRef, _) {
+        // The dashed "Bought" marks, as the market page's chart draws
+        // them: this position's, and any other held on a charted line.
+        List<MarketChartBought> bought(List<String> tokens) => [
+              if (pos.size > 0 && costBasis > 0 && tokens.contains(token))
+                MarketChartBought(tokenId: token, price: costBasis / pos.size),
+              for (final p in chartRef.watch(polymarketActivePositionsProvider))
+                if (p.tokenId != null &&
+                    p.tokenId != token &&
+                    p.size > 0 &&
+                    tokens.contains(p.tokenId))
+                  MarketChartBought(
+                    tokenId: p.tokenId!,
+                    price: polymarketPositionCostBasis(chartRef, p) / p.size,
+                  ),
+            ];
+        // Over, as the market page's chart reads it: a game still being
+        // played never is.
+        final over = pos.isResolved ||
+            (event != null &&
+                polyEventIsOver(event,
+                    inPlay: polyGameIsLive(
+                        event, polyLiveMatchUpdate(chartRef, event))));
+        MarketChart? chart;
+        // A page of ladders charts the line picked on it, not a chart of
+        // the event: the held line alone then.
+        if (event != null &&
+            (!_isLadderEvent(event) || polyIsGameSheet(event, sportsTeams))) {
+          chart = polyEventChart(
+            chartRef,
+            context,
+            event: event,
+            teams: teams,
+            sportsTeams: sportsTeams,
+            height: height,
+            resolved: over,
+            bought: bought,
+            surface: 'position',
+          );
+          final drawsHeld =
+              chart?.lines?.any((l) => l.tokenId == token) ??
+                  chart?.tokenId == token;
+          if (!drawsHeld) chart = null;
+        }
+        if (chart == null) {
+          final color = switch (polyOutcomeDirection(pos.outcome)) {
+            true => _kPolyGreen,
+            false => _kPolyRed,
+            null => (event == null
+                    ? null
+                    : _heldLineColor(chartRef, event, sportsTeams, token)) ??
+                kPolyOutcomeColors.first,
+          };
+          final live = chartRef
+              .watch(livePriceProvider.select((s) => s.prices[token]));
+          chart = MarketChart(
+            lines: [
+              MarketChartLine(
+                tokenId: token,
+                color: color,
+                label: switch (pos.outcome.trim().toLowerCase()) {
+                  'yes' => context.l10n.yes,
+                  'no' => context.l10n.betNo,
+                  _ => pos.outcome,
+                },
+                livePrice:
+                    pos.isResolved ? pos.currentPrice : live ?? pos.currentPrice,
+                thin: event != null && polyTokenIsThin(event, token),
+              ),
+            ],
+            height: height,
+            accentColor: color,
+            bought: bought([token]),
+            shortMarket: polyChartIsShortRound(pos.eventSlug ?? ''),
+            resolved: over,
+            openedAt: event == null ? null : polyChartOpenedAt(event),
+            inPlay: event?.isInPlay ?? false,
+            surface: 'position',
+            kindIds: [event?.id ?? pos.marketId],
+          );
+        }
+        return event == null
+            ? chart
+            : polyGameChart(
+                event: event,
+                chart: chart,
+                teams: teams,
+                sportsTeams: sportsTeams,
+              );
+      }),
     );
   }
 
@@ -1299,7 +1787,10 @@ Color polyHeldSideColor(String outcome, AppColorsExtension c) =>
 /// The limit price "Set a sell at 72%" starts on: the explored chance,
 /// inside the book's 1¢ to 99¢.
 double polyWhatIfSellPrice(double chance) =>
-    chance.clamp(0.01, 0.99).toDouble();
+    // On a whole cent, the tick every market under 10¢ steps quotes; the
+    // sell ticket snaps it to the market's own tick when it is finer
+    // (limit_order_rules.dart).
+    polymarketSnapToTick(chance, kPolymarketFallbackTick);
 
 /// Under the dial: when the market ends (over the drag hint, until the
 /// first drag); while the needle is dragged and for a moment after, a
@@ -1623,10 +2114,7 @@ class _PositionExpiryState extends State<_PositionExpiry> {
     var end = widget.end;
     // Past the market's own end but not over: the event's later end, or
     // nothing. Never "Ended" on a date alone.
-    if (!widget.resolved &&
-        !widget.ended &&
-        end != null &&
-        !end.isAfter(now)) {
+    if (!widget.resolved && !widget.ended && end != null && !end.isAfter(now)) {
       final eventEnd = widget.eventEnd;
       end = eventEnd != null && eventEnd.isAfter(now) ? eventEnd : null;
     }

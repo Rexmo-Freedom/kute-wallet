@@ -36,8 +36,19 @@ breez.TokenMetadata _meta(String identifier, String ticker) =>
       isFreezable: false,
     );
 
+breez.PaymentTokenMetadata _paymentMeta(String identifier, String ticker) =>
+    breez.PaymentTokenMetadata(
+      identifier: identifier,
+      issuerPublicKey: 'issuer',
+      name: ticker,
+      ticker: ticker,
+      decimals: 6,
+      maxSupply: BigInt.zero,
+      isFreezable: false,
+    );
+
 breez.GetInfoResponse _info(Map<String, (String ticker, int units)> tokens) =>
-    breez.GetInfoResponse(
+    breez.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
       identityPubkey: 'id',
       balanceSats: BigInt.zero,
       tokenBalances: {
@@ -67,7 +78,7 @@ breez.Payment _tokenPayment(
       timestamp: BigInt.from(timestampSeconds),
       method: breez.PaymentMethod.token,
       details: breez.PaymentDetails.token(
-        metadata: _meta(identifier, ticker),
+        metadata: _paymentMeta(identifier, ticker),
         txHash: 'tx-$id',
         txType: breez.TokenTransactionType.transfer,
       ),

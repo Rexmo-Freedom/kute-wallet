@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kute/services/hyperliquid/hl_exposure_rule.dart';
 import 'package:kute/helpers/hyperliquid_activity.dart';
 import 'package:kute/helpers/user_error_copy.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -59,8 +60,14 @@ void main() {
           CapabilityDecision(allowed: false, reason: 'country_blocked'));
       expect(blocked.toString(), _en.capabilityRegionRestricted);
       expect(const LeverageCapExceededException(3).toString(), contains('3x'));
+      // Locked: a plain sentence, never "in your region"; above a
+      // market's own maximum: that maximum, named.
       expect(const LeverageCapExceededException(3).messageIn(_pt),
-          _pt.leverageCapExceeded(3));
+          _pt.hlLeverageNotAvailable);
+      expect(
+          const LeverageCapExceededException(40, marketMaximum: true)
+              .messageIn(_pt),
+          _pt.hlLeverageAboveMarketMax(40));
       const venue = ProviderAvailabilityException(ProviderAvailability(
           InvestmentProvider.polymarket,
           ProviderAvailabilityStatus.restricted));
@@ -99,7 +106,21 @@ void main() {
     expect(userErrorCopy(captured, GeoBlockException()),
         _pt.tradingNotAvailableInRegion);
     expect(userErrorCopy(captured, const LeverageCapExceededException(5)),
-        _pt.leverageCapExceeded(5));
+        _pt.hlLeverageNotAvailable);
+    expect(
+        userErrorCopy(captured,
+            const HlLeverageSettingException(HlLeverageSettingRefusal.unreadable)),
+        _pt.hlLeverageSettingUnreadable);
+    expect(
+        userErrorCopy(
+            captured,
+            const HlLeverageSettingException(HlLeverageSettingRefusal.position,
+                leverage: 5, isCross: false)),
+        _pt.hlLeverageSetByPosition('5× · ${_pt.investingIsolatedMargin}'));
+    expect(
+        userErrorCopy(captured,
+            const HlLeverageSettingException(HlLeverageSettingRefusal.settingGone)),
+        _pt.hlLeverageSettingGone);
     expect(
         userErrorCopy(
             captured,

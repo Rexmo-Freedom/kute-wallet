@@ -324,11 +324,12 @@ void main() {
       expect(find.byKey(const ValueKey('send-branta-logo')), findsNWidgets(2));
     });
 
-    testWidgets('USDC on Base: no rail, the row as it always was',
+    // Base gained a rail in branta 4.4.0; Optimism still has none.
+    testWidgets('USDC on Optimism: no rail, the row as it always was',
         (tester) async {
       final branta =
           _Branta((_) => _match(_evm, DestinationType.usdcPolygon));
-      final rail = brantaRailFor(assetCode: 'USDC', chain: 'base');
+      final rail = brantaRailFor(assetCode: 'USDC', chain: 'optimism');
       expect(rail, isNull);
       await _pump(
           tester,
@@ -336,11 +337,11 @@ void main() {
           SendResolvedRow(
             leading: const Icon(Icons.attach_money, key: ValueKey('coin')),
             address: _evm,
-            rail: 'USDC on Base',
+            rail: 'USDC on Optimism',
             brantaRail: rail,
           ));
       expect(find.text(sendShortAddress(_evm)), findsOneWidget);
-      expect(find.text('USDC on Base'), findsOneWidget);
+      expect(find.text('USDC on Optimism'), findsOneWidget);
       expect(find.byKey(const ValueKey('coin')), findsOneWidget);
       expect(branta.calls, 0);
     });

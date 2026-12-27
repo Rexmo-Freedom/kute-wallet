@@ -36,6 +36,14 @@
 //    2026: after a Swap had pulled the Predictions cash, a sale's $18.62
 //    later landed there, the home counted it in Available and Swap still
 //    offered Dollars alone, $0.03).
+//  * Cash an accepted order holds is left out, live (8 December 2026: a
+//    Predictions ticket counted the Investing cash of an order on its
+//    way). The last read is kept GROSS of the holds and
+//    [venueCashKnownProvider] subtracts them as they stand now
+//    (`order_cash_holds.dart`, the committed-funds ledger), so the figure
+//    drops the moment an order is accepted and comes back the moment it
+//    ends, with no venue read in between. Every instant figure here, the
+//    gift's sources and the fee estimates' candidates read that provider.
 //
 // Nothing here moves money.
 
@@ -54,8 +62,10 @@ import 'package:kute/providers/settings_provider.dart' show settingsProvider;
 import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
     show pickSpendingWallet;
 import 'package:kute/services/one_balance/committed_funds.dart'
-    show orderDollarsProvider;
+    show orderDollarsProvider, venueCashPlaceOf;
 import 'package:kute/services/one_balance/one_balance_state.dart';
+import 'package:kute/services/one_balance/order_cash_holds.dart'
+    show heldForOrdersUsd, orderVenueCashHeldProvider, watchVenueCashHeldUsd;
 import 'package:kute/services/one_balance/route_minimums.dart'
     show venueFloorUsd;
 import 'package:kute/services/one_balance/venue_cash_source.dart';
@@ -308,7 +318,12 @@ class VenueCashSnapshot {
     final settledAtStart = Set<String>.of(_settled);
     final revision = ++_revision;
     try {
-      final candidates = await read(venueCashPullerProvider).candidates();
+      // The venues' own figures, holds left in: every reader of this
+      // picture takes the live holds off itself ([venueCashKnownProvider]),
+      // so a figure read before an order was accepted cannot still count
+      // the cash that order holds.
+      final candidates =
+          await read(venueCashPullerProvider).candidates(gross: true);
       if (!_current || revision != _revision) return;
       for (final key in settledAtStart) {
         _pending.remove(key);
@@ -412,6 +427,11 @@ final venueCashSeedProvider = Provider<List<VenueCashCandidate>>((ref) {
 /// proof in that row.
 final venueCashRefreshProvider = FutureProvider.autoDispose<void>((ref) async {
   final snapshot = ref.watch(venueCashSnapshotProvider);
+  // An order accepted or ended changes what the venues hold for it (its
+  // cash is spent once it is placed): read them again then.
+  for (final venue in OneBalanceVenue.values) {
+    ref.watch(orderVenueCashHeldProvider(venue));
+  }
   var settled = const <String>{};
   if (snapshot.holdsDebits) {
     try {
@@ -423,17 +443,68 @@ final venueCashRefreshProvider = FutureProvider.autoDispose<void>((ref) async {
   await snapshot.refresh(ref.read, settledRefs: settled);
 });
 
-/// What Investments can spend right now, from the last known values:
-/// synchronous, never loading.
-final investmentsSpendableProvider =
-    Provider.autoDispose<InvestmentsSpendable>((ref) {
-  final dollars = ref.watch(orderDollarsProvider);
+/// The venues' free cash as last known (the engine's last read, else the
+/// one-balance picture's), less what accepted orders hold of it RIGHT NOW:
+/// another order's leg about to leave it (`committed_funds.dart`) and the
+/// order on its way at that venue, which will spend it there
+/// (`order_cash_holds.dart`). The holds are followed live, so the figure
+/// drops the moment an order is accepted and comes back the moment it
+/// ends, whenever the venues were last read. What every instant figure
+/// below is built on. Synchronous, never loading.
+final venueCashKnownProvider =
+    Provider.autoDispose<List<VenueCashCandidate>>((ref) {
   final walletId =
       ref.watch(settingsProvider.select((s) => pickSpendingWallet(s)?.id));
   final last = ref.watch(venueCashLastReadProvider);
   final sources = last != null && last.walletId == walletId
       ? last.candidates
       : ref.watch(venueCashSeedProvider);
+  return [
+    for (final s in sources)
+      () {
+        final held = watchVenueCashHeldUsd(ref, s.venue);
+        if (held <= 0 || !s.availableUsd.isFinite) return s;
+        final left = s.availableUsd - held;
+        return (
+          venue: s.venue,
+          availableUsd: left > 0 ? left : 0.0,
+          eta: s.eta,
+          minimumUsd: s.minimumUsd,
+        );
+      }(),
+  ];
+});
+
+/// [venueCashKnownProvider] for a caller with only a reader (an action
+/// sizing itself at a tap).
+List<VenueCashCandidate> venueCashKnownNow(ProviderReader read) {
+  final walletId = pickSpendingWallet(read(settingsProvider))?.id;
+  final last = read(venueCashLastReadProvider);
+  final sources = last != null && last.walletId == walletId
+      ? last.candidates
+      : read(venueCashSeedProvider);
+  return [
+    for (final s in sources)
+      () {
+        final held = heldForOrdersUsd(read, venueCashPlaceOf(s.venue));
+        if (held <= 0 || !s.availableUsd.isFinite) return s;
+        final left = s.availableUsd - held;
+        return (
+          venue: s.venue,
+          availableUsd: left > 0 ? left : 0.0,
+          eta: s.eta,
+          minimumUsd: s.minimumUsd,
+        );
+      }(),
+  ];
+}
+
+/// What Investments can spend right now, from the last known values:
+/// synchronous, never loading.
+final investmentsSpendableProvider =
+    Provider.autoDispose<InvestmentsSpendable>((ref) {
+  final dollars = ref.watch(orderDollarsProvider);
+  final sources = ref.watch(venueCashKnownProvider);
   return investmentsSpendable(dollarsUsd: dollars, sources: sources);
 });
 
@@ -447,12 +518,7 @@ final investmentsSpendableProvider =
 final investmentsSpendableExcludingProvider = Provider.autoDispose
     .family<InvestmentsSpendable, OneBalanceVenue>((ref, venue) {
   final dollars = ref.watch(orderDollarsProvider);
-  final walletId =
-      ref.watch(settingsProvider.select((s) => pickSpendingWallet(s)?.id));
-  final last = ref.watch(venueCashLastReadProvider);
-  final sources = last != null && last.walletId == walletId
-      ? last.candidates
-      : ref.watch(venueCashSeedProvider);
+  final sources = ref.watch(venueCashKnownProvider);
   return investmentsSpendable(
     dollarsUsd: dollars,
     sources: [
@@ -514,12 +580,7 @@ final venueCashClosedProvider =
 final dollarsToBitcoinSpendableProvider =
     Provider.autoDispose<InvestmentsSpendable>((ref) {
   final dollars = ref.watch(orderDollarsProvider);
-  final walletId =
-      ref.watch(settingsProvider.select((s) => pickSpendingWallet(s)?.id));
-  final last = ref.watch(venueCashLastReadProvider);
-  final sources = last != null && last.walletId == walletId
-      ? last.candidates
-      : ref.watch(venueCashSeedProvider);
+  final sources = ref.watch(venueCashKnownProvider);
   final closed = ref.watch(venueCashClosedProvider);
   return investmentsSpendable(
     dollarsUsd: dollars,

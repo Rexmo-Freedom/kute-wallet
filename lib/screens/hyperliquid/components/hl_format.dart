@@ -151,6 +151,16 @@ String formatHlSize(double sz, {int maxDecimals = 6}) {
   return s;
 }
 
+/// A position's leverage as a figure ("5x", "3.5x" when not whole: an
+/// integer when whole, else one decimal, as hlLeverageCaption writes
+/// it); null at 1x or under, where nothing is said (founder, 1 December
+/// 2026: the line under a position's name says it after the side).
+String? hlLeverageFigure(num leverage) {
+  if (!(leverage > 1)) return null;
+  final whole = leverage == leverage.roundToDouble();
+  return '${whole ? leverage.round() : leverage.toStringAsFixed(1)}x';
+}
+
 /// Signed percent chip text: +2.5% / −1.2%. [fraction] is 0.025 == 2.5%.
 String formatHlPct(double fraction, {int decimals = 1}) {
   final pct = fraction * 100;

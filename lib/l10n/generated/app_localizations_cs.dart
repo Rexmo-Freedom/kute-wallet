@@ -9,6 +9,264 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Tvých $amount je v Investování. Formulář je opět pro běžný příkaz 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Tvých $amount je v Dolarech. Formulář je opět pro běžný příkaz 1x.';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Váš příkaz z Pokročilého režimu je stále na cestě. Nový příkaz zadáte, až skončí.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Žádný příkaz nebyl zadán. Peníze jsou na vašem investičním zůstatku.';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Tento příkaz není pouze ke snížení, proto ho nelze přesunout, dokud vaše pozice zde používá páku nebo sdílený zůstatek. Zrušte ho a zadejte příkaz pouze ke snížení.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Závisí na dalších pozicích, které sdílejí tento zůstatek';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Velké pozice jsou likvidovány dříve (maržové stupně platformy).';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'Příkaz, který tuto pozici snižuje, se odesílá pouze ke snížení, a proto nemůže mít take profit ani stop loss. Odeberte je, abyste ho mohli zadat.';
+
+  @override
+  String get hlLeverageNotAvailable => 'Páka teď není k dispozici.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Tato pozice používá větší páku, než jaká je zde nabízena, proto ji můžete jen snížit nebo uzavřít.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Tato pozice používá páku nebo sdílený zůstatek. Před otevřením opačné strany ji uzavřete.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Pozice nebo příkazy, pro které byl tento příkaz spočítán, už neexistují. Zkontrolujte příkaz znovu.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Vaše pozice na tomto trhu používá $setting. Navýšit ji můžete v Pokročilém režimu.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Vaše otevřené příkazy na tomto trhu používají $setting. Nové příkazy zde zadáte v Pokročilém režimu.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Neodhadnuto';
+
+  @override
+  String get hlExpoCrossPosition =>
+      'Tato pozice používá sdílený zůstatek, proto ji zde můžete jen snížit nebo uzavřít.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Tento trh umožňuje páku až $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Sdílený zůstatek není pro tento příkaz k dispozici.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Vaše pozice na tomto trhu používá $setting. Příkaz zde musí použít totéž.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Vaše otevřené příkazy na tomto trhu používají $setting. Příkaz zde musí použít totéž.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nepodařilo se ověřit páku tohoto trhu. Zkuste to za chvíli znovu.';
+
+  @override
+  String get hlLeverageSettingChecking => 'Ověřuje se páka tohoto trhu.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Při $leverage× pohyb asi o $pct % proti vám znamená ztrátu celé částky.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Se sdíleným zůstatkem může ztráta na této pozici vzít i zbytek vašich peněz v Investování, nejen tuto částku.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Nastaveno vaší otevřenou pozicí na tomto trhu.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Nastaveno vašimi otevřenými příkazy na tomto trhu.';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'Tato pozice používá páku, proto ji zde můžete jen snížit nebo uzavřít.';
+
+  @override
+  String get webBiometricOfferBody =>
+      'Příště otevřete Kute bez zadávání PINu. Váš PIN funguje dál.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'V tomto prohlížeči se to nepodařilo zapnout. Váš PIN Kute stále otevírá.';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Otevírejte Kute pomocí $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Místo PINu použijte stejné $method jako pro peněženku. Žádný nový passkey se nevytvoří.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Uložit passkey pro tento prohlížeč?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Zapnutím se ve správci hesel uloží passkey pro tento prohlížeč. Otevírá Kute jen zde a váš PIN funguje dál.';
+
+  @override
+  String get hlExpoNothingToReduce =>
+      'Není tu žádná pozice, kterou by tento pokyn mohl zmenšit.';
+
+  @override
+  String get hlRejectNoAccount =>
+      'Zatím tu nejsou žádné peníze k obchodování. Před zadáním tohoto pokynu přidejte peníze.';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'Nepodařilo se ověřit vaši pozici na tomto trhu. Zkuste to za chvíli znovu.';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'Nastavte stop loss pod aktuální cenu, jinak pozici hned uzavře.';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'Nastavte stop loss nad aktuální cenu, jinak pozici hned uzavře.';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'Nastavte take profit nad aktuální cenu, jinak pozici hned uzavře.';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'Nastavte take profit pod aktuální cenu, jinak pozici hned uzavře.';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger =>
+      'Nastavte limitní cenu na spouštěcí cenu nebo pod ni.';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger =>
+      'Nastavte limitní cenu na spouštěcí cenu nebo nad ni.';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'Tento stop je za likvidační cenou: pozice by byla zlikvidována dřív, než se spustí.';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'Tato cena je za tržní cenou: provede se hned, s vyšším poplatkem takera.';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return 'Uzavření celé pozice zruší i její příkazy stop a take profit ($count).';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => 'Zrušené ochranné příkazy';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow =>
+      'Stále otevřené ochranné příkazy';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'Její příkazy stop a take profit se nepodařilo zrušit. Zrušte je v Příkazech, aby neuzavřely novou pozici.';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      'Nový stop loss je zadaný, ale starý se nepodařilo zrušit. Zrušte ho v Příkazech.';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'Tato pozice už má stop loss na $price. Při nahrazení se starý zruší až po zadání nového.';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'Tato pozice už má stop lossy: $count. Při nahrazení se staré zruší až po zadání nového.';
+  }
+
+  @override
+  String get hlProtectReplaceStop => 'Nahradit';
+
+  @override
+  String get hlProtectAddStop => 'Přidat další';
+
+  @override
+  String get hlProtectCancelAllTitle => 'Zrušit všechny příkazy?';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return 'Tím zrušíte všechny otevřené příkazy ($count).';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return 'Tím zrušíte všechny otevřené příkazy ($count), z toho chránících pozici: $stops.';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo =>
+      'Zruší se i vaše příkazy v Predictions.';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return 'Zbývá $left z $total';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return 'Provedeno $percent %';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'Váš poslední trailing stop na tomto trhu ještě není potvrzen. Zkontrolujte otevřené příkazy. Druhý příkaz odeslán nebyl.';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'Stop na $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'Zrušit tento příkaz?';
+
+  @override
   String get totalBalance => 'Celkový zůstatek';
 
   @override
@@ -918,9 +1176,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'tebou.';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'Už mám účet';
 
   @override
   String get goBack => 'Zpět';
@@ -1923,14 +2178,6 @@ class AppLocalizationsCs extends AppLocalizations {
       'Zobraz její zůstatek a aktivitu v Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Použít $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Použít obnovovací frázi';
-
-  @override
   String get settingsBackupAndRecovery => 'Záloha a obnovení';
 
   @override
@@ -1966,15 +2213,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nenašli jsme peněženku uloženou s tvým účtem. Použij raději obnovovací frázi.';
+      'Tvou peněženku se nepodařilo najít. Zkus to znovu, nebo se přihlas svými 12 slovy.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Tuto peněženku se nepodařilo obnovit. Použij raději obnovovací frázi.';
+      'Tuto peněženku se nepodařilo otevřít. Zkus to znovu, nebo se přihlas svými 12 slovy.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Pro tento účet nebyla nalezena žádná peněženka. Použij raději obnovovací frázi.';
+      'Žádná peněženka nebyla nalezena. Přihlas se raději svými 12 slovy.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2013,18 +2260,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get passkeyBackupSyncing => 'Synchronizace zálohy…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Dokonči zálohu přes passkey';
+  String get passkeyFinishBackupTitle => 'Dokonči uložení této peněženky';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'Aby šla obnovit na novém telefonu';
+  String get passkeyFinishBackupSubtitle => 'Uloží se název, nikdy tvoje klíče';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Potvrď pomocí passkey, aby šlo tuto peněženku obnovit na novém telefonu.';
+      'Potvrď pomocí passkey, aby se uložil název této peněženky a nový telefon ji našel. Tvoje klíče se nikdy nesdílejí.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Zálohu přes passkey se nepodařilo dokončit. Zkontroluj připojení a zkus to znovu.';
+      'Název této peněženky se nepodařilo uložit. Zkontroluj připojení a zkus to znovu.';
 
   @override
   String get passkeyCreateNewTitle => 'Nebyl nalezen žádný passkey';
@@ -2568,10 +2815,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get accountName => 'Název účtu';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Vyber, jak máš uložený přístup ke svému účtu.';
 
   @override
   String get walletsCheckingYourDevice => 'Kontroluje se tvé zařízení…';
@@ -3699,7 +3942,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get activityProcessingEllipsis => 'Zpracovává se…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dolary';
 
   @override
   String activityFromAmount(String amount) {
@@ -6206,7 +6449,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get moveBuyBitcoin => 'Koupit bitcoin';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Vklad do Dolarů';
 
   @override
   String get dollarWithdrawal => 'Výběr dolarů';
@@ -6755,10 +6998,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get searchPredictionsHint => 'Hledat predikce';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dolary';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Zaplať ze zůstatku v Dolarech';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7002,6 +7245,68 @@ class AppLocalizationsCs extends AppLocalizations {
   String get betUntilCanceled => 'Do zrušení';
 
   @override
+  String get advancedFillsNow => 'Vyplní se hned';
+
+  @override
+  String get advancedRests => 'Čeká v knize';
+
+  @override
+  String get betLimitOrderFilled => 'Limitní příkaz vyplněn';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return 'Koupeno $shares podílů $outcome za $price';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return 'Zvolte cenu v krocích po $step.';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return 'Zvolte cenu od $low do $high.';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'Nejmenší příkaz je zde $count podílů.';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '$count podílů v otevřených příkazech';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return 'K prodeji je volných jen $count podílů. Zbytek je ve vašich otevřených příkazech.';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'Zrušit všechny příkazy?';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tímto odstraníte $count otevřených příkazů:',
+      one: 'Tímto odstraníte 1 otevřený příkaz:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => 'Ponechat příkazy';
+
+  @override
+  String get betOrderTypeRow => 'Typ příkazu';
+
+  @override
+  String get betReservedRow => 'Rezervováno';
+
+  @override
   String get betProceedsToPredictions => 'Do Predikcí';
 
   @override
@@ -7015,7 +7320,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Vyber, co dorazí na tvůj výdajový účet.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Na tvůj zůstatek v Dolarech';
 
   @override
   String get moveConversionOngoing => 'Probíhá převod';
@@ -7702,7 +8007,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Potvrď obnovení peněženky $wallet.';
+    return 'Potvrď otevření peněženky $wallet.';
   }
 
   @override
@@ -10744,76 +11049,91 @@ class AppLocalizationsCs extends AppLocalizations {
   String get bragAboutIt => 'Pochlub se tím';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub => 'Pošli trh nebo se pochlub výsledkem';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Obnov svůj účet';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Zadej částku';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Sniž částku';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Zvyš částku';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Přidej příjemce';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Vyber síť';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Vyber minci';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Vlož adresu';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Zkontroluj adresu';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Pro pokračování zaškrtni políčko';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Zadej svůj 6místný PIN';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Zadej PIN znovu';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedPinCreate => 'Vytvoř';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedName => 'Zadej jméno';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedCode => 'Zadej kód';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPhrase => 'Zadej svých 12 slov';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get passkeyChoiceHaveWallet => 'Už mám peněženku';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get startLogIn => 'Přihlásit se';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInChoiceDescription => 'Vyber, jak otevřeš svou peněženku.';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get logInWithWords => 'Použij svých 12 slov';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedPublicKey => 'Vlož veřejný klíč';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedNote => 'Napiš poznámku';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedFee => 'Vyber poplatek';
+
+  @override
+  String get barNeedPrice => 'Načítáme cenu…';
+
+  @override
+  String get barNeedOption => 'Vyber možnost';
+
+  @override
+  String get barNeedWallet => 'Vyber peněženku';
+
+  @override
+  String get barNeedCheckAmount => 'Zkontroluj částku';
+
+  @override
+  String get barNeedWait => 'Okamžik…';
 
   @override
   String get searchPredictionsOrManageAi => 'Hledej predikce nebo spravuj s AI';
@@ -11001,7 +11321,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Investice celkem';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11010,22 +11330,22 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount se vrací z $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount nedostupné do dokončení vyrovnání';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Příchozí $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Přidat $amount do Dolarů';
   }
 
   @override
@@ -11081,7 +11401,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Poplatek za přesun';
 
   @override
   String get slipMoveFromDollars => 'Přesun z Dolarů';
@@ -11096,7 +11416,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get slipMoveFromPredictions => 'Přesun z Predikcí';
 
   @override
-  String get addMoneyToInvestments => 'Přidat peníze do Investments';
+  String get addMoneyToInvestments => 'Přidat peníze do Dolarů';
 
   @override
   String get depositFromSpendingWallet => 'Vaše peněženka na útratu';
@@ -11179,7 +11499,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Přidávání $amount do Investments';
+    return 'Přidávání $amount do Dolarů';
   }
 
   @override
@@ -11204,12 +11524,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'Tvých $amount je v Investments. Klepnutím zadáš.';
+    return 'Tvých $amount je v Dolarech. Klepnutím zadáš.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Přidání do Investments neproběhlo. Tvůj bitcoin se vrací.';
+      'Přidání do Dolarů neproběhlo. Tvůj bitcoin se vrací.';
 
   @override
   String get slipFundingPriceMoved => 'Cena se pohnula příliš rychle.';
@@ -11245,7 +11565,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'Tvých $amount je v Investments. Klepnutím přidáš marži.';
+    return 'Tvých $amount je v Dolarech. Klepnutím přidáš marži.';
   }
 
   @override
@@ -11502,6 +11822,9 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get balanceChartEmptyDollars =>
       'Až budete mít dolary, uvidíte zde vývoj svého zůstatku';
+
+  @override
+  String get chartPeriodPastDay => 'Poslední den';
 
   @override
   String get chartPeriodPastWeek => 'Poslední týden';
@@ -11768,7 +12091,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Zatím žádné zisky';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Podle platformy';
 
   @override
   String get portfolioPnlAllVenues => 'Vše';
@@ -11821,6 +12144,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get portfolioBrowseInvesting => 'Procházet Investování';
 
   @override
+  String get dollarsStartInvesting => 'Začít investovat';
+
+  @override
   String get activityFilterTrades => 'Obchody';
 
   @override
@@ -11840,18 +12166,18 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realizovaný celkem';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Nerealizovaný celkem';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Investováno v $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Úspěšnost';
 
   @override
   String get portfolioAllTime => 'Celé období';
@@ -12030,6 +12356,27 @@ class AppLocalizationsCs extends AppLocalizations {
   String get shareLater => 'Později';
 
   @override
+  String get storageWarningBackupTitle => 'Zapiš si svých 12 slov';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Tahle peněženka je v tomto prohlížeči. Prohlížeč může smazat data webu, když ho 7 dní neotevřeš. Tvých 12 slov je jediný způsob, jak ji získat zpět.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Přidej Kute na plochu';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Na ploše si Kute uchová svá data, i když ho nějakou dobu neotevřeš. Otevři nabídku Sdílet a vyber Přidat na plochu. Kute tam začne prázdný: klepni na Přihlásit se a zadej svých 12 slov.';
+
+  @override
+  String get storageWarningDockTitle => 'Přidej Kute do Docku';
+
+  @override
+  String get storageWarningDockBody =>
+      'V Safari vyber Soubor a pak Přidat do Docku. Kute se pak otevírá z Docku jako samostatná aplikace, odděleně od Safari. Začne prázdný: vyber Přihlásit se a zadej svých 12 slov.';
+
+  @override
   String get shareSendFailed =>
       'Odeslání se nezdařilo. Kute se zeptá znovu při dalším otevření.';
 
@@ -12130,9 +12477,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => 'Jméno či krypto adresa';
 
   @override
-  String get shareGetKuteLine => 'Přidej se k akci na getkute.com';
-
-  @override
   String get sendMoveToYourDollars => 'Přesunout na tvé Dolary';
 
   @override
@@ -12168,7 +12512,7 @@ class AppLocalizationsCs extends AppLocalizations {
       'Vyzvednou si to přes Kute, peněženka není potřeba';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Pošli dolary příteli';
 
   @override
   String get sendSomeoneElse => 'Někdo jiný';
@@ -12187,21 +12531,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get sendContactsSearchHint => 'Hledat kontakty';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Zobrazit kontakty';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub =>
+      'Posílej přátelům z telefonního seznamu';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Poslat odkaz na $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Na Kute';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning adresa';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Z tvého Bitcoinu';
@@ -12264,7 +12609,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get predictionsChance => 'šance';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Brzy';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12274,62 +12619,61 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Tento správce hesel neumí uchovat tvou peněženku Kute';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Nepodporuje klíč, který Kute potřebuje, takže se nic nevytvořilo.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Použít Apple Hesla';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Použít Správce hesel Google';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => 'Až budeš vyzván, vyber Hesla';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Až budeš vyzván, vyber Správce hesel Google';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead => 'Použít raději obnovovací frázi';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Zkusit znovu';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Tento správce hesel nevrátil tvůj klíč pro Kute';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Nic se nezměnilo. Zkus to znovu a vyber správce hesel, ve kterém je tvůj passkey pro Kute.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Nepodporuje klíč, který Kute potřebuje k otevření tvé peněženky. Obnov ji raději obnovovací frází.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'Obnovit pomocí obnovovací fráze';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => 'Funguje s Apple Hesla';
 
   @override
-  String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+  String get passkeyChoiceWorksWithGoogle => 'Funguje se Správcem hesel Google';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Komu';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Změnit';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Další kontakty';
 
   @override
   String get chartSheetTitle => 'Graf';
@@ -12470,7 +12814,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Obchoduje se na $venue · $kind';
   }
 
   @override
@@ -12480,53 +12824,54 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind obchodovaný na $venue přes Hyperliquid.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind obchodovaný na Hyperliquid.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => 'perpetuální kontrakt na kryptotoken';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'perpetuální kontrakt navázaný na akcii';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'perpetuální kontrakt navázaný na komoditu';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'perpetuální kontrakt navázaný na index';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'perpetuální kontrakt na měnový pár';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'perpetuální kontrakt na soukromou firmu před IPO';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'perpetuální kontrakt na úrokovou sazbu';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'perpetuální kontrakt';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'spotový token';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'spotový token sledující akcii';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'spotový token sledující komoditu';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'spotový token sledující index';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Co se tu stalo?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12602,19 +12947,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get receiptEdgeOpened => 'Jsem uvnitř. Teď je řada na trhu.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Výsledek';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Filtr';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Zaplaceno z $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Zaplaceno z $first a $second';
   }
 
   @override
@@ -12629,14 +12974,14 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset nahoru, nebo dolů · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Časté';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Všechny kontakty';
 
   @override
   String get shareCardReadyTitle => 'Tvoje karta je hotová';
@@ -13937,21 +14282,21 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Nejnovější';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Dříve';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader vede · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'nad cílem';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'pod cílem';
 
   @override
   String get sendAPrediction => 'Poslat predikci';
@@ -14543,4 +14888,255 @@ class AppLocalizationsCs extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => 'Take-profit nebyl zadán.';
+
+  @override
+  String get hlAdvSlNotPlaced => 'Stop-loss nebyl zadán.';
+
+  @override
+  String get hlAdvTpSlNotPlaced => 'Take-profit a stop-loss nebyly zadány.';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return 'Zadáno bylo jen $placed z $total objednávek.';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => 'Objednávka částečně vyplněna';
+
+  @override
+  String get hlAdvStillOpen => 'Stále otevřeno';
+
+  @override
+  String get hlAdvRestStillOpen => 'Zbytek objednávky je stále otevřený.';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'Objednávka TWAP musí mít alespoň $amount.';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'Vaše objednávka TWAP běží $minutes min.';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'Škálování bere $min až $max objednávek.';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice => 'Počáteční a koncová cena se musí lišit.';
+
+  @override
+  String get hlAdvScaleBelowPrice => 'Obě ceny musí být pod aktuální cenou.';
+
+  @override
+  String get hlAdvScaleAbovePrice => 'Obě ceny musí být nad aktuální cenou.';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'Tento stop-loss je za odhadovanou likvidační cenou, takže pozice může být zlikvidována dřív.';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      'Objednávka se vyplnila, ale trailing stop nebyl zadán, protože nebyl schválen.';
+
+  @override
+  String get getAppBannerTitle => 'Stáhni si aplikaci Kute';
+
+  @override
+  String get getAppBannerSubtitle => 'K dispozici pro iPhone a Android';
+
+  @override
+  String get chartPriceScale => 'Cenová stupnice';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'Tato stránka je otevřená v jiné aplikaci. Pro Face ID a uchování peněženky ji otevřete v Safari.';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'Tato stránka je otevřená v jiné aplikaci. Chcete-li použít přístupový klíč a uchovat peněženku, otevřete ji v Chromu.';
+
+  @override
+  String get shareOpenInAppBody => 'Máte aplikaci Kute? Otevřete to tam.';
+
+  @override
+  String get shareOpenInApp => 'Otevřít v aplikaci';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'Uzavření s Ledgerem nezruší příkazy stop a take profit dané pozice: každé zrušení vyžaduje váš Ledger. Zrušte je v Příkazech, aby neuzavřely novou pozici.';
+
+  @override
+  String get maxChoiceDollars => 'Dolary';
+
+  @override
+  String get maxChoiceWallet => 'Dolary a Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Váš Bitcoin se pro tento příkaz směnil na dolary.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Našli jsme tvou peněženku';
+
+  @override
+  String get passkeyFoundTitleMany => 'Našli jsme tvé peněženky';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Je uložená pomocí $method. Obnov ji, nebo vytvoř novou peněženku.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Jsou uložené pomocí $method. Obnov jednu z nich, nebo vytvoř novou peněženku.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Obnovit';
+
+  @override
+  String get passkeyFoundCreateNew => 'Vytvořit novou peněženku';
+
+  @override
+  String get passkeyFoundFindOlder => 'Najít starší peněženky';
+
+  @override
+  String get passkeyFoundFindNewer => 'Najít novější peněženky';
+
+  @override
+  String get passkeyReadyTitle => 'Vytvoř si peněženku';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method je připraveno. Vytvořit s ním peněženku?';
+  }
+
+  @override
+  String get orderWaiting => 'Čeká';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Koupit $outcome · za $price nebo méně';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Prodat $outcome · za $price nebo více';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Teď $now · vyplní se za $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Vyplní se za $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'koupit za $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'prodat za $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Teď $now · $percent nad vaší cenou';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Teď $now · $percent pod vaší cenou';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Teď $now · na vaší ceně';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Uplynulo $percent %';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Vaše cena';
+
+  @override
+  String get orderScreenNow => 'Teď';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent nad';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent pod';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Zatím vyplněno';
+
+  @override
+  String get orderScreenChangePrice => 'Změnit cenu';
+
+  @override
+  String get orderScreenChangePriceSub => 'Přetáhněte čáru své ceny v grafu';
+
+  @override
+  String get orderScreenCancel => 'Zrušit pokyn';
+
+  @override
+  String get orderScreenEnded => 'Už nečeká';
+
+  @override
+  String get webMovedTitle => 'Kute Money se přestěhovalo';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money je teď na $address. Přihlas se tam takto: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money je teď na $address. Zapiš si svých 12 slov a pak se jimi přihlas tam.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Otevřít $address';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Tvé přihlášení je uložené jako přístupový klíč v prohlížeči nebo ve správci hesel. Dokud ten klíč máš, vždy se dostaneš zpět.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Použít přístupový klíč';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute nemohl obnovit tuto peněženku pomocí přístupového klíče. Zkus to znovu.';
 }

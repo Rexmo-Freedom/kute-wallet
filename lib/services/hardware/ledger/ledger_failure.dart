@@ -187,6 +187,8 @@ final class LedgerFailure implements Exception {
     }
     final lower = error.toString().toLowerCase().trim();
     if (lower.contains('sw_incorrect_data')) return 0x6a80;
+    // ledger_bitcoin (since 6a941b4) names a refusal on the device.
+    if (lower.contains('sw_denied_by_user')) return 0x6985;
     final exact =
         RegExp(r'^(?:exception: )?([0-9a-f]{4})$').firstMatch(lower);
     if (exact != null) return int.parse(exact.group(1)!, radix: 16);

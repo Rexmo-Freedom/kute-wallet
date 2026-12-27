@@ -265,6 +265,15 @@ void main() {
       service.noteInput(_polCode);
       expect(service.inputFor(_evm), _polCode);
     });
+
+    test('an ERC-681 transfer code is remembered for its recipient', () {
+      final service = BrantaPayeeService(verifier: _Fake((_) => _unknown).call);
+      const erc681 = 'ethereum:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359@137'
+          '/transfer?address=$_evm&uint256=5e7&branta_id=xyz&branta_secret=k';
+      service.noteInput(erc681);
+      expect(service.inputFor(_evm), erc681);
+      expect(service.inputFor(_evm.toLowerCase()), erc681);
+    });
   });
 
   group('rails', () {
@@ -283,6 +292,15 @@ void main() {
           brantaRailFor(assetCode: 'USDC', chain: 'bsc'), BrantaRail.usdcBsc);
       expect(
           brantaRailFor(assetCode: 'USDT', chain: 'bsc'), BrantaRail.usdtBsc);
+      // branta 4.4.0: Base and Arbitrum.
+      expect(brantaRailFor(assetCode: 'USDC', chain: 'base'),
+          BrantaRail.usdcBase);
+      expect(brantaRailFor(assetCode: 'USDT', chain: 'base'),
+          BrantaRail.usdtBase);
+      expect(brantaRailFor(assetCode: 'USDC', chain: 'arbitrum'),
+          BrantaRail.usdcArbitrum);
+      expect(brantaRailFor(assetCode: 'USDT', chain: 'arbitrum'),
+          BrantaRail.usdtArbitrum);
       expect(
           brantaRailFor(assetCode: 'USDT', chain: 'tron'), BrantaRail.usdtTron);
       expect(brantaRailFor(assetCode: 'USDC', chain: 'solana'),
@@ -296,7 +314,7 @@ void main() {
       expect(brantaRailFor(assetCode: 'USDT0', chain: 'ethereum'), isNull);
       expect(brantaRailFor(assetCode: 'USDB', chain: 'ethereum'), isNull);
       expect(brantaRailFor(assetCode: 'BTC', chain: 'solana'), isNull);
-      for (final chain in ['base', 'arbitrum', 'optimism', 'avalanche']) {
+      for (final chain in ['optimism', 'avalanche']) {
         expect(brantaRailFor(assetCode: 'USDC', chain: chain), isNull,
             reason: chain);
         expect(brantaRailFor(assetCode: 'USDT', chain: chain), isNull,

@@ -682,6 +682,9 @@ class PushPipeline implements SyncPipeline {
       switch (error) {
         breez.DepositClaimError_MaxDepositClaimFeeExceeded() => 'fee_exceeded',
         breez.DepositClaimError_MissingUtxo() => 'missing_utxo',
+        // breez 0.27 split this out of Generic, whose "too small" text
+        // classified as below_minimum.
+        breez.DepositClaimError_DepositTooSmall() => 'below_minimum',
         breez.DepositClaimError_Generic(:final message) =>
           TrackingService.errorCategory(message),
       };
@@ -740,8 +743,11 @@ class PushPipeline implements SyncPipeline {
       // Money arrived on the current address: it rotates when the next
       // receive screen opens, never under one that is showing it (the
       // address used to change on screen the moment a deposit landed).
-      if (update.hasSettledClaims) {
-        SparkDepositAddressRotation.request();
+      // An instant claim still in flight counts too: the money is on the
+      // address either way. The request is stored, so it outlives the app.
+      if (update.kind == SparkDepositUpdateKind.claimed &&
+          update.deposits.isNotEmpty) {
+        unawaited(SparkDepositAddressRotation.request(spendingId));
       }
     } catch (_) {}
   }

@@ -246,6 +246,36 @@ void main() {
     await settleToast(tester);
   });
 
+  testWidgets('a retry in the same visit reuses the first attempt\'s label',
+      (tester) async {
+    final labels = <String>[];
+    var calls = 0;
+    final settings = await pump(tester, knownCredential: true,
+        signIn: (label) async {
+      labels.add(label);
+      if (calls++ == 0) throw _cancelled;
+      return Wallet(
+          seed: Seed.mnemonic(mnemonic: phrase, passphrase: null),
+          label: label);
+    });
+    await tester.tap(kuteBarPrimary);
+    await tester.pumpAndSettle();
+    await settleToast(tester);
+    expect(settings.state.wallets, isEmpty);
+    // Time passes between the two taps: the label must not change.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(kuteBarPrimary);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    expect(labels, hasLength(2));
+    expect(labels.last, labels.first);
+    expect(settings.state.wallets.where((w) => w.passkeyLabel != labels.first),
+        isEmpty);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('a dismissed create sheet stops and names that sheet',
       (tester) async {
     final settings = await pump(

@@ -33,16 +33,28 @@
 //     value line (money moved in or out would make it jump); its last
 //     point the P&L now, so the line's figure IS the hero's.
 //     [KuteTrendChart] green or red by the range's result, the split fill
-//     and the dotted line at zero, the scrub, the compact plot; "N
-//     positions not charted" under it for a position whose line cannot be
-//     read; the range row 1W 1M 3M ALL (kPortfolioPnlRanges, fw34's rule:
-//     the fixed ranges shorter than the history, then ALL; a pick the line
-//     does not offer draws ALL with ALL lit; 1M to start, ALL when 1M is
-//     not offered; under a week nothing to pick and no row). The pick is
+//     and the dotted line at zero (on 1D the dotted line is the day's
+//     first value and the scale the day's own, so the hours read; the
+//     older P&L chart's way, portfolio_pnl_chart.dart), the scrub, the
+//     compact plot; "N positions not charted" under it for a position
+//     whose line cannot be read; the range row 1D 1W 1M 1Y ALL (kPortfolioPnlRanges, the
+//     Balance charts' own; fw34's rule: the fixed ranges shorter than the
+//     history, then ALL; a pick the line does not offer draws ALL with ALL
+//     lit; 1M to start, ALL when 1M is not offered; under a day nothing
+//     to pick and no row). 1D reads the last 24 hours by the hour. The
+//     pick is
 //     shared with the P&L tab's headline, its "By product" rows and the
 //     "Share P&L" card;
 //   * one quiet line: "Invested $X · Available $Y", the two adding up to
 //     the total above.
+//
+// ON A LAPTOP (the wide plot on an EXPANDED window; founder, 10 December
+// 2026: "maybe these graphs should have scales") the chart wears the
+// chart's scale ([KuteTrendAxes], kute_trend_chart.dart): the P&L's
+// levels in dollars in a column at the right, zero one of them, and the
+// dates under the plot, their row taken from the plot's height so the
+// hero keeps its own; no levels with balances hidden. A phone and a
+// tablet: no scale.
 //
 // THE P&L TAB'S DRILL ([PortfolioHero.venue], portfolioPnlVenueProvider;
 // a "By product" row tapped): the line names the venue after its logo
@@ -77,6 +89,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
+import 'package:kute/platform/kute_layout.dart';
+import 'package:kute/platform/kute_wide_frames.dart' show kuteWindowIsExpanded;
 import 'package:kute/models/balance_history.dart';
 import 'package:kute/providers/hyperliquid_trading_provider.dart'
     show hyperliquidTradingProvider;
@@ -139,11 +153,16 @@ const double kPortfolioHeroQuiet = 13;
 
 /// The hero (see the file header).
 class PortfolioHero extends ConsumerStatefulWidget {
-  const PortfolioHero({super.key, this.venue});
+  const PortfolioHero({super.key, this.venue, this.plotHeight});
 
   /// P&L: the "By product" row picked ([portfolioPnlVenueProvider]); null:
   /// both venues.
   final PortfolioPerformanceVenue? venue;
+
+  /// The plot's height in logical pixels; null: the phone's compact plot
+  /// ([kKuteTrendPlotHeightCompact]). The wide Portfolio (EXPANDED,
+  /// investments_portfolio.dart) gives the chart the room.
+  final double? plotHeight;
 
   @override
   ConsumerState<PortfolioHero> createState() => _PortfolioHeroState();
@@ -196,7 +215,8 @@ class _PortfolioHeroState extends ConsumerState<PortfolioHero> {
       children: [
         SizedBox(height: 4.h),
         _HeroFigure(refreshing: _refreshing, venue: widget.venue),
-        PortfolioHeroChart(venue: widget.venue),
+        PortfolioHeroChart(
+            venue: widget.venue, plotHeight: widget.plotHeight),
         SizedBox(height: 16.h),
         const _HeroLine(),
       ],
@@ -431,13 +451,17 @@ class _HeroLine extends ConsumerWidget {
 /// never lays the series again. [venue]: that venue's line alone, the line
 /// naming it with its logo.
 class PortfolioHeroChart extends ConsumerStatefulWidget {
-  const PortfolioHeroChart({super.key, this.now, this.venue});
+  const PortfolioHeroChart({super.key, this.now, this.venue, this.plotHeight});
 
   /// The moment the venues' own line ends on; now unless a test pins it.
   final DateTime? now;
 
   /// The venue drawn alone; null: both.
   final PortfolioPerformanceVenue? venue;
+
+  /// The plot's height ([PortfolioHero.plotHeight]); null: the compact
+  /// plot.
+  final double? plotHeight;
 
   @override
   ConsumerState<PortfolioHeroChart> createState() =>
@@ -494,7 +518,7 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
         return _layout(
             state: 'loading',
             line: const _HeroLineSkeleton(),
-            chart: const _HeroPlotSkeleton());
+            chart: _HeroPlotSkeleton(plotHeight: widget.plotHeight));
       case PortfolioPnlStatus.none:
         // Never traded, or nothing read: the total alone.
         return _layout(
@@ -590,6 +614,10 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
       );
     }
 
+    // The laptop's scale (see the file header): the wide plot on an
+    // EXPANDED window only; its dates' row comes out of the plot.
+    final plotHeight = widget.plotHeight;
+    final scaled = plotHeight != null && kuteWindowIsExpanded(context);
     return _layout(
       state: 'range-${picked?.name ?? 'all'}',
       line: Column(
@@ -619,9 +647,20 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
                 ? c.textPrimary
                 : pnlResultColor(c, period.change),
             zeroSplit: true,
-            // The dotted line at zero.
-            baseline: 0,
-            height: kKuteTrendPlotHeightCompact.h,
+            // The dotted line at zero; over the past day at the day's
+            // first value, so the scale is the day's own and its hours
+            // read (held to zero, a P&L far from it is a flat line).
+            baseline: range == BalanceRange.day ? null : 0,
+            height: plotHeight == null
+                ? kKuteTrendPlotHeightCompact.h
+                : scaled
+                    ? plotHeight - kKuteTrendTimeAxisHeight
+                    : plotHeight,
+            axes: scaled
+                ? KuteTrendAxes(
+                    valueLabel: visible ? formatDollarsLevel : null,
+                    minStep: 0.01)
+                : null,
             onScrub: (p) => _scrub.value = p,
             // Once per scrub gesture.
             onScrubStart: () => TrackingService.track(
@@ -631,6 +670,9 @@ class _PortfolioHeroChartState extends ConsumerState<PortfolioHeroChart> {
             selectedRange: ranges.indexOf(range),
             onRangeSelected: (i) =>
                 ref.read(pnlChartRangeProvider.notifier).state = ranges[i],
+            // The wide plot: the pills at their phone size, on the left.
+            rangeMaxWidth:
+                widget.plotHeight == null ? null : KuteLayout.paneWidth,
           ),
           if (period.leftOut.isNotEmpty)
             _NotCharted(count: period.leftOut.length),
@@ -725,7 +767,9 @@ class _HeroLineSkeleton extends StatelessWidget {
 
 /// The plot and the range row as shapes while the history is on its way.
 class _HeroPlotSkeleton extends StatelessWidget {
-  const _HeroPlotSkeleton();
+  const _HeroPlotSkeleton({this.plotHeight});
+
+  final double? plotHeight;
 
   @override
   Widget build(BuildContext context) => KuteSkeleton(
@@ -734,10 +778,18 @@ class _HeroPlotSkeleton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: 16.h),
-            SkeletonBar(double.infinity, kKuteTrendPlotHeightCompact.h,
+            SkeletonBar(
+                double.infinity, plotHeight ?? kKuteTrendPlotHeightCompact.h,
                 radius: 12.r),
             SizedBox(height: kKuteTrendRangeGap.h),
-            SkeletonBar(double.infinity, 28.h, radius: 14.h),
+            // The wide plot's range row: at most a pane wide, on the left.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxWidth: plotHeight == null
+                      ? double.infinity
+                      : KuteLayout.paneWidth),
+              child: SkeletonBar(double.infinity, 28.h, radius: 14.h),
+            ),
           ],
         ),
       );

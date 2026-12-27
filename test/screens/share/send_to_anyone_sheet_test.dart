@@ -15,12 +15,12 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:money2/money2.dart' show Fixed;
 import 'package:share_plus/share_plus.dart' show XFile;
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/config/feature_flags.dart'
     show debugSocialSendEnabled;
 import 'package:kute/models/balance_model.dart';
@@ -221,10 +221,16 @@ void main() {
     expect(row.label, 'Ana');
     expect(row.url, 'https://web.test/c/lnk_1');
     // Exact amount, categories, nothing identifying.
-    expect(env.paramsOf('share_link_created').single,
-        {'kind': 'dollars', 'asset': 'USDB', 'amount': 12.0});
+    // share_ref: the pair reference of the link id, never the id.
+    final shareRef = TrackingService.orderRef('lnk_1');
+    expect(env.paramsOf('share_link_created').single, {
+      'kind': 'dollars',
+      'asset': 'USDB',
+      'amount': 12.0,
+      'share_ref': shareRef,
+    });
     expect(env.paramsOf('share_link_shared').single,
-        {'kind': 'dollars', 'result': 'success'});
+        {'kind': 'dollars', 'result': 'success', 'share_ref': shareRef});
     for (final e in env.events) {
       final values = e.$2?.values.map((v) => '$v') ?? const <String>[];
       expect(values, isNot(anyElement(contains('lnk_1'))));
@@ -355,6 +361,7 @@ void main() {
       'kind': 'dollars',
       'asset': 'USDB',
       'amount': 20.0,
+      'share_ref': TrackingService.orderRef('lnk_1'),
       'market': 'gemini-carbon',
       'outcome': 'Yes',
     });
@@ -718,26 +725,31 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
   });
 
-  test('a share carries the sharer\'s AppsFlyer link, never the market\'s '
-      'backend address', () {
-    // No OneLink template (a test, an early start): the website.
+  test('a share carries the web app\'s link with the sharer\'s code, never '
+      'a backend address or an AppsFlyer link', () {
+    // A market: its page on the web app, the code on it.
     expect(
-        shareLinkWithReferral('https://backend.kutewallet.com/m/x',
+        shareLinkWithReferral(
+            'https://app.kutemoney.com/#/s/p/who-wins', code: 'KUTE42'),
+        'https://app.kutemoney.com/#/s/p/who-wins?r=KUTE42');
+    // The older market address becomes the same web link.
+    expect(
+        shareLinkWithReferral(
+            'https://backend.kutewallet.com/m/investing/BTC', code: 'KUTE42'),
+        'https://app.kutemoney.com/#/s/i/BTC?r=KUTE42');
+    // Nothing to open: the web app's start, with the code or without.
+    expect(shareLinkWithReferral('https://backend.kutewallet.com/m/x',
             code: 'KUTE42'),
-        'https://getkute.com');
-    dotenv.loadFromString(
-        envString: 'APPSFLYER_ONELINK_TEMPLATE=kute.onelink.me/abcd');
-    addTearDown(dotenv.clean);
-    // With a code: the sharer's own invite link.
-    expect(
-        shareLinkWithReferral('https://backend.kutewallet.com/m/x',
-            code: 'KUTE42'),
-        'https://kute.onelink.me/abcd?pid=affiliate&c=KUTE42'
-        '&deep_link_value=KUTE42&af_sub1=KUTE42');
-    // Without one: the app's OneLink alone.
-    expect(
-        shareLinkWithReferral('https://backend.kutewallet.com/m/x',
-            code: null),
-        'https://kute.onelink.me/abcd?pid=share');
+        'https://app.kutemoney.com/#/?r=KUTE42');
+    expect(shareLinkWithReferral('https://backend.kutewallet.com/m/x'),
+        'https://app.kutemoney.com/#/');
+    for (final link in [
+      shareLinkWithReferral('https://app.kutewallet.com/#/s/p/a', code: 'K1X'),
+      shareLinkWithReferral('x', code: 'K1X'),
+    ]) {
+      expect(link, isNot(contains('onelink')));
+      expect(link, isNot(contains('backend.')));
+      expect(link, isNot(contains('pid=')));
+    }
   });
 }

@@ -109,6 +109,10 @@ abstract final class StandingOrderFailure {
   static const approvalMissing = 'approval_missing';
   static const notResumable = 'kind_not_resumable';
   static const notFilled = 'not_filled';
+
+  /// Its funding stopped before any of its money moved, or before it was
+  /// queued behind it: nothing was placed, the money where it was.
+  static const notFunded = 'not_funded';
 }
 
 class StandingOrder {
@@ -133,6 +137,8 @@ class StandingOrder {
     this.readyUsd = 0,
     this.slippagePct = 0,
     this.leverage = 1,
+    this.isCross = false,
+    this.sizedUnder,
     this.marketKind,
     this.positionCoin,
     this.marketImage,
@@ -190,6 +196,15 @@ class StandingOrder {
 
   /// Investing: 1 for spot.
   final int leverage;
+
+  /// Investing: cross ("shared balance") margin, as approved. An order kept
+  /// before this was carried reads false (isolated, the only mode then).
+  final bool isCross;
+
+  /// Investing: the setting the order was sized under (`position` or
+  /// `restingOrders`), which must still be in force when it is placed;
+  /// null when the ticket chose it.
+  final String? sizedUnder;
 
   /// Investing: `perp` | `spot`.
   final String? marketKind;
@@ -330,6 +345,8 @@ class StandingOrder {
         readyUsd: readyUsd,
         slippagePct: slippagePct,
         leverage: leverage,
+        isCross: isCross,
+        sizedUnder: sizedUnder,
         marketKind: marketKind,
         positionCoin: positionCoin,
         marketImage: marketImage,
@@ -371,6 +388,8 @@ class StandingOrder {
         'readyUsd': readyUsd,
         'slippagePct': slippagePct,
         'leverage': leverage,
+        if (isCross) 'isCross': true,
+        if (sizedUnder != null) 'sizedUnder': sizedUnder,
         'marketKind': marketKind,
         'positionCoin': positionCoin,
         'marketImage': marketImage,
@@ -423,6 +442,10 @@ class StandingOrder {
         readyUsd: dbl(json['readyUsd']),
         slippagePct: dbl(json['slippagePct']),
         leverage: json['leverage'] is int ? json['leverage'] as int : 1,
+        isCross: json['isCross'] == true,
+        sizedUnder: json['sizedUnder'] is String
+            ? json['sizedUnder'] as String
+            : null,
         marketKind: json['marketKind'] as String?,
         positionCoin: json['positionCoin'] as String?,
         marketImage: json['marketImage'] as String?,

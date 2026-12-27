@@ -3,6 +3,8 @@ import 'package:kute/services/hardware/ledger/ledger_failure.dart'
 import 'package:kute/services/polymarket/relayer_wallet_queue.dart'
     show isTransientRelayerRefusal;
 import 'package:kute/services/polymarket/market_buy_quote.dart';
+import 'package:kute/services/polymarket/limit_order_rules.dart'
+    show polymarketSharesInRestingSells;
 import 'package:kute/services/polymarket/market_terms_store.dart';
 import 'package:kute/services/polymarket/placement_diagnostics.dart';
 import 'package:kute/services/polymarket/warm_connections.dart';
@@ -127,6 +129,9 @@ typedef PolyBuyReads = ({
   bool setupDone,
 });
 
+/// copyWith's 'not given' for a field that may be set to null.
+const Object _keep = Object();
+
 class PolymarketTradingState {
   final bool isAuthenticated;
 
@@ -168,6 +173,12 @@ class PolymarketTradingState {
   /// for "unknown": the slip waits instead of offering a deposit on it.
   final bool balanceKnown;
 
+  /// When the orders reads began failing while [openOrders] (the last
+  /// known list) holds anything; null otherwise. Its resting sells stop
+  /// locking shares past [kPolymarketKeptOrdersFor]; its buys keep
+  /// reserving cash ([polymarketLockedSellShares]).
+  final DateTime? openOrdersStaleSince;
+
   /// True while the figures shown are the last ones the device knew (the
   /// account cache, or a brand-new wallet's known $0.00) or the account is
   /// still finishing its start (credentials, open orders): a fresh read is
@@ -201,6 +212,7 @@ class PolymarketTradingState {
     this.pendingSaleTokens = const {},
     this.clearingConditionIds = const {},
     this.balanceKnown = true,
+    this.openOrdersStaleSince,
     this.refreshing = false,
     this.pendingFills = const [],
     this.confirmedSales = const [],
@@ -221,6 +233,7 @@ class PolymarketTradingState {
     Set<String>? pendingSaleTokens,
     Set<String>? clearingConditionIds,
     bool? balanceKnown,
+    Object? openOrdersStaleSince = _keep,
     bool? refreshing,
     List<PolymarketPendingFill>? pendingFills,
     List<PolymarketConfirmedSale>? confirmedSales,
@@ -240,6 +253,9 @@ class PolymarketTradingState {
       pendingSaleTokens: pendingSaleTokens ?? this.pendingSaleTokens,
       clearingConditionIds: clearingConditionIds ?? this.clearingConditionIds,
       balanceKnown: balanceKnown ?? this.balanceKnown,
+      openOrdersStaleSince: identical(openOrdersStaleSince, _keep)
+          ? this.openOrdersStaleSince
+          : openOrdersStaleSince as DateTime?,
       refreshing: refreshing ?? this.refreshing,
       pendingFills: pendingFills ?? this.pendingFills,
       confirmedSales: confirmedSales ?? this.confirmedSales,
@@ -271,6 +287,7 @@ class PolymarketTradingState {
         error == other.error &&
         isPlacingOrder == other.isPlacingOrder &&
         refreshing == other.refreshing &&
+        openOrdersStaleSince == other.openOrdersStaleSince &&
         setEquals(pendingSaleTokens, other.pendingSaleTokens) &&
         setEquals(clearingConditionIds, other.clearingConditionIds) &&
         _samePositionValues(openPositions, other.openPositions) &&
@@ -382,16 +399,85 @@ class PolymarketEvmFormatPendingException implements Exception {
 ///   them);
 /// * a known address is never replaced with null, and a balance that could
 ///   not be read keeps the last one that was.
+// ── The account's resting orders while their reads fail ──────────────
+//
+// One rule, two halves (the only place either is decided):
+//   * CASH: the same account's last known list keeps reserving what its
+//     resting buys hold until a read lands, with no expiry. Holding a
+//     little too much only funds a bet a little more (said before
+//     Confirm) and keeps Rebalance off it; never money moved for an order
+//     the venue would refuse ([polymarketOrdersAfterRead]).
+//   * SHARES: its resting sells stop locking shares once the reads have
+//     failed for [kPolymarketKeptOrdersFor], so nobody is locked out of
+//     selling by a list nobody can refresh; the venue's refusal is the
+//     guard and no money moves on a sell ([polymarketLockedSellShares]).
+// An account with no resting orders reads exactly as before limits.
+
+/// How long the resting sells of a list nobody can refresh still lock
+/// shares: about ten failed full reads, so a blip never frees them, and
+/// short enough that nobody is locked out of selling for long.
+const Duration kPolymarketKeptOrdersFor = Duration(minutes: 5);
+
+/// The open orders a refresh carries: the list [read] (null: a cash-only
+/// tick, or a read that failed); else the same account's [previous] list,
+/// kept as long as reads fail (its buys keep reserving cash); else none,
+/// as before limits.
+@visibleForTesting
+List<Order> polymarketOrdersAfterRead({
+  required List<Order>? read,
+  required PolymarketTradingState? previous,
+}) =>
+    read ?? previous?.openOrders ?? const <Order>[];
+
+/// The shares of [tokenId] held by [state]'s resting sells: what a new
+/// sale cannot offer. None once the orders reads have failed for longer
+/// than [kPolymarketKeptOrdersFor] ([PolymarketTradingState
+/// .openOrdersStaleSince]), measured at [now].
+double polymarketLockedSellShares(
+    PolymarketTradingState? state, String? tokenId, {DateTime? now}) {
+  if (state == null) return 0;
+  final since = state.openOrdersStaleSince;
+  if (since != null &&
+      (now ?? PolymarketTradingNotifier.ordersClock()).difference(since) >
+          kPolymarketKeptOrdersFor) {
+    return 0;
+  }
+  return polymarketSharesInRestingSells(state.openOrders, tokenId);
+}
+
+/// [read] (a refresh's answer) merged into [live] (the state as it is when
+/// the answer lands). [stale]: a read sent before the one already applied
+/// landed after it (the refreshes after a fill run side by side): its
+/// positions and cash are older than what is shown, so those stay as they
+/// are, never stepped back (founder, 1 December 2026: a bet's row and the
+/// balance came and went while it was being confirmed); the rest of it is
+/// taken as before.
 @visibleForTesting
 PolymarketTradingState? mergePolymarketRefresh({
   required PolymarketTradingState live,
   required PolymarketTradingState read,
+  bool stale = false,
 }) {
   String? norm(String? a) => a == null || a.isEmpty ? null : a.toLowerCase();
   if (norm(read.walletAddress) != norm(live.walletAddress)) return null;
   final liveProxy = norm(live.proxyWalletAddress);
   final readProxy = norm(read.proxyWalletAddress);
   if (liveProxy != null && readProxy != liveProxy) return null;
+  if (stale) {
+    return read.copyWith(
+      isAuthenticated: live.isAuthenticated,
+      isPlacingOrder: live.isPlacingOrder,
+      refreshing: live.refreshing,
+      proxyWalletAddress: read.proxyWalletAddress ?? live.proxyWalletAddress,
+      openPositions: live.openPositions,
+      totalPnl: live.totalPnl,
+      totalPnlPercent: live.totalPnlPercent,
+      usdcBalance: live.usdcBalance,
+      balanceKnown: live.balanceKnown,
+      pendingFills: live.pendingFills,
+      confirmedSales: live.confirmedSales,
+    );
+  }
   final keepBalance = !read.balanceKnown && live.balanceKnown;
   return read.copyWith(
     isAuthenticated: live.isAuthenticated,
@@ -661,6 +747,29 @@ class PolymarketTradingNotifier
   /// has enabled trading and we've derived API credentials.
   PolymarketBackendService? get backendService => _backendService;
 
+  /// When the orders reads began failing for this account (null while the
+  /// last full read landed): bounds how long its last list is kept.
+  DateTime? _ordersStaleSince;
+
+  /// The clock the kept list is aged by; tests replace it.
+  @visibleForTesting
+  static DateTime Function() ordersClock = DateTime.now;
+
+  /// Tests: the public model and authenticated service a refresh reads.
+  @visibleForTesting
+  void debugUseReads(
+      PolymarketModel model, PolymarketBackendService? backend) {
+    _publicModel = model;
+    _backendService = backend;
+  }
+
+  /// Tests: one refresh's reads, as the account's refreshes run them.
+  @visibleForTesting
+  Future<PolymarketTradingState> debugFetchAllData(String eoa,
+          {String? proxyWallet,
+          PolymarketRefreshScope scope = PolymarketRefreshScope.full}) =>
+      _fetchAllData(eoa, proxyWallet: proxyWallet, scope: scope);
+
   /// Read-only SDK client handle for metadata lookups (market min size,
   /// tick size). Null until trading is initialized.
   PolymarketClient? get clobClient => _client;
@@ -812,6 +921,46 @@ class PolymarketTradingNotifier
               wallet.toLowerCase() == _pendingFillsWallet
           ? _pendingFills
           : const [];
+
+  /// The rows reads listed for tokens bought this session, for the deposit
+  /// wallet [_boughtRowsWallet], held against the reads that leave them
+  /// out (pending_fills.dart, "The bought row").
+  Map<String, PolymarketBoughtRow> _boughtRows = const {};
+  String? _boughtRowsWallet;
+
+  /// The positions read [read] of [wallet] with the bought rows standing
+  /// in where it lags ([applyBoughtRows]), the rows it lists in full kept
+  /// for the next read ([noteBoughtRows]). A token being sold or sold
+  /// (its fewer shares are the sale, never a lag: the sell sheet reads the
+  /// row going as its evidence), a market just claimed and a token or
+  /// market in [settled] (a result on record) keep no row.
+  List<Position> _holdBoughtRows(String? wallet, List<Position> read,
+      {Set<String> settled = const {}}) {
+    final w = wallet?.toLowerCase();
+    if (w == null || w.isEmpty) return read;
+    if (_boughtRowsWallet != w) {
+      _boughtRows = const {};
+      _boughtRowsWallet = w;
+    }
+    final kept =
+        noteBoughtRows(_boughtRows, read, _fillsFor(w), DateTime.now());
+    if (kept.isEmpty) {
+      _boughtRows = kept;
+      return read;
+    }
+    final ended = {
+      ...settled,
+      ..._recentlyClaimedIds.keys,
+      ..._pendingSaleTokens.keys,
+      for (final sale in _salesFor(w)) sale.tokenId,
+    };
+    _boughtRows = {
+      for (final e in kept.entries)
+        if (!ended.contains(e.key) && !ended.contains(e.value.row.conditionId))
+          e.key: e.value,
+    };
+    return applyBoughtRows(read, _boughtRows);
+  }
 
   /// The pending fills against a fresh read of [wallet]: [rawCashUsd] (a
   /// cash read, or null when none was made) and [positions] (a positions
@@ -1109,10 +1258,15 @@ class PolymarketTradingNotifier
   void debugApplyPositionsRead(List<Position> read) {
     final current = state.valueOrNull;
     if (current == null) return;
-    final sales = _salesFor(current.proxyWalletAddress);
+    final wallet = current.proxyWalletAddress;
+    final sales = _salesFor(wallet);
+    final positions =
+        applyConfirmedSales(_holdBoughtRows(wallet, read), sales);
+    final settled = _settlePendingFills(wallet, positions: positions);
     _setData(current.copyWith(
-      openPositions: applyConfirmedSales(read, sales),
+      openPositions: positions,
       confirmedSales: sales,
+      pendingFills: settled.$2,
     ));
   }
 
@@ -2291,10 +2445,13 @@ class PolymarketTradingNotifier
       addr != null
           ? model.getPositionsOrNull(addr)
           : Future.value(<Position>[]),
+      // A failed read is null, never an empty list: an empty list read
+      // as "nothing reserved" and overstated what a new buy may spend.
       full
           ? (_backendService?.getOpenOrders() ?? Future.value(<Order>[]))
-              .catchError((_) => <Order>[])
-          : Future.value(previous?.openOrders ?? <Order>[]),
+              .then<List<Order>?>((orders) => orders)
+              .catchError((_) => null)
+          : Future<List<Order>?>.value(null),
       addr != null
           ? model.getOnChainUsdcBalance(addr).catchError((_) {
               balanceRead = false;
@@ -2317,7 +2474,21 @@ class PolymarketTradingNotifier
         previous.proxyWalletAddress?.toLowerCase() == addr.toLowerCase();
     var positions = (results[0] as List<Position>?) ??
         (samePreviousAccount ? previous.openPositions : const <Position>[]);
-    final orders = results[1] as List<Order>;
+    // The open orders this state carries (polymarketOrdersAfterRead): a
+    // failed full read starts the clock on the kept list, a read that
+    // lands stops it, another account starts over.
+    final ordersRead = results[1] as List<Order>?;
+    final orders = polymarketOrdersAfterRead(
+        read: ordersRead,
+        previous: samePreviousAccount ? previous : null);
+    // When the reads began failing, for the sells' half of the rule; only
+    // while a kept list holds anything, so an account with no resting
+    // orders reads exactly as before.
+    if (!samePreviousAccount || ordersRead != null || orders.isEmpty) {
+      _ordersStaleSince = null;
+    } else if (full) {
+      _ordersStaleSince ??= ordersClock();
+    }
     final onChainUsdc = results[2] as double;
     // The settled rows held to their result (the state's closedPositions,
     // which the history reads as Won / Lost) and, for everything below
@@ -2495,6 +2666,12 @@ class PolymarketTradingNotifier
     // is only forgotten after [kConfirmedSaleTtl] or on a new buy of the
     // token; rows the read already shows in line are left as they are.
     final sales = _salesFor(addr);
+    // A buy the read lags on: the row an earlier read listed stands in
+    // (pending_fills.dart, "The bought row"), before the sales, which
+    // outrank it; never for a result on record.
+    positions = _holdBoughtRows(addr, positions, settled: {
+      for (final c in heldToResult) ...[c.asset, c.conditionId],
+    });
     positions = applyConfirmedSales(positions, sales);
 
     // A claim opens only once the result is on chain. The Data API flags a
@@ -2553,6 +2730,7 @@ class PolymarketTradingNotifier
       openPositions: positions,
       closedPositions: heldToResult,
       openOrders: orders,
+      openOrdersStaleSince: _ordersStaleSince,
       walletAddress: eoaAddress,
       proxyWalletAddress: proxyWallet,
       pendingSaleTokens: _pendingSaleTokens.keys.toSet(),
@@ -2606,6 +2784,7 @@ class PolymarketTradingNotifier
       return;
     }
     final generation = _accountGeneration;
+    final readNo = ++_readsSent;
     _refreshInFlight = true;
     _tick++;
     try {
@@ -2631,7 +2810,8 @@ class PolymarketTradingNotifier
       if (_disposed || generation != _accountGeneration || live == null) {
         return;
       }
-      final merged = mergePolymarketRefresh(live: live, read: data);
+      final merged = mergePolymarketRefresh(
+          live: live, read: data, stale: _readIsStale(readNo));
       if (merged == null) return;
 
       // Detect newly resolved positions (was not redeemable, now is).
@@ -2692,6 +2872,22 @@ class PolymarketTradingNotifier
 
   /// Overlap guard for [_silentRefresh] — see comment at its top.
   bool _refreshInFlight = false;
+
+  /// The refreshes' reads, numbered as they are sent, and the newest one
+  /// applied: [refresh] runs beside the poll and beside itself (a fill
+  /// asks for one now and at 3, 6 and 10 s), so an older read can land
+  /// after a newer one.
+  int _readsSent = 0;
+  int _newestReadApplied = 0;
+
+  /// Whether the read numbered [readNo] was sent before the newest one
+  /// applied ([mergePolymarketRefresh]'s `stale`); else it is the newest
+  /// applied from now on.
+  bool _readIsStale(int readNo) {
+    if (readNo < _newestReadApplied) return true;
+    _newestReadApplied = readNo;
+    return false;
+  }
 
   /// Periodic refreshes so far; every third one reads everything.
   int _tick = 0;
@@ -3117,6 +3313,7 @@ class PolymarketTradingNotifier
       return;
     }
     final generation = _accountGeneration;
+    final readNo = ++_readsSent;
     try {
       final data = await _fetchAllData(
         current.walletAddress!,
@@ -3127,7 +3324,8 @@ class PolymarketTradingNotifier
       if (_disposed || generation != _accountGeneration || live == null) {
         return;
       }
-      final merged = mergePolymarketRefresh(live: live, read: data);
+      final merged = mergePolymarketRefresh(
+          live: live, read: data, stale: _readIsStale(readNo));
       if (merged == null) return;
       _setData(merged);
       _persistSnapshot(state.valueOrNull ?? merged);
@@ -3313,6 +3511,10 @@ class PolymarketTradingNotifier
     // A market buy's stake: the order spends exactly this, to the cent,
     // not [size] × [price] floored (PolymarketOrderAmounts.encode).
     double? spendUsd,
+    // A resting limit buy's fee ceiling at its own price: a limit that
+    // crosses the book fills at once as a taker, and the venue counts the
+    // fee against the same pUSD, so the collateral check covers it too.
+    double? feeReserveUsd,
     // Optional metadata for optimistic position display
     String? marketTitle,
     String? marketImage,
@@ -3348,6 +3550,7 @@ class PolymarketTradingNotifier
           marketQuote: marketQuote,
           orderType: orderType,
           spendUsd: spendUsd,
+          feeReserveUsd: feeReserveUsd,
           marketTitle: marketTitle,
           marketImage: marketImage,
           marketOutcome: marketOutcome,
@@ -3431,6 +3634,7 @@ class PolymarketTradingNotifier
     required AuthGrant? grant,
     required void Function(String step)? onStep,
     StandingSignedOrder? standing,
+    double? feeReserveUsd,
   }) async {
     // Any order attempt is Predictions activity: its cash stays there,
     // available, for the next day at least (VenueActivity).
@@ -3666,7 +3870,9 @@ class PolymarketTradingNotifier
             BigInt.from(((marketQuote?.tokenId == tokenId
                         ? marketQuote!.feeCeiling +
                             PolymarketMarketBuyQuote.roundingHeadroom
-                        : 0.0) *
+                        : (feeReserveUsd != null && feeReserveUsd > 0
+                            ? feeReserveUsd
+                            : 0.0)) *
                     1e6)
                 .ceil())
         : BigInt.zero;
@@ -4666,6 +4872,9 @@ class PolymarketTradingNotifier
       throw StateError('Polymarket account is not connected.');
     }
     await _backendService!.cancelAllOrders();
+    // As one cancel: the cash every resting buy reserved is idle again.
+    VenueActivity.note(OneBalanceVenue.predictions);
+    VenueCashReleased.emit(OneBalanceVenue.predictions, 'order_cancelled');
     await refresh();
   }
 

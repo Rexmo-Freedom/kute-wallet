@@ -548,10 +548,14 @@ class LedgerHyperliquidExecutor {
           isCross: intent.param<bool>('isCross'),
           leverage: intent.param<int>('leverage'),
         ),
+        // A Ledger ticket is 1x isolated in this version: the door is
+        // told so, whatever the app offers the spending wallet.
         run: () => _service.updateLeverage(
           assetId: intent.param<int>('assetId'),
           isCross: intent.param<bool>('isCross'),
           leverage: intent.param<int>('leverage'),
+          venueMaxLeverage: 1,
+          onlyIsolated: true,
         ),
       );
 

@@ -18,9 +18,19 @@
 // The market share sheet (share_market_sheet.dart) and Send to anyone's
 // last step (send_to_anyone_sheet.dart) put the same box in their own
 // sheets, the bar "Share" too.
+//
+// IN A LAPTOP'S BROWSER THE BUTTON COPIES (web_card_clipboard.dart): the
+// macOS share menu's own "Copy" pasted the card twice and dropped the
+// message, so there [shareCardImage] writes the card to the clipboard
+// itself, one PNG with the message beside it as text, says "Copied to
+// clipboard" and resolves to `copied`. The bar still reads "Share"
+// (founder, 12 December 2026: "it should say share though, as it is more
+// in line"). A browser that refuses the write gets the share sheet, as
+// before. Phones, in a browser or in the app, are untouched.
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -29,6 +39,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kute/platform/web_card_clipboard.dart';
+import 'package:kute/platform/web_image.dart' show WebImagesOff;
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/share/cards/share_card_copy.dart'
     show shareCardMessage;
@@ -39,6 +51,8 @@ import 'package:kute/screens/share/cards/share_card_sources.dart'
 import 'package:kute/screens/share/cards/share_cards.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/message_display.dart'
+    show showMessageSnackBarInfo;
 import 'package:kute/theme/app_theme.dart';
 
 /// The test seams of every card share.
@@ -56,9 +70,35 @@ abstract final class ShareCardShare {
   static int seed() => debugLineSeed ?? math.Random().nextInt(1 << 16);
 }
 
+/// [render]'s pixels as a PNG at [pixelRatio]; null when the engine gives
+/// none.
+Future<Uint8List?> captureCardPng(RenderRepaintBoundary render,
+    {required double pixelRatio}) async {
+  final image = await render.toImage(pixelRatio: pixelRatio);
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return bytes?.buffer.asUint8List();
+}
+
+/// Copies a card in a laptop's browser (see the file header): the capture
+/// [png] and [text] to the clipboard, then "Copied to clipboard". Resolves
+/// to whether it was copied. Call it straight from the tap, with nothing
+/// awaited before it (web_card_clipboard.dart).
+Future<bool> copyCardImage(BuildContext context, Future<Uint8List?> png,
+    {required String text}) async {
+  final copied = await WebCardClipboard.write(png, text: text);
+  if (copied && context.mounted) {
+    showMessageSnackBarInfo(
+        context: context, message: context.l10n.copiedToClipboard);
+  }
+  return copied;
+}
+
 /// Captures [boundary] as the card's PNG and opens the OS share sheet with
-/// it and [text]. Resolves to the result's name (`success`, `dismissed`,
-/// `unavailable`), or `error` when the capture or the share failed.
+/// it and [text]; in a laptop's browser it copies the card instead (see
+/// the file header). Resolves to the result's name (`success`,
+/// `dismissed`, `unavailable`, `copied`), or `error` when the capture or
+/// the share failed.
 Future<String> shareCardImage(
   BuildContext context,
   GlobalKey boundary, {
@@ -73,12 +113,21 @@ Future<String> shareCardImage(
       ? (box.localToGlobal(Offset.zero) & box.size)
       : (Offset.zero & const Size(1, 1));
   try {
-    final image = await render.toImage(pixelRatio: kShareCardPixelRatio);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
+    // Nothing awaited before this: the clipboard is written inside the
+    // tap.
+    if (WebCardClipboard.active &&
+        await copyCardImage(
+            context,
+            captureCardPng(render, pixelRatio: kShareCardPixelRatio)
+                .catchError((_) => null),
+            text: text)) {
+      return 'copied';
+    }
+    final bytes =
+        await captureCardPng(render, pixelRatio: kShareCardPixelRatio);
     if (bytes == null) return 'error';
-    final file = XFile.fromData(bytes.buffer.asUint8List(),
-        mimeType: 'image/png', name: 'kute-$name.png');
+    final file =
+        XFile.fromData(bytes, mimeType: 'image/png', name: 'kute-$name.png');
     final debug = ShareCardShare.debugSharer;
     if (debug != null) return await debug(file, text);
     final r = await SharePlus.instance.share(
@@ -170,10 +219,14 @@ class _ShareCardPreviewBoxState extends State<ShareCardPreviewBox> {
           child: FittedBox(
             child: RepaintBoundary(
               key: widget.boundaryKey,
-              child: ShareCard(
-                  data: widget.data,
-                  mark: ShareCardSal.peek(),
-                  lineSeed: widget.lineSeed),
+              // Captured with toImage, which cannot hold the web's <img>
+              // views: on web the logos draw their stand-ins.
+              child: WebImagesOff(
+                child: ShareCard(
+                    data: widget.data,
+                    mark: ShareCardSal.peek(),
+                    lineSeed: widget.lineSeed),
+              ),
             ),
           ),
         ),

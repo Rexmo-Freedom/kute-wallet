@@ -1,3 +1,4 @@
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -36,7 +37,7 @@ class InvestmentActionBar extends ConsumerWidget {
       actions: [
         // The Portfolio, in the solid CTA fill so the dock leads with it.
         KuteDockAction(
-          icon: Icons.pie_chart_rounded,
+          icon: BootstrapIcons.bar_chart,
           label: context.l10n.walletPortfolioAction,
           trackingId: 'portfolio',
           solid: true,

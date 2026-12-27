@@ -1,5 +1,5 @@
 // Financial hub render harness: opens the hub sheet from the top bar's
-// +-and-gear button and writes it as a PNG in light and dark, to check
+// four-dot button and writes it as a PNG in light and dark, to check
 // Settings (a labelled pill) beside the Notifications bell in its header.
 // Nothing reads the network.
 //
@@ -112,7 +112,7 @@ Future<void> _pump(WidgetTester tester, {required bool dark}) async {
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  await tester.tap(find.byType(HubPlusGearGlyph));
+  await tester.tap(find.byType(HubDotsGlyph));
   for (var i = 0; i < 20; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }

@@ -200,7 +200,7 @@ class _ClaimedPromptSheetState extends ConsumerState<ClaimedPromptSheet> {
     // The money moved. Record it before anything else can fail (a funded
     // payment recorded and counted itself the moment it was accepted).
     if (ShareLinksStore.recordPaid(claim, paymentId)) {
-      ShareLinkEvents.paid(claim.kind, claim.amountMinor);
+      ShareLinkEvents.paid(claim.kind, claim.amountMinor, linkId: claim.id);
     }
     try {
       await api.markPaid(claim.id, paymentId: paymentId);

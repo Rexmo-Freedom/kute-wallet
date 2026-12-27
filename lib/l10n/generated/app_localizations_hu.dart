@@ -9,6 +9,263 @@ class AppLocalizationsHu extends AppLocalizations {
   AppLocalizationsHu([String locale = 'hu']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'A(z) $amount a Befektetésben van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'A(z) $amount a Dollárban van. Az űrlap visszaállt egy szokásos 1x-es megbízásra.';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay =>
+      'A Haladó módból adott megbízásod még úton van. Újat akkor adhatsz, ha befejeződött.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Nem került megbízás a piacra. A pénz a befektetési egyenlegeden van.';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Ez a megbízás nem csak csökkentő, ezért nem mozgatható, amíg a pozíciód itt tőkeáttételt vagy közös egyenleget használ. Töröld, és adj helyette csak csökkentő megbízást.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Az ezen az egyenlegen osztozó többi pozíciótól függ';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'A nagy pozíciókat hamarabb likvidálják (a platform fedezeti sávjai).';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'A pozíciót csökkentő megbízás csak csökkentő megbízásként megy ki, ezért nem lehet rajta take profit vagy stop loss. Távolítsd el őket a megbízáshoz.';
+
+  @override
+  String get hlLeverageNotAvailable => 'A tőkeáttétel most nem érhető el.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Ez a pozíció nagyobb tőkeáttételt használ, mint amit itt kínálunk, ezért csak csökkentheted vagy lezárhatod.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Ez a pozíció tőkeáttételt vagy közös egyenleget használ. Zárd le, mielőtt az ellenkező oldalt megnyitod.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'A pozíció vagy a megbízások, amelyekre ezt a megbízást számoltuk, már nincsenek meg. Nézd át újra a megbízást.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'A pozíciód ezen a piacon ezt használja: $setting. Növelni a Haladó módban lehet.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'A nyitott megbízásaid ezen a piacon ezt használják: $setting. Új megbízást itt a Haladó módban adhatsz.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Nincs becslés';
+
+  @override
+  String get hlExpoCrossPosition =>
+      'Ez a pozíció közös egyenleget használ, ezért itt csak csökkentheted vagy lezárhatod.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Ez a piac legfeljebb $max× tőkeáttételt enged.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'A közös egyenleg ennél a megbízásnál nem érhető el.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'A pozíciód ezen a piacon ezt használja: $setting. Az itteni megbízásnak ugyanezt kell használnia.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'A nyitott megbízásaid ezen a piacon ezt használják: $setting. Az itteni megbízásnak ugyanezt kell használnia.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Nem sikerült ellenőrizni ennek a piacnak a tőkeáttételét. Próbáld újra egy pillanat múlva.';
+
+  @override
+  String get hlLeverageSettingChecking => 'A piac tőkeáttételének ellenőrzése.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return '$leverage× mellett egy nagyjából $pct%-os ellened ható mozgás a teljes összeg elvesztésével jár.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Közös egyenleggel egy veszteség ezen a pozíción a Befektetésben lévő többi pénzedet is elviheti, nem csak ezt az összeget.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'A nyitott pozíciód határozza meg ezen a piacon.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'A nyitott megbízásaid határozzák meg ezen a piacon.';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'Ez a pozíció tőkeáttételt használ, ezért itt csak csökkentheted vagy lezárhatod.';
+
+  @override
+  String get webBiometricOfferBody =>
+      'Legközelebb nyisd meg a Kute-ot a PIN-kód beírása nélkül. A PIN-kódod továbbra is működik.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Ebben a böngészőben nem sikerült bekapcsolni. A PIN-kódod továbbra is megnyitja a Kute-ot.';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'A Kute megnyitása ezzel: $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'A PIN-kód helyett használd ugyanazt ($method), mint a tárcádhoz. Új passkey nem jön létre.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Mentesz egy passkeyt ehhez a böngészőhöz?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Ha bekapcsolod, a jelszókezelődbe egy passkey kerül ehhez a böngészőhöz. Csak itt nyitja meg a Kute-ot, és a PIN-kódod továbbra is működik.';
+
+  @override
+  String get hlExpoNothingToReduce =>
+      'Itt nincs olyan pozíció, amelyet ez a megbízás csökkenthetne.';
+
+  @override
+  String get hlRejectNoAccount =>
+      'Még nincs pénz a kereskedéshez. Adj hozzá pénzt, mielőtt megadod ezt a megbízást.';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'Nem sikerült ellenőrizni a pozíciódat ezen a piacon. Próbáld újra egy pillanat múlva.';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'A stop losst az aktuális ár alá állítsa, különben azonnal lezárja a pozíciót.';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'A stop losst az aktuális ár fölé állítsa, különben azonnal lezárja a pozíciót.';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'A take profitot az aktuális ár fölé állítsa, különben azonnal lezárja a pozíciót.';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'A take profitot az aktuális ár alá állítsa, különben azonnal lezárja a pozíciót.';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger =>
+      'A limitárat a trigger árra vagy az alá állítsa.';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger =>
+      'A limitárat a trigger árra vagy a fölé állítsa.';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'Ez a stop a likvidációs áron túl van: a pozíciót likvidálnák, mielőtt aktiválódna.';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'Ez az ár a piaci áron túl van: azonnal teljesül, a magasabb taker díjjal.';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return 'A teljes zárás a stop és take profit megbízásait is törli ($count).';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => 'Törölt védő megbízások';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow => 'Még nyitott védő megbízások';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'A stop és take profit megbízásait nem sikerült törölni. Törölje őket a Megbízásokban, hogy ne zárjanak le egy új pozíciót.';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      'Az új stop loss elhelyezve, de a régit nem sikerült törölni. Törölje a Megbízásokban.';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'Ennek a pozíciónak már van stop lossa ennél az árnál: $price. Cserénél a régit csak az új elhelyezése után töröljük.';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'Ennek a pozíciónak már van ennyi stop lossa: $count. Cserénél a régieket csak az új elhelyezése után töröljük.';
+  }
+
+  @override
+  String get hlProtectReplaceStop => 'Csere';
+
+  @override
+  String get hlProtectAddStop => 'Még egy hozzáadása';
+
+  @override
+  String get hlProtectCancelAllTitle => 'Minden megbízás törlése?';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return 'Ez minden nyitott megbízást töröl ($count).';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return 'Ez minden nyitott megbízást töröl ($count), köztük pozíciót védőt: $stops.';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo =>
+      'A Predictions megbízásai is törlődnek.';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return '$left / $total maradt';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return '$percent% teljesült';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'Az utolsó trailing stopja ezen a piacon még nincs megerősítve. Ellenőrizze a nyitott megbízásait. Második megbízás nem lett elküldve.';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'Stop: $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'Törli ezt a megbízást?';
+
+  @override
   String get totalBalance => 'Teljes egyenleg';
 
   @override
@@ -920,9 +1177,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'veled kezdődik.';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'Már van fiókom';
 
   @override
   String get goBack => 'Vissza';
@@ -1928,14 +2182,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Lásd az egyenlegét és tevékenységét a Kute-ban.';
 
   @override
-  String recoverWithAccount(String account) {
-    return '$account használata';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Helyreállítási kifejezés használata';
-
-  @override
   String get settingsBackupAndRecovery => 'Mentés és helyreállítás';
 
   @override
@@ -1972,15 +2218,15 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Nem találtunk a fiókodhoz mentett tárcát. Használd inkább a helyreállítási kifejezést.';
+      'Nem található a tárcád. Próbáld újra, vagy jelentkezz be a 12 szavaddal.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Nem sikerült visszaállítani a tárcát. Használd inkább a helyreállítási kifejezést.';
+      'Ezt a tárcát nem sikerült megnyitni. Próbáld újra, vagy jelentkezz be a 12 szavaddal.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Ehhez a fiókhoz nem található tárca. Használd inkább a helyreállítási kifejezést.';
+      'Nem található tárca. Jelentkezz be inkább a 12 szavaddal.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2019,19 +2265,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get passkeyBackupSyncing => 'Biztonsági mentés szinkronizálása…';
 
   @override
-  String get passkeyFinishBackupTitle => 'Fejezd be a passkey-mentést';
+  String get passkeyFinishBackupTitle => 'Fejezd be a tárca mentését';
 
   @override
-  String get passkeyFinishBackupSubtitle =>
-      'Hogy új telefonon is visszaállíthasd';
+  String get passkeyFinishBackupSubtitle => 'A nevét menti, a kulcsaidat soha';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Erősítsd meg a passkey-ddel, hogy ezt a tárcát új telefonon is vissza lehessen állítani.';
+      'Erősítsd meg a passkey-ddel, hogy elmentsük a tárca nevét, és egy új telefon megtalálja. A kulcsaidat soha nem osztjuk meg.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'A passkey-mentést nem sikerült befejezni. Ellenőrizd a kapcsolatot, és próbáld újra.';
+      'A tárca nevét nem sikerült menteni. Ellenőrizd a kapcsolatot, és próbáld újra.';
 
   @override
   String get passkeyCreateNewTitle => 'Nem található passkey';
@@ -2578,10 +2823,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get accountName => 'Fiók neve';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Válaszd ki, hogyan mentetted a fiókod hozzáférését.';
 
   @override
   String get walletsCheckingYourDevice => 'Az eszközöd ellenőrzése…';
@@ -3708,7 +3949,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get activityProcessingEllipsis => 'Feldolgozás…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dollár';
 
   @override
   String activityFromAmount(String amount) {
@@ -6224,7 +6465,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get moveBuyBitcoin => 'Bitcoin vétele';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Befizetés Dollárba';
 
   @override
   String get dollarWithdrawal => 'Dollár kivétel';
@@ -6773,10 +7014,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get searchPredictionsHint => 'Keresés az előrejelzésekben';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dollár';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Fizess a Dollár egyenlegeddel';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7021,6 +7262,68 @@ class AppLocalizationsHu extends AppLocalizations {
   String get betUntilCanceled => 'Visszavonásig';
 
   @override
+  String get advancedFillsNow => 'Azonnal teljesül';
+
+  @override
+  String get advancedRests => 'Vár a könyvben';
+
+  @override
+  String get betLimitOrderFilled => 'Limitáras megbízás teljesült';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return '$shares $outcome részesedés vásárolva $price áron';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return 'Válassz árat $step lépésekben.';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return 'Válassz árat $low és $high között.';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'A legkisebb megbízás itt $count részesedés.';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '$count részesedés nyitott megbízásokban';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return 'Csak $count részesedés szabad eladásra. A többi a nyitott megbízásaidban van.';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'Minden megbízás visszavonása?';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ez $count nyitott megbízást töröl:',
+      one: 'Ez 1 nyitott megbízást töröl:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => 'Megbízások megtartása';
+
+  @override
+  String get betOrderTypeRow => 'Megbízás típusa';
+
+  @override
+  String get betReservedRow => 'Lefoglalva';
+
+  @override
   String get betProceedsToPredictions => 'Az Előrejelzésekbe';
 
   @override
@@ -7034,7 +7337,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Válaszd ki, mi érkezzen a költési fiókodba.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'A Dollár egyenlegedre';
 
   @override
   String get moveConversionOngoing => 'Átváltás folyamatban';
@@ -7725,7 +8028,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Erősítsd meg a(z) $wallet visszaállítását.';
+    return 'Erősítsd meg a(z) $wallet megnyitását.';
   }
 
   @override
@@ -10774,76 +11077,93 @@ class AppLocalizationsHu extends AppLocalizations {
   String get bragAboutIt => 'Dicsekedj vele';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub =>
+      'Küldd el a piacot, vagy dicsekedj az eredményeddel';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Fiókod helyreállítása';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Adj meg egy összeget';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Csökkentsd az összeget';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Növeld az összeget';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Add meg a címzettet';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Válassz hálózatot';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Válassz érmét';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Illessz be egy címet';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Ellenőrizd a címet';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'A folytatáshoz pipáld ki a négyzetet';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Add meg a 6 jegyű PIN-kódodat';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Add meg újra a PIN-kódot';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedPinCreate => 'Létrehozás';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedName => 'Adj meg egy nevet';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedCode => 'Adj meg egy kódot';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPhrase => 'Add meg a 12 szavadat';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get passkeyChoiceHaveWallet => 'Már van tárcám';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get startLogIn => 'Bejelentkezés';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInChoiceDescription =>
+      'Válaszd ki, hogyan nyitod meg a tárcádat.';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get logInWithWords => 'A 12 szavad használata';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedPublicKey => 'Illessz be egy nyilvános kulcsot';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedNote => 'Írj egy jegyzetet';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedFee => 'Válassz díjat';
+
+  @override
+  String get barNeedPrice => 'Ár lekérése…';
+
+  @override
+  String get barNeedOption => 'Válassz egy lehetőséget';
+
+  @override
+  String get barNeedWallet => 'Válassz tárcát';
+
+  @override
+  String get barNeedCheckAmount => 'Ellenőrizd az összeget';
+
+  @override
+  String get barNeedWait => 'Egy pillanat…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -11029,7 +11349,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Befektetések összesen';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11038,22 +11358,22 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount visszaúton innen: $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount nem elérhető, amíg a kiegyenlítés be nem fejeződik';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Beérkező: $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return '$amount hozzáadása a Dollárhoz';
   }
 
   @override
@@ -11109,7 +11429,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Átvezetési díj';
 
   @override
   String get slipMoveFromDollars => 'Átvezetés a Dollárból';
@@ -11124,7 +11444,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get slipMoveFromPredictions => 'Átvezetés az Előrejelzésekből';
 
   @override
-  String get addMoneyToInvestments => 'Pénz hozzáadása az Investmentshez';
+  String get addMoneyToInvestments => 'Pénz hozzáadása a Dollárhoz';
 
   @override
   String get depositFromSpendingWallet => 'A költési tárcád';
@@ -11207,7 +11527,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return '$amount hozzáadása az Investmentshez';
+    return '$amount hozzáadása a Dollárhoz';
   }
 
   @override
@@ -11232,12 +11552,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'A(z) $amount az Investmentsben van. Koppints a megadáshoz.';
+    return 'A(z) $amount a Dollárban van. Koppints a megadáshoz.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Az Investmentshez adás nem sikerült. A bitcoinod visszaérkezik.';
+      'A Dollárhoz adás nem sikerült. A bitcoinod visszaérkezik.';
 
   @override
   String get slipFundingPriceMoved => 'Az ár túl gyorsan mozdult.';
@@ -11273,7 +11593,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'A(z) $amount az Investmentsben van. Koppints a fedezet hozzáadásához.';
+    return 'A(z) $amount a Dollárban van. Koppints a fedezet hozzáadásához.';
   }
 
   @override
@@ -11531,6 +11851,9 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get balanceChartEmptyDollars =>
       'Az egyenleged alakulása itt jelenik meg, amint lesz dollárod';
+
+  @override
+  String get chartPeriodPastDay => 'Elmúlt nap';
 
   @override
   String get chartPeriodPastWeek => 'Elmúlt hét';
@@ -11795,7 +12118,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Még nincs nyereség';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Platformonként';
 
   @override
   String get portfolioPnlAllVenues => 'Összes';
@@ -11847,6 +12170,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get portfolioBrowseInvesting => 'Befektetések böngészése';
 
   @override
+  String get dollarsStartInvesting => 'Kezdj befektetni';
+
+  @override
   String get activityFilterTrades => 'Ügyletek';
 
   @override
@@ -11866,18 +12192,18 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realizált (összesen)';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Nem realizált (összesen)';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Befektetve: $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Nyerési arány';
 
   @override
   String get portfolioAllTime => 'Teljes időszak';
@@ -12057,6 +12383,28 @@ class AppLocalizationsHu extends AppLocalizations {
   String get shareLater => 'Később';
 
   @override
+  String get storageWarningBackupTitle => 'Írd le a 12 szavadat';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Ez a tárca ebben a böngészőben van. A böngésző törölheti egy webhely adatait, ha 7 napig nem nyitod meg. A 12 szavad az egyetlen módja, hogy visszakapd.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Add hozzá a Kute-ot a Főképernyőhöz';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'A Főképernyőn a Kute megtartja az adatait akkor is, ha egy ideig nem nyitod meg. Nyisd meg a Megosztás menüt, és válaszd a Főképernyőhöz adás lehetőséget. Ott a Kute üresen indul: koppints a Bejelentkezés gombra, és add meg a 12 szavadat.';
+
+  @override
+  String get storageWarningDockTitle => 'Add hozzá a Kute-ot a Dockhoz';
+
+  @override
+  String get storageWarningDockBody =>
+      'A Safariban válaszd a Fájl, majd a Hozzáadás a Dockhoz menüpontot. Ezután a Kute a Dockból nyílik meg saját appként, a Safaritól külön. Üresen indul: válaszd a Bejelentkezés lehetőséget, és add meg a 12 szavadat.';
+
+  @override
   String get shareSendFailed =>
       'Nem sikerült elküldeni. A Kute a következő megnyitáskor újra rákérdez.';
 
@@ -12157,9 +12505,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => 'Név vagy bármilyen kriptocím';
 
   @override
-  String get shareGetKuteLine => 'Szállj be te is: getkute.com';
-
-  @override
   String get sendMoveToYourDollars => 'Áthelyezés a Dollárodba';
 
   @override
@@ -12194,7 +12539,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sendToAFriendSub => 'A Kute-ban veszik át, tárca sem kell';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Dollár küldése egy barátnak';
 
   @override
   String get sendSomeoneElse => 'Valaki más';
@@ -12214,21 +12559,22 @@ class AppLocalizationsHu extends AppLocalizations {
   String get sendContactsSearchHint => 'Névjegyek keresése';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Névjegyeid megtekintése';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub =>
+      'Küldj a barátaidnak a telefonkönyvedből';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Link küldése ide: $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Kute-felhasználó';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning-cím';
 
   @override
   String get usdReceiveFromYourBitcoin => 'A Bitcoinodból';
@@ -12292,7 +12638,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get predictionsChance => 'esély';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Hamarosan';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12302,62 +12648,65 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Ez a jelszókezelő nem tudja tárolni a Kute-tárcádat';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Nem támogatja a Kute által igényelt kulcsot, így semmi sem jött létre.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Az Apple Jelszavak app használata';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'A Google Password Manager használata';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords =>
+      'Amikor kéri, válaszd a Jelszavak appot';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Amikor kéri, válaszd a Google Password Managert';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead =>
+      'Inkább helyreállítási kifejezés használata';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Próbáld újra';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Ez a jelszókezelő nem adta vissza a Kute-kulcsodat';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Semmi sem változott. Próbáld újra, és válaszd azt a jelszókezelőt, amelyben a Kute passkeyed van.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Nem támogatja a kulcsot, amely a Kute-nak a tárcád megnyitásához kell. Állítsd helyre inkább a helyreállítási kifejezéseddel.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase =>
+      'Helyreállítás a helyreállítási kifejezéseddel';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => 'Működik az Apple Jelszavak appal';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Működik a Google Password Managerrel';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Címzett';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Módosítás';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Egyéb névjegyek';
 
   @override
   String get chartSheetTitle => 'Grafikon';
@@ -12499,7 +12848,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Kereskedési hely: $venue · $kind';
   }
 
   @override
@@ -12509,53 +12858,54 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind, amellyel a(z) $venue platformon kereskednek a Hyperliquiden keresztül.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind, amellyel a Hyperliquiden kereskednek.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => 'kriptotokenre szóló örökös szerződés';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'részvényhez kötött örökös szerződés';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'nyersanyaghoz kötött örökös szerződés';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'indexhez kötött örökös szerződés';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'devizapárra szóló örökös szerződés';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'magáncégre szóló örökös szerződés a tőzsdei bevezetése előtt';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'kamatlábhoz kötött örökös szerződés';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'örökös szerződés';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'spot token';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'részvényt követő spot token';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'nyersanyagot követő spot token';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'indexet követő spot token';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Mi történt itt?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12632,19 +12982,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get receiptEdgeOpened => 'Benne vagyok. Most a piacon a sor.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Eredmény';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Szűrés';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Fizetve innen: $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Fizetve innen: $first és $second';
   }
 
   @override
@@ -12659,14 +13009,14 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset fel vagy le · $minutes perc';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Gyakori';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Összes névjegy';
 
   @override
   String get shareCardReadyTitle => 'Kész a kártyád';
@@ -13973,21 +14323,21 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Legújabbak';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Korábbiak';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader vezet · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'a cél felett';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'a cél alatt';
 
   @override
   String get sendAPrediction => 'Előrejelzés küldése';
@@ -14583,4 +14933,259 @@ class AppLocalizationsHu extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => 'A take-profit nem került be.';
+
+  @override
+  String get hlAdvSlNotPlaced => 'A stop-loss nem került be.';
+
+  @override
+  String get hlAdvTpSlNotPlaced =>
+      'A take-profit és a stop-loss nem került be.';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return 'Csak $placed megbízás került be a(z) $total-ből.';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => 'A megbízás részben teljesült';
+
+  @override
+  String get hlAdvStillOpen => 'Még nyitott';
+
+  @override
+  String get hlAdvRestStillOpen => 'A megbízás többi része még nyitott.';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'A TWAP megbízásnak legalább $amount kell legyen.';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'A TWAP megbízásod $minutes percig fut.';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'A lépcsőzetes megbízás $min–$max megbízást vesz fel.';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice => 'A kezdő és a záró ár nem lehet azonos.';
+
+  @override
+  String get hlAdvScaleBelowPrice =>
+      'Mindkét árnak a jelenlegi ár alatt kell lennie.';
+
+  @override
+  String get hlAdvScaleAbovePrice =>
+      'Mindkét árnak a jelenlegi ár felett kell lennie.';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'Ez a stop-loss a becsült likvidációs áron túl van, így a pozíció előbb likvidálódhat.';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      'A megbízás teljesült, de a követő stop nem került be, mert nem hagytad jóvá.';
+
+  @override
+  String get getAppBannerTitle => 'Töltsd le a Kute appot';
+
+  @override
+  String get getAppBannerSubtitle => 'Elérhető iPhone-ra és Androidra';
+
+  @override
+  String get chartPriceScale => 'Árskála';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'Ez az oldal egy másik alkalmazásban van megnyitva. A Face ID-hoz és a tárcád megőrzéséhez nyisd meg a Safariban.';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'Ez az oldal egy másik alkalmazásban van megnyitva. A hozzáférési kulcs használatához és a tárcád megőrzéséhez nyisd meg a Chrome-ban.';
+
+  @override
+  String get shareOpenInAppBody => 'Megvan a Kute alkalmazás? Nyisd meg ott.';
+
+  @override
+  String get shareOpenInApp => 'Megnyitás az alkalmazásban';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'A Ledgerrel történő zárás nem törli a pozíció stop és take profit megbízásait: minden törléshez a Ledgerére van szükség. Törölje őket a Megbízásokban, hogy ne zárjanak le egy új pozíciót.';
+
+  @override
+  String get maxChoiceDollars => 'Dollár';
+
+  @override
+  String get maxChoiceWallet => 'Dollár és Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'A Bitcoinod dollárra váltjuk ehhez a megbízáshoz.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Megtaláltuk a tárcádat';
+
+  @override
+  String get passkeyFoundTitleMany => 'Megtaláltuk a tárcáidat';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Ezzel van mentve: $method. Állítsd vissza, vagy hozz létre új tárcát.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Ezzel vannak mentve: $method. Állíts vissza egyet, vagy hozz létre új tárcát.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Visszaállítás';
+
+  @override
+  String get passkeyFoundCreateNew => 'Új tárca létrehozása';
+
+  @override
+  String get passkeyFoundFindOlder => 'Régebbi tárcák keresése';
+
+  @override
+  String get passkeyFoundFindNewer => 'Újabb tárcák keresése';
+
+  @override
+  String get passkeyReadyTitle => 'Hozd létre a tárcádat';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Kész: $method. Létrehozod vele a tárcádat?';
+  }
+
+  @override
+  String get orderWaiting => 'Várakozik';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return '$outcome vétele · $price vagy kevesebb áron';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return '$outcome eladása · $price vagy több áron';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Most $now · teljesül $price áron';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Teljesül $price áron';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'vétel $price áron';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'eladás $price áron';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Most $now · $percent az árad felett';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Most $now · $percent az árad alatt';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Most $now · az áradon';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent% telt el';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Az árad';
+
+  @override
+  String get orderScreenNow => 'Most';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent felett';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent alatt';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Eddig teljesült';
+
+  @override
+  String get orderScreenChangePrice => 'Ár módosítása';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Húzd el az árad vonalát a grafikonon';
+
+  @override
+  String get orderScreenCancel => 'Megbízás törlése';
+
+  @override
+  String get orderScreenEnded => 'Már nem várakozik';
+
+  @override
+  String get webMovedTitle => 'A Kute Money elköltözött';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'A Kute Money mostantól itt van: $address. Ott jelentkezz be ezzel: $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'A Kute Money mostantól itt van: $address. Írd le a 12 szavadat, aztán ott jelentkezz be velük.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return '$address megnyitása';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'A belépésedet a böngésződ vagy a jelszókezelőd jelkulcsként menti. Ha megtartod ezt a jelkulcsot, mindig vissza tudsz lépni.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Jelkulcs használata';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'A Kute nem tudta visszaállítani ezt a tárcát a jelkulcsoddal. Próbáld újra.';
 }

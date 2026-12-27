@@ -561,7 +561,7 @@ void main() {
 
   // The Portfolio's P&L chart: a history that goes up, then through zero
   // and down, then partly back (the fill green above zero, red below), at
-  // rest on 3M and 1M, scrubbing, pinched and panned, and with nothing
+  // rest on 1Y and 1M, scrubbing, pinched and panned, and with nothing
   // traded yet.
   _case('pnl_chart', (tester, dark, locale) async {
     final now = DateTime.now();
@@ -603,9 +603,9 @@ void main() {
         );
     final name = 'pnl_chart_${dark ? 'dark' : 'light'}_$locale';
     await showData(data);
-    await _tapText(tester, '3M');
-    await _shot(tester, '${name}_3m');
-    await _scrubShot(tester, '${name}_3m_scrub', find.byType(KuteTrendChart),
+    await _tapText(tester, '1Y');
+    await _shot(tester, '${name}_1y');
+    await _scrubShot(tester, '${name}_1y_scrub', find.byType(KuteTrendChart),
         at: 0.4);
     await _tapText(tester, '1M');
     await _shot(tester, '${name}_1m');
@@ -778,7 +778,7 @@ DateTime _ago(Duration d) => DateTime.now().subtract(d);
 final List<_BalanceCase> _balanceCases = [
   // João's report: 17,520 sats arriving today after months at zero.
   _BalanceCase('fresh_sats', [(_ago(const Duration(hours: 2)), 17520)],
-      ranges: ['3M']),
+      ranges: ['1Y']),
   // A spending wallet with nine months of history.
   _BalanceCase(
       'history_sats',

@@ -298,7 +298,7 @@ void main() {
     policy.set(false);
     await tester.pumpAndSettle();
     expect(find.text('Purchase Bitcoin'), findsOneWidget);
-    expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.crop_free_rounded), findsOneWidget);
     await tester.tap(find.text('Purchase Bitcoin'));
     await tester.pumpAndSettle();
     expect(find.text(_l10n.buyUnavailableTitle), findsOneWidget);

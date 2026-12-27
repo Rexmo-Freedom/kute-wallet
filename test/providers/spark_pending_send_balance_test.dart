@@ -84,7 +84,7 @@ Payment _payment(String id, PaymentStatus status, int amount, int fees) =>
       method: PaymentMethod.withdraw,
     );
 
-GetInfoResponse _info(int sats) => GetInfoResponse(
+GetInfoResponse _info(int sats) => GetInfoResponse(recoverableFundsSats: BigInt.zero, 
     identityPubkey: 'id', balanceSats: BigInt.from(sats), tokenBalances: {});
 
 void main() {

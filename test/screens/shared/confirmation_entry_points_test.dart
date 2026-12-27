@@ -341,6 +341,39 @@ void main() {
   });
 
   testWidgets(
+      'the sent sheet names a payee Branta verified, with "Verified by '
+      'Branta" under it; any other send shows the address and no line',
+      (tester) async {
+    await pumpHost(tester);
+    showFullscreenTransactionSendModal(
+      context: tester.element(find.text('host')),
+      amount: '1,000 sats',
+      fiatAmount: r'$1.00',
+      receiveAddress: 'lnbc10u1pexampleinvoiceexampleinvoiceexample',
+      asset: 'Lightning',
+      verifiedPayee: 'Strike',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bitcoin sent'), findsOneWidget);
+    expect(find.text(r'To Strike · $1.00'), findsOneWidget);
+    expect(find.byKey(const ValueKey('send-branta-verified')), findsOneWidget);
+    expect(find.text('Verified by Branta'), findsOneWidget);
+    await tester.tap(kuteBarPrimaryWithText('Done'));
+    await tester.pumpAndSettle();
+
+    showFullscreenTransactionSendModal(
+      context: tester.element(find.text('home screen')),
+      amount: '20 sats',
+      fiatAmount: r'$0.01',
+      receiveAddress: 'someone@example.com',
+      asset: 'Lightning',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(r'To someone@example.com · $0.01'), findsOneWidget);
+    expect(find.byKey(const ValueKey('send-branta-verified')), findsNothing);
+  });
+
+  testWidgets(
       'showFullscreenTransactionSendModal says Conversion started for swaps',
       (tester) async {
     await pumpHost(tester);

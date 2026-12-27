@@ -1,4 +1,4 @@
-// Restore ("I already have an account" → "Use your Apple/Google account")
+// Log in ("Log in" → "Use Face ID" / "Use fingerprint")
 // with a passkey whose password manager returns no WebAuthn PRF key: the
 // discovery sign-in, or the confirmation of a discovered wallet, comes back
 // as `PasskeyError.prf(prfNotSupported)`. The screen says so honestly and

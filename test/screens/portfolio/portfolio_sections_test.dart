@@ -5,8 +5,9 @@
 //
 //   * the hero: the TOTAL (the open positions' worth plus Available), the
 //     P&L over the range in its colour with its percent on a real base,
-//     ONE P&L chart (1W 1M 3M ALL, 1M to start, ALL when 1M is not
-//     offered), "Invested $X · Available $Y"; the same hero on every
+//     ONE P&L chart (1D 1W 1M 1Y ALL since 10 December 2026, 1M to
+//     start, ALL when 1M is not offered), "Invested $X · Available $Y";
+//     the same hero on every
 //     section; on P&L the "By product" row picked alone;
 //   * Positions | P&L | Activity, Positions first: the open positions by
 //     value under plain "Investing" / "Predictions" headings, each row its
@@ -27,7 +28,8 @@ import 'package:kute/l10n/generated/app_localizations.dart';
 import 'package:kute/models/balance_history.dart' show BalanceRange;
 import 'package:kute/models/hyperliquid_market.dart';
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
-import 'package:kute/models/polymarket_model.dart' show Activity;
+import 'package:kute/models/polymarket_model.dart'
+    show Activity, PolymarketPricePoint;
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/models/transactions_model.dart';
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
@@ -263,6 +265,7 @@ Future<void> _mount(WidgetTester tester,
     List<HlFill> fills = const [],
     PortfolioSection section = PortfolioSection.balances,
     Size size = const Size(390, 844),
+    Size designSize = const Size(430, 932),
     double textScale = 1,
     bool hidden = false,
     OpenPnlSources? sources}) async {
@@ -301,7 +304,7 @@ Future<void> _mount(WidgetTester tester,
       ...extra,
     ],
     child: ScreenUtilInit(
-      designSize: const Size(430, 932),
+      designSize: designSize,
       builder: (_, __) => MaterialApp(
         theme: buildLightTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -565,8 +568,9 @@ void main() {
     expect(chart.zeroSplit, isTrue);
     expect(chart.baseline, 0);
     expect(chart.lineColor, AppColors.marketUp);
-    expect(chart.rangeLabels, ['1W', 'ALL']);
-    expect(chart.selectedRange, 1);
+    // Three weeks: the day and the week, then ALL (lit).
+    expect(chart.rangeLabels, ['1D', '1W', 'ALL']);
+    expect(chart.rangeLabels![chart.selectedRange], 'ALL');
     expect(find.byType(KuteTrendChart), findsOneWidget);
     expect(find.byType(KuteDonutChart), findsNothing);
     // Top down: the total, the P&L line, the chart, the line, the strip.
@@ -617,7 +621,9 @@ void main() {
     expect(chart.rangeLabels![chart.selectedRange], 'ALL');
     expect(_change(tester), endsWith(' · All time'));
     await _unmount(tester);
-    // Four months: 1M lit, and 1Y never offered.
+    // Four months: 1M lit; the Balance charts' ranges shorter than the
+    // history (1D first), so no 1Y, and no 3M since 10 December 2026
+    // (founder: "i also do not want the 3M options").
     await _mount(tester,
         state: _bothAtWork,
         section: PortfolioSection.charts,
@@ -630,7 +636,7 @@ void main() {
         ]);
     chart = tester.widget<KuteTrendChart>(
         find.byKey(const ValueKey('portfolio-hero-chart')));
-    expect(chart.rangeLabels, ['1W', '1M', '3M', 'ALL']);
+    expect(chart.rangeLabels, ['1D', '1W', '1M', 'ALL']);
     expect(chart.rangeLabels![chart.selectedRange], '1M');
     expect(_change(tester), endsWith(' · Past month'));
     await _unmount(tester);
@@ -943,7 +949,7 @@ void main() {
   testWidgets(
       'Positions: the open positions under plain "Investing" and '
       '"Predictions" headings, biggest first, as the Activity tab\'s squares '
-      '(an odd last one the wide card): the P&L in money over its %, the '
+      '(an odd last one the lone card): the P&L in money over its %, the '
       'side first on the line under the name',
       (tester) async {
     await _mount(tester,
@@ -978,8 +984,9 @@ void main() {
       r'$2.40',
       r'$1.20'
     ]);
-    // The squares two by two, the odd third the wide card; one lone
-    // Investing position the wide card too. Never a lone half square.
+    // The squares two by two, the odd third and one lone Investing
+    // position the lone card (founder, 1 December 2026). Never a lone
+    // half square.
     expect(
         find.descendant(
             of: predictions,
@@ -988,12 +995,12 @@ void main() {
     expect(
         find.descendant(
             of: predictions,
-            matching: find.byKey(const ValueKey('portfolio-wide'))),
+            matching: find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     expect(
         find.descendant(
             of: investing,
-            matching: find.byKey(const ValueKey('portfolio-wide'))),
+            matching: find.byKey(const ValueKey('portfolio-lone'))),
         findsOneWidget);
     // The P&L since each was opened: the money over its percent.
     expect(_rolling(tester, rows.at(0), 'portfolio-row-pnl-usd'), r'▲ $0.80');
@@ -1319,6 +1326,91 @@ void main() {
         .textSpan!
         .toPlainText();
 
+    testWidgets(
+        'a laptop: the hero\'s chart wears the scale, dollar levels in a '
+        'column at the right (zero one of them, each level with where the '
+        'plot draws it) and the dates under the plot, both inside the '
+        'height the page gives the plot; balances hidden: the dates alone; '
+        'a phone: no scale at all', (tester) async {
+      const laptop = Size(1440, 900);
+      final hero = find.byKey(const ValueKey('portfolio-hero-chart'));
+      Finder inHero(String key) =>
+          find.descendant(of: hero, matching: find.byKey(ValueKey(key)));
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          size: laptop,
+          designSize: laptop,
+          sources: sources(),
+          extra: venue());
+      final c = chart(tester);
+      expect(c.axes, isNotNull);
+      expect(c.axes!.valueLabel, isNotNull);
+      // The window's plot (900 less 476, never under 420), the dates' row
+      // out of it.
+      expect(c.height, 424 - kKuteTrendTimeAxisHeight);
+      final plot = tester.getRect(inHero('trend-chart-plot'));
+      final dates = tester.getRect(inHero('trend-chart-times'));
+      expect(plot.height + dates.height, 424);
+      expect(dates.top, plot.bottom);
+      expect(
+          find.descendant(
+              of: inHero('trend-chart-times'), matching: find.byType(Text)),
+          findsWidgets);
+      // The levels: dollars, whole, zero among them, each written level
+      // with where the chart's own scale puts it.
+      final scale = kuteTrendScaleOf(values: c.values, startValue: 0);
+      final labels = [
+        for (final t in tester.widgetList<Text>(find.descendant(
+            of: inHero('trend-chart-scale'), matching: find.byType(Text))))
+          t.data!
+      ];
+      expect(labels.length, inInclusiveRange(3, 5));
+      expect(labels, contains(r'$0'));
+      for (final text in labels) {
+        expect(text, matches(RegExp(r'^\$\d+$')));
+        final value = double.parse(text.substring(1));
+        final box = tester.getRect(find.descendant(
+            of: inHero('trend-chart-scale'), matching: find.text(text)));
+        expect(box.center.dy - plot.top,
+            closeTo(kuteTrendPlotY(scale, value, c.height), 0.6));
+        // Past the line's end: the column is the chart's right edge.
+        expect(box.right, closeTo(plot.right, 0.01));
+      }
+      await _unmount(tester);
+
+      // Hidden: no figure on the scale either.
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          size: laptop,
+          designSize: laptop,
+          hidden: true,
+          sources: sources(),
+          extra: venue());
+      expect(chart(tester).axes, isNotNull);
+      expect(chart(tester).axes!.valueLabel, isNull);
+      expect(inHero('trend-chart-scale'), findsNothing);
+      expect(inHero('trend-chart-times'), findsOneWidget);
+      expect(find.descendant(of: hero, matching: find.textContaining(r'$')),
+          findsNothing);
+      await _unmount(tester);
+
+      // A phone: as it was.
+      await _mount(tester,
+          state: _bothAtWork,
+          trading: _btcHeld,
+          fills: fills,
+          sources: sources(),
+          extra: venue());
+      expect(chart(tester).axes, isNull);
+      expect(inHero('trend-chart-scale'), findsNothing);
+      expect(inHero('trend-chart-times'), findsNothing);
+      await _unmount(tester);
+    });
+
     for (final section in const [
       PortfolioSection.activity,
       PortfolioSection.charts,
@@ -1339,9 +1431,9 @@ void main() {
         final c = chart(tester);
         // The past month (the start) reaches past the history (the venue's
         // first P&L twenty days back): ALL, the whole line from its short
-        // lead-in, zero then; the row offers 1W and ALL.
-        expect(c.rangeLabels, ['1W', 'ALL']);
-        expect(c.selectedRange, 1);
+        // lead-in, zero then; the row offers 1D, 1W and ALL.
+        expect(c.rangeLabels, ['1D', '1W', 'ALL']);
+        expect(c.rangeLabels![c.selectedRange], 'ALL');
         expect(c.times!.first.isBefore(now.subtract(const Duration(days: 20))),
             isTrue);
         expect(c.times!.first.isAfter(now.subtract(const Duration(days: 23))),
@@ -1375,7 +1467,7 @@ void main() {
             of: find.byKey(const ValueKey('portfolio-hero-chart')),
             matching: find.text('1W')));
         await _settle(tester);
-        expect(chart(tester).selectedRange, 0);
+        expect(chart(tester).rangeLabels![chart(tester).selectedRange], '1W');
         expect(line(tester), startsWith(r'▲ $99.40 · Past week'));
         expect(chart(tester).values.last, closeTo(100.4, 1e-9));
         await _unmount(tester);
@@ -1383,9 +1475,10 @@ void main() {
     }
 
     testWidgets(
-        'the row offers what the history has (a hundred days: 1W 1M 3M '
-        'ALL, 1Y not); every pill a window of its own, its P&L the P&L now '
-        'less the window\'s start, ALL all of it', (tester) async {
+        'the row offers what the history has (four hundred days: 1D 1W 1M '
+        '1Y ALL); every pill a window of its own, its P&L the P&L now '
+        'less the window\'s start, ALL all of it; 1D the last 24 hours by '
+        'the hour', (tester) async {
       await _mount(tester,
           state: _bothAtWork,
           section: PortfolioSection.charts,
@@ -1397,16 +1490,16 @@ void main() {
             portfolioPerformanceProvider(const PortfolioPerformanceRequest(
                     venue: PortfolioPerformanceVenue.trading))
                 .overrideWith((_) async =>
-                    _perf([(120, 0.0), (100, 1.0), (2, 100.4)], 'Hyperliquid')),
+                    _perf([(420, 0.0), (400, 1.0), (2, 100.4)], 'Hyperliquid')),
           ]);
       var c = chart(tester);
-      expect(c.rangeLabels, ['1W', '1M', '3M', 'ALL']);
+      expect(c.rangeLabels, ['1D', '1W', '1M', '1Y', 'ALL']);
       // The month to start: offered here.
-      expect(c.selectedRange, 1);
+      expect(c.rangeLabels![c.selectedRange], '1M');
       expect(line(tester), startsWith(r'▲ $99.40 · Past month'));
       final firsts = <String, DateTime>{};
       for (final (label, period) in const [
-        ('3M', 'Past 3 months'),
+        ('1Y', 'Past year'),
         ('1W', 'Past week'),
         ('ALL', 'All time'),
         ('1M', 'Past month'),
@@ -1426,7 +1519,7 @@ void main() {
         if (label == 'ALL') {
           expect(c.values.first, 0);
           expect(
-              c.times!.first.isBefore(now.subtract(const Duration(days: 100))),
+              c.times!.first.isBefore(now.subtract(const Duration(days: 400))),
               isTrue);
         } else {
           expect(c.values.first, closeTo(1, 1e-9), reason: label);
@@ -1434,10 +1527,47 @@ void main() {
       }
       expect(firsts.values.toSet(), hasLength(4),
           reason: 'every pill a window of its own');
+      // 1D (founder, 10 December 2026: "so we can see by hour"): the last
+      // 24 hours of the same engine at each hour's close. Nothing moved
+      // since the venue's figure two days back: flat at the P&L now, and
+      // the line says so.
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      final dayTimes = c.times!;
+      expect(firsts.values, isNot(contains(dayTimes.first)));
+      expect(
+          dayTimes.last.difference(dayTimes.first), const Duration(days: 1));
+      expect(dayTimes.length, inInclusiveRange(25, 26));
+      for (var i = 2; i < dayTimes.length - 1; i++) {
+        expect(dayTimes[i].difference(dayTimes[i - 1]),
+            const Duration(hours: 1),
+            reason: '${dayTimes[i]}');
+        expect(dayTimes[i].minute, 0);
+      }
+      for (final v in c.values) {
+        expect(v, closeTo(100.4, 1e-9));
+      }
+      expect(line(tester), r'$0.00 · Past day');
+      // The day on its own scale (the dotted line at its first value), so
+      // its hours read; every other range keeps the dotted line at zero.
+      expect(c.baseline, isNull);
+      expect(c.zeroSplit, isTrue);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1W')));
+      await _settle(tester);
+      expect(chart(tester).baseline, 0);
+      // No 3M in the row (founder, 10 December 2026: "i also do not want
+      // the 3M options"). That a history under a year has no 1Y is the
+      // four-month hero's test, earlier in this file.
       expect(
           find.descendant(
               of: find.byKey(const ValueKey('portfolio-hero-chart')),
-              matching: find.text('1Y')),
+              matching: find.text('3M')),
           findsNothing);
       await _unmount(tester);
     });
@@ -1461,6 +1591,582 @@ void main() {
                   find.byKey(const ValueKey('portfolio-hero-left-out')))
               .data,
           '1 position not charted (history unavailable)');
+      await _unmount(tester);
+    });
+
+    /// The past day with a prediction not charted. BTC and ETH as the
+    /// group's, BTC $2 up at every hour's close over the last day. "rain"
+    /// is not charted ([rain] false: not held at all), "sun" is.
+    /// [soldSince]: a third prediction, "gone", held at the last snapshot
+    /// (+$12.00 then) and sold two hours back at +$22.00, with no trade of
+    /// it to read. [gone]: that third prediction WITH its trades, 100
+    /// shares bought at 50 cents ten days back, 68 cents until 32 hours
+    /// back, 69 until 8 hours back (the snapshots' own moments), 70 until
+    /// 3 hours back, then 71:
+    ///   * 'sold': sold two hours back at 72 cents (+$22.00; +$20.00 at
+    ///     the last snapshot);
+    ///   * 'claimed': decided at $1.00 six hours back, claimed two hours
+    ///     back (+$50.00);
+    ///   * 'decided': 100 more bought at 70 cents four hours back, decided
+    ///     at $1.00 two hours back, not claimed yet (+$80.00);
+    ///   * 'partial': still held; 20 sold at 60 cents three days back
+    ///     (+$2.00), 40 sold at 72 cents two hours back (+$8.80), 40 held
+    ///     at 72 cents live.
+    Future<void> mountDay(WidgetTester tester, DateTime at,
+        {bool soldSince = false, String? gone, bool rain = true}) async {
+      assert(!soldSince || gone == null);
+      int sec(Duration ago) => at.subtract(ago).millisecondsSinceEpoch ~/ 1000;
+      Activity trade(Duration ago, String side, double size, double price) =>
+          Activity(
+              proxyWallet: '0xself',
+              timestamp: sec(ago),
+              conditionId: '0xgone',
+              type: 'TRADE',
+              size: size,
+              usdcSize: size * price,
+              transactionHash: '0xgone-${ago.inMinutes}',
+              price: price,
+              side: side,
+              asset: 'gone');
+      final trades = <Activity>[
+        if (gone == 'sold') trade(const Duration(hours: 2), 'SELL', 100, 0.72),
+        if (gone == 'claimed')
+          Activity(
+              proxyWallet: '0xself',
+              timestamp: sec(const Duration(hours: 2)),
+              conditionId: '0xgone',
+              type: 'REDEEM',
+              size: 100,
+              usdcSize: 100,
+              transactionHash: '0xgone-claim',
+              price: 0,
+              asset: 'gone'),
+        if (gone == 'decided') trade(const Duration(hours: 4), 'BUY', 100, 0.7),
+        if (gone == 'partial') ...[
+          trade(const Duration(hours: 2), 'SELL', 40, 0.72),
+          trade(const Duration(days: 3), 'SELL', 20, 0.6),
+        ],
+        if (gone != null) trade(const Duration(days: 10), 'BUY', 100, 0.5),
+      ];
+      double gonePrice(DateTime t) {
+        final hours = at.difference(t).inMinutes / 60;
+        if (gone == 'claimed' && hours <= 6) return 1;
+        if (gone == 'decided' && hours <= 2) return 1;
+        return hours > 32
+            ? 0.68
+            : hours > 8
+                ? 0.69
+                : hours > 3
+                    ? 0.7
+                    : 0.71;
+      }
+
+      // What Polymarket's three snapshots counted "gone" at.
+      final goneAt = soldSince
+          ? const [10.0, 11.0, 12.0]
+          : gone == null
+              ? const [0.0, 0.0, 0.0]
+              : gone == 'partial'
+                  ? const [16.4, 17.2, 18.0]
+                  : const [18.0, 19.0, 20.0];
+      final rainAt = rain ? const [6.0, 8.0, 10.0] : const [0.0, 0.0, 0.0];
+      PredictionRecord? goneRecord() {
+        if (!soldSince && gone == null) return null;
+        final held = gone == 'decided'
+            ? 200.0
+            : gone == 'partial'
+                ? 40.0
+                : 0.0;
+        final avg = gone == 'decided' ? 0.6 : 0.5;
+        final price = gone == 'decided' ? 1.0 : 0.72;
+        return PredictionRecord(
+          tokenId: 'gone',
+          open: held > 0,
+          redeemable: gone == 'decided',
+          size: held,
+          totalSize: gone == 'decided' ? 200 : 100,
+          avgPrice: avg,
+          entryCostUsd: held * avg,
+          currentPrice: price,
+          realizedPnlUsd: switch (gone) {
+            'claimed' => 50,
+            'decided' => 0,
+            'partial' => 10.8,
+            _ => 22,
+          },
+          unrealizedPnlUsd: held * (price - avg),
+          firstEntryAt: at.toUtc().subtract(const Duration(days: 10)),
+          lastEventAt: at.toUtc().subtract(
+              gone == 'decided' ? const Duration(hours: 4) : const Duration(hours: 2)),
+        );
+      }
+
+      PortfolioPerformance perf(List<(Duration, double)> points, String source,
+              {PredictionsBook? book}) =>
+          PortfolioPerformance(
+              points: [
+                for (final (ago, pnl) in points)
+                  PortfolioPnlPoint(
+                      timestamp: at.toUtc().subtract(ago), pnlUsd: pnl)
+              ],
+              totalPnlUsd: points.last.$2,
+              asOf: at.toUtc().subtract(points.last.$1),
+              sourceLabel: source,
+              basisLabel: 'P&L',
+              coverageLabel: 'All time',
+              predictions: book);
+      // BTC (0.1 long from 60,000) at 60,004 until a day back, then $2 up
+      // at every hour's close: +$0.20 an hour, +$5.20 now. ETH as the
+      // group's. The prediction charted ("sun") at 60 cents throughout.
+      final moving = OpenPnlSources(
+        activity: (_) async => trades,
+        candles: (_, wire, interval, window) async {
+          double px(DateTime close) {
+            if (wire != 'BTC') return 2050;
+            final hours = at.difference(close).inMinutes / 60;
+            return hours >= 24 ? 60004 : 60004 + 2 * (24 - hours);
+          }
+
+          return [
+            for (var t = at.subtract(window);
+                t.isBefore(at);
+                t = t.add(const Duration(hours: 1)))
+              HyperliquidCandle(
+                  openTime: t,
+                  closeTime: t.add(const Duration(hours: 1)),
+                  open: px(t),
+                  high: px(t.add(const Duration(hours: 1))),
+                  low: px(t),
+                  close: px(t.add(const Duration(hours: 1))),
+                  volume: 1),
+          ];
+        },
+        polyHistory: (_, token, __) async => [
+          for (var t = at.subtract(const Duration(days: 6));
+              t.isBefore(at);
+              t = t.add(const Duration(hours: 1)))
+            PolymarketPricePoint(
+                timestamp: t, price: token == 'gone' ? gonePrice(t) : 0.6),
+        ],
+      );
+      const btc = HyperliquidTradingState(isInitialized: true, positions: [
+        HlPerpPosition(
+            coin: 'BTC',
+            szi: 0.1,
+            entryPx: 60000,
+            positionValue: 6005.2,
+            unrealizedPnl: 5.2,
+            returnOnEquity: 0.004,
+            liquidationPx: null,
+            marginUsed: 6005.2,
+            leverageType: 'isolated',
+            leverageValue: 1,
+            maxLeverage: 40),
+      ]);
+      await _mount(tester,
+          state: _bothAtWork,
+          section: PortfolioSection.charts,
+          trading: btc,
+          fills: fills,
+          size: const Size(390, 1600),
+          sources: moving,
+          extra: [
+            // Hyperliquid publishes its figure as it is read: $1.00 no
+            // fill carries, ETH's +$99, BTC at its mark a minute back.
+            portfolioPerformanceProvider(const PortfolioPerformanceRequest(
+                    venue: PortfolioPerformanceVenue.trading))
+                .overrideWith((_) async => perf([
+                      (const Duration(days: 30), 0.0),
+                      (const Duration(days: 20), 1.0),
+                      (const Duration(days: 2), 100.4),
+                      (const Duration(minutes: 1), 105.0),
+                    ], 'Hyperliquid')),
+            // "rain", a prediction held (100 shares bought at 40 cents)
+            // with no trade or first entry to read: not charted. Polymarket
+            // publishes once a day: +$8.00 at the snapshot 32 hours back,
+            // +$10.00 at the one 8 hours back (50 cents then). It trades
+            // at 70 cents now: +$30.00 live, $20.00 of it since the last
+            // snapshot. "sun" (10 shares at 50 cents five days back) is
+            // charted: +$1.00 at its last price read and in every
+            // snapshot, 62 cents live (+$1.20).
+            polymarketActivePositionsProvider.overrideWith((_) => [
+                  PolymarketPosition(
+                      marketId: 'm-sun',
+                      marketQuestion: 'Will the sun shine?',
+                      outcome: 'Yes',
+                      size: 10,
+                      avgPrice: 0.5,
+                      currentPrice: 0.62,
+                      pnl: 0,
+                      pnlPercent: 0,
+                      isResolved: false,
+                      createdAt: at.subtract(const Duration(days: 5)),
+                      tokenId: 'sun'),
+                  if (rain)
+                    PolymarketPosition(
+                        marketId: 'm-rain',
+                        marketQuestion: 'Will it rain?',
+                        outcome: 'Yes',
+                        size: 100,
+                        avgPrice: 0.4,
+                        currentPrice: 0.7,
+                        pnl: 0,
+                        pnlPercent: 0,
+                        isResolved: false,
+                        tokenId: 'rain'),
+                  if (gone == 'partial')
+                    PolymarketPosition(
+                        marketId: 'm-gone',
+                        marketQuestion: 'Will it go?',
+                        outcome: 'Yes',
+                        size: 40,
+                        avgPrice: 0.5,
+                        currentPrice: 0.72,
+                        pnl: 0,
+                        pnlPercent: 0,
+                        isResolved: false,
+                        createdAt: at.subtract(const Duration(days: 10)),
+                        tokenId: 'gone'),
+                ]),
+            portfolioPerformanceProvider(const PortfolioPerformanceRequest(
+                    venue: PortfolioPerformanceVenue.predictions))
+                .overrideWith((_) async => perf(
+                        [
+                          (const Duration(days: 12), 0.0),
+                          (
+                            const Duration(hours: 56),
+                            1.0 + rainAt[0] + goneAt[0]
+                          ),
+                          (
+                            const Duration(hours: 32),
+                            1.0 + rainAt[1] + goneAt[1]
+                          ),
+                          (
+                            const Duration(hours: 8),
+                            1.0 + rainAt[2] + goneAt[2]
+                          ),
+                        ],
+                        'Polymarket',
+                        book: PredictionsBook(records: [
+                          if (goneRecord() case final r?) r,
+                          PredictionRecord(
+                            tokenId: 'sun',
+                            open: true,
+                            redeemable: false,
+                            size: 10,
+                            totalSize: 10,
+                            avgPrice: 0.5,
+                            entryCostUsd: 5,
+                            currentPrice: 0.62,
+                            realizedPnlUsd: 0,
+                            unrealizedPnlUsd: 1.2,
+                            firstEntryAt:
+                                at.toUtc().subtract(const Duration(days: 5)),
+                            lastEventAt:
+                                at.toUtc().subtract(const Duration(days: 5)),
+                          ),
+                          if (rain)
+                          PredictionRecord(
+                            tokenId: 'rain',
+                            open: true,
+                            redeemable: false,
+                            size: 100,
+                            totalSize: 100,
+                            avgPrice: 0.4,
+                            entryCostUsd: 40,
+                            currentPrice: 0.7,
+                            realizedPnlUsd: 0,
+                            unrealizedPnlUsd: 30,
+                            firstEntryAt:
+                                at.toUtc().subtract(const Duration(days: 10)),
+                            lastEventAt:
+                                at.toUtc().subtract(const Duration(days: 10)),
+                          ),
+                        ]))),
+          ]);
+    }
+
+    testWidgets(
+        '1D with a prediction not charted: no cliff in the last hour. The '
+        'line ends where its own hours do (the prediction as the venue last '
+        'counted it, at every point), moved by the charted prediction\'s '
+        'live price; the day\'s change is the change of what is charted, '
+        'and every other range still ends on the P&L now',
+        (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at);
+      expect(
+          tester
+              .widget<Text>(
+                  find.byKey(const ValueKey('portfolio-hero-left-out')))
+              .data,
+          '1 position not charted (history unavailable)');
+      // ALL (the start): the P&L now, every position counted ($105.00 on
+      // Investing, the predictions' +$30.00 and +$1.20 live).
+      expect(chart(tester).values.last, closeTo(136.2, 1e-6));
+
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      final c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      final v = c.values;
+      expect(c.times!.last.difference(c.times!.first), const Duration(days: 1));
+      // A day back: BTC +$0.40, ETH's $99, the $1.00, "sun" +$1.00 and
+      // "rain" at the snapshot before (+$8.00).
+      expect(v.first, closeTo(109.4, 1e-6));
+      // No hour moves more than BTC's +$0.20 and, once, the venue's next
+      // snapshot of "rain" (+$2.00); the last point included ("sun"'s
+      // live 2 cents: +$0.20).
+      var snapshots = 0;
+      for (var i = 1; i < v.length; i++) {
+        final step = v[i] - v[i - 1];
+        if (step > 1) {
+          snapshots++;
+          expect(step, inInclusiveRange(2 - 1e-6, 2.2 + 1e-6), reason: '$i');
+        } else {
+          expect(step, inInclusiveRange(-1e-6, 0.2 + 1e-6), reason: '$i');
+        }
+      }
+      expect(snapshots, 1);
+      // The last hour's close and the last point: the same positions.
+      // "rain" at the snapshot's +$10.00 in both, never its live +$30.00;
+      // "sun" at its last price read, then live.
+      expect(v[v.length - 2], closeTo(116.0, 1e-6));
+      expect(v.last, closeTo(116.2, 1e-6));
+      // The day's change is the line's: what is charted.
+      expect(line(tester), startsWith(r'▲ $6.80'));
+      expect(line(tester), endsWith('Past day'));
+      expect(
+          tester
+              .widget<Text>(
+                  find.byKey(const ValueKey('portfolio-pnl-headline')))
+              .data,
+          r"You're up $6.80");
+      // The "By product" rows say the same day and add up to it: Investing
+      // (everything charted) to its P&L now, Predictions to its line.
+      String product(String name) => tester
+          .widget<Text>(find.descendant(
+              of: find.byKey(ValueKey('pnl-venue-$name')),
+              matching: find.byKey(const ValueKey('pnl-venue-figure'))))
+          .data!;
+      expect(product('investing'), r'+$4.60');
+      expect(product('predictions'), r'+$2.20');
+
+      // Every other range as before: its last point the P&L now.
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1W')));
+      await _settle(tester);
+      expect(chart(tester).values.last, closeTo(136.2, 1e-6));
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        '1D with a prediction not charted and another sold since the last '
+        'snapshot whose trades cannot be read: the line\'s own end counts '
+        'the sold one twice, so the last point stays the P&L now',
+        (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, soldSince: true);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text('1D')));
+      await _settle(tester);
+      final c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], '1D');
+      // The line's own last hour: "rain" +$10.00 and "gone" +$12.00 as the
+      // snapshot had them, "gone" again at its sale (+$22.00), "sun"
+      // +$1.00, Investing $105.00. Never written as the day's end.
+      expect(c.values[c.values.length - 2], closeTo(150.0, 1e-6));
+      // The P&L now: "rain" +$30.00, "sun" +$1.20, "gone" +$22.00.
+      expect(c.values.last, closeTo(158.2, 1e-6));
+      await _unmount(tester);
+    });
+
+    Future<KuteTrendChart> pick(WidgetTester tester, String range) async {
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('portfolio-hero-chart')),
+          matching: find.text(range)));
+      await _settle(tester);
+      final c = chart(tester);
+      expect(c.rangeLabels![c.selectedRange], range);
+      return c;
+    }
+
+    String product(WidgetTester tester, String name) => tester
+        .widget<Text>(find.descendant(
+            of: find.byKey(ValueKey('pnl-venue-$name')),
+            matching: find.byKey(const ValueKey('pnl-venue-figure'))))
+        .data!;
+
+    /// The two rows under the headline, added, in cents.
+    int splitCents(WidgetTester tester) {
+      double money(String key) {
+        final t = tester
+            .widget<Text>(find.descendant(
+                of: find.byKey(ValueKey(key)),
+                matching:
+                    find.byKey(const ValueKey('portfolio-pnl-split-figure'))))
+            .data!;
+        final v = double.parse(t.replaceAll(RegExp(r'[^\d.]'), ''));
+        return t.startsWith('−') ? -v : v;
+      }
+
+      return ((money('portfolio-pnl-closed') + money('portfolio-pnl-open')) *
+              100)
+          .round();
+    }
+
+    /// The hour-to-hour moves of [v] over [most] (BTC's +$0.20 an hour is
+    /// under it), each rounded to cents.
+    List<double> moves(List<double> v, {double most = 0.2}) => [
+          for (var i = 1; i < v.length; i++)
+            if ((v[i] - v[i - 1]).abs() > most + 1e-6)
+              ((v[i] - v[i - 1]) * 100).round() / 100,
+        ];
+
+    testWidgets(
+        'a prediction sold since Polymarket\'s last snapshot (+\$20.00 '
+        'then, sold at +\$22.00) is in the line once at every point: 1D '
+        'and 1W move by what its price did and never by the +\$20.00 again, '
+        'the last point is the P&L now with no fall, and the figures add up',
+        (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, gone: 'sold', rain: false);
+      expect(find.byKey(const ValueKey('portfolio-hero-left-out')),
+          findsNothing);
+      // ALL (the start): the P&L now. $105.00 on Investing, "sun" +$1.20
+      // live, "gone" +$22.00.
+      expect(chart(tester).values.last, closeTo(128.2, 1e-6));
+
+      final day = await pick(tester, '1D');
+      final v = day.values;
+      // A day back: BTC +$0.40, ETH's $99, the $1.00, "sun" +$1.00 and
+      // "gone" at 69 cents (+$19.00).
+      expect(v.first, closeTo(120.4, 1e-6));
+      // Its three cents since: at the snapshot 8 hours back, 3 hours back
+      // and the sale (72 cents). Each +$1.00 over BTC's hour; nothing
+      // else, and nothing falls.
+      expect(moves(v), [1.2, 1.2, 1.2]);
+      for (var i = 1; i < v.length; i++) {
+        expect(v[i] - v[i - 1], greaterThanOrEqualTo(-1e-6), reason: '$i');
+      }
+      expect(v.reduce((a, b) => a > b ? a : b), closeTo(128.2, 1e-6));
+      // The last hour's close, then "sun"'s live 2 cents.
+      expect(v[v.length - 2], closeTo(128.0, 1e-6));
+      expect(v.last, closeTo(128.2, 1e-6));
+      expect(line(tester), startsWith(r'▲ $7.80'));
+      expect(line(tester), endsWith('Past day'));
+      expect(
+          tester
+              .widget<Text>(
+                  find.byKey(const ValueKey('portfolio-pnl-headline')))
+              .data,
+          r"You're up $7.80");
+      expect(splitCents(tester), 780);
+      expect(product(tester, 'investing'), r'+$4.60');
+      expect(product(tester, 'predictions'), r'+$3.20');
+
+      final week = await pick(tester, '1W');
+      final w = week.values;
+      expect(w.last, closeTo(128.2, 1e-6));
+      // Never above the P&L now (counted twice it read $148.00 from the
+      // sale on), and no point falls.
+      expect(w.reduce((a, b) => a > b ? a : b), closeTo(128.2, 1e-6));
+      for (var i = 1; i < w.length; i++) {
+        expect(w[i] - w[i - 1], greaterThanOrEqualTo(-1e-6), reason: '$i');
+      }
+      final change = w.last - w.first;
+      expect(line(tester),
+          startsWith('▲ \$${change.toStringAsFixed(2)}'));
+      expect(splitCents(tester), (change * 100).round());
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'with a prediction not charted too: the sold one is in the line\'s '
+        'own end once, so the past day still ends where its hours do',
+        (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, gone: 'sold');
+      final c = await pick(tester, '1D');
+      final v = c.values;
+      // As without "gone" (109.4, 116.0, 116.2), with its +$19.00 a day
+      // back and its +$22.00 now.
+      expect(v.first, closeTo(128.4, 1e-6));
+      expect(v[v.length - 2], closeTo(138.0, 1e-6));
+      expect(v.last, closeTo(138.2, 1e-6));
+      // "rain"'s snapshot (+$2.00) with "gone"'s cent, then its two more.
+      expect(moves(v), [3.2, 1.2, 1.2]);
+      expect(line(tester), startsWith(r'▲ $9.80'));
+      expect(product(tester, 'investing'), r'+$4.60');
+      expect(product(tester, 'predictions'), r'+$5.20');
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'a prediction decided since the last snapshot and claimed: the '
+        'line moves when it was decided, not at the claim, and ends on the '
+        'P&L now', (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, gone: 'claimed', rain: false);
+      final c = await pick(tester, '1D');
+      final v = c.values;
+      expect(v.first, closeTo(120.4, 1e-6));
+      // The snapshot's cent, then $1.00 a share from 70 cents: +$30.00.
+      expect(moves(v), [1.2, 30.2]);
+      expect(v[v.length - 2], closeTo(156.0, 1e-6));
+      expect(v.last, closeTo(156.2, 1e-6));
+      expect(line(tester), startsWith(r'▲ $35.80'));
+      expect(splitCents(tester), 3580);
+      expect(product(tester, 'predictions'), r'+$31.20');
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'a prediction bought more of and decided since the last snapshot, '
+        'not claimed yet: its shares at the price of each hour, then at '
+        'the payout', (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, gone: 'decided', rain: false);
+      final c = await pick(tester, '1D');
+      final v = c.values;
+      expect(v.first, closeTo(120.4, 1e-6));
+      // The snapshot's cent on 100 shares; 71 cents on 200 bought at 50
+      // and 70 (+$2.00); then $1.00 a share (+$58.00).
+      expect(moves(v), [1.2, 2.2, 58.2]);
+      expect(v[v.length - 2], closeTo(186.0, 1e-6));
+      expect(v.last, closeTo(186.2, 1e-6));
+      expect(splitCents(tester), 6580);
+      await _unmount(tester);
+    });
+
+    testWidgets(
+        'a prediction held now, partly sold before the last snapshot and '
+        'again since: each sale where it happened, the shares left at '
+        'their price, the line once at every point', (tester) async {
+      final at = DateTime.now();
+      await mountDay(tester, at, gone: 'partial', rain: false);
+      expect(find.byKey(const ValueKey('portfolio-hero-left-out')),
+          findsNothing);
+      final c = await pick(tester, '1D');
+      final v = c.values;
+      // A day back: 80 shares at 69 cents (+$15.20) and the first sale's
+      // +$2.00.
+      expect(v.first, closeTo(118.6, 1e-6));
+      // 80 shares a cent up twice (+$0.80), then the sale a cent over the
+      // price read on 40 shares (+$0.40); the last point is the live
+      // prices: the 40 shares left a cent up, "sun" two.
+      expect(moves(v), [1.0, 1.0, 0.6, 0.6]);
+      // 40 shares at 71 cents (+$8.40) and the +$10.80 realised; live at
+      // 72 cents.
+      expect(v[v.length - 2], closeTo(125.2, 1e-6));
+      expect(v.last, closeTo(125.8, 1e-6));
+      expect(line(tester), startsWith(r'▲ $7.20'));
+      expect(splitCents(tester), 720);
+      expect(product(tester, 'predictions'), r'+$2.60');
       await _unmount(tester);
     });
 

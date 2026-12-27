@@ -1,3 +1,4 @@
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:kute/helpers/require_fresh_auth.dart';
 import 'dart:async';
 
@@ -167,7 +168,7 @@ class _HubCards extends ConsumerWidget {
         oneLineTitles: true,
         lead: KuteActionCard(
           key: const ValueKey('hub-card-settings'),
-          visual: const KuteActionCardIcon(Icons.settings_rounded,
+          visual: const KuteActionCardIcon(BootstrapIcons.gear,
               size: kKuteActionCardLeadVisualSize),
           visualSlot: kKuteActionCardLeadVisualSlot,
           title: l10n.settings,
@@ -178,7 +179,7 @@ class _HubCards extends ConsumerWidget {
           if (showReferral)
             KuteActionCard(
               key: const ValueKey('hub-card-referral'),
-              visual: const KuteActionCardIcon(Icons.group_rounded),
+              visual: const KuteActionCardIcon(BootstrapIcons.people),
               title: l10n.hubReferrals,
               subtitle: l10n.hubReferralsSubtitle,
               onTap: openReferrals,
@@ -186,7 +187,7 @@ class _HubCards extends ConsumerWidget {
           else
             KuteActionCard(
               key: const ValueKey('hub-card-rate'),
-              visual: const KuteActionCardIcon(Icons.star_rounded),
+              visual: const KuteActionCardIcon(BootstrapIcons.star),
               title: l10n.settingsRateTheApp,
               subtitle: l10n.settingsLeaveAReview,
               onTap: rateApp,
@@ -194,7 +195,7 @@ class _HubCards extends ConsumerWidget {
           // Opens live Crisp chat.
           KuteActionCard(
             key: const ValueKey('hub-card-support'),
-            visual: const KuteActionCardIcon(Icons.support_agent_rounded),
+            visual: const KuteActionCardIcon(BootstrapIcons.question_circle),
             title: l10n.support,
             subtitle: l10n.hubSupportSubtitle,
             onTap: openSupport,

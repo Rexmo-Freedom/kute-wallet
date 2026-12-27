@@ -9,6 +9,266 @@ class AppLocalizationsEl extends AppLocalizations {
   AppLocalizationsEl([String locale = 'el']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Τα $amount σου είναι στις Επενδύσεις. Η φόρμα επανήλθε σε κανονική εντολή 1x.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Τα $amount σου είναι στα Δολάρια. Η φόρμα επανήλθε σε κανονική εντολή 1x.';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Η εντολή σας από τις Προηγμένες είναι ακόμη καθ\' οδόν. Μπορείτε να τοποθετήσετε νέα μόλις ολοκληρωθεί.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Δεν τοποθετήθηκε καμία εντολή. Τα χρήματα βρίσκονται στο υπόλοιπο επενδύσεών σας.';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Αυτή η εντολή δεν είναι μόνο για μείωση, οπότε δεν μπορεί να μετακινηθεί όσο η θέση σας εδώ χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Ακυρώστε τη και τοποθετήστε εντολή μόνο για μείωση.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Εξαρτάται από τις άλλες θέσεις που μοιράζονται αυτό το υπόλοιπο';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Οι μεγάλες θέσεις ρευστοποιούνται νωρίτερα (τα κλιμάκια περιθωρίου της πλατφόρμας).';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'Μια εντολή που μειώνει αυτή τη θέση αποστέλλεται μόνο για μείωση, οπότε δεν μπορεί να έχει take profit ή stop loss. Αφαιρέστε τα για να την τοποθετήσετε.';
+
+  @override
+  String get hlLeverageNotAvailable =>
+      'Η μόχλευση δεν είναι διαθέσιμη αυτή τη στιγμή.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Αυτή η θέση χρησιμοποιεί περισσότερη μόχλευση από όση προσφέρεται εδώ, οπότε μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Αυτή η θέση χρησιμοποιεί μόχλευση ή κοινό υπόλοιπο. Κλείστε τη πριν ανοίξετε την αντίθετη πλευρά.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Η θέση ή οι εντολές για τις οποίες υπολογίστηκε αυτή η εντολή δεν υπάρχουν πια. Ελέγξτε ξανά την εντολή.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Η θέση σας σε αυτή την αγορά χρησιμοποιεί $setting. Η αύξησή της γίνεται από τις Προηγμένες.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Οι ανοιχτές εντολές σας σε αυτή την αγορά χρησιμοποιούν $setting. Νέες εντολές εδώ τοποθετούνται από τις Προηγμένες.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Χωρίς εκτίμηση';
+
+  @override
+  String get hlExpoCrossPosition =>
+      'Αυτή η θέση χρησιμοποιεί κοινό υπόλοιπο, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Αυτή η αγορά επιτρέπει μόχλευση έως $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Το κοινό υπόλοιπο δεν είναι διαθέσιμο για αυτή την εντολή.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Η θέση σας σε αυτή την αγορά χρησιμοποιεί $setting. Μια εντολή εδώ πρέπει να χρησιμοποιεί το ίδιο.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Οι ανοιχτές εντολές σας σε αυτή την αγορά χρησιμοποιούν $setting. Μια εντολή εδώ πρέπει να χρησιμοποιεί το ίδιο.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Δεν ήταν δυνατός ο έλεγχος της μόχλευσης αυτής της αγοράς. Δοκιμάστε ξανά σε λίγο.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Έλεγχος της μόχλευσης αυτής της αγοράς.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Με $leverage×, μια κίνηση περίπου $pct% εναντίον σας χάνει ολόκληρο το ποσό.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Με κοινό υπόλοιπο, μια ζημιά σε αυτή τη θέση μπορεί να πάρει και τα υπόλοιπα χρήματά σας στις Επενδύσεις, όχι μόνο αυτό το ποσό.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Ορίζεται από την ανοιχτή θέση σας σε αυτή την αγορά.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Ορίζεται από τις ανοιχτές εντολές σας σε αυτή την αγορά.';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'Αυτή η θέση χρησιμοποιεί μόχλευση, οπότε εδώ μπορείτε μόνο να τη μειώσετε ή να την κλείσετε.';
+
+  @override
+  String get webBiometricOfferBody =>
+      'Την επόμενη φορά, ανοίξτε το Kute χωρίς να πληκτρολογήσετε το PIN. Το PIN σας εξακολουθεί να λειτουργεί.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Δεν ήταν δυνατή η ενεργοποίηση σε αυτό το πρόγραμμα περιήγησης. Το PIN σας εξακολουθεί να ανοίγει το Kute.';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Ανοίξτε το Kute με $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Χρησιμοποιήστε το ίδιο $method με το πορτοφόλι σας αντί για το PIN. Δεν δημιουργείται νέο passkey.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Αποθήκευση passkey για αυτό το πρόγραμμα περιήγησης;';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Αν το ενεργοποιήσετε, αποθηκεύεται ένα passkey για αυτό το πρόγραμμα περιήγησης στη διαχείριση κωδικών σας. Ανοίγει το Kute μόνο εδώ και το PIN σας εξακολουθεί να λειτουργεί.';
+
+  @override
+  String get hlExpoNothingToReduce =>
+      'Δεν υπάρχει εδώ θέση που να μπορεί να μειώσει αυτή η εντολή.';
+
+  @override
+  String get hlRejectNoAccount =>
+      'Δεν υπάρχουν ακόμη χρήματα για συναλλαγές. Προσθέστε χρήματα πριν υποβάλετε αυτή την εντολή.';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'Δεν ήταν δυνατός ο έλεγχος της θέσης σας σε αυτή την αγορά. Δοκιμάστε ξανά σε λίγο.';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'Ορίστε το stop loss κάτω από την τρέχουσα τιμή, αλλιώς κλείνει αμέσως τη θέση.';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'Ορίστε το stop loss πάνω από την τρέχουσα τιμή, αλλιώς κλείνει αμέσως τη θέση.';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'Ορίστε το take profit πάνω από την τρέχουσα τιμή, αλλιώς κλείνει αμέσως τη θέση.';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'Ορίστε το take profit κάτω από την τρέχουσα τιμή, αλλιώς κλείνει αμέσως τη θέση.';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger =>
+      'Ορίστε την τιμή ορίου ίση ή κάτω από την τιμή ενεργοποίησης.';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger =>
+      'Ορίστε την τιμή ορίου ίση ή πάνω από την τιμή ενεργοποίησης.';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'Αυτό το stop είναι πέρα από την τιμή ρευστοποίησης: η θέση θα ρευστοποιούνταν πριν ενεργοποιηθεί.';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'Αυτή η τιμή είναι πέρα από την τιμή αγοράς: εκτελείται τώρα, με την υψηλότερη χρέωση taker.';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return 'Το κλείσιμο ολόκληρης της θέσης ακυρώνει και τις εντολές stop και take profit ($count).';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => 'Ακυρωμένες εντολές προστασίας';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow =>
+      'Εντολές προστασίας ακόμη ανοιχτές';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'Οι εντολές stop και take profit δεν ακυρώθηκαν. Ακυρώστε τις στις Εντολές, ώστε να μην κλείσουν νέα θέση.';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      'Το νέο stop loss τοποθετήθηκε, αλλά το παλιό δεν ακυρώθηκε. Ακυρώστε το στις Εντολές.';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'Αυτή η θέση έχει ήδη stop loss στα $price. Με την αντικατάσταση, το παλιό ακυρώνεται μόνο αφού τοποθετηθεί το νέο.';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'Αυτή η θέση έχει ήδη stop loss: $count. Με την αντικατάσταση, τα παλιά ακυρώνονται μόνο αφού τοποθετηθεί το νέο.';
+  }
+
+  @override
+  String get hlProtectReplaceStop => 'Αντικατάσταση';
+
+  @override
+  String get hlProtectAddStop => 'Προσθήκη άλλου';
+
+  @override
+  String get hlProtectCancelAllTitle => 'Ακύρωση όλων των εντολών;';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return 'Έτσι ακυρώνετε όλες τις ανοιχτές εντολές ($count).';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return 'Έτσι ακυρώνετε όλες τις ανοιχτές εντολές ($count), μαζί με όσες προστατεύουν θέση: $stops.';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo =>
+      'Ακυρώνονται και οι εντολές σας στο Predictions.';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return 'Απομένουν $left από $total';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return 'Εκτελέστηκε $percent%';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'Το τελευταίο σας trailing stop σε αυτή την αγορά δεν έχει επιβεβαιωθεί ακόμη. Ελέγξτε τις ανοιχτές εντολές σας. Δεν στάλθηκε δεύτερη εντολή.';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'Stop στα $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'Ακύρωση αυτής της εντολής;';
+
+  @override
   String get totalBalance => 'Συνολικό υπόλοιπο';
 
   @override
@@ -921,9 +1181,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'εσένα.';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'Έχω ήδη λογαριασμό';
 
   @override
   String get goBack => 'Επιστροφή';
@@ -1942,14 +2199,6 @@ class AppLocalizationsEl extends AppLocalizations {
       'Δες το υπόλοιπο και τη δραστηριότητά της στο Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Χρήση του $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Χρήση της φράσης ανάκτησης';
-
-  @override
   String get settingsBackupAndRecovery => 'Αντίγραφο ασφαλείας και ανάκτηση';
 
   @override
@@ -1985,15 +2234,15 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Δεν βρέθηκε πορτοφόλι αποθηκευμένο στον λογαριασμό σου. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν βρέθηκε το πορτοφόλι σου. Δοκίμασε ξανά ή συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Δεν ήταν δυνατή η επαναφορά του πορτοφολιού. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν ήταν δυνατό να ανοίξει αυτό το πορτοφόλι. Δοκίμασε ξανά ή συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Δεν βρέθηκε πορτοφόλι για αυτόν τον λογαριασμό. Χρησιμοποίησε τη φράση ανάκτησης.';
+      'Δεν βρέθηκε πορτοφόλι. Συνδέσου με τις 12 λέξεις σου.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2033,18 +2282,19 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Ολοκλήρωσε το αντίγραφο ασφαλείας με passkey';
+      'Ολοκλήρωσε την αποθήκευση αυτού του πορτοφολιού';
 
   @override
-  String get passkeyFinishBackupSubtitle => 'Για επαναφορά σε νέο τηλέφωνο';
+  String get passkeyFinishBackupSubtitle =>
+      'Αποθηκεύεται το όνομα, ποτέ τα κλειδιά σου';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Επιβεβαίωσε με το passkey σου, ώστε αυτό το πορτοφόλι να μπορεί να επαναφερθεί σε νέο τηλέφωνο.';
+      'Επιβεβαίωσε με το passkey σου για να αποθηκευτεί το όνομα αυτού του πορτοφολιού, ώστε να το βρει ένα νέο τηλέφωνο. Τα κλειδιά σου δεν κοινοποιούνται ποτέ.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Δεν ολοκληρώθηκε το αντίγραφο ασφαλείας με passkey. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
+      'Το όνομα αυτού του πορτοφολιού δεν αποθηκεύτηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.';
 
   @override
   String get passkeyCreateNewTitle => 'Δεν βρέθηκε passkey';
@@ -2598,10 +2848,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get accountName => 'Όνομα λογαριασμού';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Διάλεξε πώς αποθήκευσες την πρόσβαση στον λογαριασμό σου.';
 
   @override
   String get walletsCheckingYourDevice => 'Έλεγχος της συσκευής σου…';
@@ -3737,7 +3983,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get activityProcessingEllipsis => 'Επεξεργασία…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Δολάρια';
 
   @override
   String activityFromAmount(String amount) {
@@ -6259,7 +6505,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get moveBuyBitcoin => 'Αγορά bitcoin';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Κατάθεση σε Δολάρια';
 
   @override
   String get dollarWithdrawal => 'Ανάληψη δολαρίων';
@@ -6811,10 +7057,10 @@ class AppLocalizationsEl extends AppLocalizations {
   String get searchPredictionsHint => 'Αναζήτηση προβλέψεων';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Δολάρια';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Πλήρωσε με το υπόλοιπο σε Δολάρια';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -7059,6 +7305,68 @@ class AppLocalizationsEl extends AppLocalizations {
   String get betUntilCanceled => 'Μέχρι ακύρωσης';
 
   @override
+  String get advancedFillsNow => 'Εκτελείται τώρα';
+
+  @override
+  String get advancedRests => 'Περιμένει στο βιβλίο';
+
+  @override
+  String get betLimitOrderFilled => 'Η εντολή ορίου εκτελέστηκε';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return 'Αγοράστηκαν $shares μερίδια $outcome στα $price';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return 'Επιλέξτε τιμή σε βήματα των $step.';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return 'Επιλέξτε τιμή από $low έως $high.';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'Η μικρότερη εντολή εδώ είναι $count μερίδια.';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '$count μερίδια σε ανοιχτές εντολές';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return 'Μόνο $count μερίδια είναι ελεύθερα για πώληση. Τα υπόλοιπα είναι στις ανοιχτές εντολές σας.';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'Ακύρωση όλων των εντολών;';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Αυτό αφαιρεί $count ανοιχτές εντολές:',
+      one: 'Αυτό αφαιρεί 1 ανοιχτή εντολή:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => 'Διατήρηση εντολών';
+
+  @override
+  String get betOrderTypeRow => 'Τύπος εντολής';
+
+  @override
+  String get betReservedRow => 'Δεσμευμένα';
+
+  @override
   String get betProceedsToPredictions => 'Στις Προβλέψεις';
 
   @override
@@ -7072,7 +7380,7 @@ class AppLocalizationsEl extends AppLocalizations {
       'Διάλεξε τι καταλήγει στον λογαριασμό εξόδων σου.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Στο υπόλοιπό σου σε Δολάρια';
 
   @override
   String get moveConversionOngoing => 'Μετατροπή σε εξέλιξη';
@@ -7764,7 +8072,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Επιβεβαίωσε για να επαναφέρεις το $wallet.';
+    return 'Επιβεβαίωσε για να ανοίξεις το $wallet.';
   }
 
   @override
@@ -10825,76 +11133,92 @@ class AppLocalizationsEl extends AppLocalizations {
   String get bragAboutIt => 'Κάνε φιγούρα';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub =>
+      'Στείλε την αγορά ή καμάρωσε το αποτέλεσμά σου';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Επανάφερε τον λογαριασμό σου';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Βάλε ποσό';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Μείωσε το ποσό';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Αύξησε το ποσό';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Πρόσθεσε παραλήπτη';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Διάλεξε δίκτυο';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Διάλεξε νόμισμα';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Επικόλλησε διεύθυνση';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Έλεγξε τη διεύθυνση';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Τσέκαρε το κουτί για να συνεχίσεις';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Βάλε το 6ψήφιο PIN σου';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Βάλε ξανά το PIN';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedPinCreate => 'Δημιούργησε';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedName => 'Βάλε όνομα';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedCode => 'Βάλε κωδικό';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPhrase => 'Βάλε τις 12 λέξεις σου';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get passkeyChoiceHaveWallet => 'Έχω ήδη πορτοφόλι';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get startLogIn => 'Σύνδεση';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInChoiceDescription => 'Διάλεξε πώς ανοίγεις το πορτοφόλι σου.';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get logInWithWords => 'Χρησιμοποίησε τις 12 λέξεις σου';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedPublicKey => 'Επικόλλησε δημόσιο κλειδί';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedNote => 'Γράψε σημείωση';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedFee => 'Διάλεξε χρέωση';
+
+  @override
+  String get barNeedPrice => 'Λήψη τιμής…';
+
+  @override
+  String get barNeedOption => 'Διάλεξε επιλογή';
+
+  @override
+  String get barNeedWallet => 'Διάλεξε πορτοφόλι';
+
+  @override
+  String get barNeedCheckAmount => 'Έλεγξε το ποσό';
+
+  @override
+  String get barNeedWait => 'Μια στιγμή…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -11080,7 +11404,7 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Σύνολο επενδύσεων';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11089,22 +11413,22 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount επιστρέφουν από $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount μη διαθέσιμα μέχρι να ολοκληρωθεί η εξισορρόπηση';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Εισερχόμενα $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Πρόσθεσε $amount στα Δολάρια';
   }
 
   @override
@@ -11160,7 +11484,7 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Χρέωση μεταφοράς';
 
   @override
   String get slipMoveFromDollars => 'Μεταφορά από Δολάρια';
@@ -11175,7 +11499,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get slipMoveFromPredictions => 'Μεταφορά από Προβλέψεις';
 
   @override
-  String get addMoneyToInvestments => 'Προσθήκη χρημάτων στα Investments';
+  String get addMoneyToInvestments => 'Προσθήκη χρημάτων στα Δολάρια';
 
   @override
   String get depositFromSpendingWallet => 'Το πορτοφόλι εξόδων σας';
@@ -11259,7 +11583,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Προσθήκη $amount στα Investments';
+    return 'Προσθήκη $amount στα Δολάρια';
   }
 
   @override
@@ -11284,12 +11608,12 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'Τα $amount σου είναι στα Investments. Πάτησε για τοποθέτηση.';
+    return 'Τα $amount σου είναι στα Δολάρια. Πάτησε για τοποθέτηση.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Η προσθήκη στα Investments δεν ολοκληρώθηκε. Τα bitcoin σου επιστρέφουν.';
+      'Η προσθήκη στα Δολάρια δεν ολοκληρώθηκε. Τα bitcoin σου επιστρέφουν.';
 
   @override
   String get slipFundingPriceMoved => 'Η τιμή άλλαξε πολύ γρήγορα.';
@@ -11325,7 +11649,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'Τα $amount σου είναι στα Investments. Πάτησε για προσθήκη περιθωρίου.';
+    return 'Τα $amount σου είναι στα Δολάρια. Πάτησε για προσθήκη περιθωρίου.';
   }
 
   @override
@@ -11583,6 +11907,9 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get balanceChartEmptyDollars =>
       'Το υπόλοιπό σας στον χρόνο θα εμφανίζεται εδώ μόλις έχετε δολάρια';
+
+  @override
+  String get chartPeriodPastDay => 'Τελευταία ημέρα';
 
   @override
   String get chartPeriodPastWeek => 'Τελευταία εβδομάδα';
@@ -11848,7 +12175,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Δεν υπάρχουν ακόμα κέρδη';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Ανά πλατφόρμα';
 
   @override
   String get portfolioPnlAllVenues => 'Όλα';
@@ -11900,6 +12227,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get portfolioBrowseInvesting => 'Εξερεύνησε τις Επενδύσεις';
 
   @override
+  String get dollarsStartInvesting => 'Ξεκίνα να επενδύεις';
+
+  @override
   String get activityFilterTrades => 'Συναλλαγές';
 
   @override
@@ -11919,18 +12249,18 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Πραγματοποιημένα συνολικά';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Μη πραγματοποιημένα συνολικά';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Επενδυμένα στο $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Ποσοστό επιτυχίας';
 
   @override
   String get portfolioAllTime => 'Όλο το διάστημα';
@@ -12110,6 +12440,28 @@ class AppLocalizationsEl extends AppLocalizations {
   String get shareLater => 'Αργότερα';
 
   @override
+  String get storageWarningBackupTitle => 'Γράψε τις 12 λέξεις σου';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Αυτό το πορτοφόλι βρίσκεται σε αυτό το πρόγραμμα περιήγησης. Το πρόγραμμα περιήγησης μπορεί να διαγράψει τα δεδομένα ενός ιστότοπου αν δεν τον ανοίξεις για 7 ημέρες. Οι 12 λέξεις σου είναι ο μόνος τρόπος να το πάρεις πίσω.';
+
+  @override
+  String get storageWarningHomeScreenTitle =>
+      'Πρόσθεσε το Kute στην οθόνη Αφετηρίας';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'Στην οθόνη Αφετηρίας, το Kute κρατά τα δεδομένα του ακόμη κι αν δεν το ανοίγεις για λίγο καιρό. Άνοιξε το μενού Κοινοποίηση και επίλεξε Προσθήκη στην οθόνη Αφετηρίας. Εκεί το Kute ξεκινά άδειο: πάτησε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
+
+  @override
+  String get storageWarningDockTitle => 'Πρόσθεσε το Kute στο Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Στο Safari επίλεξε Αρχείο και μετά Προσθήκη στο Dock. Το Kute τότε ανοίγει από το Dock ως ξεχωριστή εφαρμογή, χωριστά από το Safari. Ξεκινά άδειο: επίλεξε Σύνδεση και πληκτρολόγησε τις 12 λέξεις σου.';
+
+  @override
   String get shareSendFailed =>
       'Η αποστολή απέτυχε. Το Kute θα ρωτήσει ξανά την επόμενη φορά που θα ανοίξει.';
 
@@ -12210,9 +12562,6 @@ class AppLocalizationsEl extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => 'Όνομα ή διεύθυνση κρύπτο';
 
   @override
-  String get shareGetKuteLine => 'Μπες κι εσύ στη δράση στο getkute.com';
-
-  @override
   String get sendMoveToYourDollars => 'Μεταφορά στα Δολάριά σου';
 
   @override
@@ -12247,7 +12596,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get sendToAFriendSub => 'Το εισπράττουν με το Kute, χωρίς πορτοφόλι';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Στείλε δολάρια σε φίλο';
 
   @override
   String get sendSomeoneElse => 'Κάποιος άλλος';
@@ -12267,21 +12616,22 @@ class AppLocalizationsEl extends AppLocalizations {
   String get sendContactsSearchHint => 'Αναζήτηση επαφών';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Δες τις επαφές σου';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub =>
+      'Στείλε σε φίλους από τις επαφές του τηλεφώνου σου';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Στείλε σύνδεσμο στο $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'Στο Kute';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Διεύθυνση Lightning';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Από το Bitcoin σου';
@@ -12345,7 +12695,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get predictionsChance => 'πιθανότητα';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Σύντομα';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12355,62 +12705,64 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Αυτή η διαχείριση κωδικών δεν μπορεί να κρατήσει το πορτοφόλι σου στο Kute';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Δεν υποστηρίζει το κλειδί που χρειάζεται το Kute, οπότε δεν δημιουργήθηκε τίποτα.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Χρήση Apple Συνθηματικά';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Χρήση Διαχείρισης κωδικών πρόσβασης Google';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords =>
+      'Διάλεξε Συνθηματικά όταν σου ζητηθεί';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Διάλεξε Διαχείριση κωδικών πρόσβασης Google όταν σου ζητηθεί';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead =>
+      'Χρήση φράσης ανάκτησης αντί γι\' αυτό';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Δοκίμασε ξανά';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Αυτή η διαχείριση κωδικών δεν επέστρεψε το κλειδί σου για το Kute';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Δεν άλλαξε τίποτα. Δοκίμασε ξανά και διάλεξε τη διαχείριση κωδικών που έχει το passkey σου για το Kute.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Δεν υποστηρίζει το κλειδί που χρειάζεται το Kute για να ανοίξει το πορτοφόλι σου. Κάνε επαναφορά με τη φράση ανάκτησης.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase => 'Επαναφορά με τη φράση ανάκτησης';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => 'Λειτουργεί με Apple Συνθηματικά';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Λειτουργεί με τη Διαχείριση κωδικών πρόσβασης Google';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Αποστολή σε';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Αλλαγή';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Άλλες επαφές';
 
   @override
   String get chartSheetTitle => 'Γράφημα';
@@ -12554,7 +12906,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Διαπραγματεύεται στο $venue · $kind';
   }
 
   @override
@@ -12564,53 +12916,55 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind που διαπραγματεύεται στο $venue μέσω Hyperliquid.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind που διαπραγματεύεται στο Hyperliquid.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp => 'ένα perpetual σε κρυπτοτοken';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'ένα perpetual συνδεδεμένο με μετοχή';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'ένα perpetual συνδεδεμένο με εμπόρευμα';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'ένα perpetual συνδεδεμένο με δείκτη';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'ένα perpetual σε ζεύγος νομισμάτων';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'ένα perpetual σε ιδιωτική εταιρεία πριν από την IPO της';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'ένα perpetual σε επιτόκιο';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'ένα perpetual';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'ένα spot token';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'ένα spot token που ακολουθεί μια μετοχή';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot =>
+      'ένα spot token που ακολουθεί ένα εμπόρευμα';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'ένα spot token που ακολουθεί έναν δείκτη';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Τι έγινε εδώ;';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12686,19 +13040,19 @@ class AppLocalizationsEl extends AppLocalizations {
   String get receiptEdgeOpened => 'Μέσα. Τώρα είναι σειρά της αγοράς.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Αποτέλεσμα';
 
   @override
-  String get categoryFilterPrompt => 'Filter';
+  String get categoryFilterPrompt => 'Φίλτρο';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Πληρώθηκε από $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Πληρώθηκε από $first και $second';
   }
 
   @override
@@ -12713,14 +13067,14 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset Πάνω ή Κάτω · $minutesλ';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Συχνές';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Όλες οι επαφές';
 
   @override
   String get shareCardReadyTitle => 'Η κάρτα σου είναι έτοιμη';
@@ -14038,21 +14392,21 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Πρόσφατα';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Παλαιότερα';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return 'Προηγείται: $leader · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'πάνω από τον στόχο';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'κάτω από τον στόχο';
 
   @override
   String get sendAPrediction => 'Στείλε μια πρόβλεψη';
@@ -14649,4 +15003,261 @@ class AppLocalizationsEl extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => 'Το take-profit δεν τοποθετήθηκε.';
+
+  @override
+  String get hlAdvSlNotPlaced => 'Το stop-loss δεν τοποθετήθηκε.';
+
+  @override
+  String get hlAdvTpSlNotPlaced =>
+      'Το take-profit και το stop-loss δεν τοποθετήθηκαν.';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return 'Τοποθετήθηκαν μόνο $placed από $total εντολές.';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => 'Η εντολή εκτελέστηκε εν μέρει';
+
+  @override
+  String get hlAdvStillOpen => 'Ακόμη ανοιχτή';
+
+  @override
+  String get hlAdvRestStillOpen =>
+      'Το υπόλοιπο της εντολής είναι ακόμη ανοιχτό.';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'Μια εντολή TWAP χρειάζεται τουλάχιστον $amount.';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'Η εντολή TWAP εκτελείται για $minutes λεπ.';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'Η κλιμάκωση δέχεται από $min έως $max εντολές.';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice =>
+      'Η τιμή έναρξης και λήξης πρέπει να διαφέρουν.';
+
+  @override
+  String get hlAdvScaleBelowPrice =>
+      'Και οι δύο τιμές πρέπει να είναι κάτω από την τρέχουσα τιμή.';
+
+  @override
+  String get hlAdvScaleAbovePrice =>
+      'Και οι δύο τιμές πρέπει να είναι πάνω από την τρέχουσα τιμή.';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'Αυτό το stop-loss είναι πέρα από την εκτιμώμενη τιμή ρευστοποίησης, οπότε η θέση μπορεί να ρευστοποιηθεί πρώτα.';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      'Η εντολή εκτελέστηκε, αλλά το trailing stop δεν τοποθετήθηκε επειδή δεν εγκρίθηκε.';
+
+  @override
+  String get getAppBannerTitle => 'Κατέβασε την εφαρμογή Kute';
+
+  @override
+  String get getAppBannerSubtitle => 'Διαθέσιμη για iPhone και Android';
+
+  @override
+  String get chartPriceScale => 'Κλίμακα τιμών';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'Αυτή η σελίδα είναι ανοιχτή μέσα σε άλλη εφαρμογή. Για Face ID και για να κρατήσετε το πορτοφόλι σας, ανοίξτε τη στο Safari.';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'Αυτή η σελίδα είναι ανοιχτή μέσα σε άλλη εφαρμογή. Για να χρησιμοποιήσετε κλειδί πρόσβασης και να κρατήσετε το πορτοφόλι σας, ανοίξτε τη στο Chrome.';
+
+  @override
+  String get shareOpenInAppBody => 'Έχετε την εφαρμογή Kute; Ανοίξτε το εκεί.';
+
+  @override
+  String get shareOpenInApp => 'Άνοιγμα στην εφαρμογή';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'Το κλείσιμο με Ledger δεν ακυρώνει τις εντολές stop και take profit της θέσης: κάθε ακύρωση χρειάζεται το Ledger σας. Ακυρώστε τις στις Εντολές, ώστε να μην κλείσουν νέα θέση.';
+
+  @override
+  String get maxChoiceDollars => 'Δολάρια';
+
+  @override
+  String get maxChoiceWallet => 'Δολάρια και Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Τα Bitcoin σας ανταλλάσσονται σε δολάρια για αυτήν την εντολή.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Βρήκαμε το πορτοφόλι σου';
+
+  @override
+  String get passkeyFoundTitleMany => 'Βρήκαμε τα πορτοφόλια σου';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Είναι αποθηκευμένο με $method. Επανάφερέ το ή δημιούργησε νέο πορτοφόλι.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'Είναι αποθηκευμένα με $method. Επανάφερε ένα ή δημιούργησε νέο πορτοφόλι.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Επαναφορά';
+
+  @override
+  String get passkeyFoundCreateNew => 'Δημιουργία νέου πορτοφολιού';
+
+  @override
+  String get passkeyFoundFindOlder => 'Εύρεση παλαιότερων πορτοφολιών';
+
+  @override
+  String get passkeyFoundFindNewer => 'Εύρεση νεότερων πορτοφολιών';
+
+  @override
+  String get passkeyReadyTitle => 'Δημιούργησε το πορτοφόλι σου';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return 'Το $method είναι έτοιμο. Να δημιουργηθεί το πορτοφόλι σου με αυτό;';
+  }
+
+  @override
+  String get orderWaiting => 'Σε αναμονή';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stop $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Αγορά $outcome · στα $price ή λιγότερο';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Πώληση $outcome · στα $price ή περισσότερο';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Τώρα $now · εκτελείται στα $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Εκτελείται στα $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'αγορά στα $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'πώληση στα $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Τώρα $now · $percent πάνω από την τιμή σου';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Τώρα $now · $percent κάτω από την τιμή σου';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Τώρα $now · στην τιμή σου';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return 'Πέρασε το $percent%';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Η τιμή σου';
+
+  @override
+  String get orderScreenNow => 'Τώρα';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent πάνω';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent κάτω';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Εκτελέστηκε μέχρι τώρα';
+
+  @override
+  String get orderScreenChangePrice => 'Αλλαγή τιμής';
+
+  @override
+  String get orderScreenChangePriceSub =>
+      'Σύρε τη γραμμή της τιμής σου στο γράφημα';
+
+  @override
+  String get orderScreenCancel => 'Ακύρωση εντολής';
+
+  @override
+  String get orderScreenEnded => 'Δεν είναι πια σε αναμονή';
+
+  @override
+  String get webMovedTitle => 'Το Kute Money μετακόμισε';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Το Kute Money βρίσκεται τώρα στο $address. Συνδέσου εκεί με $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Το Kute Money βρίσκεται τώρα στο $address. Γράψε τις 12 λέξεις σου και μετά συνδέσου εκεί με αυτές.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Άνοιγμα $address';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Η σύνδεσή σου αποθηκεύεται ως κλειδί πρόσβασης από το πρόγραμμα περιήγησης ή τη διαχείριση κωδικών σου. Κράτα αυτό το κλειδί πρόσβασης και θα μπορείς πάντα να μπεις ξανά.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Χρήση του κλειδιού πρόσβασης';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Το Kute δεν μπόρεσε να επαναφέρει αυτό το πορτοφόλι με το κλειδί πρόσβασής σου. Δοκίμασε ξανά.';
 }

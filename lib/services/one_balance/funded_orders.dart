@@ -8,7 +8,9 @@
 // action instead of the plumbing; the slips read it to know a Bitcoin
 // leg they started is still on its way (even after a restart), and to
 // say "Your $X is in Investments. Tap to place." when a chain stopped
-// with the money in Dollars.
+// with the money in Dollars. A stop names a place only for money the run
+// really put there, with that amount ([FundedOrderRecord.movedUsd], 8
+// December 2026); a late leg restates it ([FundedOrdersNotifier.restateStop]).
 //
 // Persisted in the `settings` box (JSON, like `MultiSourceMoveStore`), so
 // a restart keeps the rows' meaning. A record a previous process left
@@ -160,6 +162,7 @@ class FundedOrderRecord {
     this.reason,
     this.stoppedAt,
     this.moneyAt,
+    this.movedUsd,
     this.message,
     this.cleared = false,
     this.steps = MoneyStepGraph.empty,
@@ -195,8 +198,15 @@ class FundedOrderRecord {
   /// stopped with nothing to show (replaced by a newer one).
   final FundedOrderStage? stoppedAt;
 
-  /// Where the money is now that it stopped.
+  /// Where the money is now that it stopped. Null when nothing of the
+  /// order's had moved (its money is wherever it was).
   final FundedMoneyAt? moneyAt;
+
+  /// How much of the order's money is at [moneyAt], when the chain that
+  /// stopped knows it is not the whole order's (a leg went and another
+  /// was refused, 8 December 2026): the amount the slip names there. Null:
+  /// the order's own amount, as before.
+  final double? movedUsd;
 
   /// What the venue or the rail said, in the person's language, when it
   /// stopped (shown on the slip, never tracked).
@@ -248,6 +258,7 @@ class FundedOrderRecord {
     String? reason,
     FundedOrderStage? stoppedAt,
     FundedMoneyAt? moneyAt,
+    double? movedUsd,
     String? message,
     bool? cleared,
     MoneyStepGraph? steps,
@@ -266,6 +277,7 @@ class FundedOrderRecord {
         reason: reason ?? this.reason,
         stoppedAt: stoppedAt ?? this.stoppedAt,
         moneyAt: moneyAt ?? this.moneyAt,
+        movedUsd: movedUsd ?? this.movedUsd,
         message: message ?? this.message,
         cleared: cleared ?? this.cleared,
         steps: steps ?? this.steps,
@@ -285,6 +297,7 @@ class FundedOrderRecord {
         if (reason != null) 'reason': reason,
         if (stoppedAt != null) 'stoppedAt': stoppedAt!.name,
         if (moneyAt != null) 'moneyAt': moneyAt!.name,
+        if (movedUsd != null) 'movedUsd': movedUsd,
         if (message != null) 'message': message,
         if (cleared) 'cleared': true,
         if (!steps.isEmpty) 'steps': steps.toJson(),
@@ -308,6 +321,7 @@ class FundedOrderRecord {
           }
         : const {};
     final add = v['addUsd'];
+    final moved = v['movedUsd'];
     return FundedOrderRecord(
       id: id,
       label: label,
@@ -324,6 +338,7 @@ class FundedOrderRecord {
           .firstOrNull,
       moneyAt:
           FundedMoneyAt.values.where((e) => e.name == v['moneyAt']).firstOrNull,
+      movedUsd: moved is num && moved > 0 ? moved.toDouble() : null,
       message: v['message'] is String ? v['message'] as String : null,
       cleared: v['cleared'] == true,
       steps: MoneyStepGraph.fromJson(v['steps']),
@@ -606,6 +621,7 @@ class FundedOrdersNotifier extends Notifier<List<FundedOrderRecord>> {
     required FundedOrderStage stage,
     required String reason,
     FundedMoneyAt? moneyAt,
+    double? movedUsd,
     String? message,
   }) =>
       update(id, (r) {
@@ -616,8 +632,27 @@ class FundedOrdersNotifier extends Notifier<List<FundedOrderRecord>> {
           slow: false,
           stoppedAt: r.stage,
           moneyAt: moneyAt,
+          movedUsd: movedUsd,
           message: message,
         );
+      });
+
+  /// What [id]'s stop says about its money, corrected once a leg that was
+  /// still being sent when it stopped is known to have gone: where the
+  /// money is and how much. Only for a record already stopped; its stage
+  /// and reason are set with it ([stage], [reason]: what the stop would
+  /// have said had the leg been known).
+  void restateStop(
+    String id, {
+    required FundedOrderStage stage,
+    required String reason,
+    required FundedMoneyAt moneyAt,
+    double? movedUsd,
+  }) =>
+      update(id, (r) {
+        if (r.stage.active || r.stage == FundedOrderStage.done) return r;
+        return r.copyWith(
+            stage: stage, reason: reason, moneyAt: moneyAt, movedUsd: movedUsd);
       });
 
   /// The person acted on [id]'s stop (tried again, or it no longer

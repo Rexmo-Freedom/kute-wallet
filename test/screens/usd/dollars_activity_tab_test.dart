@@ -13,7 +13,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/models/hyperliquid_market.dart'
-    show HlFill, HlPerpPosition;
+    show HlFill, HlOpenOrder, HlPerpPosition;
 import 'package:kute/models/hyperliquid_model.dart' show HyperliquidCandle;
 import 'package:kute/providers/hyperliquid_live_prices_provider.dart';
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
@@ -37,6 +37,8 @@ import 'package:kute/screens/shared/kute_bar_context.dart'
     show kuteBarContextProvider, kuteBarTop;
 import 'package:kute/screens/shared/no_activity_state.dart';
 import 'package:kute/screens/shared/open_once.dart';
+import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
+    show DollarsChartSwitch, DollarsDeskChart;
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show RollingFigure;
 import 'package:kute/screens/usd/usd_account_screen.dart';
@@ -190,9 +192,20 @@ void main() {
     final pnl = find.byKey(const ValueKey('dollars-pnl-strip'));
     expect(pnl, findsOneWidget);
     expect(tester.getTopLeft(pnl).dy, greaterThan(tester.getBottomLeft(squares).dy));
+    // Its name is the switch's picked pill (8 December 2026: "Balance" |
+    // "Open profits" where the account has a dollars history, as here).
+    expect(find.byKey(const ValueKey('dollars-pnl-label')), findsNothing);
     expect(
-        tester.widget<Text>(find.byKey(const ValueKey('dollars-pnl-label'))).data,
-        'Open profits');
+        tester
+            .widget<DollarsChartSwitch>(
+                find.byKey(const ValueKey('dollars-pnl-switch')))
+            .shown,
+        DollarsDeskChart.openProfits);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('dollars-pnl-switch')),
+            matching: find.text('Open profits')),
+        findsOneWidget);
     expect(find.text('Profits'), findsNothing);
     expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
@@ -365,9 +378,20 @@ void main() {
     }
     final strip = find.byKey(const ValueKey('dollars-pnl-strip'));
     expect(strip, findsOneWidget);
+    // Its name is the switch's picked pill (8 December 2026: "Balance" |
+    // "Open profits" where the account has a dollars history, as here).
+    expect(find.byKey(const ValueKey('dollars-pnl-label')), findsNothing);
     expect(
-        tester.widget<Text>(find.byKey(const ValueKey('dollars-pnl-label'))).data,
-        'Open profits');
+        tester
+            .widget<DollarsChartSwitch>(
+                find.byKey(const ValueKey('dollars-pnl-switch')))
+            .shown,
+        DollarsDeskChart.openProfits);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('dollars-pnl-switch')),
+            matching: find.text('Open profits')),
+        findsOneWidget);
     expect(
         tester
             .widget<RollingNumberText>(
@@ -428,32 +452,33 @@ void main() {
         find.descendant(of: squares, matching: find.byKey(ValueKey(key)));
 
     testWidgets(
-        'one position: the full-width compact card, the logo left and the '
-        'value with its P&L at the end; no square', (tester) async {
+        'one position: the full-width lone card (founder, 1 December '
+        '2026), the logo left and the value with its P&L at the end of its '
+        'header; no square, no compact wide card', (tester) async {
       await mount(tester, 1);
       expect(inSquares('portfolio-square'), findsNothing);
-      final wide = inSquares('portfolio-wide');
-      expect(wide, findsOneWidget);
+      expect(inSquares('portfolio-wide'), findsNothing);
+      final lone = inSquares('portfolio-lone');
+      expect(lone, findsOneWidget);
       final list =
           tester.getRect(find.byKey(const ValueKey('dollars-activity-list')));
-      final card = tester.getRect(wide);
+      final card = tester.getRect(lone);
       expect(list.width - card.width, moreOrLessEquals(32.w, epsilon: 0.5));
-      // Compact: well under a square's height.
-      expect(card.height, lessThan(110.h));
-      // The name on the left, the value toward the end.
+      // The name on the left, the value toward the end, on one header.
       final title = tester.getRect(find.descendant(
-          of: wide, matching: find.byKey(const ValueKey('portfolio-row-title'))));
+          of: lone, matching: find.byKey(const ValueKey('portfolio-row-title'))));
       final value = tester.getRect(find.descendant(
-          of: wide, matching: find.byKey(const ValueKey('portfolio-row-value'))));
+          of: lone, matching: find.byKey(const ValueKey('portfolio-row-value'))));
       expect(value.left, greaterThan(title.left));
-      expect(value.center.dy, moreOrLessEquals(card.center.dy, epsilon: 6));
+      expect(value.top, lessThan(title.bottom));
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
 
     testWidgets(
         'three: the two biggest squares side by side, the third the '
-        'full-width card under them, never a lone half square',
+        'full-width lone card under them (founder, 1 December 2026: "the '
+        '3rd one is bad also"), never a lone half square',
         (tester) async {
       await mount(tester, 3);
       final cells = inSquares('portfolio-square');
@@ -461,7 +486,8 @@ void main() {
       final a = tester.getRect(cells.at(0));
       final b = tester.getRect(cells.at(1));
       expect(a.top, moreOrLessEquals(b.top, epsilon: 0.5));
-      final wide = tester.getRect(inSquares('portfolio-wide'));
+      expect(inSquares('portfolio-wide'), findsNothing);
+      final wide = tester.getRect(inSquares('portfolio-lone'));
       expect(wide.top, moreOrLessEquals(a.bottom + 10.w, epsilon: 0.5));
       expect(wide.left, moreOrLessEquals(a.left, epsilon: 0.5));
       expect(wide.right, moreOrLessEquals(b.right, epsilon: 0.5));
@@ -474,7 +500,7 @@ void main() {
       expect(rows, ['hl-BTC', 'hl-ETH', 'hl-SOL']);
       expect(
           find.descendant(
-              of: inSquares('portfolio-wide'),
+              of: inSquares('portfolio-lone'),
               matching: find.byType(HlPositionRow)),
           findsNothing,
           reason: 'the card is drawn by the row itself');
@@ -487,15 +513,16 @@ void main() {
       await mount(tester, 5);
       expect(inSquares('portfolio-square'), findsNWidgets(4));
       expect(inSquares('portfolio-wide'), findsNothing);
+      expect(inSquares('portfolio-lone'), findsNothing);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
   });
 
   testWidgets(
-      'an open-position square says what it is winning in money: "▲ \$0.61" '
-      'over "5.4%" in the corner, the value the big number (founder, 6 '
-      'November 2026)', (tester) async {
+      'an open position says what it is winning in money: "▲ \$0.61 · '
+      '5.4%" (the lone card, founder 1 December 2026), the value beside it '
+      '(founder, 6 November 2026)', (tester) async {
     await pumpInvestments(tester, child: _onOverview, overrides: [
       hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
           const HyperliquidTradingState(isInitialized: true, positions: [
@@ -518,8 +545,8 @@ void main() {
         .widget<RollingFigure>(find.descendant(
             of: squares, matching: find.byKey(ValueKey(key))))
         .text;
-    expect(figure('portfolio-row-pnl-usd'), r'▲ $0.61');
-    expect(figure('portfolio-row-pnl'), '5.4%');
+    // One alone: the lone card writes the money and its % on one line.
+    expect(figure('portfolio-row-pnl'), r'▲ $0.61 · 5.4%');
     expect(figure('portfolio-row-value'), r'$11.91');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
@@ -527,5 +554,63 @@ void main() {
 
   test('the bar sends the key the Portfolio button sent', () {
     expect(UsdAccountActionBar.portfolioActionId, 'portfolio');
+  });
+
+  group('waiting orders on the Overview (founder, 1 December 2026)', () {
+    const limit = HlOpenOrder(
+        coin: 'BTC',
+        oid: 7,
+        isBuy: true,
+        limitPx: 90000,
+        sz: 0.01,
+        origSz: 0.01,
+        timestamp: 1,
+        cloid: null,
+        reduceOnly: false,
+        orderType: 'Limit',
+        isTrigger: false,
+        triggerPx: null);
+    List<Override> waitingOnly() => [
+          hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(
+              const HyperliquidTradingState(
+                  isInitialized: true, openOrders: [limit]))),
+          hyperliquidLivePricesProvider.overrideWith(_LivePrices.new),
+        ];
+
+    testWidgets('only a waiting order: "Waiting" over its card, no "Open '
+        'positions" heading over nothing, no empty state', (tester) async {
+      await pumpInvestments(tester,
+          child: _onOverview,
+          size: const Size(390, 1400),
+          overrides: waitingOnly());
+      expect(find.byKey(const ValueKey('dollars-activity-waiting-heading')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
+          findsNothing);
+      expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+
+    testWidgets('wide, stacked (the hero over the positions): no "Open '
+        'positions" heading over waiting orders alone', (tester) async {
+      // A window where the hero does not fit beside the column.
+      var width = 900.0;
+      while (dollarsOverviewSplits(width) && width < 1400) {
+        width += 1;
+      }
+      expect(dollarsOverviewSplits(width), isFalse);
+      await pumpInvestments(tester,
+          child: const Scaffold(body: DollarsActivityTab(wide: true)),
+          size: Size(width, 1600),
+          overrides: waitingOnly());
+      expect(find.byKey(const ValueKey('dollars-activity-waiting-heading')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('dollars-activity-positions-heading')),
+          findsNothing);
+      expect(find.byKey(const ValueKey('dollars-activity-loading')),
+          findsNothing);
+      await unmountInvestments(tester);
+    });
   });
 }

@@ -32,6 +32,21 @@ String kuteChartDay(DateTime t, String? locale) =>
 String kuteChartDayTime(DateTime t, String? locale) =>
     DateFormat.MMMd(locale).add_Hm().format(t);
 
+/// A candle's moment on a crosshair or scrub card. A daily or longer
+/// candle is its day with the year and no time of day ("Oct 10, 2019"; a
+/// weekly candle read "Oct 10 01:00", founder, 1 December 2026: "the
+/// tooltip not showing the year on large timeframes"). A shorter candle
+/// is its day and time, with the year when it is not this year
+/// ("Oct 10, 2025 14:30").
+String kuteChartCandleMoment(DateTime t, Duration candle, String? locale,
+    {DateTime? now}) {
+  if (candle >= const Duration(hours: 23)) return kuteChartDay(t, locale);
+  if (t.year != (now ?? DateTime.now()).year) {
+    return DateFormat.yMMMd(locale).add_Hm().format(t);
+  }
+  return kuteChartDayTime(t, locale);
+}
+
 /// The time of day alone: "14:30".
 String kuteChartClock(DateTime t, String? locale) =>
     DateFormat.Hm(locale).format(t);

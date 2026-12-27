@@ -31,13 +31,10 @@
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kute/providers/settings_provider.dart' show settingsProvider;
-import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
-    show pickSpendingWallet;
 import 'package:kute/services/one_balance/bitcoin_to_dollars_leg.dart'
     show BitcoinLegRules;
 import 'package:kute/services/one_balance/investments_spendable.dart'
-    show venueCashLastReadProvider, venueCashSeedProvider;
+    show venueCashKnownNow;
 import 'package:kute/services/one_balance/one_balance_state.dart';
 import 'package:kute/services/one_balance/order_funding.dart'
     show planOrderSources;
@@ -223,15 +220,13 @@ double? bitcoinSpreadFrom(
 }
 
 /// The venues' free cash as the app last read it (the engine's last
-/// read for the spending wallet, else the one-balance seed). Never reads
+/// read for the spending wallet, else the one-balance seed), less what
+/// accepted orders hold of it now ([venueCashKnownNow]). Never reads
 /// anything new.
 List<VenueCashCandidate> venueCashCandidatesNow(
     T Function<T>(ProviderListenable<T> provider) read) {
   try {
-    final walletId = pickSpendingWallet(read(settingsProvider))?.id;
-    final last = read(venueCashLastReadProvider);
-    if (last != null && last.walletId == walletId) return last.candidates;
-    return read(venueCashSeedProvider);
+    return venueCashKnownNow(read);
   } catch (_) {
     return const [];
   }

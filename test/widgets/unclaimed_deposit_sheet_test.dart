@@ -174,8 +174,7 @@ void main() {
       breez.DepositClaimError.maxDepositClaimFeeExceeded(
           tx: 'ab' * 32,
           vout: 1,
-          requiredFeeSats: BigInt.from(fee),
-          requiredFeeRateSatPerVbyte: BigInt.from(fee ~/ 99));
+          requiredFeeSats: BigInt.from(fee));
 
   setUp(() {
     actions = _Actions();

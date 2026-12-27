@@ -5,6 +5,7 @@
 // magnifier at the same visual size. Never a plus, and a tap opens the unified
 // search sheet scoped to the host.
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -150,12 +151,12 @@ void main() {
         actions: [
           KuteDockAction(
               label: 'Receive',
-              icon: Icons.south_west_rounded,
+              icon: BootstrapIcons.arrow_down_left,
               trackingId: 'receive',
               onTap: () {}),
           KuteDockAction(
               label: 'Send',
-              icon: Icons.north_east_rounded,
+              icon: BootstrapIcons.arrow_up_right,
               trackingId: 'send',
               onTap: () {}),
         ],
@@ -378,9 +379,9 @@ void main() {
         ['buy_dollars', 'swap', 'receive', 'send']);
     expect(actions.map((a) => a.icon), [
       Icons.attach_money_rounded,
-      Icons.swap_horiz_rounded,
-      Icons.south_west_rounded,
-      Icons.north_east_rounded
+      BootstrapIcons.arrow_left_right,
+      BootstrapIcons.arrow_down_left,
+      BootstrapIcons.arrow_up_right
     ]);
     // Buy dollars first and solid (founder, 2 November 2026), the rest
     // outlined.
@@ -450,7 +451,6 @@ void main() {
     debugMoneyMovementSheetOpener = (_, request) => opened.add(request);
     addTearDown(() => debugMoneyMovementSheetOpener = null);
     await _pump(tester, const UsdAccountActionRow());
-    expect(find.text('Swap'), findsNothing);
     await tester.tap(find.text('Move'));
     await tester.pump();
     final request = opened.single;
@@ -493,8 +493,8 @@ void main() {
       expect(lefts, [...lefts]..sort());
       expect(find.text('Move'), findsNothing);
       expect(find.text('Swap'), findsNothing);
-      expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
-      expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
+      expect(find.byIcon(BootstrapIcons.arrow_left_right), findsNothing);
+      expect(find.byIcon(Icons.crop_free_rounded), findsOneWidget);
       expect(actions[1].solid, isFalse);
       expect(actions[1].onTap, isNotNull);
 
@@ -555,7 +555,7 @@ void main() {
         expect(find.text('Scan'), findsOneWidget);
         expect(find.text('Move'), findsNothing);
         expect(find.text('Swap'), findsNothing);
-        expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
+        expect(find.byIcon(BootstrapIcons.arrow_left_right), findsNothing);
         expect(actions[1].onTap, isNotNull);
         expect(tester.takeException(), isNull);
       });
@@ -681,13 +681,13 @@ void main() {
             actions: [
               KuteDockAction(
                   label: 'Portfolio',
-                  icon: Icons.pie_chart_rounded,
+                  icon: BootstrapIcons.bar_chart,
                   trackingId: 'portfolio',
                   solid: true,
                   onTap: () {}),
               KuteDockAction(
                   label: 'Withdraw',
-                  icon: Icons.north_east_rounded,
+                  icon: BootstrapIcons.arrow_up_right,
                   trackingId: 'withdraw',
                   onTap: () {}),
             ],
@@ -710,7 +710,7 @@ void main() {
       expect(fill('Portfolio').borderRadius, AppRadius.buttonBorder);
       expect(tester.widget<Text>(find.text('Portfolio')).style!.color,
           context.ctaOnColor);
-      expect(tester.widget<Icon>(find.byIcon(Icons.pie_chart_rounded)).color,
+      expect(tester.widget<Icon>(find.byIcon(BootstrapIcons.bar_chart)).color,
           context.ctaOnColor);
       // Withdraw: unchanged neutral chrome.
       expect(fill('Withdraw').color,
@@ -718,7 +718,7 @@ void main() {
       expect(fill('Withdraw').border, isNotNull);
       expect(tester.widget<Text>(find.text('Withdraw')).style!.color,
           context.colors.textPrimary);
-      expect(tester.widget<Icon>(find.byIcon(Icons.north_east_rounded)).color,
+      expect(tester.widget<Icon>(find.byIcon(BootstrapIcons.arrow_up_right)).color,
           context.colors.textPrimary);
       // Same size either way.
       expect(tester.getSize(find.byWidget(box('Portfolio'))).height,
@@ -733,7 +733,7 @@ void main() {
         const KuteBottomActionBar(source: 'trading', actions: [
           KuteDockAction(
               label: 'Portfolio',
-              icon: Icons.pie_chart_rounded,
+              icon: BootstrapIcons.bar_chart,
               trackingId: 'portfolio',
               solid: true,
               onTap: null),
@@ -744,14 +744,14 @@ void main() {
     expect(opacity.opacity, 0.35);
   });
 
-  testWidgets('the venue dock leads with the pie-chart Portfolio, solid',
+  testWidgets('the venue dock leads with the bar-chart Portfolio, solid',
       (tester) async {
     for (final product in InvestmentsProduct.values) {
       await _pump(tester, InvestmentActionBar(product: product));
       final bar = tester
           .widget<KuteBottomActionBar>(find.byType(KuteBottomActionBar));
       expect(bar.actions.map((a) => a.trackingId), ['portfolio']);
-      expect(bar.actions.first.icon, Icons.pie_chart_rounded);
+      expect(bar.actions.first.icon, BootstrapIcons.bar_chart);
       expect(bar.actions.map((a) => a.solid), [true]);
       expect(find.byIcon(Icons.account_balance_wallet_rounded), findsNothing);
     }

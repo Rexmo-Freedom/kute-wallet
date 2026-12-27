@@ -76,6 +76,13 @@
 // (PortfolioSectionEmpty, portfolio_empty_state.dart: the hero Sal at 160,
 // "No open positions" and the tagline) with Browse Investing under it.
 //
+// Under each venue's positions on the Portfolio screen, its waiting orders
+// (founder, 1 December 2026; waiting_order_cards.dart): all of them, the
+// lone card's family, under a "Waiting" heading in the venue heading's
+// style; nothing without one. A venue with only waiting orders and nothing
+// open keeps the screen's rules (no group); its orders are on the
+// Overview and on P&L charts.
+//
 // Nothing shifts under a live price: every figure is tabular, no
 // AnimatedSize wraps a live value.
 //
@@ -99,6 +106,8 @@ import 'package:kute/screens/portfolio/components/position_rows.dart'
         kPortfolioRowGap,
         kPortfolioRowImage,
         kPortfolioSquareGap;
+import 'package:kute/screens/portfolio/components/waiting_order_cards.dart'
+    show WaitingOrdersSection;
 import 'package:kute/screens/shared/market_groups.dart' show marketGroupDivider;
 import 'package:kute/screens/shared/kute_motion.dart'
     show RollingFigure, kuteReduceMotion;
@@ -592,6 +601,21 @@ class _BalancesOverviewState extends State<BalancesOverview> {
                   if (shown.isNotEmpty) SizedBox(height: kPortfolioSquareGap.w),
                   _VenueCard(rows: const [], loading: false, fold: fold),
                 ],
+              
+                // The venue's waiting orders, all of them, under one small
+                // "Waiting" heading (founder, 1 December 2026;
+                // waiting_order_cards.dart); nothing without one.
+                WaitingOrdersSection(
+                  key: ValueKey('portfolio-balance-${category.name}-waiting'),
+                  investing: category == BalancesCategory.investing,
+                  predictions: category == BalancesCategory.predictions,
+                  surface: 'portfolio',
+                  top: kBalancesGroupGap.h,
+                  heading: (label) => Padding(
+                    padding: EdgeInsets.only(bottom: kBalancesTitleGap.h),
+                    child: _SharesVenueHeader(title: label),
+                  ),
+                ),
               ],
             ),
           ),

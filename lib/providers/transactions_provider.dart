@@ -53,6 +53,7 @@ import 'package:kute/services/transaction_cache_codec.dart';
 import 'package:kute/models/breez/deposit_update.dart';
 import 'package:kute/models/onchain_types.dart' as bdk;
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' as breez;
+import 'package:kute/services/pair_refs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RawTransactionData {
@@ -762,6 +763,8 @@ class TransactionNotifier extends StateNotifier<Transaction> {
         walletCategory: walletCategory,
         amountUsd: usdOf(amountSats),
         walletKind: walletKind,
+        // The payer's send_completed carries the same (Lightning only).
+        payRef: PairRefs.payRefOf(tx.details),
         purpose: deliveryLegs.contains(tx.id) ||
                 ownDeliveriesNow().containsKey(tx.id) ||
                 PolymarketSparkTxsService.isTagged(tx.id)
@@ -914,6 +917,7 @@ class TransactionNotifier extends StateNotifier<Transaction> {
         walletCategory: walletCategory,
         amountUsd: usdOf(tx.amountSats.abs()),
         walletKind: walletKind,
+        payRef: PairRefs.payRefOf(tx.details),
         // Orchestra funding sends (swap/venue deposit legs) are tagged at
         // send time; their flow's own events already count them.
         purpose: PolymarketSparkTxsService.isTagged(tx.id)

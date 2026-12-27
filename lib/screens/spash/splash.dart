@@ -14,6 +14,7 @@ import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
     show pickSpendingWallet;
 import 'package:kute/theme/app_theme.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,33 +26,20 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 class Splash extends ConsumerStatefulWidget {
   const Splash({super.key});
 
+  /// True once a splash route was built in this run: it takes the native
+  /// (or the page's own) splash down itself. A browser can also start on
+  /// another route (a reload on the unlock page, a link into the app);
+  /// main.dart takes the splash down then.
+  static bool handsOff = false;
+
   @override
   ConsumerState<Splash> createState() => _SplashState();
 }
 
-/// The 3D Sal's side on the splash, in logical pixels: the body framing
-/// at the size and place the NATIVE splash still (`lib/assets/sal/
-/// splash.png`, centred) draws him, so the first Flutter frame continues
-/// the still with no cut. Tune this with that image.
-///
-/// The arithmetic (31 October 2026). flutter_native_splash draws the
-/// 1024 px still at 1x = 256 logical points, centred on the full screen
-/// (iOS: `LaunchScreen.storyboard`, `contentMode="center"`, the image
-/// view pinned to the view's edges, LaunchImage.png 256/512/768 px at
-/// 1x/2x/3x; Android: `launch_background.xml`, `gravity="center"`, the
-/// mdpi drawable 256 px). In the still Sal's opaque pixels span rows
-/// 136–940 of 1024, so he stands 805 / 4 = 201 logical tall with his
-/// middle 6.5 under the screen's centre. In the body sheets' first frame
-/// he spans rows 30–246 of a 256 px cell (217 / 256 of the side), so a
-/// cell of 201 × 256 / 217 ≈ 237 draws him at the still's height, with
-/// his middle 9 under the cell's centre: [kSplashSalOffset] moves the
-/// cell up by the difference and right by the same reading of the
-/// columns (222–775 in the still, 51–191 in the cell).
-const double kSplashSalSize = 237;
-
-/// Where the sprite's cell sits relative to the screen's centre so that
-/// Sal lands where the still drew him (see [kSplashSalSize]).
-const Offset kSplashSalOffset = Offset(3, -3);
+/// The native launch image and body_idle share the same camera and square crop.
+/// The centred 1024 px launch image is displayed at 256 logical pixels.
+const double kSplashSalSize = 256;
+const Offset kSplashSalOffset = Offset.zero;
 
 class _SplashState extends ConsumerState<Splash>
     with TickerProviderStateMixin {
@@ -71,10 +59,43 @@ class _SplashState extends ConsumerState<Splash>
     if (_salChecked) return;
     _salChecked = true;
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
-    unawaited(SalSpriteCache.clip('body_idle', dpr >= 2.5 ? 3 : 2).then((c) {
+    // The cache's own rule (@3x from 2.5 up; always @2x on the web).
+    final density = SalSpriteCache.densityFor(dpr);
+    final read = SalSpriteCache.clip('body_idle', density);
+    _salRead = read;
+    unawaited(read.then((c) {
       if (mounted && c != null) setState(() => _sal3d = true);
     }));
+    // The web reads the last beat's sheet ahead too, so the wag is there
+    // when the app routes on (a phone decodes it in a frame).
+    if (kIsWeb) unawaited(SalSpriteCache.clip('body_wag', density));
   }
+
+  /// The read of `body_idle`, the still the native splash shows.
+  Future<SalClip?>? _salRead;
+
+  /// The web's handoff: the page's own splash (the same still, in
+  /// index.html) stays until Sal's sheet is decoded and laid out, so the
+  /// still turns into the 3D Sal in place, as on a phone. A browser reads
+  /// the sheet over the network and decodes it on the page; removed at
+  /// once, the page showed a blank white screen for that second. Never
+  /// longer than [_webHandoffMax].
+  Future<void> _webHandoff() async {
+    final read = _salRead;
+    if (read != null) {
+      try {
+        await read.timeout(_webHandoffMax);
+      } catch (_) {}
+    }
+    if (mounted) await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      FlutterNativeSplash.remove();
+      return;
+    }
+    _afterFirstFrame();
+  }
+
+  static const Duration _webHandoffMax = Duration(milliseconds: 1500);
 
   // Phase 1: Logo + text entrance
   late final AnimationController _entranceController;
@@ -105,6 +126,7 @@ class _SplashState extends ConsumerState<Splash>
   @override
   void initState() {
     super.initState();
+    Splash.handsOff = true;
 
     // ── Phase 1: Entrance (0–900ms) ──
     _entranceController = AnimationController(
@@ -205,41 +227,49 @@ class _SplashState extends ConsumerState<Splash>
     ));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FlutterNativeSplash.remove();
-      // `remove()` lets the engine send its first frame; the callback
-      // registered here runs right after that frame, which is the first
-      // one the user sees. One `app_time_to_first_frame` per cold start
-      // (the key is consumed, so a later splash visit is a no-op).
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        LatencyTracker.stop(LatencyKeys.appTimeToFirstFrame);
-      });
-      // ── Choreography ──
-      // Reduce-motion: skip the decorative entrance/dot-escape/dog-chase
-      // animations entirely. Snap the entrance controller to its end so
-      // the logo, subtitle and loading dots render fully visible (their
-      // opacity/slide are driven off this controller), but don't run any
-      // of the looping/transition motion. The loading indicator itself
-      // stays animating — that's essential progress feedback.
-      final reduceMotion =
-          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      if (reduceMotion) {
-        _entranceController.value = 1.0;
+      if (kIsWeb) {
+        unawaited(_webHandoff());
       } else {
-        _entranceController.forward().then((_) {
-          // After entrance, pause, then dot escapes
-          Future.delayed(const Duration(milliseconds: 300), () {
-            if (!mounted) return;
-            _dotEscapeController.forward();
-          });
-          // Dog starts chasing slightly after the dot moves
-          Future.delayed(const Duration(milliseconds: 500), () {
-            if (!mounted) return;
-            _chaseController.forward();
-          });
-        });
+        _afterFirstFrame();
       }
-      _initializeAppAndRedirect();
     });
+  }
+
+  void _afterFirstFrame() {
+    FlutterNativeSplash.remove();
+    // `remove()` lets the engine send its first frame; the callback
+    // registered here runs right after that frame, which is the first
+    // one the user sees. One `app_time_to_first_frame` per cold start
+    // (the key is consumed, so a later splash visit is a no-op).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      LatencyTracker.stop(LatencyKeys.appTimeToFirstFrame);
+    });
+    // ── Choreography ──
+    // Reduce-motion: skip the decorative entrance/dot-escape/dog-chase
+    // animations entirely. Snap the entrance controller to its end so
+    // the logo, subtitle and loading dots render fully visible (their
+    // opacity/slide are driven off this controller), but don't run any
+    // of the looping/transition motion. The loading indicator itself
+    // stays animating — that's essential progress feedback.
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _entranceController.value = 1.0;
+    } else {
+      _entranceController.forward().then((_) {
+        // After entrance, pause, then dot escapes
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
+          _dotEscapeController.forward();
+        });
+        // Dog starts chasing slightly after the dot moves
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (!mounted) return;
+          _chaseController.forward();
+        });
+      });
+    }
+    _initializeAppAndRedirect();
   }
 
   Future<void> _initializeAppAndRedirect() async {

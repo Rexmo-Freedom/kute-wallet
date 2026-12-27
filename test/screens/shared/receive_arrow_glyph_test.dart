@@ -8,6 +8,7 @@
 // at rest the glyph is exactly the arrow icon, in the Send arrow's colour
 // and size.
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -120,9 +121,9 @@ void main() {
         expect(glyph, findsOneWidget, reason: row);
         expect(_in(row, find.text('Receive')), findsOneWidget, reason: row);
         final arrow = tester.widget<Icon>(find.descendant(
-            of: glyph, matching: find.byIcon(Icons.south_west_rounded)));
+            of: glyph, matching: find.byIcon(BootstrapIcons.arrow_down_left)));
         final send =
-            tester.widget<Icon>(_in(row, find.byIcon(Icons.north_east_rounded)));
+            tester.widget<Icon>(_in(row, find.byIcon(BootstrapIcons.arrow_up_right)));
         expect(arrow.color, send.color, reason: row);
         expect(arrow.color, colors.textPrimary, reason: row);
         expect(arrow.size, send.size, reason: row);
@@ -135,7 +136,7 @@ void main() {
         expect(
             tester.getCenter(glyph).dy,
             moreOrLessEquals(tester
-                .getCenter(_in(row, find.byIcon(Icons.north_east_rounded)))
+                .getCenter(_in(row, find.byIcon(BootstrapIcons.arrow_up_right)))
                 .dy),
             reason: row);
       }
@@ -174,7 +175,7 @@ void main() {
       (tester) async {
     await _pump(tester, _rows(_cold));
     expect(_in('bitcoin-row', find.byType(ReceiveArrowGlyph)), findsOneWidget);
-    expect(_in('bitcoin-row', find.byIcon(Icons.south_west_rounded)),
+    expect(_in('bitcoin-row', find.byIcon(BootstrapIcons.arrow_down_left)),
         findsOneWidget);
     expect(_in('dollars-row', find.byType(ReceiveArrowGlyph)), findsOneWidget);
   });
@@ -188,7 +189,7 @@ void main() {
             builder: (context, ref, _) => KuteActionRow(
                 source: 'home',
                 actions: bitcoinWalletDockActions(context, ref, _spending))));
-    final send = tester.widget<Icon>(find.byIcon(Icons.north_east_rounded));
+    final send = tester.widget<Icon>(find.byIcon(BootstrapIcons.arrow_up_right));
     final glyph =
         tester.widget<ReceiveArrowGlyph>(find.byType(ReceiveArrowGlyph));
     expect(glyph.color, send.color);

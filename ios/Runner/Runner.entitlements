@@ -7,8 +7,9 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:keys.breez.technology</string>
+		<string>webcredentials:kutewallet.com</string>
+		<string>webcredentials:kutemoney.com</string>
 		<string>applinks:kute.onelink.me</string>
-		<string>applinks:backend.kutewallet.com</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>

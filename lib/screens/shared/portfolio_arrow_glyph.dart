@@ -4,8 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// The Investments hero's tap affordance, built like the hub's "+ gear"
-/// glyph ([HubPlusGearGlyph]) in the top bar: a thick rounded arrow to the
+/// The Investments hero's tap affordance, built like the hub's four-dot
+/// glyph ([HubDotsGlyph]) in the top bar: a thick rounded arrow to the
 /// right (open) with a small solid pie badge over its lower right (the
 /// Portfolio), the pie in a cut-out ring so the two shapes stay apart
 /// (founder decision October 2026). On the 24-unit grid of the app's

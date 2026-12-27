@@ -439,7 +439,13 @@ void main() {
     final sal = _motion(tester).travellerAt!;
     expect(_motion(tester).carrying, isTrue);
     expect(_motion(tester).mood, SalMood.fetch);
-    expect(_motion(tester).coin!.at.dx, closeTo(sal.dx, 0.5),
+    // On him, not out on the road. At his centre when the rig or the
+    // clip's own coin draws it; at the 3D body's muzzle when his box is
+    // drawn without the clip's coin, up to half a unit of his 16-unit box
+    // off centre (_salMuzzleOf). Which of these draws him depends on which
+    // sheets earlier tests left decoded, so the allowance covers all three.
+    expect(_motion(tester).coin!.at.dx,
+        closeTo(sal.dx, _motion(tester).salSize / 32 + 0.01),
         reason: 'in his mouth');
     expect(find.byKey(const ValueKey('money-step-running-0')), findsOneWidget);
     expect(_status(tester), 'Moving \$8.00 from Bitcoin');

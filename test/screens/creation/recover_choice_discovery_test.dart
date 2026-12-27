@@ -166,15 +166,15 @@ void main() {
 
     await pumpScreen(tester);
 
-    expect(find.text('Confirm to restore Holiday.'), findsOneWidget);
-    expect(find.text('Choose how you saved access to your account.'),
+    expect(find.text('Confirm to open Holiday.'), findsOneWidget);
+    expect(find.text('Choose how you open your wallet.'),
         findsNothing);
 
     client.confirmGate!.complete();
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('Choose how you saved access to your account.'),
+    expect(find.text('Choose how you open your wallet.'),
         findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
@@ -226,19 +226,19 @@ void main() {
 
   testWidgets(
       'one pair: the account pill right above the bar, the same height, the '
-      'same width, both centred; no icon square; "Recover your account"',
+      'same width, both centred; no icon square; "Log in"',
       (tester) async {
     PasskeyService.debugSetClient(_Client(const []));
     await pumpScreen(tester);
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Recover your account'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
     expect(find.byIcon(Icons.restore_rounded), findsNothing);
     final pill =
         tester.getRect(find.byKey(const ValueKey('kute-bar-secondary-pill')));
     final bar = tester.getRect(kuteBarPrimary);
     expect(find.descendant(
-            of: kuteBarPrimary, matching: find.text('Use your recovery phrase')),
+            of: kuteBarPrimary, matching: find.text('Use your 12 words')),
         findsOneWidget);
     expect(pill.height, bar.height);
     expect(pill.width, moreOrLessEquals(bar.width, epsilon: 1));

@@ -9,6 +9,265 @@ class AppLocalizationsSv extends AppLocalizations {
   AppLocalizationsSv([String locale = 'sv']) : super(locale);
 
   @override
+  String slipFundingInInvestingNormalTicket(String amount) {
+    return 'Dina $amount finns i Investera. Formuläret är tillbaka till en vanlig 1x-order.';
+  }
+
+  @override
+  String slipFundingInDollarsNormalTicket(String amount) {
+    return 'Dina $amount finns i Dollar. Formuläret är tillbaka till en vanlig 1x-order.';
+  }
+
+  @override
+  String get slipAdvancedOrderOnItsWay =>
+      'Din order från Avancerat är fortfarande på väg. En ny order kan läggas när den är klar.';
+
+  @override
+  String get hlNoOrderMoneyInInvesting =>
+      'Ingen order lades. Pengarna finns i ditt investeringssaldo.';
+
+  @override
+  String get hlExpoMoveNotReduceOnly =>
+      'Den här ordern är inte endast minskande, så den kan inte flyttas medan din position här använder hävstång eller ett delat saldo. Avbryt den och lägg en endast minskande order.';
+
+  @override
+  String get slipLiqDependsOnShared =>
+      'Beror på de andra positionerna som delar det här saldot';
+
+  @override
+  String get slipLiqNoteTiers =>
+      'Stora positioner likvideras tidigare (plattformens marginalnivåer).';
+
+  @override
+  String get hlExpoReductionNoBracket =>
+      'En order som minskar den här positionen skickas som endast minskande, så den kan inte ha take profit eller stop loss. Ta bort dem för att lägga den.';
+
+  @override
+  String get hlLeverageNotAvailable => 'Hävstång är inte tillgänglig just nu.';
+
+  @override
+  String get hlExpoAboveOffer =>
+      'Den här positionen använder mer hävstång än vad som erbjuds här, så du kan bara minska eller stänga den.';
+
+  @override
+  String get hlExpoCloseFirst =>
+      'Den här positionen använder hävstång eller ett delat saldo. Stäng den innan du öppnar motsatt sida.';
+
+  @override
+  String get hlLeverageSettingGone =>
+      'Positionen eller ordrarna som den här ordern beräknades för finns inte längre. Granska ordern igen.';
+
+  @override
+  String hlSimpleTicketPosition(String setting) {
+    return 'Din position på den här marknaden använder $setting. Att öka den görs under Avancerat.';
+  }
+
+  @override
+  String hlSimpleTicketOrders(String setting) {
+    return 'Dina öppna ordrar på den här marknaden använder $setting. Nya ordrar här läggs under Avancerat.';
+  }
+
+  @override
+  String get slipLiqNotEstimated => 'Inte uppskattat';
+
+  @override
+  String get hlExpoCrossPosition =>
+      'Den här positionen använder ett delat saldo, så här kan du bara minska eller stänga den.';
+
+  @override
+  String hlLeverageAboveMarketMax(int max) {
+    return 'Den här marknaden tillåter hävstång upp till $max×.';
+  }
+
+  @override
+  String get hlCrossMarginUnavailable =>
+      'Delat saldo är inte tillgängligt för den här ordern.';
+
+  @override
+  String hlLeverageSetByPosition(String setting) {
+    return 'Din position på den här marknaden använder $setting. En order här måste använda samma.';
+  }
+
+  @override
+  String hlLeverageSetByOrders(String setting) {
+    return 'Dina öppna ordrar på den här marknaden använder $setting. En order här måste använda samma.';
+  }
+
+  @override
+  String get hlLeverageSettingUnreadable =>
+      'Vi kunde inte kontrollera hävstången på den här marknaden. Försök igen om en stund.';
+
+  @override
+  String get hlLeverageSettingChecking =>
+      'Kontrollerar hävstången på den här marknaden.';
+
+  @override
+  String hlLeverageLossLine(String leverage, String pct) {
+    return 'Vid $leverage× gör en rörelse på cirka $pct % emot dig att hela beloppet går förlorat.';
+  }
+
+  @override
+  String get hlLeverageSharedLine =>
+      'Med ett delat saldo kan en förlust på den här positionen ta resten av dina pengar i Investera, inte bara det här beloppet.';
+
+  @override
+  String get hlLeverageLockedPosition =>
+      'Inställt av din öppna position på den här marknaden.';
+
+  @override
+  String get hlLeverageLockedOrders =>
+      'Inställt av dina öppna ordrar på den här marknaden.';
+
+  @override
+  String get hlExpoLeveragedPosition =>
+      'Den här positionen använder hävstång, så här kan du bara minska eller stänga den.';
+
+  @override
+  String get webBiometricOfferBody =>
+      'Öppna Kute nästa gång utan att skriva din PIN-kod. Din PIN-kod fungerar fortfarande.';
+
+  @override
+  String get webBiometricOfferFailed =>
+      'Det gick inte att slå på i den här webbläsaren. Din PIN-kod öppnar fortfarande Kute.';
+
+  @override
+  String webBiometricOfferWalletTitle(String method) {
+    return 'Öppna Kute med $method';
+  }
+
+  @override
+  String webBiometricOfferWalletBody(String method) {
+    return 'Använd samma $method som för din plånbok i stället för din PIN-kod. Ingen ny nyckel skapas.';
+  }
+
+  @override
+  String get webBiometricBrowserPasskeyTitle =>
+      'Spara en nyckel för den här webbläsaren?';
+
+  @override
+  String get webBiometricBrowserPasskeyBody =>
+      'Om du slår på det sparas en nyckel för den här webbläsaren i din lösenordshanterare. Den öppnar Kute bara här, och din PIN-kod fungerar fortfarande.';
+
+  @override
+  String get hlExpoNothingToReduce =>
+      'Det finns ingen position här som den här ordern kan minska.';
+
+  @override
+  String get hlRejectNoAccount =>
+      'Det finns inga pengar att handla för ännu. Lägg till pengar innan du lägger den här ordern.';
+
+  @override
+  String get hlExpoPositionUnknown =>
+      'Vi kunde inte kontrollera din position på den här marknaden. Försök igen om en stund.';
+
+  @override
+  String get hlProtectStopBelowPrice =>
+      'Sätt stop loss under nuvarande pris, annars stänger den positionen direkt.';
+
+  @override
+  String get hlProtectStopAbovePrice =>
+      'Sätt stop loss över nuvarande pris, annars stänger den positionen direkt.';
+
+  @override
+  String get hlProtectTakeAbovePrice =>
+      'Sätt take profit över nuvarande pris, annars stänger den positionen direkt.';
+
+  @override
+  String get hlProtectTakeBelowPrice =>
+      'Sätt take profit under nuvarande pris, annars stänger den positionen direkt.';
+
+  @override
+  String get hlProtectLimitAtOrBelowTrigger =>
+      'Sätt limitpriset på eller under utlösarpriset.';
+
+  @override
+  String get hlProtectLimitAtOrAboveTrigger =>
+      'Sätt limitpriset på eller över utlösarpriset.';
+
+  @override
+  String get hlProtectStopPastLiquidation =>
+      'Den här stoppen ligger bortom likvidationspriset: positionen skulle likvideras innan den utlöses.';
+
+  @override
+  String get hlProtectLimitFillsNow =>
+      'Det här priset ligger bortom marknadspriset: den utförs nu, med den högre taker-avgiften.';
+
+  @override
+  String hlProtectCloseCancelsOrders(int count) {
+    return 'Stänger du allt avbryts också dess stop- och take profit-order ($count).';
+  }
+
+  @override
+  String get hlProtectOrdersCancelledRow => 'Skyddande order avbrutna';
+
+  @override
+  String get hlProtectOrdersNotCancelledRow =>
+      'Skyddande order fortfarande öppna';
+
+  @override
+  String get hlProtectCancelAfterCloseFailed =>
+      'Dess stop- och take profit-order kunde inte avbrytas. Avbryt dem under Order så att de inte stänger en ny position.';
+
+  @override
+  String get hlProtectReplaceCancelFailed =>
+      'Din nya stop loss är lagd, men den gamla kunde inte avbrytas. Avbryt den under Order.';
+
+  @override
+  String hlProtectExistingStop(String price) {
+    return 'Den här positionen har redan en stop loss på $price. Ersätter du den avbryts den gamla först när den nya är lagd.';
+  }
+
+  @override
+  String hlProtectExistingStops(int count) {
+    return 'Den här positionen har redan $count stop loss. Ersätter du dem avbryts de gamla först när den nya är lagd.';
+  }
+
+  @override
+  String get hlProtectReplaceStop => 'Ersätt den';
+
+  @override
+  String get hlProtectAddStop => 'Lägg till en till';
+
+  @override
+  String get hlProtectCancelAllTitle => 'Avbryta alla order?';
+
+  @override
+  String hlProtectCancelAllCount(int count) {
+    return 'Det avbryter alla öppna order ($count).';
+  }
+
+  @override
+  String hlProtectCancelAllWithStops(int count, int stops) {
+    return 'Det avbryter alla öppna order ($count), varav $stops skyddar en position.';
+  }
+
+  @override
+  String get hlProtectCancelAllPredictionsToo =>
+      'Dina Predictions-order avbryts också.';
+
+  @override
+  String hlProtectSizeLeft(String left, String total) {
+    return '$left av $total kvar';
+  }
+
+  @override
+  String hlProtectPercentFilled(String percent) {
+    return '$percent % utfört';
+  }
+
+  @override
+  String get hlProtectTrailPending =>
+      'Din senaste trailing stop på den här marknaden är inte bekräftad än. Kontrollera dina öppna order. Ingen andra order skickades.';
+
+  @override
+  String hlProtectStopAt(String price) {
+    return 'Stop på $price';
+  }
+
+  @override
+  String get hlProtectCancelOrderTitle => 'Avbryta den här ordern?';
+
+  @override
   String get totalBalance => 'Totalt saldo';
 
   @override
@@ -918,9 +1177,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get startTaglineAccent => 'dig.';
-
-  @override
-  String get iAlreadyHaveAnAccount => 'Jag har redan ett konto';
 
   @override
   String get goBack => 'Gå tillbaka';
@@ -1922,14 +2178,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get trackAddressHeroSubtitle => 'Se dess saldo och aktivitet i Kute.';
 
   @override
-  String recoverWithAccount(String account) {
-    return 'Använd ditt $account';
-  }
-
-  @override
-  String get recoverWithPhrase => 'Använd din återställningsfras';
-
-  @override
   String get settingsBackupAndRecovery =>
       'Säkerhetskopiering och återställning';
 
@@ -1966,15 +2214,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recoverChoicePasskeyLookupFailed =>
-      'Hittade ingen plånbok sparad med ditt konto. Använd din återställningsfras i stället.';
+      'Din plånbok hittades inte. Försök igen eller logga in med dina 12 ord.';
 
   @override
   String get recoverChoicePasskeyRestoreFailed =>
-      'Kunde inte återställa plånboken. Använd din återställningsfras i stället.';
+      'Plånboken kunde inte öppnas. Försök igen eller logga in med dina 12 ord.';
 
   @override
   String get recoverChoiceNoPasskeyWallet =>
-      'Ingen plånbok hittades för det här kontot. Använd din återställningsfras i stället.';
+      'Ingen plånbok hittades. Logga in med dina 12 ord i stället.';
 
   @override
   String passkeyChoiceTitle(String method) {
@@ -2014,19 +2262,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get passkeyFinishBackupTitle =>
-      'Slutför din säkerhetskopia med nyckel';
+      'Slutför sparandet av den här plånboken';
 
   @override
   String get passkeyFinishBackupSubtitle =>
-      'Så att en ny telefon kan återställa den';
+      'Sparar namnet, aldrig dina privata nycklar';
 
   @override
   String get passkeyFinishBackupBody =>
-      'Bekräfta med din nyckel så att den här plånboken kan återställas på en ny telefon.';
+      'Bekräfta med din nyckel för att spara den här plånbokens namn, så att en ny telefon hittar den. Dina privata nycklar delas aldrig.';
 
   @override
   String get passkeyFinishBackupFailed =>
-      'Det gick inte att slutföra säkerhetskopian med nyckel. Kontrollera anslutningen och försök igen.';
+      'Det gick inte att spara den här plånbokens namn. Kontrollera anslutningen och försök igen.';
 
   @override
   String get passkeyCreateNewTitle => 'Ingen nyckel hittades';
@@ -2567,10 +2815,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get accountName => 'Kontonamn';
-
-  @override
-  String get recoveryMethodDescription =>
-      'Välj hur du sparade åtkomsten till ditt konto.';
 
   @override
   String get walletsCheckingYourDevice => 'Kontrollerar din enhet…';
@@ -3699,7 +3943,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get activityProcessingEllipsis => 'Bearbetar…';
 
   @override
-  String get usdAccountTab => 'Investments';
+  String get usdAccountTab => 'Dollar';
 
   @override
   String activityFromAmount(String amount) {
@@ -6207,7 +6451,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get moveBuyBitcoin => 'Köp bitcoin';
 
   @override
-  String get dollarDeposit => 'Investments deposit';
+  String get dollarDeposit => 'Insättning till Dollar';
 
   @override
   String get dollarWithdrawal => 'Dollaruttag';
@@ -6753,10 +6997,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get searchPredictionsHint => 'Sök prognoser';
 
   @override
-  String get assetDollars => 'Investments';
+  String get assetDollars => 'Dollar';
 
   @override
-  String get moveSourceDollarsSubtitle => 'Pay with your Investments balance';
+  String get moveSourceDollarsSubtitle => 'Betala med ditt Dollar-saldo';
 
   @override
   String hwSignKeepDeviceNearby(String device) {
@@ -6999,6 +7243,68 @@ class AppLocalizationsSv extends AppLocalizations {
   String get betUntilCanceled => 'Tills den avbryts';
 
   @override
+  String get advancedFillsNow => 'Utförs direkt';
+
+  @override
+  String get advancedRests => 'Väntar i boken';
+
+  @override
+  String get betLimitOrderFilled => 'Limitorder utförd';
+
+  @override
+  String betLimitBoughtShares(String shares, String outcome, String price) {
+    return 'Köpte $shares andelar av $outcome för $price';
+  }
+
+  @override
+  String betLimitPriceSteps(String step) {
+    return 'Välj ett pris i steg om $step.';
+  }
+
+  @override
+  String betLimitPriceRange(String low, String high) {
+    return 'Välj ett pris från $low till $high.';
+  }
+
+  @override
+  String betLimitMinimumShares(String count) {
+    return 'Den minsta ordern här är $count andelar.';
+  }
+
+  @override
+  String betSharesInOpenOrders(String count) {
+    return '$count andelar i öppna ordrar';
+  }
+
+  @override
+  String betSellFreeShares(String count) {
+    return 'Bara $count andelar är fria att sälja. Resten ligger i dina öppna ordrar.';
+  }
+
+  @override
+  String get ordersCancelAllTitle => 'Avbryta alla ordrar?';
+
+  @override
+  String ordersCancelAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Detta tar bort $count öppna ordrar:',
+      one: 'Detta tar bort 1 öppen order:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ordersKeep => 'Behåll ordrar';
+
+  @override
+  String get betOrderTypeRow => 'Ordertyp';
+
+  @override
+  String get betReservedRow => 'Reserverat';
+
+  @override
   String get betProceedsToPredictions => 'Till Prognoser';
 
   @override
@@ -7012,7 +7318,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Välj vad som hamnar på ditt vardagskonto.';
 
   @override
-  String get moveDestDollarsSubtitle => 'Into your Investments balance';
+  String get moveDestDollarsSubtitle => 'Till ditt Dollar-saldo';
 
   @override
   String get moveConversionOngoing => 'Växling pågår';
@@ -7702,7 +8008,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String recoverConfirmWallet(String wallet) {
-    return 'Bekräfta för att återställa $wallet.';
+    return 'Bekräfta för att öppna $wallet.';
   }
 
   @override
@@ -10744,76 +11050,92 @@ class AppLocalizationsSv extends AppLocalizations {
   String get bragAboutIt => 'Skryt om det';
 
   @override
-  String get positionShareCardSub => 'Send the market or show off your result';
+  String get positionShareCardSub =>
+      'Skicka marknaden eller visa upp ditt resultat';
 
   @override
-  String get recoverYourAccountTitle => 'Recover your account';
+  String get recoverYourAccountTitle => 'Återställ ditt konto';
 
   @override
-  String get barNeedAmount => 'Enter an amount';
+  String get barNeedAmount => 'Ange ett belopp';
 
   @override
-  String get barNeedLowerAmount => 'Lower the amount';
+  String get barNeedLowerAmount => 'Sänk beloppet';
 
   @override
-  String get barNeedRaiseAmount => 'Raise the amount';
+  String get barNeedRaiseAmount => 'Höj beloppet';
 
   @override
-  String get barNeedRecipient => 'Add who to send to';
+  String get barNeedRecipient => 'Lägg till mottagare';
 
   @override
-  String get barNeedNetwork => 'Pick a network';
+  String get barNeedNetwork => 'Välj ett nätverk';
 
   @override
-  String get barNeedCoin => 'Pick a coin';
+  String get barNeedCoin => 'Välj ett mynt';
 
   @override
-  String get barNeedAddress => 'Paste an address';
+  String get barNeedAddress => 'Klistra in en adress';
 
   @override
-  String get barNeedValidAddress => 'Check the address';
+  String get barNeedValidAddress => 'Kontrollera adressen';
 
   @override
-  String get barNeedTick => 'Tick the box to continue';
+  String get barNeedTick => 'Kryssa i rutan för att fortsätta';
 
   @override
-  String get barNeedPin => 'Enter your 6-digit PIN';
+  String get barNeedPin => 'Ange din 6-siffriga PIN';
 
   @override
-  String get barNeedPinAgain => 'Enter the PIN again';
+  String get barNeedPinAgain => 'Ange PIN igen';
 
   @override
-  String get barNeedName => 'Enter a name';
+  String get barNeedPinCreate => 'Skapa';
 
   @override
-  String get barNeedCode => 'Enter a code';
+  String get barNeedName => 'Ange ett namn';
 
   @override
-  String get barNeedPhrase => 'Enter your 12 words';
+  String get barNeedCode => 'Ange en kod';
 
   @override
-  String get barNeedPublicKey => 'Paste a public key';
+  String get barNeedPhrase => 'Ange dina 12 ord';
 
   @override
-  String get barNeedNote => 'Write a note';
+  String get passkeyChoiceHaveWallet => 'Jag har redan en plånbok';
 
   @override
-  String get barNeedFee => 'Pick a fee';
+  String get startLogIn => 'Logga in';
 
   @override
-  String get barNeedPrice => 'Getting a price…';
+  String get logInChoiceDescription => 'Välj hur du öppnar din plånbok.';
 
   @override
-  String get barNeedOption => 'Pick an option';
+  String get logInWithWords => 'Använd dina 12 ord';
 
   @override
-  String get barNeedWallet => 'Pick a wallet';
+  String get barNeedPublicKey => 'Klistra in en publik nyckel';
 
   @override
-  String get barNeedCheckAmount => 'Check the amount';
+  String get barNeedNote => 'Skriv en anteckning';
 
   @override
-  String get barNeedWait => 'One moment…';
+  String get barNeedFee => 'Välj en avgift';
+
+  @override
+  String get barNeedPrice => 'Hämtar ett pris…';
+
+  @override
+  String get barNeedOption => 'Välj ett alternativ';
+
+  @override
+  String get barNeedWallet => 'Välj en plånbok';
+
+  @override
+  String get barNeedCheckAmount => 'Kontrollera beloppet';
+
+  @override
+  String get barNeedWait => 'Ett ögonblick…';
 
   @override
   String get searchPredictionsOrManageAi =>
@@ -10999,7 +11321,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get investmentsTotal => 'Investments total';
+  String get investmentsTotal => 'Investeringar totalt';
 
   @override
   String oneBalanceMovingTo(String amount, String venue) {
@@ -11008,22 +11330,22 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String oneBalanceComingBack(String amount, String venue) {
-    return '$amount coming back from $venue';
+    return '$amount på väg tillbaka från $venue';
   }
 
   @override
   String oneBalanceWaitingToWithdraw(String amount) {
-    return '$amount unavailable until balancing completes';
+    return '$amount otillgängligt tills balanseringen är klar';
   }
 
   @override
   String oneBalanceIncoming(String amount) {
-    return 'Incoming $amount';
+    return 'Inkommande $amount';
   }
 
   @override
   String slipAddToInvestments(String amount) {
-    return 'Add $amount to Investments';
+    return 'Lägg till $amount i Dollar';
   }
 
   @override
@@ -11079,7 +11401,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get slipMoveFee => 'Move fee';
+  String get slipMoveFee => 'Flyttavgift';
 
   @override
   String get slipMoveFromDollars => 'Flytt från Dollar';
@@ -11094,7 +11416,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get slipMoveFromPredictions => 'Flytt från Prognoser';
 
   @override
-  String get addMoneyToInvestments => 'Lägg till pengar i Investments';
+  String get addMoneyToInvestments => 'Lägg till pengar i Dollar';
 
   @override
   String get depositFromSpendingWallet => 'Din spendera-plånbok';
@@ -11177,7 +11499,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String slipStepAddingToInvestments(String amount) {
-    return 'Lägger till $amount i Investments';
+    return 'Lägger till $amount i Dollar';
   }
 
   @override
@@ -11202,12 +11524,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String slipFundingReadyToPlace(String amount) {
-    return 'Dina $amount finns i Investments. Tryck för att lägga.';
+    return 'Dina $amount finns i Dollar. Tryck för att lägga.';
   }
 
   @override
   String get slipFundingBitcoinBack =>
-      'Det gick inte att lägga till i Investments. Din bitcoin kommer tillbaka.';
+      'Det gick inte att lägga till i Dollar. Din bitcoin kommer tillbaka.';
 
   @override
   String get slipFundingPriceMoved => 'Priset rörde sig för snabbt.';
@@ -11243,7 +11565,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String hlMarginFundingReady(String amount) {
-    return 'Dina $amount finns i Investments. Tryck för att lägga till marginal.';
+    return 'Dina $amount finns i Dollar. Tryck för att lägga till marginal.';
   }
 
   @override
@@ -11501,6 +11823,9 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get balanceChartEmptyDollars =>
       'Ditt saldo över tid visas här när du har dollar';
+
+  @override
+  String get chartPeriodPastDay => 'Senaste dygnet';
 
   @override
   String get chartPeriodPastWeek => 'Senaste veckan';
@@ -11765,7 +12090,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pnlNoHistoryTitle => 'Inga vinster än';
 
   @override
-  String get pnlByVenue => 'By venue';
+  String get pnlByVenue => 'Per plattform';
 
   @override
   String get portfolioPnlAllVenues => 'Alla';
@@ -11817,6 +12142,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get portfolioBrowseInvesting => 'Utforska investeringar';
 
   @override
+  String get dollarsStartInvesting => 'Börja investera';
+
+  @override
   String get activityFilterTrades => 'Affärer';
 
   @override
@@ -11836,18 +12164,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get pnlStatRealisedAllTime => 'All time realised';
+  String get pnlStatRealisedAllTime => 'Realiserat totalt';
 
   @override
-  String get pnlStatUnrealisedAllTime => 'All time unrealised';
+  String get pnlStatUnrealisedAllTime => 'Orealiserat totalt';
 
   @override
   String portfolioInvestedInVenue(String venue) {
-    return 'Invested in $venue';
+    return 'Investerat i $venue';
   }
 
   @override
-  String get pnlStatWinRate => 'Win rate';
+  String get pnlStatWinRate => 'Vinstandel';
 
   @override
   String get portfolioAllTime => 'All tid';
@@ -12024,6 +12352,27 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shareLater => 'Senare';
 
   @override
+  String get storageWarningBackupTitle => 'Skriv ner dina 12 ord';
+
+  @override
+  String get storageWarningBackupBody =>
+      'Den här plånboken finns i den här webbläsaren. Webbläsaren kan radera en webbplats data om du inte öppnar den på 7 dagar. Dina 12 ord är det enda sättet att få tillbaka den.';
+
+  @override
+  String get storageWarningHomeScreenTitle => 'Lägg till Kute på hemskärmen';
+
+  @override
+  String get storageWarningHomeScreenBody =>
+      'På hemskärmen behåller Kute sina data även om du inte öppnar den på ett tag. Öppna Dela-menyn och välj Lägg till på hemskärmen. Där startar Kute tom: tryck på Logga in och ange dina 12 ord.';
+
+  @override
+  String get storageWarningDockTitle => 'Lägg till Kute i Dock';
+
+  @override
+  String get storageWarningDockBody =>
+      'Välj Arkiv och sedan Lägg till i Dock i Safari. Kute öppnas då från Dock som en egen app, skild från Safari. Den startar tom: välj Logga in och ange dina 12 ord.';
+
+  @override
   String get shareSendFailed =>
       'Kunde inte skicka. Kute frågar igen nästa gång appen öppnas.';
 
@@ -12125,9 +12474,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sendRecipientSearchHintNoPhone => 'Namn eller valfri kryptoadress';
 
   @override
-  String get shareGetKuteLine => 'Häng med på getkute.com';
-
-  @override
   String get sendMoveToYourDollars => 'Flytta till dina Dollar';
 
   @override
@@ -12162,7 +12508,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sendToAFriendSub => 'De hämtar det med Kute, ingen plånbok behövs';
 
   @override
-  String get sendDollarsToAFriend => 'Send dollars to a friend';
+  String get sendDollarsToAFriend => 'Skicka dollar till en vän';
 
   @override
   String get sendSomeoneElse => 'Någon annan';
@@ -12181,21 +12527,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sendContactsSearchHint => 'Sök kontakter';
 
   @override
-  String get sendContactsSeeYours => 'See your contacts';
+  String get sendContactsSeeYours => 'Se dina kontakter';
 
   @override
-  String get sendContactsSeeYoursSub => 'Send to friends from your phone book';
+  String get sendContactsSeeYoursSub =>
+      'Skicka till vänner från din telefonbok';
 
   @override
   String sendLinkToPhone(String phone) {
-    return 'Send a link to $phone';
+    return 'Skicka en länk till $phone';
   }
 
   @override
-  String get sendBadgeKute => 'On Kute';
+  String get sendBadgeKute => 'På Kute';
 
   @override
-  String get sendBadgeLightning => 'Lightning address';
+  String get sendBadgeLightning => 'Lightning-adress';
 
   @override
   String get usdReceiveFromYourBitcoin => 'Från din Bitcoin';
@@ -12258,7 +12605,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get predictionsChance => 'chans';
 
   @override
-  String get actionSoon => 'Soon';
+  String get actionSoon => 'Snart';
 
   @override
   String get sendDollarsCaption => '\$ · stocks · ₿';
@@ -12268,62 +12615,64 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get passkeyPrfUnsupportedTitle =>
-      'This password manager can\'t hold your Kute wallet';
+      'Den här lösenordshanteraren kan inte hålla din Kute-plånbok';
 
   @override
   String get passkeyPrfUnsupportedBody =>
-      'It doesn\'t support the key Kute needs, so nothing was created.';
+      'Den stöder inte nyckeln som Kute behöver, så inget skapades.';
 
   @override
-  String get passkeyPrfUseApplePasswords => 'Use Apple Passwords';
+  String get passkeyPrfUseApplePasswords => 'Använd appen Lösenord';
 
   @override
   String get passkeyPrfUseGooglePasswordManager =>
-      'Use Google Password Manager';
+      'Använd Googles lösenordshanterare';
 
   @override
-  String get passkeyPrfPickApplePasswords => 'Pick Passwords when asked';
+  String get passkeyPrfPickApplePasswords => 'Välj Lösenord när du tillfrågas';
 
   @override
   String get passkeyPrfPickGooglePasswordManager =>
-      'Pick Google Password Manager when asked';
+      'Välj Googles lösenordshanterare när du tillfrågas';
 
   @override
-  String get passkeyPrfUsePhraseInstead => 'Use a recovery phrase instead';
+  String get passkeyPrfUsePhraseInstead =>
+      'Använd en återställningsfras i stället';
 
   @override
-  String get passkeyPrfTryAgain => 'Try again';
+  String get passkeyPrfTryAgain => 'Försök igen';
 
   @override
   String get passkeyPrfSignInTitle =>
-      'This password manager didn\'t return your Kute key';
+      'Den här lösenordshanteraren returnerade inte din Kute-nyckel';
 
   @override
   String get passkeyPrfSignInBody =>
-      'Nothing was changed. Try again and pick the password manager that holds your Kute passkey.';
+      'Inget ändrades. Försök igen och välj lösenordshanteraren som har din Kute-nyckel.';
 
   @override
   String get passkeyPrfRestoreBody =>
-      'It doesn\'t support the key Kute needs to open your wallet. Restore with your recovery phrase instead.';
+      'Den stöder inte nyckeln som Kute behöver för att öppna din plånbok. Återställ med din återställningsfras i stället.';
 
   @override
-  String get passkeyPrfRestoreWithPhrase => 'Restore with your recovery phrase';
+  String get passkeyPrfRestoreWithPhrase =>
+      'Återställ med din återställningsfras';
 
   @override
-  String get passkeyChoiceWorksWithApple => 'Works with Apple Passwords';
+  String get passkeyChoiceWorksWithApple => 'Fungerar med appen Lösenord';
 
   @override
   String get passkeyChoiceWorksWithGoogle =>
-      'Works with Google Password Manager';
+      'Fungerar med Googles lösenordshanterare';
 
   @override
-  String get sendRecipientSendingTo => 'Sending to';
+  String get sendRecipientSendingTo => 'Skickar till';
 
   @override
-  String get sendRecipientChange => 'Change';
+  String get sendRecipientChange => 'Ändra';
 
   @override
-  String get sendOtherContacts => 'Other contacts';
+  String get sendOtherContacts => 'Andra kontakter';
 
   @override
   String get chartSheetTitle => 'Diagram';
@@ -12465,7 +12814,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String hlAboutTradedOn(String venue, String kind) {
-    return 'Traded on $venue · $kind';
+    return 'Handlas på $venue · $kind';
   }
 
   @override
@@ -12475,53 +12824,55 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String hlAboutFallbackBuilder(String market, String kind, String venue) {
-    return '$market · $kind traded on $venue via Hyperliquid.';
+    return '$market · $kind som handlas på $venue via Hyperliquid.';
   }
 
   @override
   String hlAboutFallbackMain(String market, String kind) {
-    return '$market · $kind traded on Hyperliquid.';
+    return '$market · $kind som handlas på Hyperliquid.';
   }
 
   @override
-  String get hlAboutKindCryptoPerp => 'a perpetual on a crypto token';
+  String get hlAboutKindCryptoPerp =>
+      'ett perpetuellt kontrakt på en kryptotoken';
 
   @override
-  String get hlAboutKindStockPerp => 'a stock-linked perpetual';
+  String get hlAboutKindStockPerp => 'ett aktiekopplat perpetuellt kontrakt';
 
   @override
-  String get hlAboutKindCommodityPerp => 'a commodity-linked perpetual';
+  String get hlAboutKindCommodityPerp =>
+      'ett råvarukopplat perpetuellt kontrakt';
 
   @override
-  String get hlAboutKindIndexPerp => 'an index-linked perpetual';
+  String get hlAboutKindIndexPerp => 'ett indexkopplat perpetuellt kontrakt';
 
   @override
-  String get hlAboutKindFxPerp => 'a currency-pair perpetual';
+  String get hlAboutKindFxPerp => 'ett perpetuellt kontrakt på ett valutapar';
 
   @override
   String get hlAboutKindPreIpoPerp =>
-      'a perpetual on a private company before its IPO';
+      'ett perpetuellt kontrakt på ett privat bolag före börsnotering';
 
   @override
-  String get hlAboutKindRatesPerp => 'an interest-rate perpetual';
+  String get hlAboutKindRatesPerp => 'ett räntekopplat perpetuellt kontrakt';
 
   @override
-  String get hlAboutKindPerp => 'a perpetual';
+  String get hlAboutKindPerp => 'ett perpetuellt kontrakt';
 
   @override
-  String get hlAboutKindSpot => 'a spot token';
+  String get hlAboutKindSpot => 'en spot-token';
 
   @override
-  String get hlAboutKindStockSpot => 'a spot token tracking a stock';
+  String get hlAboutKindStockSpot => 'en spot-token som följer en aktie';
 
   @override
-  String get hlAboutKindCommoditySpot => 'a spot token tracking a commodity';
+  String get hlAboutKindCommoditySpot => 'en spot-token som följer en råvara';
 
   @override
-  String get hlAboutKindIndexSpot => 'a spot token tracking an index';
+  String get hlAboutKindIndexSpot => 'en spot-token som följer ett index';
 
   @override
-  String get receiptAskWhatHappened => 'What happened here?';
+  String get receiptAskWhatHappened => 'Vad hände här?';
 
   @override
   String receiptCardOnSide(String side) {
@@ -12598,19 +12949,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get receiptEdgeOpened => 'Inne. Nu är det upp till marknaden.';
 
   @override
-  String get receiptResult => 'Result';
+  String get receiptResult => 'Resultat';
 
   @override
   String get categoryFilterPrompt => 'Filter';
 
   @override
   String activityPaidFrom(String source) {
-    return 'Paid from $source';
+    return 'Betalt från $source';
   }
 
   @override
   String activityPaidFromBoth(String first, String second) {
-    return 'Paid from $first and $second';
+    return 'Betalt från $first och $second';
   }
 
   @override
@@ -12625,14 +12976,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String predictUpOrDownCompact(String asset, int minutes) {
-    return '$asset up or down · ${minutes}m';
+    return '$asset upp eller ner · $minutes min';
   }
 
   @override
-  String get sendFrequent => 'Frequent';
+  String get sendFrequent => 'Frekventa';
 
   @override
-  String get sendAllContacts => 'All contacts';
+  String get sendAllContacts => 'Alla kontakter';
 
   @override
   String get shareCardReadyTitle => 'Ditt kort är klart';
@@ -13938,21 +14289,21 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get activityLatest => 'Latest';
+  String get activityLatest => 'Senaste';
 
   @override
-  String get activityEarlier => 'Earlier';
+  String get activityEarlier => 'Tidigare';
 
   @override
   String polyRowLeads(String leader, String chance) {
-    return '$leader leads · $chance';
+    return '$leader leder · $chance';
   }
 
   @override
-  String get predictAboveTarget => 'above target';
+  String get predictAboveTarget => 'över målet';
 
   @override
-  String get predictBelowTarget => 'below target';
+  String get predictBelowTarget => 'under målet';
 
   @override
   String get sendAPrediction => 'Skicka en prognos';
@@ -14544,4 +14895,257 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0 · $duration';
   }
+
+  @override
+  String get hlAdvTpNotPlaced => 'Take-profit lades inte.';
+
+  @override
+  String get hlAdvSlNotPlaced => 'Stop-loss lades inte.';
+
+  @override
+  String get hlAdvTpSlNotPlaced => 'Take-profit och stop-loss lades inte.';
+
+  @override
+  String hlAdvScaleLegsPlaced(int placed, int total) {
+    return 'Bara $placed av $total order lades.';
+  }
+
+  @override
+  String get hlAdvPartlyFilled => 'Ordern delvis utförd';
+
+  @override
+  String get hlAdvStillOpen => 'Fortfarande öppen';
+
+  @override
+  String get hlAdvRestStillOpen => 'Resten av ordern är fortfarande öppen.';
+
+  @override
+  String hlAdvTwapMinimum(String amount) {
+    return 'En TWAP-order måste vara minst $amount.';
+  }
+
+  @override
+  String hlAdvTwapRunning(int minutes) {
+    return 'Din TWAP-order körs i $minutes min.';
+  }
+
+  @override
+  String hlAdvScaleCountRange(int min, int max) {
+    return 'Skala tar $min till $max order.';
+  }
+
+  @override
+  String get hlAdvScaleSamePrice => 'Start- och slutpris måste skilja sig.';
+
+  @override
+  String get hlAdvScaleBelowPrice =>
+      'Båda priserna måste ligga under aktuellt pris.';
+
+  @override
+  String get hlAdvScaleAbovePrice =>
+      'Båda priserna måste ligga över aktuellt pris.';
+
+  @override
+  String get hlAdvSlPastLiquidation =>
+      'Denna stop-loss ligger bortom det uppskattade likvidationspriset, så positionen kan likvideras först.';
+
+  @override
+  String get hlAdvTrailingNotApproved =>
+      'Ordern utfördes, men trailing stop lades inte eftersom den inte godkändes.';
+
+  @override
+  String get getAppBannerTitle => 'Hämta Kute-appen';
+
+  @override
+  String get getAppBannerSubtitle => 'Finns för iPhone och Android';
+
+  @override
+  String get chartPriceScale => 'Prisskala';
+
+  @override
+  String get shareOpenInBrowserSafari =>
+      'Den här sidan är öppen i en annan app. Öppna den i Safari för Face ID och för att behålla din plånbok.';
+
+  @override
+  String get shareOpenInBrowserChrome =>
+      'Den här sidan är öppen i en annan app. Öppna den i Chrome för att använda en nyckel och behålla din plånbok.';
+
+  @override
+  String get shareOpenInAppBody => 'Har du Kute-appen? Öppna det där.';
+
+  @override
+  String get shareOpenInApp => 'Öppna i appen';
+
+  @override
+  String get hlLeftLedgerStopsOpen =>
+      'Att stänga med en Ledger avbryter inte positionens stop- och take profit-order: varje avbrytande kräver din Ledger. Avbryt dem under Order så att de inte stänger en ny position.';
+
+  @override
+  String get maxChoiceDollars => 'Dollar';
+
+  @override
+  String get maxChoiceWallet => 'Dollar och Bitcoin';
+
+  @override
+  String get maxChoiceWalletNote =>
+      'Din Bitcoin växlas till dollar för den här ordern.';
+
+  @override
+  String get passkeyFoundTitleOne => 'Vi hittade din plånbok';
+
+  @override
+  String get passkeyFoundTitleMany => 'Vi hittade dina plånböcker';
+
+  @override
+  String passkeyFoundBodyOne(String method) {
+    return 'Den är sparad med $method. Återställ den eller skapa en ny plånbok.';
+  }
+
+  @override
+  String passkeyFoundBodyMany(String method) {
+    return 'De är sparade med $method. Återställ en av dem eller skapa en ny plånbok.';
+  }
+
+  @override
+  String get passkeyFoundRestore => 'Återställ';
+
+  @override
+  String get passkeyFoundCreateNew => 'Skapa en ny plånbok';
+
+  @override
+  String get passkeyFoundFindOlder => 'Hitta äldre plånböcker';
+
+  @override
+  String get passkeyFoundFindNewer => 'Hitta nyare plånböcker';
+
+  @override
+  String get passkeyReadyTitle => 'Skapa din plånbok';
+
+  @override
+  String passkeyReadyBody(String method) {
+    return '$method är redo. Vill du skapa din plånbok med den?';
+  }
+
+  @override
+  String get orderWaiting => 'Väntar';
+
+  @override
+  String positionCardStopChip(String price) {
+    return 'Stopp $price';
+  }
+
+  @override
+  String positionCardTakeProfitChip(String price) {
+    return 'Take profit $price';
+  }
+
+  @override
+  String waitingPolyBuyLine(String outcome, String price) {
+    return 'Köp $outcome · för $price eller mindre';
+  }
+
+  @override
+  String waitingPolySellLine(String outcome, String price) {
+    return 'Sälj $outcome · för $price eller mer';
+  }
+
+  @override
+  String waitingNowFillsAt(String now, String price) {
+    return 'Nu $now · fylls till $price';
+  }
+
+  @override
+  String waitingFillsAt(String price) {
+    return 'Fylls till $price';
+  }
+
+  @override
+  String waitingBuyAt(String price) {
+    return 'köp för $price';
+  }
+
+  @override
+  String waitingSellAt(String price) {
+    return 'sälj för $price';
+  }
+
+  @override
+  String waitingNowAbove(String now, String percent) {
+    return 'Nu $now · $percent över ditt pris';
+  }
+
+  @override
+  String waitingNowBelow(String now, String percent) {
+    return 'Nu $now · $percent under ditt pris';
+  }
+
+  @override
+  String waitingNowAtPrice(String now) {
+    return 'Nu $now · på ditt pris';
+  }
+
+  @override
+  String waitingTwapElapsed(String percent) {
+    return '$percent % förflutet';
+  }
+
+  @override
+  String get orderScreenYourPrice => 'Ditt pris';
+
+  @override
+  String get orderScreenNow => 'Nu';
+
+  @override
+  String orderScreenAbove(String percent) {
+    return '$percent över';
+  }
+
+  @override
+  String orderScreenBelow(String percent) {
+    return '$percent under';
+  }
+
+  @override
+  String get orderScreenFilledSoFar => 'Fyllt hittills';
+
+  @override
+  String get orderScreenChangePrice => 'Ändra pris';
+
+  @override
+  String get orderScreenChangePriceSub => 'Dra din prislinje i diagrammet';
+
+  @override
+  String get orderScreenCancel => 'Avbryt order';
+
+  @override
+  String get orderScreenEnded => 'Väntar inte längre';
+
+  @override
+  String get webMovedTitle => 'Kute Money har flyttat';
+
+  @override
+  String webMovedBodyPasskey(String address, String method) {
+    return 'Kute Money finns nu på $address. Logga in där med $method.';
+  }
+
+  @override
+  String webMovedBodyPhrase(String address) {
+    return 'Kute Money finns nu på $address. Skriv ner dina 12 ord och logga sedan in där med dem.';
+  }
+
+  @override
+  String webMovedOpen(String address) {
+    return 'Öppna $address';
+  }
+
+  @override
+  String get passkeyChoiceFooterWeb =>
+      'Din inloggning sparas som en nyckel av din webbläsare eller lösenordshanterare. Behåll den nyckeln så kan du alltid komma in igen.';
+
+  @override
+  String get restoreUsePasskeyWeb => 'Använd din nyckel';
+
+  @override
+  String get restorePasskeyFailedWeb =>
+      'Kute kunde inte återställa plånboken med din nyckel. Försök igen.';
 }

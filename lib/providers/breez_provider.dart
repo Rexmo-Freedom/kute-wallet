@@ -14,6 +14,7 @@ import 'package:kute/providers/balance_provider.dart';
 import 'package:kute/providers/breez_config_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart';
+import 'package:kute/services/pair_refs.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive.dart';
@@ -523,9 +524,12 @@ final executeLightningPaymentProvider = FutureProvider.autoDispose.family<String
     if (prepareResponse is PrepareSendPaymentResponse) {
       final response = await runSparkMutation(sdk, () => sdk.sendPayment(request: SendPaymentRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
+      // Analytics only: the payment hash's pair reference for send_completed.
+      PairRefs.rememberSentFrom(() => response.payment);
     } else if (prepareResponse is PrepareLnurlPayResponse) {
       final response = await runSparkMutation(sdk, () => sdk.lnurlPay(request: LnurlPayRequest(prepareResponse: prepareResponse)));
       paymentId = () => response.payment.id;
+      PairRefs.rememberSentFrom(() => response.payment);
     } else {
       throw Exception("Invalid prepare response type for lightning payment");
     }
@@ -672,37 +676,113 @@ final receivePaymentProvider = FutureProvider.family<ReceivePaymentResponse, ({B
 ///
 /// Addresses the wallet used before still receive (the SDK keeps watching
 /// them, and the pending-deposit poll reads the last few).
+///
+/// The request is stored per wallet in the `addresses` box, next to the
+/// pinned address, so it survives the app being closed between the money
+/// arriving and the next receive screen. It holds the address the money
+/// arrived on ([_anyAddress] when that was not known), and is cleared only
+/// once the SDK answered a fresh address and that address is stored. It is
+/// set by a claimed-deposit event, by a claim the app made itself, and by
+/// the sync's own reading that the pinned address received a deposit the
+/// wallet was credited for (see [sparkAddressPaidByClaimedDeposit]).
 class SparkDepositAddressRotation {
   SparkDepositAddressRotation._();
 
-  static bool _requested = false;
-  static bool _due = false;
+  /// Wallets whose receive screen opened with a request standing: the next
+  /// address read asks the SDK for a fresh one. In memory only on purpose:
+  /// after a restart the stored request is applied again by the next
+  /// receive screen, never by a plain read or a reconnect.
+  static final Set<String> _due = {};
 
-  /// Money arrived on the current address: rotate at the next receive
-  /// screen.
-  static void request() => _requested = true;
+  /// Stored when money arrived but the address it arrived on is not known.
+  static const String _anyAddress = '*';
 
-  /// A receive screen is opening: a rotation asked for is made now. True
-  /// when the address providers have to read again.
-  static bool apply() {
-    if (!_requested) return false;
-    _requested = false;
-    _due = true;
-    return true;
+  static Future<Box> _box() => Hive.openBox('addresses');
+
+  /// Money arrived on [walletId]'s deposit address: rotate at the next
+  /// receive screen. [address] is the address it arrived on, when known; a
+  /// payment to an address the wallet no longer shows asks nothing. An
+  /// unreadable store asks nothing either.
+  static Future<void> request(String walletId, {String? address}) async {
+    if (walletId.isEmpty) return;
+    try {
+      final box = await _box();
+      final pinned = box.get(_addressKey(walletId));
+      final shown = pinned is String && pinned.isNotEmpty ? pinned : null;
+      final String wanted;
+      if (address != null) {
+        if (address.isEmpty || (shown != null && address != shown)) return;
+        wanted = address;
+      } else {
+        wanted = shown ?? _anyAddress;
+      }
+      if (box.get(_requestKey(walletId)) == wanted) return;
+      await box.put(_requestKey(walletId), wanted);
+    } catch (_) {}
   }
 
-  static bool get _rotateNow => _due;
-  static void _rotated() => _due = false;
+  /// A receive screen is opening: a rotation asked for is made now. True
+  /// when the address providers have to read again. A request for an
+  /// address the wallet already moved on from is dropped.
+  static Future<bool> apply(String? walletId) async {
+    if (walletId == null || walletId.isEmpty) return false;
+    try {
+      final box = await _box();
+      final wanted = box.get(_requestKey(walletId));
+      if (wanted is! String || wanted.isEmpty) return false;
+      final pinned = box.get(_addressKey(walletId));
+      if (wanted != _anyAddress &&
+          pinned is String &&
+          pinned.isNotEmpty &&
+          pinned != wanted) {
+        await box.delete(_requestKey(walletId));
+        return false;
+      }
+      _due.add(walletId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _rotateNow(String walletId) => _due.contains(walletId);
+
+  /// A fresh address was answered and stored for [walletId]: the request
+  /// is met.
+  static Future<void> _rotated(Box box, String walletId) async {
+    _due.remove(walletId);
+    await box.delete(_requestKey(walletId));
+  }
 
   static String _issuedKey(String walletId) => 'sparkDepositIssued_$walletId';
   static String _addressKey(String walletId) =>
       'sparkDepositAddress_$walletId';
+  static String _requestKey(String walletId) =>
+      'sparkDepositRotate_$walletId';
 
+  /// Tests only: forget the in-memory state, as a restart does. The stored
+  /// request is kept.
   @visibleForTesting
-  static void debugReset() {
-    _requested = false;
-    _due = false;
+  static void debugReset() => _due.clear();
+}
+
+/// Whether the address whose incoming transactions are [incomingTxids] got
+/// a deposit the wallet was credited for: one of them is a Spark deposit
+/// payment in [payments] that did not fail. Both come from reads the sync
+/// already makes (the pending-deposit poll and the SDK's payment list).
+bool sparkAddressPaidByClaimedDeposit(
+    Set<String> incomingTxids, Iterable<Payment> payments) {
+  if (incomingTxids.isEmpty) return false;
+  final txids = {for (final t in incomingTxids) t.toLowerCase()};
+  for (final payment in payments) {
+    final details = payment.details;
+    if (payment.status != PaymentStatus.failed &&
+        details is PaymentDetails_Deposit &&
+        txids.contains(details.txId.toLowerCase())) {
+      return true;
+    }
   }
+  return false;
 }
 
 final getSparkBitcoinAddressProvider = FutureProvider<String>((ref) async {
@@ -729,7 +809,8 @@ final getSparkBitcoinAddressProvider = FutureProvider<String>((ref) async {
         issued = true;
       }
     }
-    final fresh = !issued || SparkDepositAddressRotation._rotateNow;
+    final fresh = !issued ||
+        (walletId != null && SparkDepositAddressRotation._rotateNow(walletId));
     // The address this wallet last gave out on this device. Unless a
     // rotation is due it is the one shown, whatever a reconnect's SDK
     // read answers: the wallet's deposit addresses stay valid, so the
@@ -762,12 +843,15 @@ final getSparkBitcoinAddressProvider = FutureProvider<String>((ref) async {
       TrackingService.track('spark_deposit_address_sdk_changed');
       return pinned;
     }
-    if (fresh) SparkDepositAddressRotation._rotated();
     if (walletId != null) {
       try {
-        await box?.put(SparkDepositAddressRotation._issuedKey(walletId), true);
-        await box?.put(
+        final store = box ?? await Hive.openBox('addresses');
+        await store.put(SparkDepositAddressRotation._issuedKey(walletId), true);
+        await store.put(
             SparkDepositAddressRotation._addressKey(walletId), answered);
+        // Only a fresh address the SDK answered and that is now stored
+        // meets a rotation request; anything short of that keeps it.
+        if (fresh) await SparkDepositAddressRotation._rotated(store, walletId);
       } catch (_) {}
     }
     return answered;
@@ -791,6 +875,10 @@ final listSparkUnclaimedDepositsProvider = FutureProvider.autoDispose<List<Depos
 final sparkDepositActionsProvider = Provider<SparkDepositActions>((ref) {
   return SparkDepositActions(
     currentWalletId: () => pickSpendingWallet(ref.read(settingsProvider))?.id,
+    // Money arrived on the deposit address: it rotates at the next
+    // receive screen (SparkDepositAddressRotation).
+    onDepositClaimed: (walletId) =>
+        unawaited(SparkDepositAddressRotation.request(walletId)),
     loadSdk: (walletId) async {
       final wrapper = await ref.read(breezSDKProvider.future);
       final sdk = wrapper.instance;

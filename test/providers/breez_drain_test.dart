@@ -148,7 +148,7 @@ void main() {
       when(() => sdk.syncWallet(request: any(named: 'request')))
           .thenAnswer((_) async => const SyncWalletResponse());
       when(() => sdk.getInfo(request: any(named: 'request'))).thenAnswer(
-          (_) async => GetInfoResponse(
+          (_) async => GetInfoResponse(recoverableFundsSats: BigInt.zero, 
               identityPubkey: 'pk',
               balanceSats: BigInt.from(100000),
               tokenBalances: const {}));

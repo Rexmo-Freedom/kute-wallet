@@ -430,7 +430,8 @@ class _SendToAnyoneSheetState extends ConsumerState<SendToAnyoneSheet>
       ShareLinkEvents.created(kind, amountMinor,
           marketSlug: _pickSlug,
           outcome: row.outcome,
-          challenge: challenge);
+          challenge: challenge,
+          linkId: row.id);
       if (!mounted) return;
       // The card first (founder, 1 November 2026): Share is the bar.
       setState(() {
@@ -500,7 +501,7 @@ class _SendToAnyoneSheetState extends ConsumerState<SendToAnyoneSheet>
     setState(() => _sharing = true);
     final result =
         await shareCardImage(context, _boundary, text: text, name: card.kind);
-    ShareLinkEvents.shared(row.kind, result: result);
+    ShareLinkEvents.shared(row.kind, result: result, linkId: row.id);
     if (mounted) setState(() => _sharing = false);
   }
 

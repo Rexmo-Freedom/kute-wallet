@@ -79,7 +79,12 @@ abstract final class ShortfallRules {
 
   /// Above this, a route fee figure is not believed (a decimals slip in an
   /// estimate) and [fallbackRouteFee] is used instead.
-  static const double _maxRouteFee = 0.04;
+  static const double _maxRouteFee = maxRouteFee;
+
+  /// The largest route fee share any estimate is believed at (the quote
+  /// guard refuses more): what a bound that must hold for every estimate
+  /// sizes on (the Max choice's Dollars figure, max_choice.dart).
+  static const double maxRouteFee = 0.04;
 
   /// The share of [sentUsd] the deposit route keeps, from an estimate that
   /// lands [arrivingUsd] for it. Null when the figures are not usable.

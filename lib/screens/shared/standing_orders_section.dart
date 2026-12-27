@@ -21,7 +21,7 @@ import 'package:kute/providers/placing_polymarket_bet_provider.dart'
     show PlacingBet, PlacingBetStatus;
 import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart';
 import 'package:kute/screens/hyperliquid/components/hl_format.dart'
-    show formatHlSize, hlFriendlyName;
+    show formatHlSize, hlFriendlyName, hlLeverageFigure;
 import 'package:kute/screens/portfolio/components/position_rows.dart'
     show PlacingBetRow, PortfolioPositionRow, kPortfolioRowImage;
 import 'package:kute/screens/shared/standing_order_slips.dart';
@@ -56,6 +56,20 @@ String? standingOrderStageLine(AppLocalizations l10n, StandingOrder order) =>
       StandingOrderState.filled => null,
       _ => l10n.standingStagePlacing,
     };
+
+/// What a card says of an order that could not be placed, in place of
+/// "Placing" (the Dollars Overview, dollars_activity_tab.dart; founder, 8
+/// December 2026: "tried to place and it failed. it should show in the
+/// overview the failed prediction"): a prediction in its ticket's own
+/// words, the title of the notice the card's tap opens on ("Could not
+/// place prediction"); an Investing order, whose ticket's notice has no
+/// title, in its result notification's ("Order not placed"). Existing
+/// strings only.
+String standingOrderFailedLine(
+        AppLocalizations l10n, StandingOrderVenue venue) =>
+    venue == StandingOrderVenue.predictions
+        ? l10n.betCouldNotPlacePrediction
+        : l10n.orderNoticeOrderNotPlaced;
 
 /// The standing orders still in flight, newest first; nothing when there
 /// are none.
@@ -94,13 +108,23 @@ class StandingOrdersSection extends ConsumerWidget {
 /// [StandingOrder.placedUsd]).
 class StandingOrderRow extends StatelessWidget {
   const StandingOrderRow(
-      {super.key, required this.order, required this.status, this.onTap});
+      {super.key,
+      required this.order,
+      required this.status,
+      this.sideWord,
+      this.onTap});
 
   final StandingOrder order;
 
   /// The order's word in place of the position's own line; null (filled)
   /// and the row reads as the listed position will.
   final String? status;
+
+  /// Investing: the side in the ticket's own word ("Long", "Buy"), for an
+  /// order known only by what its ticket recorded of it (a failed order's
+  /// card drawn from its stop, dollars_activity_tab.dart). Null: worked
+  /// out from the order, as ever.
+  final String? sideWord;
 
   /// Null: the row taps through nothing of its own (Activity wraps it).
   final VoidCallback? onTap;
@@ -120,7 +144,9 @@ class StandingOrderRow extends StatelessWidget {
             amount: order.placedUsd,
             shares: order.filledSize ?? order.size,
             avgPrice: order.approvedPrice,
-            status: order.state == StandingOrderState.failed
+            // A word given is the word shown (a failed order's card says
+            // its ticket's own, [standingOrderFailedLine]).
+            status: status == null && order.state == StandingOrderState.failed
                 ? PlacingBetStatus.failed
                 : PlacingBetStatus.placing,
             startedAt: order.createdAt,
@@ -132,21 +158,27 @@ class StandingOrderRow extends StatelessWidget {
       case StandingOrderVenue.investing:
         final l10n = context.l10n;
         // The side as the listed row says it (HlPositionRow, HlSpotRow).
-        final side = order.marketKind == 'spot'
-            ? l10n.investingSpot
-            : order.isBuy
-                ? l10n.longLabel
-                : l10n.shortLabel;
+        final side = sideWord ??
+            (order.marketKind == 'spot'
+                ? l10n.investingSpot
+                : order.isBuy
+                    ? l10n.longLabel
+                    : l10n.shortLabel);
         return PortfolioPositionRow(
-          leading: ClipOval(
-            // The logo under the coin the venue holds it by, as the
-            // listed row (a builder dex's perp: "xyz:NVDA").
-            child: HlCoinIcon(
-                coin: order.marketKey,
-                wireCoin:
-                    order.marketKind == 'spot' ? null : order.positionCoin,
-                size: kPortfolioRowImage.w),
-          ),
+          // Web: no logo to draw, no box and no gap (hlLogoOrNull).
+          leading: hlLogoOrNull(
+              () => ClipOval(
+                    // The logo under the coin the venue holds it by, as
+                    // the listed row (a builder dex's perp: "xyz:NVDA").
+                    child: HlCoinIcon(
+                        coin: order.marketKey,
+                        wireCoin: order.marketKind == 'spot'
+                            ? null
+                            : order.positionCoin,
+                        size: kPortfolioRowImage.w),
+                  ),
+              coin: order.marketKey,
+              wireCoin: order.marketKind == 'spot' ? null : order.positionCoin),
           // The listed row's name for the coin where it has one.
           title: hlFriendlyName(order.marketKey) ?? order.marketTitle,
           subtitle: status != null
@@ -156,10 +188,23 @@ class StandingOrderRow extends StatelessWidget {
               : order.marketKind == 'spot'
                   ? '${formatHlSize(order.filledSize ?? order.size)} '
                       '${order.marketKey} · $side'
-                  : '$side · ${formatHlSize(order.filledSize ?? order.size)} '
-                      '${order.marketKey}',
+                  // Above 1x the leverage after the side, as the listed
+                  // row (founder, 1 December 2026).
+                  : [
+                      side,
+                      if (hlLeverageFigure(order.leverage) case final x?) x,
+                      '${formatHlSize(order.filledSize ?? order.size)} '
+                          '${order.marketKey}',
+                    ].join(' · '),
           // Balances hidden: no size, as the listed row.
-          hiddenSquareLine: status != null ? '$side · $status' : side,
+          hiddenSquareLine: status != null
+              ? '$side · $status'
+              : order.marketKind == 'spot'
+                  ? side
+                  : [
+                      side,
+                      if (hlLeverageFigure(order.leverage) case final x?) x,
+                    ].join(' · '),
           chip: side,
           value: formatDollars(order.placedUsd),
           onTap: onTap,

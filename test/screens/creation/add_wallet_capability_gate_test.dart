@@ -5,14 +5,19 @@
 // on a withheld one starts nothing and opens the shared unavailable sheet.
 // "Add wallet" itself is never hidden.
 //
-// Add wallet names only the hardware wallets that pair natively over
-// Bluetooth (Ledger, Blockstream Jade), then "Other wallet" (any other
-// signer's public key by QR code, file or paste) full width under them.
-// Every option is a card, not a list row, as tall as what it holds.
+// Add wallet offers the hardware wallets that pair natively over
+// Bluetooth (Ledger, Blockstream Jade), then names the other makers
+// (Bitkey, Trezor, BitBox02, OneKey, Keystone, Foundation Passport), each
+// with its company's mark, in place of the one "Other wallet" card
+// (founder, 7 December 2026). Each of those answers to its own backend
+// switch (`hardware.<maker>`), which the backend does not carry yet, so a
+// tap opens the unavailable sheet. Every option is a card, not a list
+// row, as tall as what it holds.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -131,7 +136,6 @@ void main() {
         kHardwareWalletCapability: [
           'Ledger',
           'Blockstream Jade',
-          l10n.addWalletOther,
         ],
         kSavingsWalletCapability: [l10n.walletTypeBitcoin],
         kTrackedAddressCapability: [l10n.trackAddress],
@@ -160,20 +164,21 @@ void main() {
     expect(find.text(l10n.bitcoin), findsOneWidget);
   });
 
+  /// The makers named after Ledger and Jade, by id, in order.
+  const named = {
+    'bitkey': 'Bitkey',
+    'trezor': 'Trezor',
+    'bitbox': 'BitBox02',
+    'onekey': 'OneKey',
+    'keystone': 'Keystone',
+    'passport': 'Foundation Passport',
+  };
+
   testWidgets(
-      'hardware: the named devices pair over Bluetooth, then Other wallet',
+      'hardware: the devices that pair over Bluetooth, then the other makers '
+      'by name with their marks, no pill, in place of Other wallet',
       (tester) async {
     final l10n = await _pump(tester, _Policy({}));
-    // QR, SD-card and USB-only signers are not named; they come in
-    // through Other wallet.
-    for (final hidden in [
-      'Keystone',
-      'Foundation Passport',
-      'SeedSigner',
-      'Krux',
-    ]) {
-      expect(find.text(hidden), findsNothing, reason: hidden);
-    }
     for (final id in ['ledger', 'jade']) {
       final card = find.byKey(ValueKey('add-wallet-option-$id'));
       expect(card, findsOneWidget, reason: id);
@@ -182,58 +187,100 @@ void main() {
           findsOneWidget,
           reason: id);
     }
-    final other = find.byKey(const ValueKey('add-wallet-option-generic'));
-    expect(other, findsOneWidget);
-    expect(
-        find.descendant(of: other, matching: find.text(l10n.addWalletOther)),
-        findsOneWidget);
-    expect(
-        find.descendant(
-            of: other, matching: find.text(l10n.addWalletOtherSubtitle)),
-        findsOneWidget);
-    expect(find.descendant(of: other, matching: find.text(l10n.bluetooth)),
+    // No "Other wallet" card any more, and never Coldcard.
+    expect(find.byKey(const ValueKey('add-wallet-option-generic')),
         findsNothing);
-    // After the devices, under Hardware wallets, before Bitcoin.
+    expect(find.text(l10n.addWalletOther), findsNothing);
+    expect(find.textContaining(RegExp('coldcard', caseSensitive: false)),
+        findsNothing);
+    expect(kNamedHardwareWalletIds, named.keys.toList());
+    // Each maker's card: its own mark and name, no "Soon" pill, in order,
+    // under Hardware wallets and before Bitcoin.
     final ledger = tester
         .getRect(find.byKey(const ValueKey('add-wallet-option-ledger')));
-    final otherRect = tester.getRect(other);
-    expect(otherRect.top, greaterThan(ledger.bottom));
-    expect(otherRect.bottom,
-        lessThan(tester.getTopLeft(find.text(l10n.bitcoin)).dy));
+    final bitcoinTop = tester.getTopLeft(find.text(l10n.bitcoin)).dy;
+    Rect? before;
+    for (final MapEntry(key: id, value: title) in named.entries) {
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
+      expect(card, findsOneWidget, reason: id);
+      expect(find.descendant(of: card, matching: find.text(title)),
+          findsOneWidget,
+          reason: id);
+      expect(
+          find.descendant(
+              of: card, matching: find.text(l10n.walletsSoon.toUpperCase())),
+          findsNothing,
+          reason: id);
+      final svg = tester.widget<SvgPicture>(
+          find.descendant(of: card, matching: find.byType(SvgPicture)));
+      expect((svg.bytesLoader as SvgAssetLoader).assetName,
+          'lib/assets/$id-logo.svg',
+          reason: id);
+      final rect = tester.getRect(card);
+      expect(rect.top, greaterThan(ledger.bottom), reason: id);
+      expect(rect.bottom, lessThan(bitcoinTop), reason: id);
+      if (before != null) {
+        expect(
+            rect.top > before.top ||
+                (rect.top == before.top && rect.left > before.right),
+            isTrue,
+            reason: 'order at $id');
+      }
+      before = rect;
+    }
   });
 
-  testWidgets('Other wallet opens the xpub import: QR code, file or paste',
-      (tester) async {
-    final router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (_, __) => const AddWallet()),
-      GoRoute(
-        path: '/import-xpub',
-        name: 'importXpub',
-        builder: (_, __) => const XPubImportScreen(),
-      ),
-    ]);
-    addTearDown(router.dispose);
-    final l10n = await _pump(tester, _Policy({}), router: router);
-    final other = find.byKey(const ValueKey('add-wallet-option-generic'));
-    await tester.ensureVisible(other);
-    await tester.tap(other);
-    await tester.pumpAndSettle();
-    expect(find.byType(XPubImportScreen), findsOneWidget);
-    final container = ProviderScope.containerOf(
-        tester.element(find.byType(XPubImportScreen)));
-    expect(container.read(addWalletProvider).selectedWalletConfigId,
-        'generic');
-    // Its ways in: scan the QR code, load the file, paste the key; no
-    // Bluetooth pairing.
-    for (final method in [l10n.scanQrCode, l10n.importFile, l10n.paste]) {
-      expect(find.text(method), findsWidgets, reason: method);
-    }
-    expect(find.text(l10n.bluetooth), findsNothing);
-  });
+  GoRouter importRouter() => GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const AddWallet()),
+        GoRoute(
+          path: '/import-xpub',
+          name: 'importXpub',
+          builder: (_, __) => const XPubImportScreen(),
+        ),
+      ]);
 
   testWidgets(
-      'cards two side by side, as tall as their content; Other wallet a '
-      'full-width band', (tester) async {
+      'a named maker answers to its own backend switch: withheld, a tap '
+      'opens the unavailable sheet only', (tester) async {
+    final router = importRouter();
+    addTearDown(router.dispose);
+    final l10n = await _pump(
+        tester,
+        _Policy({for (final id in named.keys) namedHardwareCapability(id)}),
+        router: router);
+    expect(namedHardwareCapability('trezor'), 'hardware.trezor');
+    for (final id in named.keys) {
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(kuteBarPrimaryWithText(l10n.gotIt), findsOneWidget, reason: id);
+      expect(find.byType(XPubImportScreen), findsNothing, reason: id);
+      await tester.tap(kuteBarPrimary);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddWallet), findsOneWidget);
+    }
+  });
+
+  for (final (id, config) in [('keystone', 'keystone'), ('trezor', 'generic')]) {
+    testWidgets('$id, its switch on: the xpub import opens as $config',
+        (tester) async {
+      final router = importRouter();
+      addTearDown(router.dispose);
+      await _pump(tester, _Policy({}), router: router);
+      final card = find.byKey(ValueKey('add-wallet-option-$id'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byType(XPubImportScreen), findsOneWidget);
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(XPubImportScreen)));
+      expect(container.read(addWalletProvider).selectedWalletConfigId, config);
+    });
+  }
+
+  testWidgets('cards two side by side, as tall as their content',
+      (tester) async {
     final l10n = await _pump(tester, _Policy({}), wallets: [_ledger]);
     Finder option(String id) => find.byKey(ValueKey('add-wallet-option-$id'));
     Finder soon(String feature) =>
@@ -242,6 +289,9 @@ void main() {
     final pairs = [
       [option('create_spark'), option('recover_spark')],
       [option('ledger'), option('jade')],
+      [option('bitkey'), option('trezor')],
+      [option('bitbox'), option('onekey')],
+      [option('keystone'), option('passport')],
       [option('bitcoin'), option('track_address')],
       [soon('open_banking'), soon('exchange_import')],
       [soon('wallet_connect'), soon('nostr_wallet_connect')],
@@ -257,21 +307,7 @@ void main() {
       // Sized to what they hold, never a 170 floor.
       expect(a.height, lessThan(170), reason: reason);
     }
-    // Other wallet: the full width under Ledger and Jade, one compact
-    // band, no half-width square left alone.
-    final ledger = tester.getRect(option('ledger'));
-    final jade = tester.getRect(option('jade'));
-    final other = tester.getRect(option('generic'));
-    expect(other.left, closeTo(ledger.left, 0.01));
-    expect(other.right, closeTo(jade.right, 0.01));
-    expect(other.top, greaterThan(ledger.bottom));
-    expect(other.height, lessThan(ledger.height));
-    expect(
-        find.descendant(
-            of: option('generic'),
-            matching: find.byIcon(Icons.chevron_right_rounded)),
-        findsOneWidget);
-    // Coming soon cards carry the pill.
+    // Only the four under Coming soon carry the pill.
     expect(find.text(l10n.walletsSoon.toUpperCase()), findsNWidgets(4));
   });
 

@@ -64,7 +64,7 @@ void _stub(_Sdk sdk, Stream<spark.SdkEvent> events) {
   when(() => sdk.disconnect()).thenAnswer((_) async {});
   when(() =>
           sdk.getInfo(request: const spark.GetInfoRequest(ensureSynced: false)))
-      .thenAnswer((_) async => spark.GetInfoResponse(
+      .thenAnswer((_) async => spark.GetInfoResponse(recoverableFundsSats: BigInt.zero, 
           identityPubkey: 'fixture',
           balanceSats: BigInt.one,
           tokenBalances: const {}));

@@ -1,5 +1,5 @@
 // Render harness for the dock's search glyph (Sal's face in the lens) and
-// the top bar's hub glyph (a "+" with a gear badge): each in its real chip
+// the top bar's hub glyph (four dots): each in its real chip
 // chrome, light and dark, at rest and at a few frames of its motion, at
 // 3x, plus a nearest-neighbour zoom and one contact sheet. Writes PNGs.
 //
@@ -14,12 +14,13 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/screens/home/components/kute_top_nav_bar.dart';
-import 'package:kute/screens/shared/kute_dog_scenes.dart';
+import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/theme/app_theme.dart';
 
 const _out = String.fromEnvironment('ICON_OUT');
@@ -52,10 +53,11 @@ Widget _chip(bool light, AppColorsExtension c, double side, Widget glyph) =>
         child: glyph);
 
 Widget _search(bool light, AppColorsExtension c) =>
-    _chip(light, c, 54, KuteDogMagnifier(size: 46, lensColor: c.textPrimary));
+    _chip(light, c, 54,
+        const SalSprite(clip: 'search', size: 46, fallback: SizedBox.shrink()));
 
 Widget _hub(bool light, AppColorsExtension c) =>
-    _chip(light, c, 46, HubPlusGearGlyph(color: c.textPrimary, size: 24));
+    _chip(light, c, 46, HubDotsGlyph(color: c.textPrimary, size: 24));
 
 Widget _dockAction(bool light, AppColorsExtension c, IconData icon, String l) =>
     Expanded(
@@ -90,9 +92,9 @@ const List<_Frame> _searchFrames = [
 
 const List<_Frame> _hubFrames = [
   (name: 'rest', caption: 'rest', ms: null),
-  (name: 'gear_rising', caption: 'gear rising', ms: 325),
-  (name: 'gear_prominent', caption: 'gear prominent', ms: 850),
-  (name: 'swapping_back', caption: 'swapping back', ms: 1375),
+  (name: 'inward', caption: 'inward', ms: 325),
+  (name: 'held', caption: 'held', ms: 850),
+  (name: 'returning', caption: 'returning', ms: 1375),
   (name: 'settling', caption: 'settling', ms: 1550),
 ];
 
@@ -200,10 +202,20 @@ void main() {
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
+    final arrows = FontLoader('packages/bootstrap_icons/BootstrapIcons')
+      ..addFont(rootBundle.load(
+          'packages/bootstrap_icons/fonts/BootstrapIcons.ttf'));
+    await arrows.load();
   });
 
   testWidgets('search and hub glyphs, frames and contact sheet',
       (tester) async {
+    // The global test setup disables real Sal assets for pumpAndSettle.
+    SalSpriteCache.debugReset();
+    addTearDown(() => SalSpriteCache.debugSetManifest(null));
+    final clip = await tester.runAsync(
+        () => SalSpriteCache.clip('search', SalSpriteCache.densityFor(_dpr)));
+    expect(clip, isNotNull, reason: 'Render the bundled Sal search icon');
     final hub = await _renderFrames(tester, 'hub', _hubFrames, _hub);
     final rows = [
       if (!_hubOnly)
@@ -226,9 +238,9 @@ void main() {
               ]),
               const SizedBox(height: 16),
               Row(children: [
-                _dockAction(light, c, Icons.south_west_rounded, 'Receive'),
+                _dockAction(light, c, BootstrapIcons.arrow_down_left, 'Receive'),
                 const SizedBox(width: 10),
-                _dockAction(light, c, Icons.north_east_rounded, 'Send'),
+                _dockAction(light, c, BootstrapIcons.arrow_up_right, 'Send'),
                 const SizedBox(width: 10),
                 _search(light, c),
               ]),
@@ -263,8 +275,8 @@ void main() {
     _label(
         canvas,
         _hubOnly
-            ? 'Hub (+ and gear swap)'
-            : 'Dock search (Sal in the lens) and hub (+ and gear swap)',
+            ? 'Hub (four dots)'
+            : 'Dock search (Sal in the lens) and hub (four dots)',
         const Offset(pad, 26), light.textPrimary, size: 36);
     for (final isLight in [true, false]) {
       final c = isLight ? light : dark;

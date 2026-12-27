@@ -43,7 +43,8 @@ import 'package:kute/models/portfolio_performance.dart'
     show
         PortfolioPerformanceVenue,
         PortfolioPnlPoint,
-        PredictionsBook;
+        PredictionsBook,
+        distinctPredictionRecords;
 import 'package:kute/providers/portfolio_performance_provider.dart'
     show PortfolioPerformanceRequest, portfolioPerformanceDisplayProvider;
 import 'package:kute/providers/hyperliquid_markets_provider.dart'
@@ -53,7 +54,10 @@ import 'package:kute/providers/hyperliquid_sats_pnl_provider.dart'
 import 'package:kute/providers/hyperliquid_trading_provider.dart'
     show hyperliquidDisplayTradingProvider;
 import 'package:kute/providers/polymarket_browse_provider.dart'
-    show polymarketActivePositionsProvider, polymarketMarketHistoryProvider;
+    show
+        kPolyDustShares,
+        polymarketActivePositionsProvider,
+        polymarketMarketHistoryProvider;
 import 'package:kute/providers/polymarket_trading_provider.dart'
     show polymarketTradingProvider;
 import 'package:kute/screens/polymarket/components/position_journey.dart'
@@ -432,7 +436,12 @@ Future<List<OpenPnlPrice>?> _hlPrices(Ref ref, OpenPnlEntry e,
 /// token over the shortest range reaching back to its first buy, and past
 /// a week the last week too, laid over its end.
 Future<List<OpenPnlPrice>?> _pmPrices(Ref ref, OpenPnlSources sources,
-    OpenPnlEntry e, List<OpenPnlStep> steps, DateTime now) {
+        OpenPnlEntry e, List<OpenPnlStep> steps, DateTime now) =>
+    _pmTokenPrices(ref, sources, e.id, steps, now);
+
+/// [_pmPrices] of the outcome token [tokenId], held now or not.
+Future<List<OpenPnlPrice>?> _pmTokenPrices(Ref ref, OpenPnlSources sources,
+    String tokenId, List<OpenPnlStep> steps, DateTime now) {
   final age = now.difference(steps.first.at);
   final intervals = <String>{
     polyJourneyInterval(age + const Duration(minutes: 30)),
@@ -440,7 +449,7 @@ Future<List<OpenPnlPrice>?> _pmPrices(Ref ref, OpenPnlSources sources,
   };
   final reads = [
     for (final interval in intervals)
-      _capped(sources.polyHistory(ref, e.id, interval)),
+      _capped(sources.polyHistory(ref, tokenId, interval)),
   ];
   return Future.wait(reads).then((lists) {
     final first = lists.first;
@@ -616,8 +625,14 @@ final openPnlWindowProvider = Provider.autoDispose
 });
 
 OpenPnlWindow _windowOf(OpenPnlHistory h, BalanceRange range) {
+  // With the legs: the past day is read off its own hourly line, laid
+  // there once per history and only when 1D is drawn.
   final shown = openPnlRangeWindow(
-      series: h.series!, oldest: h.oldestOpen, now: h.asOf, range: range);
+      series: h.series!,
+      legs: h.legs,
+      oldest: h.oldestOpen,
+      now: h.asOf,
+      range: range);
   return OpenPnlWindow(
       values: shown.values, times: shown.times, daily: shown.daily);
 }
@@ -659,16 +674,22 @@ final openPnlShownRangeProvider = Provider.autoDispose<BalanceRange>((ref) =>
 //     held now, and the [kPnlHistoryCurves] most recently traded of those
 //     closed; an older closed one keeps its realised steps, unmarked
 //     between them), the predictions and spot holdings open now taken from
-//     the Positions chart's own history (its legs, its left-out ones);
+//     the Positions chart's own history (its legs, its left-out ones), and
+//     THE PREDICTIONS CHARTED FROM THEIR OWN TRADES
+//     ([_pnlTradedRecordsProvider], polyTokenHistory: one sold, claimed,
+//     decided or partly sold after a figure Polymarket published while it
+//     was held; the trades are the Positions chart's one read, the prices
+//     the position screens' cached history of its token, for the
+//     [kPnlTradedPredictions] most recent of those no longer held);
 //   * [pnlHistoryProvider] (per venue: both, or the P&L square picked):
-//     those legs, every prediction's realised P&L as Polymarket books it
-//     (polyRealisedLegs), and under them THE VENUE'S OWN P&L
+//     those legs, every other prediction's realised P&L as Polymarket
+//     books it (polyRealisedLegs), and under them THE VENUE'S OWN P&L
 //     (openPnlVenueLeg): at every moment a venue published its P&L the
 //     line is that figure, what the positions charted do not carry
 //     (funding, rewards, fills older than those the venue keeps, a cut
-//     book, a closed prediction's swings before it was decided) held from
-//     there to the next; with nothing of a venue's charted, its own line;
-//     and the line on the grid;
+//     book, the swings of a closed prediction its trades do not chart)
+//     held from there to the next; with nothing of a venue's charted, its
+//     own line; and the line on the grid;
 //   * [pnlWindowProvider]: the points a range draws, per range and venue
 //     (a range the line does not offer is ALL's whole line:
 //     openPnlRangeWindow); [pnlRangesProvider]: the ranges it offers.
@@ -676,7 +697,9 @@ final openPnlShownRangeProvider = Provider.autoDispose<BalanceRange>((ref) =>
 // The live figure is not here: the hero pins the line's last point to the
 // P&L now it writes (the venues' own, the predictions at the live prices),
 // so a tick moves that point alone, and the range's P&L in the line is that
-// figure less the range's start.
+// figure less the range's start. On the past day, a venue with positions
+// not charted ends on its own part of the line instead
+// ([pnlLineEndProvider]), so the day never ends on a step no hour had.
 
 /// How many CLOSED Hyperliquid coins are marked between their fills (the
 /// most recently traded); every coin held now always is.
@@ -761,6 +784,90 @@ final _pnlFillLegsProvider = Provider.autoDispose<PnlFillLegs>((ref) {
   });
 });
 
+/// How many predictions NO LONGER HELD are charted from their own trades
+/// (the most recent by their last event), each one or two reads of its
+/// token's price history; a prediction held now needs none and is never
+/// capped.
+const int kPnlTradedPredictions = 8;
+
+/// How long after a sale or claim its trade may still be missing from the
+/// trade history the Data API serves, and how soon it is read again.
+const Duration _kTradeLagWindow = Duration(minutes: 10);
+const Duration _kTradeLagRetry = Duration(seconds: 30);
+
+/// One prediction to chart from its own trades, as the book has it.
+typedef _TradedRecord = ({
+  String token,
+  bool open,
+  bool redeemable,
+  double size,
+  double avgPrice,
+  double price,
+  double realised,
+  DateTime at,
+});
+
+@immutable
+class _TradedRecords {
+  const _TradedRecords(this.list);
+
+  /// The latest event first.
+  final List<_TradedRecord> list;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TradedRecords && listEquals(other.list, list);
+
+  @override
+  int get hashCode => Object.hashAll(list);
+}
+
+/// THE PREDICTIONS TO CHART FROM THEIR OWN TRADES: those Polymarket
+/// published a figure on while they were held, with an event since
+/// (polyHeldOverObservation). That figure counted the prediction as it
+/// stood then, and the venue's own leg holds it from there; its realised
+/// P&L stepping in whole at the later event would count it twice until the
+/// venue publishes again. Null while the venue's P&L is read; equal while
+/// those predictions say the same (a refresh of the same book lays
+/// nothing again).
+final _pnlTradedRecordsProvider =
+    Provider.autoDispose<_TradedRecords?>((ref) {
+  if (!ref.watch(portfolioVenuesProvider.select((v) => v.predictions))) {
+    return const _TradedRecords([]);
+  }
+  return ref.watch(portfolioPerformanceDisplayProvider(
+          const PortfolioPerformanceRequest(
+              venue: PortfolioPerformanceVenue.predictions))
+      .select((read) {
+    if (!read.hasValue) {
+      return read.hasError ? const _TradedRecords([]) : null;
+    }
+    final data = read.requireValue;
+    final book = data.predictions;
+    if (book == null) return const _TradedRecords([]);
+    final list = <_TradedRecord>[
+      for (final r in distinctPredictionRecords(book.records))
+        if (r.tokenId.isNotEmpty && polyHeldOverObservation(r, data.points))
+          (
+            token: r.tokenId,
+            open: r.open,
+            redeemable: r.redeemable,
+            size: r.size,
+            avgPrice: r.avgPrice,
+            // Only one still on the book that nothing trades any more
+            // (decided, or dust) is marked at the book's price: a held
+            // one's price moving lays nothing again.
+            price: r.open && (r.redeemable || r.size < kPolyDustShares)
+                ? r.currentPrice
+                : 0,
+            realised: r.realizedPnlUsd,
+            at: (r.lastEventAt ?? r.firstEntryAt)!,
+          ),
+    ]..sort((a, b) => b.at.compareTo(a.at));
+    return _TradedRecords(list);
+  }));
+});
+
 /// A charted position and the venue it is at.
 typedef PnlVenueLeg = (PortfolioPerformanceVenue, OpenPnlLeg);
 
@@ -811,7 +918,15 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
   // openPnlHistoryProvider).
   final open = ref.watch(openPnlHistoryProvider);
   final fills = ref.watch(_pnlFillLegsProvider);
-  if ((!open.hasValue && !open.hasError) || fills.pending) {
+  final records = ref.watch(_pnlTradedRecordsProvider);
+  if ((!open.hasValue && !open.hasError) || fills.pending || records == null) {
+    return Completer<PnlLegs>().future;
+  }
+  // The trades of the predictions charted from them: the Positions
+  // chart's one read of the account's trade history.
+  final trades =
+      records.list.isEmpty ? null : ref.watch(_openPnlTradesProvider);
+  if (trades != null && !trades.hasValue && !trades.hasError) {
     return Completer<PnlLegs>().future;
   }
   final now = DateTime.now();
@@ -836,9 +951,106 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
           ref, coin, fills.perps[coin]!.steps.first.at, now, bucket),
   };
 
+  final positions = open.valueOrNull;
+  final book = ref.watch(openPnlBookProvider);
+  // The predictions charted from their own trades (polyTokenHistory).
+  final traded = <({
+    String token,
+    List<OpenPnlStep> steps,
+    List<OpenPnlRealised> realised,
+    Future<List<OpenPnlPrice>?>? read,
+    OpenPnlPrice? priceNow,
+  })>[];
+  final activity = trades?.valueOrNull;
+  if (activity != null) {
+    final sources = ref.watch(openPnlSourcesProvider);
+    final held = {
+      for (final e in book.entries)
+        if (e.kind == OpenPnlKind.prediction) e.id: e,
+    };
+    final chartedNow = {
+      for (final l in positions?.legs ?? const <OpenPnlLeg>[]) l.key,
+    };
+    var newest = 0;
+    for (final a in activity) {
+      if (a.timestamp > newest) newest = a.timestamp;
+    }
+    var marked = 0;
+    var lagging = false;
+    for (final r in records.list) {
+      final e = held[r.token];
+      final PolyTokenHistory? h;
+      var steps = const <OpenPnlStep>[];
+      if (e != null) {
+        // Held now: the holding itself is the Positions chart's leg, its
+        // stretches from these same trades. Here what it realised, sale by
+        // sale, and the holdings before this one.
+        if (!r.open ||
+            r.redeemable ||
+            !chartedNow.contains(e.key) ||
+            polyOpenSteps(
+                    tokenId: e.id,
+                    size: e.qty,
+                    avgPrice: e.entry,
+                    activities: activity) ==
+                null) {
+          continue;
+        }
+        h = polyTokenHistory(
+            tokenId: r.token,
+            size: e.qty,
+            avgPrice: e.entry,
+            realisedUsd: r.realised,
+            activities: activity);
+        if (h != null) steps = polyStepsBeforeHolding(h.steps);
+      } else {
+        // On Polymarket's book as held, not on the app's (its positions
+        // not read yet): left as it was until they are.
+        if (r.open && !r.redeemable && r.size >= kPolyDustShares) continue;
+        h = polyTokenHistory(
+            tokenId: r.token,
+            size: r.open ? r.size : 0,
+            avgPrice: r.avgPrice,
+            realisedUsd: r.realised,
+            activities: activity);
+        if (h != null) steps = h.steps;
+      }
+      if (h == null) {
+        // Its last event newer than every trade read, and recent: the
+        // trade history has not caught up with the sale yet.
+        if (r.at.millisecondsSinceEpoch ~/ 1000 > newest &&
+            now.difference(r.at) < _kTradeLagWindow) {
+          lagging = true;
+        }
+        continue;
+      }
+      if (steps.isEmpty && h.realised.isEmpty) continue;
+      Future<List<OpenPnlPrice>?>? read;
+      if (steps.isNotEmpty) {
+        if (marked++ >= kPnlTradedPredictions) continue;
+        read = _pmTokenPrices(ref, sources, r.token, steps, now);
+      }
+      traded.add((
+        token: r.token,
+        steps: steps,
+        realised: h.realised,
+        read: read,
+        // Decided and waiting to be claimed (or dust left on the book):
+        // nothing trades any more, so its price now is the book's.
+        priceNow: e == null && r.open && r.price.isFinite && r.price >= 0
+            ? (now, r.price)
+            : null,
+      ));
+    }
+    if (lagging) {
+      final retry = Timer(
+          _kTradeLagRetry, () => ref.invalidate(_openPnlTradesProvider));
+      ref.onDispose(retry.cancel);
+    }
+  }
+
   final legs = <PnlVenueLeg>[];
   final leftOut = <String>{};
-  final positions = open.valueOrNull;
   // The predictions and holdings open now: the Positions chart's own.
   for (final leg in positions?.legs ?? const <OpenPnlLeg>[]) {
     if (leg.key.startsWith('pm:')) {
@@ -851,7 +1063,6 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
     if (!key.startsWith('perp:')) leftOut.add(key);
   }
   // A perp held now with no fill on its coin: its line cannot be read.
-  final book = ref.watch(openPnlBookProvider);
   for (final e in book.entries) {
     if (e.kind == OpenPnlKind.perp && !fills.perps.containsKey(e.id)) {
       leftOut.add(e.key);
@@ -883,6 +1094,27 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
       OpenPnlLeg(key: key, steps: h.steps, prices: prices, realised: h.realised),
     ));
   }
+  for (final t in traded) {
+    var prices = t.read == null ? const <OpenPnlPrice>[] : await t.read;
+    if (stale) return Completer<PnlLegs>().future;
+    // Its prices unread: it keeps its one realised step.
+    if (prices == null) continue;
+    if (t.priceNow case final last?) {
+      prices = [
+        for (final p in prices)
+          if (p.$1.isBefore(last.$1)) p,
+        last,
+      ];
+    }
+    legs.add((
+      PortfolioPerformanceVenue.predictions,
+      OpenPnlLeg(
+          key: openPnlKeyTraded(t.token),
+          steps: t.steps,
+          prices: prices,
+          realised: t.realised),
+    ));
+  }
   for (final MapEntry(key: coin, value: realised) in fills.spot.entries) {
     legs.add((
       PortfolioPerformanceVenue.trading,
@@ -900,10 +1132,20 @@ final _pnlLegsProvider = FutureProvider.autoDispose<PnlLegs>((ref) async {
   );
 });
 
-/// The venue a left-out position's key is at.
-PortfolioPerformanceVenue _venueOfKey(String key) => key.startsWith('pm:')
+/// The venue a leg of the whole P&L line is at, by its key: a position's
+/// (a left-out one's too), a prediction's realised leg
+/// ([openPnlKeyRealised]), one charted from its trades
+/// ([openPnlKeyTraded]) or a venue's own leg ([_venueLegKey]).
+PortfolioPerformanceVenue pnlLegVenue(String key) => key.startsWith('pm:') ||
+        key.startsWith('realised:pm:') ||
+        openPnlTradedToken(key) != null ||
+        key == _venueLegKey(PortfolioPerformanceVenue.predictions)
     ? PortfolioPerformanceVenue.predictions
     : PortfolioPerformanceVenue.trading;
+
+/// The key of [venue]'s own P&L leg under its positions
+/// ([openPnlVenueLeg]).
+String _venueLegKey(PortfolioPerformanceVenue venue) => 'venue:${venue.name}';
 
 /// What a venue's own P&L read gives the engine: its published points
 /// and, on Predictions, the book (its realised P&L per position, and
@@ -971,19 +1213,25 @@ final pnlHistoryProvider = Provider.autoDispose
   final engine = all.valueOrNull;
   final asOf = engine?.asOf ?? now;
   final legs = <OpenPnlLeg>[];
+  // The predictions charted from their own trades: their realised steps
+  // are those legs', never a second one.
+  final traded = <String>{
+    for (final (_, leg) in engine?.legs ?? const <PnlVenueLeg>[])
+      if (openPnlTradedToken(leg.key) case final token?) token,
+  };
   for (final v in scope) {
     final read = reads[v];
     final own = <OpenPnlLeg>[
       for (final (at, leg) in engine?.legs ?? const <PnlVenueLeg>[])
         if (at == v) leg,
       if (v == PortfolioPerformanceVenue.predictions && read?.book != null)
-        ...polyRealisedLegs(read!.book!.records),
+        ...polyRealisedLegs(read!.book!.records, except: traded),
     ];
     legs.addAll(own);
     // The venue's own P&L under its positions: its figure at every moment
     // it published one (openPnlVenueLeg); with nothing charted, its line.
     if (read != null) {
-      final venueLeg = openPnlVenueLeg('venue:${v.name}', read.points, own);
+      final venueLeg = openPnlVenueLeg(_venueLegKey(v), read.points, own);
       if (venueLeg != null) legs.add(venueLeg);
     }
   }
@@ -994,7 +1242,7 @@ final pnlHistoryProvider = Provider.autoDispose
     legs: List.unmodifiable(legs),
     leftOut: {
       for (final key in engine?.leftOut ?? const <String>{})
-        if (scope.contains(_venueOfKey(key))) key,
+        if (scope.contains(pnlLegVenue(key))) key,
     },
     series: oldest == null
         ? null
@@ -1040,12 +1288,58 @@ final pnlWindowProvider = Provider.autoDispose.family<OpenPnlWindow?,
   return history == null ? null : _windowOf(history, key.range);
 });
 
-/// The ranges the Portfolio screen's whole P&L line offers at most (the
-/// redesign of 7 November 2026: 1W 1M 3M ALL, no 1Y), shortest first.
+/// WHERE ONE VENUE'S PART OF THE LINE ENDS: [venue]'s legs of the whole
+/// P&L line drawn for [scope] (null: both venues), added at the line's own
+/// end, as its last point is laid before the hero pins it. That is the
+/// venue's positions charted, at their last price read, over what the
+/// venue's own leg holds since the venue last published its figure
+/// ([openPnlVenueLeg]: for Predictions the daily snapshot, so a position
+/// NOT charted stands there at what it was worth at that snapshot, as it
+/// does at every hour's close since). Null while the line is read or with
+/// nothing charted. The hero ends the past day on it when positions are
+/// not charted (portfolio_pnl_period.dart, "THE PAST DAY'S LAST POINT").
+final pnlLineEndProvider = Provider.autoDispose.family<
+    double?,
+    ({
+      PortfolioPerformanceVenue? scope,
+      PortfolioPerformanceVenue venue
+    })>((ref, key) {
+  final history = ref.watch(pnlHistoryProvider(key.scope).select((read) {
+    final h = read.valueOrNull;
+    return h?.series == null ? null : h;
+  }));
+  if (history == null) return null;
+  return openPnlValueAt([
+    for (final l in history.legs)
+      if (pnlLegVenue(l.key) == key.venue) l,
+  ], history.asOf.toLocal());
+});
+
+/// The outcome tokens of the predictions [venue]'s line (null: both)
+/// charts from their own trades (polyTokenHistory): counted once at every
+/// point, whatever the venue last published.
+final pnlTradedPredictionsProvider = Provider.autoDispose
+    .family<Set<String>, PortfolioPerformanceVenue?>((ref, venue) {
+  final legs = ref.watch(
+      pnlHistoryProvider(venue).select((read) => read.valueOrNull?.legs));
+  return {
+    for (final l in legs ?? const <OpenPnlLeg>[])
+      if (openPnlTradedToken(l.key) case final token?) token,
+  };
+});
+
+/// The ranges the Portfolio screen's whole P&L line offers at most,
+/// shortest first: the Balance charts' own, 1D 1W 1M 1Y ALL (founder,
+/// 10 December 2026, asking for the day read by the hour on the Balance
+/// and Portfolio charts: "have the same scale as the bitcoin", and the
+/// same day, on the row that then read 1D 1W 1M 3M 1Y ALL: "i also do
+/// not want the 3M options"; the redesign of 7 November 2026 had 1W 1M
+/// 3M ALL).
 const List<BalanceRange> kPnlHistoryRanges = [
+  BalanceRange.day,
   BalanceRange.week,
   BalanceRange.month,
-  BalanceRange.threeMonths,
+  BalanceRange.year,
   BalanceRange.all,
 ];
 

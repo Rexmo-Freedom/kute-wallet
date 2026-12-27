@@ -109,7 +109,7 @@ void main() {
             .captured
             .single as ClaimDepositRequest;
     expect(request.vout, 3);
-    expect(request.maxFee, MaxFee.fixed(amount: BigInt.from(250)));
+    expect(request.maxFee, MaxFee(onchain: MaxOnchainFee.fixed(amount: BigInt.from(250))));
   });
 
   test('simultaneous claim/refund for same output never sends twice', () async {
@@ -271,7 +271,7 @@ void main() {
             tx: 'tx',
             vout: 0,
             requiredFeeSats: BigInt.from(400),
-            requiredFeeRateSatPerVbyte: BigInt.from(5)));
+            docsUrl: ''));
     await expectLater(
         claim(),
         throwsA(isA<SparkDepositActionException>()
@@ -301,7 +301,8 @@ void main() {
   test('a claim the SDK is already running for the output reports busy',
       () async {
     when(() => sdk.claimDeposit(request: any(named: 'request')))
-        .thenThrow(const SdkError.depositClaimInProgress(tx: 'tx', vout: 0));
+        .thenThrow(const SdkError.depositClaimInProgress(
+            tx: 'tx', vout: 0, docsUrl: ''));
     await expectLater(claim(), throwsReason(SparkDepositActionReason.busy));
     verifyNever(() => sdk.listPayments(request: any(named: 'request')));
   });
@@ -344,5 +345,31 @@ void main() {
     await expectLater(
         actions.missingDepositOutcome(walletId: 'spending', txid: 'tx', vout: 3),
         throwsReason(SparkDepositActionReason.walletChanged));
+  });
+
+  // A claim the app makes emits no SDK claimed-deposit event: the hook is
+  // what asks the deposit address to rotate.
+  test('a claim that received the money reports it, a failed one does not',
+      () async {
+    final claimed = <String>[];
+    actions = SparkDepositActions(
+        loadSdk: (_) async => sdk,
+        currentWalletId: () => wallet,
+        onDepositClaimed: claimed.add);
+    when(() => sdk.claimDeposit(request: any(named: 'request')))
+        .thenAnswer((_) async => const ClaimDepositResponse(
+            outcome: ClaimDepositOutcome.submitted()));
+    await claim();
+    expect(claimed, ['spending']);
+
+    when(() => sdk.claimDeposit(request: any(named: 'request')))
+        .thenThrow(const SdkError.missingUtxo(tx: 'tx', vout: 0));
+    await expectLater(claim(), throwsMessage('UTXO'));
+    expect(claimed, ['spending']);
+
+    stubPending([]);
+    stubPayments([depositPayment('tx', 0)]);
+    expect((await claim()).outcome, SparkDepositClaimOutcome.alreadyReceived);
+    expect(claimed, ['spending', 'spending']);
   });
 }

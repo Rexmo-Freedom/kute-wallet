@@ -2,12 +2,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:flutter/material.dart';
 
 /// The Receive button's glyph on the Bitcoin and Dollars action rows and
-/// the docks: the plain receive arrow (↙, `Icons.south_west_rounded`, the
-/// Send arrow's twin), moving the way the hub's "+ with a gear"
-/// (`HubPlusGearGlyph`, kute_top_nav_bar.dart) moves (founder, 7 November
+/// the docks: the plain receive arrow (↙, `BootstrapIcons.arrow_down_left`, the
+/// Send arrow's twin), moving the way the hub's four dots
+/// (`HubDotsGlyph`, kute_top_nav_bar.dart) moves (founder, 7 November
 /// 2026: "Receive should move and animate like the settings"; the swap
 /// badge it wore on 6 November went with the word swap).
 ///
@@ -199,7 +200,7 @@ class _ReceiveArrowGlyphState extends State<ReceiveArrowGlyph>
   @override
   Widget build(BuildContext context) {
     final arrow =
-        Icon(Icons.south_west_rounded, size: widget.size, color: widget.color);
+        Icon(BootstrapIcons.arrow_down_left, size: widget.size, color: widget.color);
     if (_reduce) return arrow;
     return RepaintBoundary(
       child: AnimatedBuilder(
@@ -225,7 +226,7 @@ class _ReceiveArrowGlyphState extends State<ReceiveArrowGlyph>
 
 /// Pings the glyphs under it (a [ReceiveArrowGlyph]) on each press of
 /// [child], so a whole button, not only the glyph's own box, plays the
-/// press: the hub button pings its gear the same way on tap-down. Off
+/// press: the hub button pings its dots the same way on tap-down. Off
 /// while not [enabled].
 class GlyphPressScope extends StatefulWidget {
   const GlyphPressScope({super.key, required this.child, this.enabled = true});

@@ -192,20 +192,20 @@ void main() {
         [
           Builder(builder: (context) {
             final w = KuteBarSecondaryPill.widthFor(
-                context, 'Use your Apple account');
+                context, 'Use Face ID');
             final p =
-                KuteBarPrimaryButton.widthFor(context, 'Use your recovery phrase');
+                KuteBarPrimaryButton.widthFor(context, 'Use your 12 words');
             final width = w > p ? w : p;
             return Column(children: [
               KuteBarSecondaryPill(
-                  label: 'Use your Apple account',
+                  label: 'Use Face ID',
                   leading: Icons.apple,
                   width: width,
                   onTap: () {}),
               const SizedBox(height: 12),
               KuteBarPrimaryButton(
                   barContext: KuteBarContext.primary(
-                      label: 'Use your recovery phrase',
+                      label: 'Use your 12 words',
                       onPrimary: () {},
                       pairedWidth: width),
                   onAsk: () {}),

@@ -1,3 +1,4 @@
+import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/hyperliquid/components/hl_portfolio_card.dart';
 import 'package:kute/screens/hyperliquid/components/hl_browse_labels.dart';
 // lib/screens/ledger/ledger_hyperliquid_tab.dart
@@ -106,7 +107,7 @@ class LedgerHyperliquidTab extends ConsumerWidget {
       ref.invalidate(hyperliquidBrowseUniverseProvider);
     }
 
-    return RefreshIndicator(
+    return KuteRefreshIndicator(
       color: context.colors.accent,
       onRefresh: () async {
         HapticFeedback.lightImpact();

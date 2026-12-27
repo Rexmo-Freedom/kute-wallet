@@ -57,6 +57,11 @@ class _MapFlags implements BalanceMilestoneFlags {
   bool claim(String key) => claimed.add(key);
 }
 
+class _MarketDay extends BitcoinMarketDataLast24hNotifier {
+  @override
+  Future<List<MarketChartData>> build() async => const [];
+}
+
 class _Market extends BitcoinMarketDataNotifier {
   _Market(this.data);
   final List<MarketChartData> data;
@@ -154,6 +159,7 @@ void main() {
       settingsProvider
           .overrideWith((_) => SettingsModel(settings(privacy: privacy))),
       bitcoinMarketDataProvider.overrideWith(() => _Market(prices)),
+      bitcoinMarketDataLast24hProvider.overrideWith(() => _MarketDay()),
       bitcoinBalanceStepsProvider.overrideWith((_) => history),
       bitcoinBalanceInFormatByDayProvider.overrideWith((_) => {}),
       viewedWalletBalanceProvider.overrideWithValue(
@@ -329,11 +335,13 @@ void main() {
     expect(nudge.left, closeTo(next.left, 0.5));
     expect(rectOf(tester, 'balance-goals').bottom, closeTo(level.bottom, 0.5));
 
-    // The goal line: the bitcoin now plus the gap at today's price.
+    // The goal line, on a chart drawn in the currency: the bitcoin's
+    // worth now plus the gap, the milestone itself.
     final goal = chart(tester).goal;
     expect(goal, isNotNull);
     expect(goal!.label, r'Next $250');
-    expect(goal.value, closeTo(355000 + 1.5 / price * 1e8, 1));
+    expect(goal.value, closeTo(355000 / 1e8 * price + 1.5, 1e-6));
+    expect(goal.value, closeTo(250, 1e-6));
     await settle(tester);
   });
 
@@ -347,12 +355,12 @@ void main() {
     final goal = chart(tester).goal;
     expect(goal, isNotNull);
     expect(goal!.label, r'Next $250');
-    expect(goal.value, closeTo(150000 + 145 / price * 1e8, 1));
+    expect(goal.value, closeTo(250, 1e-6));
     // The flat line's band (a tenth each way) keeps half the plot.
-    final scale = KuteTrendScale.fit([150000.0, 150000.0], goal: goal.value);
+    final scale = KuteTrendScale.fit([105.0, 105.0], goal: goal.value);
     expect(scale.compressed, isTrue);
     expect(scale.gapShare, 0.5);
-    expect(scale.unit(150000), closeTo(0.25, 1e-9));
+    expect(scale.unit(105), closeTo(0.25, 1e-9));
     expect(scale.unit(goal.value), closeTo(1, 1e-9));
     expect(text(tester, 'balance-goal-progress'), r'42% to $250');
     expect(text(tester, 'balance-goal-to-go'), r'$145 to go');

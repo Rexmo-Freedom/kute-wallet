@@ -17,6 +17,9 @@ class FakeScannerCamera implements ScannerCamera {
   /// Thrown by every [start] when set (a camera that never frees).
   final Object? startError;
   final ValueNotifier<bool> _torch = ValueNotifier(false);
+
+  @override
+  final ValueNotifier<bool> hasTorch = ValueNotifier(true);
   void Function(BarcodeCapture capture)? _onDetect;
 
   int starts = 0;
@@ -30,9 +33,13 @@ class FakeScannerCamera implements ScannerCamera {
   @override
   ValueListenable<bool> get torchOn => _torch;
 
+  /// Whether each start came straight from the person's tap.
+  final List<bool> userTaps = [];
+
   @override
-  Future<void> start() async {
+  Future<void> start({bool userTap = false}) async {
     starts++;
+    userTaps.add(userTap);
     if (startError != null) throw startError!;
     running = true;
   }

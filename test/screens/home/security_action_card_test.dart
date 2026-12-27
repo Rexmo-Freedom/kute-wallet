@@ -132,8 +132,8 @@ void main() {
   testWidgets('an unpublished passkey label asks for one passkey confirmation',
       (tester) async {
     await pump(tester, passkey);
-    expect(find.text('Finish your passkey backup'), findsOneWidget);
-    expect(find.text('So a new phone can restore it'), findsOneWidget);
+    expect(find.text('Finish saving this wallet'), findsOneWidget);
+    expect(find.text('Saves its name, never your keys'), findsOneWidget);
     expect(find.text('Confirm'), findsOneWidget);
     expect(tester.getSize(find.byType(SecurityActionCard)).height,
         lessThanOrEqualTo(72));
@@ -164,14 +164,14 @@ void main() {
     runResult = const PasskeyLabelBackupResult(
         succeeded: false, cancelled: false, republished: 0);
     await pump(tester, passkey);
-    await tester.tap(find.text('Finish your passkey backup'));
+    await tester.tap(find.text('Finish saving this wallet'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-        find.text("Couldn't finish your passkey backup. Check your "
+        find.text("Couldn't save this wallet's name. Check your "
             'connection and try again.'),
         findsOneWidget);
-    expect(find.text('Finish your passkey backup'), findsOneWidget);
+    expect(find.text('Finish saving this wallet'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(runs, hasLength(1));
@@ -181,7 +181,7 @@ void main() {
       (tester) async {
     await pump(tester, passkey.copyWith(backedUp: true),
         pendingLabels: const {'Spending Wallet · 1'});
-    expect(find.text('Finish your passkey backup'), findsOneWidget);
+    expect(find.text('Finish saving this wallet'), findsOneWidget);
   });
 
   testWidgets('an unbacked legacy passkey wallet opens the words backup',

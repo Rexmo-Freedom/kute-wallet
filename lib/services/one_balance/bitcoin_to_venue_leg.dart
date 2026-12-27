@@ -212,7 +212,10 @@ double _ceilCents(double usd) => ((usd * 100) - 1e-9).ceilToDouble() / 100;
 ///  4. Under the direct route's minimum, T is raised to the minimum and
 ///     Dollars send that much less; a Dollars share left under its own
 ///     route minimum is dropped and Bitcoin covers it too (no Dollars
-///     needed). Still under the minimum: the chain.
+///     needed). Still under the minimum: the chain. With no raise at all,
+///     a Dollars share under its own minimum that the Dollars held cannot
+///     reach is dropped the same way (under a dollar of Dollars next to
+///     Bitcoin: one Bitcoin leg, never a Dollars move that is refused).
 ///  5. Sized on the route's own estimate (net of Kute's fee when the
 ///     estimate leaves it out) with the arrival buffer.
 ///  6. Direct unless its whole cost (its sats plus the Dollars it uses)
@@ -303,6 +306,15 @@ Future<DirectBitcoinPlan> planDirectBitcoinLeg({
         target = _ceilCents(math.max(minimum, need - lands - other));
       }
     }
+  }
+  // 4. again, when the Bitcoin share needed no raise: a Dollars share
+  // under its own route minimum that the Dollars held cannot raise to it
+  // would be refused with the sats already sent, the order stopped while
+  // its money travels. It never leaves: Bitcoin covers it too.
+  if (d > 0 && d < dollarsMinimum - 1e-9 && held < dollarsMinimum - 1e-9) {
+    d = 0;
+    dLands = 0;
+    target = _ceilCents(math.max(minimum, need - other));
   }
   if (target < minimum - 1e-9) {
     return const DirectBitcoinPlan.viaDollars(DirectBitcoinReason.belowMinimum);

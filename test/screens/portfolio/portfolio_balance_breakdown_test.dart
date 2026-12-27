@@ -1634,7 +1634,7 @@ void main() {
       testWidgets(
           'the Portfolio screen at 375 pt and ${(scale * 100).round()} % '
           'text: each venue the Activity tab\'s squares under its plain '
-          'heading, on the app\'s one soft card (a lone position the wide '
+          'heading, on the app\'s one soft card (a lone position the lone '
           'card), the side on the line under the name, every figure whole '
           'inside its card',
           (tester) async {
@@ -1700,7 +1700,8 @@ void main() {
         final inset = 16 * 375 / 430;
         final pad = 14 * 375 / 430;
         for (final (venue, title, shape, rows) in [
-          ('investing', 'Investing', 'portfolio-wide', 1),
+          // One alone: the lone card (founder, 1 December 2026).
+          ('investing', 'Investing', 'portfolio-lone', 1),
           ('predictions', 'Predictions', 'portfolio-square', 2),
         ]) {
           final group =
@@ -1743,7 +1744,8 @@ void main() {
             for (final key in [
               'portfolio-row-value',
               'portfolio-row-pnl',
-              'portfolio-row-pnl-usd',
+              // The lone card writes the money and its % on one line.
+              if (shape != 'portfolio-lone') 'portfolio-row-pnl-usd',
               'portfolio-row-title',
               'portfolio-row-subtitle',
             ]) {

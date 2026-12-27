@@ -13,8 +13,9 @@
 //
 // PRIVACY. Branta never sees the address:
 //
-//   * a `bitcoin:` code or a stablecoin chain code (`pol:`, `eth:`,
-//     `bsc:`, `tron:`, `sol:`) from a Branta merchant carries
+//   * a `bitcoin:` code or an ERC-681 stablecoin code
+//     (`ethereum:<token>@<chainId>/transfer?address=…`) from a Branta
+//     merchant carries
 //     `branta_id` (the address already encrypted with `branta_secret`) and
 //     `branta_secret`; the lookup sends the id alone, the secret never
 //     leaves the phone, and the answer is decrypted here;
@@ -33,19 +34,16 @@
 //
 //   * Bitcoin on-chain: a `bitcoin:` code with `branta_id`/`branta_secret`;
 //   * Lightning: a BOLT11 invoice (also from a unified `bitcoin:` code);
-//   * stablecoins (branta 4.3.0, founder 13 November 2026: "it accepts
-//     other stables"), each a chain code with the Branta params, the
-//     scheme naming the network and Branta's answer the token:
-//       - USDC and USDT on Polygon (`pol:`),
-//       - USDC and USDT on Ethereum (`eth:`),
-//       - USDC and USDT on BNB Smart Chain (`bsc:`),
-//       - USDT on Tron (`tron:`),
-//       - USDC and USDT on Solana (`sol:`).
+//   * stablecoins (founder 13 November 2026: "it accepts other stables";
+//     branta 4.4.0, 1 December 2026), each an ERC-681 transfer code with
+//     the Branta params, its chain id and token contract naming the rail:
+//       - USDC and USDT on Ethereum, Polygon, BNB Smart Chain, Base and
+//         Arbitrum.
 //
-// Branta also has USDT on TON (`ton:`), but Kute never pays TON (it is
-// not a sendable chain), so it has no rail here. Nothing else is in
-// Branta (no USDC on Base or Arbitrum, no USDC on Tron, no Spark or
-// Lightning addresses): those never show a badge.
+// Since branta 4.4.0 the old chain codes (`pol:`, `eth:`, `bsc:`,
+// `tron:`, `ton:`, `sol:`) are answered `unknown` without a lookup, so
+// USDT on Tron and USDC/USDT on Solana (which have no verify code any
+// more) never show a badge; neither do Spark or Lightning addresses.
 //
 // A NAME ONLY FOR WHAT IS PAID. A payee is shown only when Branta bound
 // the very address Send pays, on the rail it pays ([BrantaRail]): a
@@ -84,6 +82,10 @@ enum BrantaRail {
   usdtEthereum(DestinationType.usdtEthereum),
   usdcBsc(DestinationType.usdcBsc),
   usdtBsc(DestinationType.usdtBsc),
+  usdcBase(DestinationType.usdcBase),
+  usdtBase(DestinationType.usdtBase),
+  usdcArbitrum(DestinationType.usdcArbitrum),
+  usdtArbitrum(DestinationType.usdtArbitrum),
   usdtTron(DestinationType.usdtTron),
   usdcSolana(DestinationType.usdcSolana),
   usdtSolana(DestinationType.usdtSolana);
@@ -108,6 +110,8 @@ BrantaRail? brantaRailFor({required String assetCode, required String chain}) {
       ),
     'ethereum' || 'eth' => (BrantaRail.usdcEthereum, BrantaRail.usdtEthereum),
     'bsc' || 'bnb' => (BrantaRail.usdcBsc, BrantaRail.usdtBsc),
+    'base' => (BrantaRail.usdcBase, BrantaRail.usdtBase),
+    'arbitrum' || 'arb' => (BrantaRail.usdcArbitrum, BrantaRail.usdtArbitrum),
     // Branta has no USDC on Tron.
     'tron' || 'trx' => (null, BrantaRail.usdtTron),
     'solana' || 'sol' => (BrantaRail.usdcSolana, BrantaRail.usdtSolana),
@@ -120,10 +124,9 @@ BrantaRail? brantaRailFor({required String assetCode, required String chain}) {
   return null;
 }
 
-/// The URI schemes Branta's stablecoin codes use (one per network; the
-/// token is in Branta's answer, never in the scheme). `ton:` is among
-/// them though Kute pays no TON, so such a code still reduces to its
-/// address like the others.
+/// The URI schemes Branta's stablecoin codes used before branta 4.4.0
+/// (one per network). 4.4.0 answers them `unknown` without a lookup; such
+/// a code still reduces to its address like the others.
 const Set<String> kBrantaChainSchemes = {
   'pol',
   'eth',
@@ -427,12 +430,26 @@ bool _sameDestination(String a, String b, BrantaRail rail) {
 }
 
 /// [destination] as Send pays it: a `bitcoin:`, `lightning:` or Branta
-/// chain code ([kBrantaChainSchemes]) reduced to its address or invoice.
+/// chain code ([kBrantaChainSchemes]) reduced to its address or invoice;
+/// an ERC-681 `ethereum:<token>@<chainId>/transfer?address=…` code to its
+/// `address` (the recipient, as Send's bareRecipientAddress keeps it).
 String _bareDestination(String destination) {
   var d = destination.trim();
   final colon = d.indexOf(':');
   if (colon > 0) {
     final scheme = d.substring(0, colon).toLowerCase();
+    if (scheme == 'ethereum') {
+      final hash = d.indexOf('#');
+      final body = hash == -1 ? d : d.substring(0, hash);
+      final q = body.indexOf('?');
+      if (q == -1) return d;
+      try {
+        return (Uri.splitQueryString(body.substring(q + 1))['address'] ?? d)
+            .trim();
+      } on FormatException {
+        return d;
+      }
+    }
     if (scheme == 'bitcoin' ||
         scheme == 'lightning' ||
         kBrantaChainSchemes.contains(scheme)) {

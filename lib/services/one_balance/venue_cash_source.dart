@@ -61,6 +61,24 @@
 // definitive one keeps the route off for a while ([DirectRouteRefusals]). Every action with legs is one move
 // (multi_source_move.dart): one Activity row, the legs inside it, and
 // Retry for a failed remainder.
+//
+// Two rules since 8 December 2026 (an Investing order on its way had its
+// cash counted by a Predictions ticket, whose approved Investing leg was
+// then refused as too small):
+//
+//  * Cash an accepted order holds is not here to pull. Every candidate,
+//    plan and reach leaves out what another order is about to move (the
+//    committed-funds ledger) AND what an order on its way will spend at
+//    its own venue (`order_cash_holds.dart`), for every action but that
+//    order itself. [VenueCashPuller.candidates] can also read gross, for
+//    the last-read picture, which subtracts the live holds itself.
+//  * No leg under its own minimum is ever planned, so none is ever
+//    approved. A venue leg is raised to its route's minimum when its venue
+//    holds that much and left out otherwise; an order's Dollars share
+//    too small to go on to its venue ([kVenueCashOnwardMinimumUsd]) is
+//    left out too, and the venues carry the whole amount or the plan does
+//    not cover and the ticket says so before Confirm. (A purchase of
+//    Bitcoin already leaves such Dollars where they are, with no failure.)
 
 export 'package:kute/services/one_balance/venue_funder.dart'
     show VenueCashDestination, DirectRouteRefused;
@@ -106,6 +124,8 @@ import 'package:kute/services/one_balance/money_steps.dart'
 import 'package:kute/services/one_balance/move_steps.dart';
 import 'package:kute/services/one_balance/multi_source_move.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
+import 'package:kute/services/one_balance/order_cash_holds.dart'
+    show heldForOrdersUsd, watchVenueCashHeldUsd;
 import 'package:kute/services/one_balance/predictions_venue_funder.dart'
     show predictionsVenueFunderProvider;
 import 'package:kute/services/one_balance/route_minimums.dart';
@@ -877,8 +897,9 @@ bool venueLegBelowMinimum(Object error) => switch (error) {
 
 /// The smallest amount an action sends on from Dollars to a destination
 /// other than Dollars (the Orchestra floor plus a margin): Dollars below
-/// it are left alone and the venue legs cover the whole amount when they
-/// can, so no leg is left too small to go on.
+/// it are left out of the plan and the venue legs cover the whole amount,
+/// or an order's plan does not cover and nothing is approved
+/// ([VenueCashPuller.plan]), so no leg is left too small to go on.
 const double kVenueCashOnwardMinimumUsd = 1.0;
 
 /// Plans, pulls in parallel and (optionally) waits for Dollars.
@@ -999,23 +1020,35 @@ class VenueCashPuller {
 
   /// Every source's free cash and minimum, read in parallel. [closed]
   /// venues are not read at all (their cash may not leave now).
+  ///
+  /// Each venue's cash is less what accepted orders hold of it: another
+  /// order's leg about to leave it, and the order on its way AT that
+  /// venue, which will spend it there (`order_cash_holds.dart`; 8 December
+  /// 2026). [gross] true leaves the holds in: the venue's own read, for
+  /// the last-read picture the instant figures take the live holds off
+  /// themselves (`investments_spendable.dart`).
   Future<List<VenueCashCandidate>> candidates(
       {OneBalanceVenue? exclude,
       Set<OneBalanceVenue> closed = const {},
-      OneBalanceVenue? orderVenue}) async {
+      OneBalanceVenue? orderVenue,
+      bool gross = false}) async {
+    final grossRead = <OneBalanceVenue, double>{};
     final reads = await Future.wait([
       for (final s in _sources)
         if (s.venue != exclude && !closed.contains(s.venue))
           () async {
             final read = await s.availableUsd();
+            grossRead[s.venue] = read;
             // Less what other accepted orders' legs are about to take
-            // from it.
-            final held = _committed(
-                switch (s.venue) {
-                  OneBalanceVenue.investing => MoneyPlace.investing,
-                  OneBalanceVenue.predictions => MoneyPlace.predictions,
-                },
-                orderVenue);
+            // from it, and what the order on its way there will spend.
+            final held = gross
+                ? 0.0
+                : _committed(
+                    switch (s.venue) {
+                      OneBalanceVenue.investing => MoneyPlace.investing,
+                      OneBalanceVenue.predictions => MoneyPlace.predictions,
+                    },
+                    orderVenue);
             final available =
                 held > 0 && read.isFinite ? math.max(0.0, read - held) : read;
             double minimum;
@@ -1032,8 +1065,10 @@ class VenueCashPuller {
             );
           }(),
     ]);
+    // What the venue itself held, holds left in: what a leg's debit is
+    // measured from once it is sent.
     for (final read in reads) {
-      _lastAvailable[read.venue] = read.availableUsd;
+      _lastAvailable[read.venue] = grossRead[read.venue] ?? read.availableUsd;
     }
     return reads;
   }
@@ -1041,9 +1076,26 @@ class VenueCashPuller {
   /// The plan for [neededUsd] against Dollars (plus pulls on their way)
   /// and the venues' free cash right now. Moves nothing.
   ///
-  /// For a [destination] other than Dollars, Dollars short of
-  /// [kVenueCashOnwardMinimumUsd] are left alone when the venues can cover
-  /// the whole amount, so the onward step is never too small to go.
+  /// No leg under its own minimum is ever planned (8 December 2026), so
+  /// none is approved and then refused with other legs already gone:
+  ///
+  ///  * a venue's leg is raised to its route's minimum when the venue
+  ///    holds that much (the surplus stays where it lands), else the venue
+  ///    is left out ([planDollarsShortfall]);
+  ///  * for a [destination] other than Dollars, Dollars short of
+  ///    [kVenueCashOnwardMinimumUsd] cannot move on, and cannot be raised
+  ///    (they are all there is): they are left out and the venues are
+  ///    asked for the whole amount. When the venues cannot cover it and
+  ///    the destination is a venue (an order, margin), the plan does not
+  ///    cover, and the caller shows its "not enough" before any approval.
+  ///    It used to count them all the same: the plan was approved, the
+  ///    venue's leg went, and the Dollars step was refused. A purchase of
+  ///    Bitcoin is as it was: the venues' legs go and the Dollars too
+  ///    small to buy with stay in Dollars, with no failure.
+  ///    [onwardWithUsd]: money about to land in Dollars for the same move
+  ///    (an order's Bitcoin leg) that goes on with them; together past the
+  ///    minimum, they count.
+  ///
   /// [useDollars] false plans the venues alone (a Retry of a remainder).
   /// [closed] venues take no leg: the runtime policy withholds their
   /// withdraw (`venueCashClosed`), so a leg would only be refused.
@@ -1053,6 +1105,7 @@ class VenueCashPuller {
     VenueCashDestination destination = VenueCashDestination.dollars,
     bool useDollars = true,
     Set<OneBalanceVenue> closed = const {},
+    double onwardWithUsd = 0,
   }) async {
     // The order this plan is for (its own commitments stay its own).
     final orderVenue = venueOfDestination(destination) ?? exclude;
@@ -1063,15 +1116,23 @@ class VenueCashPuller {
     }
     final sources = await candidates(
         exclude: exclude, closed: closed, orderVenue: orderVenue);
+    final joining =
+        onwardWithUsd.isFinite && onwardWithUsd > 0 ? onwardWithUsd : 0.0;
     if (destination != VenueCashDestination.dollars &&
         dollars > 0 &&
-        dollars < kVenueCashOnwardMinimumUsd) {
+        dollars + joining < kVenueCashOnwardMinimumUsd) {
       final venuesOnly = planDollarsShortfall(
           neededUsd: neededUsd,
           dollarsUsd: 0,
           sources: sources,
           exclude: exclude);
-      if (venuesOnly.covers) return venuesOnly;
+      // An order (a venue is the destination): covering or not, never a
+      // plan whose Dollars share cannot go. A purchase of Bitcoin keeps
+      // its own rule: it buys what the venues bring and leaves those
+      // Dollars where they are, quietly.
+      if (venuesOnly.covers || venueOfDestination(destination) != null) {
+        return venuesOnly;
+      }
     }
     return planDollarsShortfall(
       neededUsd: neededUsd,
@@ -1816,10 +1877,11 @@ final venueCashPullerProvider = Provider<VenueCashPuller>((ref) {
         ref.read(committedFundsProvider.notifier).venueCashSent(leg.venue);
       } catch (_) {}
     },
-    // What other accepted orders hold (committed_funds.dart).
-    committedUsd: (from, exceptOrderOn) => ref
-        .read(committedFundsProvider.notifier)
-        .heldUsd(from, exceptHeldOn: exceptOrderOn),
+    // What other accepted orders hold: what their legs are about to move
+    // (committed_funds.dart) and what the order on its way at a venue
+    // will spend there (order_cash_holds.dart).
+    committedUsd: (from, exceptOrderOn) =>
+        heldForOrdersUsd(ref.read, from, exceptOrderOn: exceptOrderOn),
     onAmountTooSmall: minimums.noteAmountTooSmall,
     cachedAvailableUsd: snapshot.availableUsd,
   );
@@ -1832,6 +1894,11 @@ final venueCashPullerProvider = Provider<VenueCashPuller>((ref) {
 final venueCashReachExcludingProvider = FutureProvider.autoDispose
     .family<double, OneBalanceVenue>((ref, exclude) async {
   final dollars = ref.watch(orderDollarsProvider);
+  // Read again the moment another order is accepted or ends: what it
+  // holds of the other venues' cash is not this order's to reach.
+  for (final venue in OneBalanceVenue.values) {
+    if (venue != exclude) watchVenueCashHeldUsd(ref, venue);
+  }
   try {
     return await ref.read(venueCashPullerProvider).reachUsd(exclude: exclude);
   } catch (_) {
