@@ -336,7 +336,7 @@ class KuteActionCard extends StatelessWidget {
         );
       }
       return _interactive(
-        _wideOption(c, surface),
+        _wideOption(context, c, surface),
         semanticsLabel ??
             [title, if (subtitle != null) subtitle!].join(', '),
       );
@@ -560,7 +560,13 @@ class KuteActionCard extends StatelessWidget {
   /// A full-width option card, the grid's only card or an odd last one
   /// (see the file header): one row, the icon at its left, the title over
   /// its value beside it, the chevron at its right; as tall as a list row.
-  Widget _wideOption(AppColorsExtension c, BoxDecoration surface) {
+  Widget _wideOption(
+      BuildContext context, AppColorsExtension c, BoxDecoration surface) {
+    final valueStyle = subtitleStyle(c);
+    final size = valueStyle.fontSize!;
+    // At larger text sizes let a full date keep its year on a second line.
+    final valueLines =
+        MediaQuery.textScalerOf(context).scale(size) > size ? 2 : 1;
     return Container(
       padding: paddingIn(surface, kKuteOptionCardPadding),
       decoration: surface,
@@ -586,9 +592,9 @@ class KuteActionCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    maxLines: 1,
+                    maxLines: valueLines,
                     overflow: TextOverflow.ellipsis,
-                    style: subtitleStyle(c),
+                    style: valueStyle,
                   ),
                 ],
               ],
