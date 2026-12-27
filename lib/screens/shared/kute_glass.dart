@@ -14,6 +14,10 @@ class KuteGlass extends StatelessWidget {
   final Color? tint;
   final double blur;
 
+  /// Use just the tinted surface and rim on groups of adjacent controls.
+  /// A PIN pad sits on a solid background and needs no per-key backdrop.
+  final bool surfaceOnly;
+
   const KuteGlass({
     super.key,
     required this.child,
@@ -21,6 +25,7 @@ class KuteGlass extends StatelessWidget {
     this.padding,
     this.tint,
     this.blur = 24,
+    this.surfaceOnly = false,
   });
 
   @override
@@ -52,11 +57,32 @@ class KuteGlass extends StatelessWidget {
     // Keep the text area of a colored action close to the color its label
     // contrast was chosen against. Let more light through at the edges.
     final body = tint == null
-        ? Color.lerp(c.surface, c.textPrimary, .08)!.withValues(alpha: .42)
+        ? Color.lerp(c.surface, c.textPrimary, .08)!
+            .withValues(alpha: surfaceOnly ? .60 : .42)
         : base.withValues(alpha: .89 * base.a);
     final light = base.computeLuminance() > .5;
     final highlight = Color.lerp(body, Colors.white, light ? .7 : .22)!;
     final shade = Color.lerp(body, Colors.black, light ? .055 : .10)!;
+
+    // A subtle inner reflection keeps glass visible even over a uniform
+    // background or with the shader-free renderer. No outer glow or lift.
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [highlight, body, body, shade, highlight],
+          stops: const [0, .13, .72, .96, 1],
+        ),
+        borderRadius: borderRadius,
+        border: Border.all(
+          color: light ? const Color(0x1C000000) : const Color(0x32FFFFFF),
+          width: .8,
+        ),
+      ),
+      child: content,
+    );
+    if (surfaceOnly) return surface;
 
     return AdaptiveGlass(
       quality: quality,
@@ -70,24 +96,7 @@ class KuteGlass extends StatelessWidget {
         glowIntensity: 0,
         shadow: const [],
       ),
-      // A subtle inner reflection keeps glass visible even over a uniform
-      // background or with the shader-free renderer. No outer glow or lift.
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [highlight, body, body, shade, highlight],
-            stops: const [0, .13, .72, .96, 1],
-          ),
-          borderRadius: borderRadius,
-          border: Border.all(
-            color: light ? const Color(0x1C000000) : const Color(0x32FFFFFF),
-            width: .8,
-          ),
-        ),
-        child: content,
-      ),
+      child: surface,
     );
   }
 }

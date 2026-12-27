@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/kute_glass.dart';
+import 'package:kute/screens/shared/custom_keypad.dart';
 import 'package:kute/services/device_performance.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -34,6 +35,28 @@ Future<void> _show(WidgetTester tester, Widget child,
 }
 
 void main() {
+  for (final chromed in [true, false]) {
+    testWidgets('Keypad keeps taps and skips per-digit blur (glass $chromed)',
+        (tester) async {
+      final keys = <String>[];
+      await _show(
+          tester,
+          CustomKeypad(
+            chromed: chromed,
+            onDigitPressed: keys.add,
+            onBackspacePressed: () => keys.add('delete'),
+          ));
+      expect(find.byType(KuteGlass), findsNWidgets(chromed ? 10 : 0));
+      expect(find.byType(AdaptiveGlass), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+      await tester.tap(find.text('7'));
+      await tester.tap(find.text('0'));
+      await tester.tap(find.byIcon(Icons.backspace_rounded));
+      await tester.pumpAndSettle();
+      expect(keys, ['7', '0', 'delete']);
+    });
+  }
+
   for (final (platform, lite, quality) in [
     (TargetPlatform.iOS, false, GlassQuality.premium),
     (TargetPlatform.android, false, GlassQuality.standard),

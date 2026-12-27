@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/platform/kute_wide_frames.dart' show KuteDialogScope;
+import 'package:kute/screens/shared/kute_glass.dart';
 import 'package:kute/screens/shared/slip_form_body.dart' show SlipDensity, kSlipFillMaxKeyHeight;
 import 'package:kute/theme/app_theme.dart';
 
@@ -29,7 +30,7 @@ class CustomKeypad extends StatelessWidget {
   /// own the whole screen and keep the full size.
   final bool compact;
 
-  /// PIN screens can opt into outlined keys. Amount entry leaves the
+  /// PIN screens use glass keys. Amount entry leaves the
   /// number pad on the page itself and highlights only the pressed key.
   final bool chromed;
 
@@ -276,7 +277,7 @@ class _BouncingKeyState extends State<_BouncingKey>
     );
 
     _color = ColorTween(
-      begin: widget.chromed && !widget.isSecondary ? widget.surfaceColor : Colors.transparent,
+      begin: Colors.transparent,
       end: widget.isSecondary ? widget.surfaceColor : widget.activeColor,
     ).animate(_controller);
   }
@@ -286,10 +287,9 @@ class _BouncingKeyState extends State<_BouncingKey>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.surfaceColor != widget.surfaceColor ||
         oldWidget.activeColor != widget.activeColor ||
-        oldWidget.isSecondary != widget.isSecondary ||
-        oldWidget.chromed != widget.chromed) {
+        oldWidget.isSecondary != widget.isSecondary) {
       _color = ColorTween(
-        begin: widget.chromed && !widget.isSecondary ? widget.surfaceColor : Colors.transparent,
+        begin: Colors.transparent,
         end: widget.isSecondary ? widget.surfaceColor : widget.activeColor,
       ).animate(_controller);
     }
@@ -319,32 +319,33 @@ class _BouncingKeyState extends State<_BouncingKey>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final isLight = !context.isDark;
-    final chrome = widget.chromed && !widget.isSecondary;
+    final face = Center(child: widget.child);
+    final glass = widget.chromed && !widget.isSecondary;
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,
       onTapCancel: _onTapCancel,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) => Transform.scale(
-          scale: _scale.value,
-          child: Container(
-            height: widget.height,
-            decoration: BoxDecoration(
-              color: _color.value,
-              borderRadius: AppRadius.buttonBorder,
-              border: chrome
-                  ? Border.all(
-                      color: isLight ? c.border : c.borderSubtle,
-                      width: isLight ? 1.0 : 0.5,
-                    )
-                  : null,
+      child: SizedBox(
+        height: widget.height,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Transform.scale(
+            scale: _scale.value,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: _color.value,
+                borderRadius: AppRadius.buttonBorder,
+              ),
+              child: child,
             ),
-            alignment: Alignment.center,
-            child: widget.child,
           ),
+          child: glass
+              ? KuteGlass(
+                  surfaceOnly: true,
+                  borderRadius: AppRadius.buttonBorder,
+                  child: face,
+                )
+              : face,
         ),
       ),
     );
