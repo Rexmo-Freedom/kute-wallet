@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:kute/models/affiliate_model.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
 import 'package:kute/services/http/shared_http_client.dart';
+import 'package:kute/services/wallet_identity_service.dart';
 
 const connectorEnabled = bool.fromEnvironment('KUTE_MCP');
 
@@ -22,17 +23,26 @@ class ConnectorApi {
       throw StateError('Unavailable');
     }
     final uri = base.resolve('/api/v1/connector/$route');
+    final identity = WalletIdentityService.pubkey;
+    bool sameWallet() =>
+        stillUnlocked() &&
+        identity != null &&
+        identity.isNotEmpty &&
+        identity == WalletIdentityService.pubkey &&
+        identity == AffiliateService.sessionIdentity &&
+        AffiliateService.affiliateId != null;
     final result = await AffiliateService.sendWithSession('connector', (auth) {
-      if (!stillUnlocked()) throw StateError('Locked');
+      if (!sameWallet() ||
+          auth['Authorization'] != 'Bearer ${AffiliateService.sessionToken}') {
+        throw StateError('Wallet changed');
+      }
       return SharedHttpClient.post(uri,
           headers: {...auth, 'Content-Type': 'application/json'},
           body: jsonEncode(fields),
           kind: HttpCallKind.userAction,
           timeout: const Duration(seconds: 12));
     });
-    if (!stillUnlocked() ||
-        result.statusCode < 200 ||
-        result.statusCode >= 300) {
+    if (!sameWallet() || result.statusCode < 200 || result.statusCode >= 300) {
       throw StateError('Unavailable');
     }
     return result.statusCode == 204
@@ -43,11 +53,16 @@ class ConnectorApi {
   Future<Map<String, dynamic>> inspect(String pair) =>
       _post('inspect', {'pair': pair});
   Future<Map<String, dynamic>> connections() => _post('connections');
+  Future<Map<String, dynamic>> openReview(String reference) =>
+      _post('review', {'reference': reference});
   Future<void> approve(
-      String id, String pair, DollarsSnapshot snapshot, String? device) async {
+      String id, String pair, DollarsSnapshot snapshot, String? device,
+      {int durationSeconds = 900}) async {
     await _post('approve', {
       'id': id,
       'pair': pair,
+      'scope': snapshot.scope,
+      'durationSeconds': durationSeconds,
       'snapshot': snapshot.toJson(),
       if (device != null) 'device': device
     });

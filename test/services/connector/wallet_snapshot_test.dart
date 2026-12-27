@@ -16,12 +16,15 @@ import 'package:kute/providers/breez_config_provider.dart';
 import 'package:kute/providers/hyperliquid_account_provider.dart';
 import 'package:kute/providers/one_balance_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
+import 'package:kute/providers/portfolio_performance_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/transactions_provider.dart';
 import 'package:kute/providers/usd_account_provider.dart';
 import 'package:kute/providers/viewed_wallet_provider.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
+import 'package:kute/services/runtime_capabilities_service.dart';
+import '../../helpers/runtime_policy_fixture.dart';
 import 'package:polybrainz_polymarket/polybrainz_polymarket.dart' show Position;
 
 final _now = DateTime.utc(2026, 12, 20, 12);
@@ -60,6 +63,9 @@ class _Account extends HlAccountNotifier {
 }
 
 class _Position extends Fake implements Position {
+  _Position({this.redeemable = false});
+  @override
+  final bool redeemable;
   @override
   String get title => 'Example market';
   @override
@@ -76,7 +82,7 @@ class _Predictions extends PolymarketTradingNotifier {
         isAuthenticated: true,
         walletAddress: 'private-eoa',
         proxyWalletAddress: 'private-proxy',
-        openPositions: [_Position()],
+        openPositions: [_Position(), _Position(redeemable: true)],
       );
 }
 
@@ -119,7 +125,10 @@ BalanceHistory _history(double opening, double current) =>
     ]);
 
 ProviderContainer _container(
-    {int privacy = 0, String active = _wallet, bool unlocked = true}) {
+    {int privacy = 0,
+    String active = _wallet,
+    bool unlocked = true,
+    BalanceHistory? history}) {
   final c = ProviderContainer(overrides: [
     settingsProvider.overrideWith((_) => SettingsModel(Settings(
           currency: 'USD',
@@ -144,7 +153,15 @@ ProviderContainer _container(
     breezSDKProvider.overrideWith((_) async => _Spark()),
     hyperliquidAccountProvider.overrideWith(_Account.new),
     polymarketTradingProvider.overrideWith(_Predictions.new),
-    usdBalanceStepsProvider.overrideWithValue(_history(75, 82)),
+    for (final venue in PortfolioPerformanceVenue.values)
+      portfolioPerformanceDisplayProvider(
+              PortfolioPerformanceRequest(venue: venue))
+          .overrideWith((_) => AsyncData(PortfolioPerformance(
+              points: [PortfolioPnlPoint(timestamp: _now, pnlUsd: -2.75)],
+              sourceLabel: 'private',
+              basisLabel: 'private',
+              coverageLabel: 'private'))),
+    usdBalanceStepsProvider.overrideWithValue(history ?? _history(75, 82)),
     bitcoinBalanceStepsProvider.overrideWithValue(_history(100000, 125000)),
   ]);
   addTearDown(c.dispose);
@@ -160,9 +177,15 @@ void main() {
           File('test/fixtures/wallet_snapshot_v1.json').readAsStringSync())
       as Map<String, dynamic>;
   final all = SnapshotSection.values.toSet();
+  (fixture['positions'] as Map)['truncated'] = false;
+  (fixture['history'] as Map<String, dynamic>).addAll({
+    'hyperliquidPnlCents': null,
+    'polymarketPnlCents': null,
+    'truncated': false
+  });
 
   test(
-      'local snapshot matches the full fixture, remote accepts just cents and time',
+      'local snapshot matches the full fixture, default share is just cents and time',
       () async {
     final c = _container();
     c.read(walletBalanceCacheProvider);
@@ -184,6 +207,26 @@ void main() {
       'dollars': fixture['dollars']
     });
     expect(currentDollars(c, _wallet)?.figures, fixture['dollars']);
+    final optional = currentDollars(c, _wallet,
+        scope:
+            'activity:read balances:read positions:read bitcoin:read history:read markets:read',
+        clock: _now)!;
+    expect(optional.scope,
+        'balances:read positions:read history:read markets:read bitcoin:read activity:read');
+    expect(optional.toJson(), Map.of(fixture)..remove('source'));
+    expect(jsonEncode(optional.toJson()), isNot(contains('private')));
+    final reduced = currentDollars(c, _wallet,
+        scope: 'balances:read markets:read bitcoin:read', clock: _now)!;
+    expect(reduced.sections.keys, ['bitcoin']);
+    expect(reduced.sameFigures(optional), isFalse);
+    for (final invalid in [
+      '',
+      'history:read',
+      'balances:read balances:read',
+      'balances:read wallet:write'
+    ]) {
+      expect(currentDollars(c, _wallet, scope: invalid), isNull);
+    }
   });
 
   test(
@@ -225,7 +268,8 @@ void main() {
     final missing = localWalletSnapshot(c, _wallet, all)!;
     expect(missing['bitcoin'], isNull);
     expect(missing['activity'], isNull);
-    expect(missing['positions'], {'hyperliquid': null, 'polymarket': null});
+    expect(missing['positions'],
+        {'hyperliquid': null, 'polymarket': null, 'truncated': false});
     expect(c.exists(breezSDKProvider), isFalse);
     expect(c.exists(hyperliquidAccountProvider), isFalse);
     expect(c.exists(polymarketTradingProvider), isFalse);
@@ -234,7 +278,13 @@ void main() {
     c.read(viewedWalletIdProvider.notifier).state = 'other';
     expect(
         localWalletSnapshot(c, _wallet, {SnapshotSection.history})!['history'],
-        {'bitcoinSats': null, 'dollarsCashCents': null});
+        {
+          'bitcoinSats': null,
+          'dollarsCashCents': null,
+          'polymarketPnlCents': null,
+          'hyperliquidPnlCents': null,
+          'truncated': false
+        });
   });
 
   test('Dollars distinguish known zero, unknown venues and invalid balances',
@@ -316,10 +366,89 @@ void main() {
         current: 99,
         changes: List.generate(
             100, (i) => (_now.add(Duration(minutes: i)), i.toDouble())));
-    final points = historyRows(series, 100);
+    final c = _container(history: series);
+    c.read(usdBalanceStepsProvider);
+    final history = currentDollars(c, _wallet,
+            scope: 'balances:read history:read',
+            clock: _now.add(const Duration(hours: 2)))!
+        .sections['history'] as Map;
+    expect(history['truncated'], isTrue);
+    final points = history['dollarsCashCents'] as List;
     expect(points, hasLength(90));
     expect(points.first['value'], 1000);
     expect(points.last['value'], 9900);
     expect(points.first.keys, unorderedEquals(['at', 'value']));
+  });
+
+  test('signed venue performance never contains venue account metadata', () {
+    final c = _container();
+    for (final venue in PortfolioPerformanceVenue.values) {
+      c.listen(
+          portfolioPerformanceDisplayProvider(
+              PortfolioPerformanceRequest(venue: venue)),
+          (_, __) {});
+    }
+    final history = currentDollars(c, _wallet,
+            scope: 'balances:read history:read', clock: _now)!
+        .sections['history'] as Map;
+    for (final key in ['hyperliquidPnlCents', 'polymarketPnlCents']) {
+      expect(history[key], [
+        {'at': _now.toIso8601String(), 'value': -275}
+      ]);
+    }
+    expect(jsonEncode(history), isNot(contains('private')));
+    c.read(appVisibleProvider.notifier).state = false;
+    expect(
+        currentDollars(c, _wallet,
+            scope: 'balances:read history:read', clock: _now),
+        isNull);
+  });
+  test('unsafe market labels and oversized or invisible text stay local', () {
+    expect(safeMarketLabel('Área / AAPL?', 320), isTrue);
+    for (final label in [
+      '0x1234567890123456789012345',
+      'www.kute.xyz',
+      'xpubABC',
+      'a\nb',
+      'a\u200bb',
+      '<script>',
+      'x' * 90,
+      '😀' * 12
+    ]) {
+      expect(safeMarketLabel(label, 32), isFalse, reason: label);
+    }
+  });
+
+  test(
+      'venue opt-in loads signed account charts from a cold screen, subject to runtime policy',
+      () async {
+    final policy = runtimePolicyFixture(
+        also: {'hyperliquid.browse', 'polymarket.browse'},
+        blocked: {'polymarket.browse'});
+    RuntimeCapabilitiesService.debugInstance = policy;
+    addTearDown(() {
+      RuntimeCapabilitiesService.debugInstance = null;
+      policy.dispose();
+    });
+    await policy.refresh();
+    final c = _container();
+    const scope = 'balances:read history:read';
+    final source = portfolioPerformanceDisplayProvider(
+        const PortfolioPerformanceRequest(
+            venue: PortfolioPerformanceVenue.trading));
+    expect(c.exists(source), isFalse);
+    final sub =
+        c.listen(connectorVenueReadsProvider((_wallet, scope)), (_, __) {});
+    expect(sub.read(), isFalse);
+    expect(c.exists(source), isTrue);
+    final history = currentDollars(c, _wallet, scope: scope, clock: _now)!
+        .sections['history'] as Map;
+    expect(history['hyperliquidPnlCents'], isNotNull);
+    expect(history['polymarketPnlCents'], isNull);
+    c.read(appLockedProvider.notifier).state = true;
+    await c.pump(); // Drop the chart subscription on lock.
+    await c.pump(); // Let Riverpod dispose the unobserved chart.
+    expect(c.exists(source), isFalse);
+    sub.close();
   });
 }

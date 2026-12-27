@@ -8,9 +8,12 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/screens/recovery/restore_secrets_screen.dart'
     show restoreSecretsReturnProvider;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:kute/platform/wallet_shortcuts.dart';
 import 'package:kute/services/secure/web_vault/web_vault.dart';
 import 'package:kute/providers/current_route_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart'
@@ -235,6 +238,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _shareLinksWhenBack('unlock');
           _openReviewAfterUnlock();
+          _tryShortcut();
         });
       }
     });
@@ -274,7 +278,14 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     // over the tab shell once a wallet is unlocked and the router is in the
     // shell (after the PIN, after onboarding, or right away).
     _router.routerDelegate.addListener(_openParkedShareTarget);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      _shortcuts = WalletShortcuts(_tryShortcut)..attach();
+      _router.routerDelegate.addListener(_tryShortcut);
+      _tryShortcut();
+    }
     if (connectorEnabled) {
+      _pendingPair = takeKutePair();
+      _pendingReview = takeKuteReview();
       FirebaseService.reviewSignal.addListener(_openReviewAfterUnlock);
       _router.routerDelegate.addListener(_openReviewAfterUnlock);
     }
@@ -420,6 +431,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         applyShellTabLivePolicy(ref, ref.read(activeShellTabProvider));
         resumeShellLiveSockets(ref);
         _handleAppResume();
+        _tryShortcut();
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
@@ -697,13 +709,40 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
+  WalletShortcuts? _shortcuts;
+
+  void _tryShortcut() {
+    final shortcuts = _shortcuts;
+    if (shortcuts == null || !mounted) return;
+    bool canOpen() =>
+        mounted &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+        ref.read(sessionUnlockedProvider) &&
+        ref.read(appVisibleProvider) &&
+        AppRouter.isShellPath(
+            _router.routerDelegate.currentConfiguration.uri.path) &&
+        AppRouter.rootNavigatorKey.currentState?.canPop() == false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(shortcuts.take(canOpen, _router.go));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  String? _pendingPair;
+  String? _pendingReview;
+
+  bool get _hasConnectorRequest =>
+      _pendingPair != null ||
+      _pendingReview != null ||
+      FirebaseService.reviewSignal.value;
+
   void _openReviewAfterUnlock() {
-    if (!connectorEnabled || !mounted || !FirebaseService.reviewSignal.value) {
+    if (!connectorEnabled || !mounted || !_hasConnectorRequest) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
-          !FirebaseService.reviewSignal.value ||
+          !_hasConnectorRequest ||
           !ref.read(sessionUnlockedProvider)) {
         return;
       }
@@ -715,7 +754,11 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         return;
       }
       FirebaseService.reviewSignal.value = false;
-      unawaited(ConnectedAIs.open(navigator.context));
+      final pair = _pendingPair;
+      final review = _pendingReview;
+      _pendingPair = null;
+      _pendingReview = null;
+      unawaited(ConnectedAIs.open(navigator.context, pair: pair, review: review));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -746,6 +789,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _capabilities?.removeListener(_onCapabilitiesChanged);
     ShareLinksStore.revision.removeListener(_onShareLinksStoreChanged);
     _router.routerDelegate.removeListener(_openParkedShareTarget);
+    if (_shortcuts != null) {
+      _router.routerDelegate.removeListener(_tryShortcut);
+      _shortcuts?.detach();
+    }
     if (connectorEnabled) {
       FirebaseService.reviewSignal.removeListener(_openReviewAfterUnlock);
       _router.routerDelegate.removeListener(_openReviewAfterUnlock);

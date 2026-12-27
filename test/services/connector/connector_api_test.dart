@@ -9,11 +9,16 @@ import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
+import 'package:kute/services/wallet_identity_service.dart';
 
 import '../../helpers/fake_network.dart';
 import '../../helpers/runtime_policy_fixture.dart';
 
 void main() {
+  final session =
+      '${base64Url.encode(utf8.encode('wallet|1|2000000000'))}.fixture';
+  setUp(() => WalletIdentityService.debugBind(pubkey: 'wallet'));
+  tearDown(() => WalletIdentityService.debugBind(pubkey: null));
   TestWidgetsFlutterBinding.ensureInitialized();
   const demo = {
     'version': 1,
@@ -53,7 +58,7 @@ void main() {
     setUp(() {
       dotenv.loadFromString(envString: 'BACKEND=https://backend.test');
       RuntimeCapabilitiesService.debugInstance = runtimePolicyFixture();
-      AffiliateService.debugSessionToken = 'test-wallet-session';
+      AffiliateService.debugSessionToken = session;
       calls.clear();
       unlocked = true;
       api = ConnectorApi(() => unlocked);
@@ -88,12 +93,30 @@ void main() {
         expect(r.method, 'POST');
         expect(r.url.host, 'backend.test');
         expect(r.url.query, isEmpty);
-        expect(r.headers['authorization'], 'Bearer test-wallet-session');
+        expect(r.headers['authorization'], 'Bearer $session');
       }
-      expect(jsonDecode(calls.first.body),
-          {'id': 'id', 'pair': 'pair', 'snapshot': snapshot.toJson()});
+      expect(jsonDecode(calls.first.body), {
+        'id': 'id',
+        'pair': 'pair',
+        'scope': 'balances:read',
+        'durationSeconds': 900,
+        'snapshot': snapshot.toJson()
+      });
       expect(jsonDecode(calls.last.body),
           {'id': 'id', 'snapshot': snapshot.toJson()});
+    });
+
+    test('review link requires the same unlocked session on return', () async {
+      const ref = '01020304-1234-4567-89ab-0123456789ab';
+      await run(() async {
+        expect(await api.openReview(ref), {'review': 'private'});
+      }, status: 200);
+      expect(calls.single.url.path, '/api/v1/connector/review');
+      expect(calls.single.url.query, isEmpty);
+      expect(jsonDecode(calls.single.body), {'reference': ref});
+      await run(() async {
+        await expectLater(api.openReview(ref), throwsStateError);
+      }, status: 200, lockDuringRequest: true);
     });
 
     test('review, push and disconnect omit the snapshot and pairing code',
@@ -125,6 +148,15 @@ void main() {
           await expectLater(
               api.approve('id', 'pair', snapshot, null), throwsStateError);
         }
+      });
+      expect(calls, isEmpty);
+    });
+
+    test('blocks stale wallet identity before sending any data', () async {
+      await run(() async {
+        WalletIdentityService.debugBind(pubkey: 'different');
+        await expectLater(
+            api.approve('id', 'pair', snapshot, null), throwsStateError);
       });
       expect(calls, isEmpty);
     });

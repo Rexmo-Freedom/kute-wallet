@@ -34,6 +34,9 @@ import flutter_local_notifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     let registry = engineBridge.pluginRegistry
     GeneratedPluginRegistrant.register(with: registry)
+    if let registrar = registry.registrar(forPlugin: "WalletShortcuts") {
+      WalletShortcuts.register(registrar)
+    }
 
     if let registrar = registry.registrar(forPlugin: "NativeBdkPlugin") {
       NativeBdkPlugin.register(with: registrar)

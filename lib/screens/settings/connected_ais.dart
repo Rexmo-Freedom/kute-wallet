@@ -1,21 +1,27 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb, mapEquals;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kute/notifications/firebase.dart';
+import 'package:kute/platform/platform_caps.dart';
 import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
+import 'package:kute/screens/scanner/scanner_sheet.dart';
 import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
 import 'package:kute/theme/app_theme.dart';
 
 /// The sheet has no transaction builder, venue client or signing action.
 /// Notification payloads carry no fields to render.
 class ConnectedAIs extends ConsumerStatefulWidget {
-  const ConnectedAIs({super.key});
+  const ConnectedAIs({super.key, this.pair, this.review});
+  final String? pair;
+  final String? review;
   static bool _visible = false;
-  static Future<void> open(BuildContext context) async {
+  static Future<void> open(BuildContext context,
+      {String? pair, String? review}) async {
     if (_visible) return;
     _visible = true;
     try {
@@ -26,7 +32,7 @@ class ConnectedAIs extends ConsumerStatefulWidget {
           isScrollControlled: true,
           constraints: const BoxConstraints(maxWidth: 520),
           showDragHandle: true,
-          builder: (_) => const ConnectedAIs());
+          builder: (_) => ConnectedAIs(pair: pair, review: review));
     } finally {
       _visible = false;
     }
@@ -43,6 +49,11 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   late final ConnectorApi _api;
   bool _busy = false;
   bool _notify = false;
+  bool _liveUpdates = false;
+  int _duration = 900;
+  Set<String> _permissions = {'balances:read'};
+  String get _scope =>
+      connectorPermissions.keys.where(_permissions.contains).join(' ');
   bool _canNotify = false;
   String? _message;
   List<Map<String, dynamic>> _grants = [];
@@ -60,11 +71,34 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     _wallet = connectorOwner(_container);
     _api = ConnectorApi(() => _active);
     if (_wallet != null) {
-      unawaited(_run(_reload));
+      final initial = widget.pair;
+      if (initial != null && _validCode(initial)) {
+        _code.text = initial;
+        unawaited(_run(_inspect));
+      } else if (widget.review != null) {
+        unawaited(_run(_showReview));
+      } else {
+        unawaited(_run(_reload));
+      }
     }
     FirebaseService.reviewSignal.addListener(_onReview);
     _clock = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      // A paired browser can finish while this sheet remains open. The
+      // web wallet also has an inbox when mobile push is unavailable.
+      if (_active &&
+          !_busy &&
+          _request == null &&
+          _code.text.isEmpty &&
+          _grants.any((g) =>
+              _live(g['expiresAt']) &&
+              (g['pending'] == true ||
+                  (g['reviewUntil'] == null &&
+                      parsePermissions(g['scope'])?.contains('drafts:create') ==
+                          true)))) {
+        unawaited(_run(_reload));
+      }
     });
   }
 
@@ -107,6 +141,29 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     }
   }
 
+  Future<void> _showReview() async {
+    const unavailable =
+        'This review link is unavailable. Check your connected AIs for active simulations.';
+    try {
+      final id = (await _api.openReview(widget.review!))['review'];
+      if (!_active) return;
+      await _reload();
+      final index = _grants.indexWhere((g) =>
+          id is String &&
+          g['review'] == id &&
+          _live(g['reviewUntil']) &&
+          _live(g['expiresAt']));
+      if (index < 0) {
+        _message = unavailable;
+      } else if (index > 0) {
+        final matching = _grants.removeAt(index);
+        _grants.insert(0, matching);
+      }
+    } catch (_) {
+      _message = unavailable;
+    }
+  }
+
   Future<void> _reload() async {
     final reply = await _api.connections();
     final rows = (reply['connections'] as List).cast<Map<String, dynamic>>();
@@ -114,7 +171,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     _grants = rows.map((row) {
       final copy = Map<String, dynamic>.of(row);
       if (!isDemoOrder(reply['demo']) ||
-          row['scope'] != 'balances:read drafts:create') {
+          parsePermissions(row['scope'])?.contains('drafts:create') != true) {
         copy.remove('review');
       }
       return copy;
@@ -122,26 +179,43 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   }
 
   String get _pair => _code.text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  bool _validCode(String code) => RegExp(r'^[A-Z2-7]{12}$').hasMatch(code);
+  Future<void> _scan() async {
+    final raw = await showScannerSheet(context, photos: false);
+    if (!_active || raw == null) return;
+    if (!_validCode(raw)) {
+      _message = 'Scan the connection code shown by Kute.';
+      return;
+    }
+    _code.text = raw;
+    await _inspect();
+  }
+
   Future<void> _inspect() async {
-    if (!RegExp(r'^[A-Z2-7]{12}$').hasMatch(_pair)) {
+    if (!_validCode(_pair)) {
       _message = 'Enter the 12 characters shown in your browser.';
       return;
     }
     final row = await _api.inspect(_pair);
-    if (!const ['balances:read', 'balances:read drafts:create']
-        .contains(row['scope'])) {
-      _message = 'This permission is unavailable.';
-      return;
-    }
     _preview(row);
   }
 
   void _preview(Map<String, dynamic> row) {
     if (!_active) return;
-    final snapshot = currentDollars(_container, _wallet!);
+    final requested = parsePermissions(row['scope']);
+    if (requested == null) {
+      setState(() => _message = 'Kute can’t approve these permissions.');
+      return;
+    }
+    final updating = row.containsKey('expiresAt');
+    _permissions = updating ? requested : {'balances:read'};
+    _duration = 900;
+    _liveUpdates =
+        updating && ref.read(connectorUpdatesProvider).contains(row['id']);
+    final snapshot = currentDollars(_container, _wallet!, scope: _scope);
     if (snapshot == null) {
-      _message =
-          'Show balances and wait for Dollars to finish updating, then try again.';
+      setState(() => _message =
+          'Show balances and wait for Dollars to finish updating, then try again.');
       return;
     }
     setState(() {
@@ -152,10 +226,36 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     });
   }
 
+  void _select(String key, bool on) {
+    final selections = {..._permissions};
+    if (on) {
+      selections.add(key);
+    } else {
+      selections.remove(key);
+    }
+    final snapshot =
+        currentDollars(_container, _wallet!, scope: selections.join(' '));
+    if (snapshot == null) {
+      setState(() =>
+          _message = 'Wait for balances to finish updating and try again.');
+      return;
+    }
+    setState(() {
+      _permissions = selections;
+      _snapshot = snapshot;
+      _message = null;
+      if (key == 'drafts:create' && !on) _notify = false;
+    });
+  }
+
   void _clear() {
     _snapshot = null;
     _request = null;
     _notify = false;
+    _permissions = {'balances:read'};
+    _message = null;
+    _liveUpdates = false;
+    _duration = 900;
     _code.clear();
   }
 
@@ -165,15 +265,16 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     final id = row['id'] as String;
     final updating = row.containsKey('expiresAt');
     final token = _notify ? await FirebaseService.reviewDeviceToken() : null;
-    if (!_active) return;
+    if (!_active || !identical(snapshot, _snapshot)) return;
     if (_notify && token == null) {
       _notify = false;
       _message = 'Notifications are unavailable. You can connect without them.';
       return;
     }
-    final fresh = currentDollars(_container, _wallet!);
+    final fresh = currentDollars(_container, _wallet!, scope: _scope);
     if (fresh == null ||
-        !mapEquals(fresh.figures, snapshot.figures) ||
+        !fresh.sameFigures(snapshot) ||
+        snapshot.at.isAfter(DateTime.now()) ||
         DateTime.now().difference(snapshot.at).inSeconds > 40) {
       _snapshot = fresh;
       if (fresh == null) _request = null;
@@ -181,15 +282,34 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
           'The balance changed or expired. Check the latest figures before sharing.';
       return;
     }
+    final publisher = ref.read(connectorUpdatesProvider.notifier);
+    final until = updating
+        ? DateTime.parse(row['expiresAt'] as String)
+        : DateTime.now().add(Duration(seconds: _duration));
+    if (!until.isAfter(DateTime.now())) {
+      _clear();
+      _message = 'This connection expired. Start a new connection.';
+      return;
+    }
+    final api = ConnectorApi(() =>
+        _active &&
+        connectorOwner(_container, requireVisible: true) == _wallet &&
+        identical(_snapshot, snapshot) &&
+        until.isAfter(DateTime.now()));
     if (updating) {
-      await _api.refresh(id, snapshot);
+      publisher.stop(id);
+      await api.refresh(id, snapshot);
     } else {
-      await _api.approve(id, _pair, snapshot, token);
+      await api.approve(id, _pair, snapshot, token, durationSeconds: _duration);
     }
     if (!_active) return;
+    if (_liveUpdates) {
+      publisher.start(
+          _container, _wallet, id, row['client'] as String, _scope, until);
+    }
     _clear();
     _message = updating
-        ? 'Dollars updated.'
+        ? 'Figures updated.'
         : 'Approved. Return to your browser and select Continue.';
     await _reload();
   }
@@ -206,15 +326,30 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
 
   bool _live(Object? at) =>
       at is String && (DateTime.tryParse(at)?.isAfter(DateTime.now()) ?? false);
-  String _time(Object? at) =>
-      TimeOfDay.fromDateTime(DateTime.parse(at as String).toLocal())
-          .format(context);
-  String _amount(int cents) => '\$${(cents / 100).toStringAsFixed(2)}';
+  String _time(Object? at) {
+    final t = DateTime.parse(at as String).toLocal();
+    final clock = TimeOfDay.fromDateTime(t).format(context);
+    return DateUtils.isSameDay(t, DateTime.now())
+        ? clock
+        : '${MaterialLocalizations.of(context).formatShortDate(t)} · $clock';
+  }
+
+  String _amount(int cents) {
+    final n = cents.abs();
+    final sign = cents < 0 ? '-' : '';
+    final units = n ~/ 100;
+    final fraction = (n % 100).toString().padLeft(2, '0');
+    return '$sign' r'$' '$units.$fraction';
+  }
+
   Widget _value(String title, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
         Expanded(child: Text(title)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600))
+        Flexible(
+            child: Text(value,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontWeight: FontWeight.w600)))
       ]));
   Widget _primary(String label, Future<void> Function() fn) => Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -228,62 +363,210 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
           onPressed: _busy ? null : () => _run(fn),
           child: Text(label)));
 
+  String _durationLabel(int seconds) =>
+      seconds == 86400 ? '24 hours' : '15 minutes';
+
   List<Widget> _consent(Map<String, dynamic> row, DollarsSnapshot snapshot) {
     final updating = row.containsKey('expiresAt');
-    final demo = row['scope'] == 'balances:read drafts:create';
+    final demo = _permissions.contains('drafts:create');
+    final requested = parsePermissions(row['scope'])!;
+    final options = row['durationOptions'];
     return [
       Text(updating ? 'Update ${row['client']}?' : 'Connect ${row['client']}?',
           style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 10),
       Text(updating
           ? 'Replace the saved figures. Access still ends at ${_time(row['expiresAt'])}.'
-          : 'Only approve a request you started. This app can read the figures below for 15 minutes. It can keep a copy.'),
+          : 'Only approve a request you started. Kute keeps the latest figures for ${_durationLabel(_duration)} or until you disconnect. This app can keep a copy.'),
+      if (!updating && options is List && options.contains(86400))
+        Row(children: [
+          const Expanded(child: Text('Access for')),
+          DropdownButton<int>(
+              value: _duration,
+              items: [
+                for (final v in [900, 86400])
+                  DropdownMenuItem(value: v, child: Text(_durationLabel(v)))
+              ],
+              onChanged: _busy ? null : (v) => setState(() => _duration = v!))
+        ]),
       const SizedBox(height: 16),
       _value('Dollars', _amount(snapshot.total)),
       _value('Available', _amount(snapshot.available)),
       _value('Invested', _amount(snapshot.invested)),
       _value('Pending', _amount(snapshot.pending)),
+      Text('Captured ${_time(snapshot.at.toIso8601String())}',
+          style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 12),
-      const Text(
-          'You choose when to update these figures. Wallet keys and transaction history stay private.'),
-      if (demo && !updating) ...[
-        const SizedBox(height: 10),
-        const Text(
-            'Also allow one simulated order for review. It can’t move money.'),
-        if (row['notifications'] == true && _mobile)
-          SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Notify this device'),
-              value: _notify,
-              onChanged:
-                  _busy ? null : (value) => setState(() => _notify = value)),
-      ],
+      if (!updating)
+        for (final key in connectorPermissions.keys)
+          if (key != 'balances:read' && requested.contains(key))
+            SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(connectorPermissions[key]!),
+                subtitle: Text(_descriptions[key]!),
+                value: _permissions.contains(key),
+                onChanged: _busy ? null : (v) => _select(key, v)),
+      if (updating)
+        Text(_permissions.map((k) => connectorPermissions[k]!).join(' · ')),
+      if (snapshot.sections.isNotEmpty) ..._summary(snapshot.sections),
+      if (demo && !updating && row['notifications'] == true && _mobile)
+        SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Notify this device'),
+            value: _notify,
+            onChanged: _busy ? null : (v) => setState(() => _notify = v)),
+      SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Live updates'),
+          subtitle: const Text(
+              'Share new figures in these categories every 30 seconds while Kute is visible. Locking the wallet or hiding balances stops updates.'),
+          value: _liveUpdates,
+          onChanged: _busy ? null : (v) => setState(() => _liveUpdates = v)),
+      const Text('Wallet keys and account addresses stay private.'),
       _primary(
           updating
               ? 'Share updated figures'
               : demo
                   ? 'Share and allow demo'
-                  : 'Share Dollars',
+                  : _permissions.length > 1
+                      ? 'Share selected data'
+                      : 'Share Dollars',
           _share),
       TextButton(
-          onPressed: _busy ? null : () => setState(_clear),
+          onPressed: _busy
+              ? null
+              : () async {
+                  setState(_clear);
+                  await _run(_reload);
+                },
           child: const Text('Cancel')),
     ];
   }
 
+  static const _descriptions = {
+    'history:read':
+        'Up to 90 observations each for Bitcoin, Dollars cash, Hyperliquid P&L and Polymarket P&L.',
+    'positions:read':
+        'Up to 50 open positions per venue, including market, direction, size, leverage or outcome, and value.',
+    'markets:read': 'Public catalog only. No additional wallet data.',
+    'bitcoin:read': 'Current Bitcoin balance in sats.',
+    'activity:read':
+        'Up to 30 Bitcoin and USDB transfers, with dates, amounts, directions and confirmation status.',
+    'drafts:create':
+        'Allow a fictional example in the Kute inbox. It can’t place a trade or move money.'
+  };
+  static const _labels = {
+    'bitcoinSats': 'Bitcoin history',
+    'dollarsCashCents': 'Dollars cash history',
+    'hyperliquidPnlCents': 'Hyperliquid P&L',
+    'polymarketPnlCents': 'Polymarket P&L',
+    'hyperliquid': 'Hyperliquid positions',
+    'polymarket': 'Polymarket positions',
+    'activity': 'Recent activity'
+  };
+
+  String _row(String key, Map row) {
+    if (key == 'activity') {
+      final units = row['asset'] == 'BTC'
+          ? '${row['amountBaseUnits']} sats'
+          : '${((row['amountBaseUnits'] as int) / 1000000).toStringAsFixed(6)} USDB';
+      return '${_time(row['at'])} · ${row['direction']} $units · ${row['confirmed'] == true ? 'confirmed' : 'pending'}';
+    }
+    if (key == 'hyperliquid' || key == 'polymarket') {
+      final side = key == 'hyperliquid'
+          ? '${row['side']} · ${row['leverage']}×'
+          : row['outcome'];
+      return '${row['market']} · $side · ${row['quantity']} · ${_amount(row['valueCents'] as int)}';
+    }
+    final value = key == 'bitcoinSats'
+        ? '${row['value']} sats'
+        : _amount(row['value'] as int);
+    return '${_time(row['at'])} · $value';
+  }
+
+  Widget _series(String key, Object? rows) {
+    final label = _labels[key]!;
+    if (rows is! List || rows.isEmpty) {
+      return _value(label, rows == null ? 'Unavailable' : 'None');
+    }
+    return ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('$label (${rows.length})'),
+        children: [
+          for (final row in rows.cast<Map>())
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(_row(key, row))))
+        ]);
+  }
+
+  List<Widget> _summary(Map<String, Object?> sections) {
+    final btc = sections['bitcoin'];
+    return [
+      const Divider(),
+      if (sections.containsKey('bitcoin'))
+        _value('Bitcoin',
+            btc is Map ? '${btc['balanceSats']} sats' : 'Unavailable'),
+      if (sections.containsKey('activity'))
+        _series('activity', sections['activity']),
+      for (final key in ['positions', 'history'])
+        if (sections[key] case final Map data) ...[
+          for (final name in _labels.keys)
+            if (data.containsKey(name)) _series(name, data[name]),
+          if (data['truncated'] == true) Text('Some $key entries were omitted.')
+        ],
+      if (sections['history'] != null)
+        const Text('P&L is profit or loss, separate from cash balances.'),
+    ];
+  }
+
+  static const _accessLabels = {
+    'get_dollars_breakdown': 'Dollars',
+    'get_bitcoin_balance': 'Bitcoin balance',
+    'get_balance_history': 'Balance history',
+    'get_open_positions': 'Open positions',
+    'get_public_markets': 'Public markets',
+    'get_wallet_actions': 'Wallet features',
+    'get_wallet_activity': 'Recent activity',
+    'send_demo_review': 'Simulated review'
+  };
+
   List<Widget> _connection(Map<String, dynamic> g) {
     final id = g['id'] as String;
     final draft = g['review'] is String && _live(g['reviewUntil']);
+    final permissions = parsePermissions(g['scope']);
+    final access = g['accessLog'];
+    final live = ref.read(connectorUpdatesProvider).contains(id);
     return [
       const Divider(height: 32),
       Text(g['client'] as String,
           style: Theme.of(context).textTheme.titleMedium),
+      Text(permissions?.map((k) => connectorPermissions[k]!).join(' · ') ??
+          'Unknown permissions'),
       if (g['pending'] == true)
-        Text(
-            'Continue in the browser by ${_time(g['expiresAt'])} to start 15 minutes of access.')
+        Text('Continue in the browser by ${_time(g['expiresAt'])}.')
       else
-        Text('Dollars · Expires ${_time(g['expiresAt'])}'),
+        Text('Expires ${_time(g['expiresAt'])}'),
       if (g['lastRead'] != null) Text('Last read ${_time(g['lastRead'])}'),
+      if (access is List && access.isNotEmpty)
+        ExpansionTile(
+            title: const Text('Recent access'),
+            tilePadding: EdgeInsets.zero,
+            children: [
+              for (final item in access.whereType<Map>().take(20))
+                if (item['at'] is String &&
+                    DateTime.tryParse(item['at']) != null)
+                  _value(_accessLabels[item['tool']] ?? 'Wallet access',
+                      _time(item['at']))
+            ]),
+      if (live)
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () => ref.read(connectorUpdatesProvider.notifier).stop(id),
+            child: const Text('Stop live updates')),
       if (draft) ...[
         const SizedBox(height: 14),
         const Text('Demo order · Hyperliquid spot',
@@ -301,20 +584,22 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                       await _reload();
                     }),
             child: const Text('Dismiss demo')),
-      ] else if (g['scope'] == 'balances:read drafts:create' &&
+      ] else if (permissions?.contains('drafts:create') == true &&
           _canNotify &&
           g['reviewUntil'] == null)
         TextButton(
             onPressed: _busy ? null : () => _run(() => _notifyHere(id)),
             child: const Text('Notify this device for the demo')),
       Wrap(alignment: WrapAlignment.spaceBetween, children: [
-        TextButton(
-            onPressed: _busy ? null : () => _preview(g),
-            child: const Text('Update figures')),
+        if (permissions != null && g['pending'] != true)
+          TextButton(
+              onPressed: _busy ? null : () => _preview(g),
+              child: const Text('Update figures')),
         TextButton(
             onPressed: _busy
                 ? null
                 : () => _run(() async {
+                      ref.read(connectorUpdatesProvider.notifier).stop(id);
                       await _api.disconnect(id);
                       await _reload();
                     }),
@@ -326,10 +611,38 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(connectorUpdatesProvider);
+    ref.watch(appVisibleProvider);
+    ref.listen(sessionUnlockedProvider, (_, unlocked) {
+      if (!unlocked) setState(_clear);
+    });
+    ref.listen(settingsProvider.select((s) => s.activeWalletId), (_, id) {
+      if (id != _wallet) setState(_clear);
+    });
     final unlocked = ref.watch(sessionUnlockedProvider);
     final settings = ref.watch(settingsProvider);
     final visible = unlocked && settings.activeWalletId == _wallet && _active;
     final preview = _request;
+    var loadingVenues = false;
+    if (visible &&
+        preview != null &&
+        settings.balanceVisible &&
+        (_permissions.contains('history:read') ||
+            _permissions.contains('positions:read'))) {
+      final reads = connectorVenueReadsProvider((_wallet!, _scope));
+      loadingVenues = ref.watch(reads);
+      ref.listen(reads, (previous, next) {
+        if (previous != true ||
+            next ||
+            !_active ||
+            _busy ||
+            _request != preview) {
+          return;
+        }
+        final snapshot = currentDollars(_container, _wallet, scope: _scope);
+        if (snapshot != null) setState(() => _snapshot = snapshot);
+      });
+    }
     return SafeArea(
         child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -351,7 +664,11 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                           onPressed: _busy ? null : () => _run(_reload),
                           icon: const Icon(Icons.refresh_rounded))
                   ]),
-                  if (_busy) const LinearProgressIndicator(minHeight: 2),
+                  if (visible)
+                    Text(settings.activeWallet!.name,
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  if (_busy || loadingVenues)
+                    const LinearProgressIndicator(minHeight: 2),
                   const SizedBox(height: 12),
                   if (!visible)
                     const Text(
@@ -374,7 +691,13 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                         autocorrect: false,
                         enableSuggestions: false,
                         maxLength: 16,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
+                            suffixIcon: PlatformCaps.hasCamera
+                                ? IconButton(
+                                    tooltip: 'Scan connection code',
+                                    icon: const Icon(Icons.qr_code_scanner),
+                                    onPressed: _busy ? null : () => _run(_scan))
+                                : null,
                             labelText: 'Connection code',
                             counterText: '',
                             border: OutlineInputBorder()),

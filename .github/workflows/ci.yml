@@ -43,6 +43,8 @@ jobs:
           flutter gen-l10n
           git diff --exit-code -- pubspec.lock lib/l10n/generated
           test -z "$(git ls-files --others --exclude-standard -- lib/l10n/generated)"
+      - name: Verify the one-time pairing link
+        run: node test/platform/connector_pair.cjs
       - name: Analyze (warnings and errors block merges)
         run: flutter analyze --no-pub --no-fatal-infos
       - name: Exercise hardware acceptance test configuration
@@ -92,7 +94,12 @@ jobs:
       - name: Prepare public test configuration
         run: python3 .github/scripts/configure.py fixture
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug --no-pub
+      - name: Build the Android debug app with the connector enabled
+        # Jetifying multiple native Flutter engine jars concurrently can
+        # exhaust the Gradle heap on hosted runners.
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.workers.max=1 -Dorg.gradle.jvmargs=-Xmx5g"
+        run: flutter build apk --debug --no-pub --dart-define=KUTE_MCP=true
       - name: Check lockfile remains unchanged
         run: git diff --exit-code -- pubspec.lock
 

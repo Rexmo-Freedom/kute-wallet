@@ -14,22 +14,22 @@ import 'package:kute/providers/one_balance_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
+import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/services/runtime_capabilities_service.dart';
+import 'package:kute/services/wallet_identity_service.dart';
 import 'package:kute/theme/app_theme.dart';
 import '../../helpers/fake_network.dart';
 import '../../helpers/runtime_policy_fixture.dart';
 
 void main() {
-  testWidgets(
-      'pair, review a Dollars snapshot, unlock a demo, dismiss and disconnect',
-      (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  final session =
+      '${base64Url.encode(utf8.encode('wallet|1|2000000000'))}.fixture';
+  setUp(() => WalletIdentityService.debugBind(pubkey: 'wallet'));
+  tearDown(() => WalletIdentityService.debugBind(pubkey: null));
+  ProviderContainer setupWallet() {
     dotenv.loadFromString(envString: 'BACKEND=https://backend.test');
     RuntimeCapabilitiesService.debugInstance = runtimePolicyFixture();
-    AffiliateService.debugSessionToken = 'test-session';
+    AffiliateService.debugSessionToken = session;
     addTearDown(() {
       RuntimeCapabilitiesService.debugInstance?.dispose();
       RuntimeCapabilitiesService.debugInstance = null;
@@ -58,6 +58,18 @@ void main() {
     addTearDown(container.dispose);
     container.read(sessionAuthProvider.notifier).state =
         SessionAuth(method: UnlockMethod.pin, unlockedAt: DateTime.now());
+
+    return container;
+  }
+
+  testWidgets(
+      'pair, review a Dollars snapshot, unlock a demo, dismiss and disconnect',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = setupWallet();
     bool connected = false, demo = false;
     final calls = <String>[];
     final until = DateTime.now()
@@ -83,6 +95,11 @@ void main() {
       expect(find.text('Connect Example?'), findsOneWidget);
       expect(find.text(r'$82.00'), findsOneWidget);
       expect(find.text(r'$18.00'), findsOneWidget);
+      expect(find.text('Share Dollars'), findsOneWidget);
+      await tester.tap(find.text('One simulated order'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Share and allow demo'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Share and allow demo'));
       await tester.pumpAndSettle();
       expect(connected, isTrue);
@@ -124,7 +141,17 @@ void main() {
               if (endpoint == 'approve') {
                 final body = jsonDecode(request.body) as Map;
                 expect(body['snapshot']['dollars']['totalCents'], 10000);
-                expect(body.keys, unorderedEquals(['id', 'pair', 'snapshot']));
+                expect(
+                    body.keys,
+                    unorderedEquals([
+                      'id',
+                      'pair',
+                      'scope',
+                      'durationSeconds',
+                      'snapshot'
+                    ]));
+                expect(body['durationSeconds'], 900);
+                expect(body['scope'], 'balances:read drafts:create');
                 connected = true;
               }
               if (endpoint == 'connections') {
@@ -160,6 +187,103 @@ void main() {
               }
               if (endpoint == 'dismiss') demo = false;
               if (endpoint == 'disconnect') connected = false;
+              return http.Response('', 204);
+            }));
+  });
+
+  testWidgets(
+      'a link only inspects; live sharing is narrowed, paused in background and stopped by lock',
+      (tester) async {
+    final c = setupWallet();
+    const pair = 'ABCDEFGHJKLM';
+    const approved = 'balances:read activity:read';
+    final until = DateTime.now()
+        .toUtc()
+        .add(const Duration(minutes: 15))
+        .toIso8601String();
+    final calls = <String>[];
+    final shared = <Map>[];
+    var pending = true;
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs(pair: pair)))));
+      await tester.pumpAndSettle();
+      expect(calls, ['inspect']);
+      expect(find.text('Private'), findsOneWidget);
+      expect(find.text('Share Dollars'), findsOneWidget);
+      Future<void> tap(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Recent activity');
+      await tap('Live updates');
+      await tap('Share selected data');
+      expect(calls, ['inspect', 'approve', 'connections']);
+      expect(shared.single['scope'], approved);
+      expect((shared.single['snapshot'] as Map).keys,
+          unorderedEquals(['version', 'capturedAt', 'dollars', 'activity']));
+      expect(c.read(connectorUpdatesProvider), {'g'});
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(calls.last, 'connections');
+      expect(shared, hasLength(1));
+      pending = false;
+      final foregroundCalls = calls.length;
+      c.read(appVisibleProvider.notifier).state = false;
+      await tester.pump(const Duration(seconds: 61));
+      expect(calls, hasLength(foregroundCalls));
+      c.read(appVisibleProvider.notifier).state = true;
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(calls, contains('refresh'));
+      expect(shared, hasLength(2));
+      expect((shared.last['snapshot'] as Map).keys,
+          unorderedEquals(['version', 'capturedAt', 'dollars', 'activity']));
+      expect(shared.last.keys, unorderedEquals(['id', 'snapshot']));
+      c.read(appLockedProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(c.read(connectorUpdatesProvider), isEmpty);
+      c.read(appLockedProvider.notifier).state = false;
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(shared, hasLength(2));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((request) async {
+              final endpoint = request.url.pathSegments.last;
+              calls.add(endpoint);
+              const base = {'id': 'g', 'client': 'Example'};
+              if (endpoint == 'inspect') {
+                return http.Response(
+                    jsonEncode({
+                      ...base,
+                      'durationOptions': [900, 86400],
+                      'scope':
+                          'balances:read positions:read history:read markets:read bitcoin:read activity:read drafts:create'
+                    }),
+                    200);
+              }
+              if (endpoint == 'connections') {
+                return http.Response(
+                    jsonEncode({
+                      'connections': [
+                        {
+                          ...base,
+                          'expiresAt': until,
+                          'pending': pending,
+                          'scope': approved
+                        }
+                      ]
+                    }),
+                    200);
+              }
+              shared.add(jsonDecode(request.body) as Map);
               return http.Response('', 204);
             }));
   });
