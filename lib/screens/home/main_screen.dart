@@ -23,7 +23,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// switched to: switching wallets is a TAB now, not a pushed screen with an
 /// app bar and a back button (user decision September 2026).
 class MainScreen extends ConsumerStatefulWidget {
-  const MainScreen({super.key});
+  const MainScreen({super.key, this.bitcoin = false});
+
+  final bool bitcoin;
 
   @override
   ConsumerState<MainScreen> createState() => _MainScreenState();
@@ -127,7 +129,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           // and another wallet's tab the same (WalletBitcoinBody.wide). A
           // phone: as it was.
           child: wallet == null
-              ? const BitcoinHomePanes()
+              ? BitcoinHomePanes(bitcoin: widget.bitcoin)
               : KuteLayout.isExpanded(context)
                   ? ShellWalletScreen(key: ValueKey(wallet.id), wallet: wallet)
                   : KuteFormColumn(

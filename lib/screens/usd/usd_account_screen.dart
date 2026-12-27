@@ -3,6 +3,7 @@
 // The same tab state drives mobile tabs and desktop navigation. Financial
 // figures and in-flight lines come from the shared balance header.
 
+import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'dart:async' show unawaited;
@@ -304,7 +305,12 @@ String investmentsTabLocation(InvestmentsTab tab) => '/usd?tab=${tab.key}';
 /// deliberately not repeated here: this IS the spending account, and Home
 /// already shows that account its card.
 class UsdAccountScreen extends ConsumerStatefulWidget {
-  const UsdAccountScreen({super.key, this.initialTab, this.initialSection});
+  const UsdAccountScreen(
+      {super.key, this.initialTab, this.initialSection, this.overview});
+
+  /// The app shell supplies the shared spending account page. A standalone
+  /// market browser can still show its own portfolio overview.
+  final Widget? overview;
 
   final InvestmentsTab? initialTab;
   final PortfolioSection? initialSection;
@@ -352,6 +358,13 @@ class _UsdAccountScreenState extends ConsumerState<UsdAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.overview != null && ref.watch(walletDollarsEnabled)) {
+      // Keep entry behaviour when the market browsers are off stage.
+      ref.listen<InvestmentsTab>(investmentsTabProvider, (_, next) {
+        if (next == InvestmentsTab.investing) enterInvestingOnDefault(ref);
+      });
+      return widget.overview!;
+    }
     return Container(
       decoration: AppDecorations.screenGradient(context),
       // Only a venue shows a search pill. Money actions stay by the balance.
@@ -363,11 +376,11 @@ class _UsdAccountScreenState extends ConsumerState<UsdAccountScreen> {
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: const [
-              // The floating nav bar's room is the top of the page's
-              // header, there only while the bar is (see the file
-              // header), never a fixed spacer here.
-              Expanded(child: InvestmentsBody()),
+            children: [
+              Expanded(child: InvestmentsBody(
+                onSelect: widget.overview == null ? null : (tab) =>
+                    context.go(investmentsTabLocation(tab)),
+              )),
             ],
           ),
         ),
@@ -379,7 +392,10 @@ class _UsdAccountScreenState extends ConsumerState<UsdAccountScreen> {
 /// The hero and the pill row as the page's header slivers; the pill's
 /// screen as its body (see the file header).
 class InvestmentsBody extends ConsumerStatefulWidget {
-  const InvestmentsBody({super.key});
+  const InvestmentsBody({super.key, this.onSelect});
+
+  /// Keep browser history in step when returning from markets to Dollars.
+  final ValueChanged<InvestmentsTab>? onSelect;
 
   @override
   ConsumerState<InvestmentsBody> createState() => _InvestmentsBodyState();
@@ -508,6 +524,7 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
     }
     HapticFeedback.selectionClick();
     pickInvestmentsPill(ref, next);
+    widget.onSelect?.call(next);
   }
 
   /// Whether [notification] comes from the pill on screen (or the page

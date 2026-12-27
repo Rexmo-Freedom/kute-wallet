@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_motion.dart';
 
 class AnalyticsCard extends StatelessWidget {
@@ -27,7 +26,8 @@ class AnalyticsCard extends StatelessWidget {
       duration: const Duration(milliseconds: 400),
       height: height,
       curve: Curves.easeOutQuart,
-      decoration: AppDecorations.card(context),
+      // Chart padding belongs to the plot. A card border would inset the
+      // range controls again and box in the empty state.
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         // Under Reduce Motion it simply takes the new height (an

@@ -37,6 +37,7 @@
 //     Another wallet's tab (WalletBitcoinBody.wide) takes the same frame:
 //     its activity on the left, its charts on the right.
 
+import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'dart:math' as math;
@@ -116,11 +117,15 @@ double get kBitcoinSideTop => 14.h;
 const Key kBitcoinActionPaneKey = ValueKey('bitcoin-home-action-pane');
 
 /// The Bitcoin home as the form factor wants it (see the file header).
-class BitcoinHomePanes extends StatelessWidget {
-  const BitcoinHomePanes({super.key});
+class BitcoinHomePanes extends ConsumerWidget {
+  const BitcoinHomePanes({super.key, this.bitcoin = false});
+
+  final bool bitcoin;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // WalletFrame owns the very same gutters on Home and both accounts.
+    if (ref.watch(walletOverviewEnabled)) return Home(bitcoin: bitcoin);
     final window = MediaQuery.sizeOf(context).width;
     switch (KuteLayout.forWidth(window)) {
       case KuteFormFactor.compact:

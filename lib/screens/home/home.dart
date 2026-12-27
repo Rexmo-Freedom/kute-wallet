@@ -76,7 +76,9 @@ import 'package:intl/intl.dart';
 import 'package:kute/providers/currency_conversions_provider.dart';
 
 class Home extends ConsumerStatefulWidget {
-  const Home({super.key, this.panes = false});
+  const Home({super.key, this.panes = false, this.bitcoin = false});
+
+  final bool bitcoin;
 
   /// The EXPANDED Bitcoin home only (bitcoin_home_panes.dart): no hero
   /// (its balance and actions are the desktop top bar's), the activity on
@@ -496,6 +498,12 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
     final bool needsBackup =
         ref.watch(pendingSpendingWalletBackupProvider) != null;
     if (ref.watch(walletOverviewEnabled)) {
+      if (widget.bitcoin) {
+        return WalletAccountPage.bitcoin(
+          key: ValueKey(activeWallet.id),
+          balance: const _BitcoinAccountFront(overview: true),
+        );
+      }
       return WalletOverview(
         key: ValueKey(activeWallet.id),
         wallet: activeWallet,

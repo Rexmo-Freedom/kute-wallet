@@ -274,6 +274,7 @@ import 'package:kute/screens/portfolio/components/position_rows.dart'
         PortfolioPositionDeskCards,
         PortfolioPositionSquares,
         PortfolioRowStatusScope,
+        PortfolioRowInset,
         PortfolioSquaresSkeleton;
 import 'package:kute/screens/portfolio/components/waiting_order_cards.dart'
     show WaitingOrdersSection, watchWaitingOrders;
@@ -661,6 +662,7 @@ bool dollarsOverviewSplits(double window) {
 class DollarsActivityTab extends ConsumerStatefulWidget {
   const DollarsActivityTab(
       {super.key,
+      this.inline = false,
       this.inPane = false,
       this.wide = false,
       this.onHeld,
@@ -683,6 +685,8 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
   /// Market details set this to false to suppress wallet shortcuts.
   final bool startInvesting;
 
+  /// A flat section in WalletFrame. Its parent owns activity and navigation.
+  final bool inline;
   final bool inPane;
   final bool wide;
 
@@ -1045,6 +1049,27 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           onSeeAll: () =>
               openInvestmentsPortfolio(context, PortfolioSection.charts),
         );
+    if (widget.inline) {
+      if (!held) return const SizedBox.shrink();
+      return PortfolioRowInset(
+        horizontal: 0,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (squares.isNotEmpty || loading)
+              Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 8),
+                child: Text(l10n.accountOpenPositions,
+                    style: TextStyle(color: context.colors.textPrimary,
+                        fontSize: 18, fontWeight: FontWeight.w600)),
+              ),
+            ...squares,
+            if (loading) const LinearProgressIndicator(minHeight: 1),
+            if (waiting) waitingSection(desk: false),
+          ],
+        ),
+      );
+    }
     final blocks = <Widget>[
       if (squares.isNotEmpty || loading)
         _Heading(l10n.accountOpenPositions,

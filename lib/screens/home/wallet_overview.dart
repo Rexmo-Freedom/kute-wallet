@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,9 +7,12 @@ import 'package:kute/helpers/formatters/polymarket_amount_formatter.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/one_balance_provider.dart';
+import 'package:kute/providers/refresh_everything_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/shell_wallet_provider.dart';
 import 'package:kute/screens/activity/activity_history_screen.dart';
+import 'package:kute/screens/analytics/components/home_analytics_widget.dart'
+    show BitcoinBalanceHistory;
 import 'package:kute/screens/home/components/seed_unavailable_banner.dart';
 import 'package:kute/screens/home/components/wallet_cards.dart';
 import 'package:kute/screens/home/home_wallet_switcher.dart';
@@ -18,11 +23,14 @@ import 'package:kute/screens/shared/bitcoin_wallet_actions.dart';
 import 'package:kute/screens/shared/investment_balance_header.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
-import 'package:kute/screens/shared/sal_sprite.dart';
-import 'package:kute/screens/shared/wallet_actions.dart';
+import 'package:kute/screens/shared/money_movement_sheet.dart';
 import 'package:kute/screens/shared/no_activity_state.dart';
+import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/shared/transactions_builder.dart';
+import 'package:kute/screens/shared/wallet_actions.dart';
 import 'package:kute/screens/shared/wallet_money_actions.dart';
+import 'package:kute/screens/usd/components/dollars_activity_tab.dart';
+import 'package:kute/screens/usd/components/usd_balance_chart.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -32,6 +40,23 @@ final walletOverviewEnabled = Provider<bool>((ref) =>
     ref.watch(shellWalletProvider) == null &&
     ref.watch(
         settingsProvider.select((s) => s.activeWallet?.isSparkWallet == true)));
+
+enum WalletAsset { bitcoin, dollars }
+
+const bitcoinAccountLocation = '/home?asset=bitcoin';
+
+/// Keep the shell's navigation and the account it frames in sync.
+final walletDollarsEnabled = Provider<bool>((ref) {
+  if (!ref.watch(walletOverviewEnabled)) return false;
+  final tab = ref.watch(investmentsTabProvider);
+  return tab == InvestmentsTab.activity || tab == InvestmentsTab.positions;
+});
+
+void _openDollars(BuildContext context, WidgetRef ref) {
+  TrackingService.homeActionTapped('usd');
+  openInvestmentsOnDefaultTab(ref);
+  context.go(investmentsTabLocation(InvestmentsTab.activity));
+}
 
 class WalletOverview extends ConsumerWidget {
   const WalletOverview(
@@ -52,7 +77,6 @@ class WalletOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.l10n;
     final c = context.colors;
-    final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
     void activity() =>
         showActivityHistory(context, source: 'home', scope: ActivityScope.all);
     void more() => showWalletMore(context, ref);
@@ -61,11 +85,8 @@ class WalletOverview extends ConsumerWidget {
       bitcoinScanDockAction(context, ref, wallet).onTap?.call();
     }
 
-    void dollars() {
-      TrackingService.homeActionTapped('usd');
-      openInvestmentsOnDefaultTab(ref);
-      context.go(investmentsTabLocation(InvestmentsTab.activity));
-    }
+    void bitcoinAccount() => context.go(bitcoinAccountLocation);
+    void dollars() => _openDollars(context, ref);
 
     return KuteBarContextScope(
       active: TickerMode.valuesOf(context).enabled,
@@ -84,6 +105,7 @@ class WalletOverview extends ConsumerWidget {
             onScan: scan,
             onMore: more,
             onActivity: activity,
+            onBitcoin: bitcoinAccount,
             onDollars: dollars,
             reminder:
                 needsBackup ? const SecurityActionCard(inline: true) : null,
@@ -114,16 +136,7 @@ class WalletOverview extends ConsumerWidget {
                           color: c.textSecondary, size: 21),
                     ]),
                   )),
-                  IconButton(
-                      tooltip: t.balance,
-                      color: c.textPrimary,
-                      icon: Icon(
-                          visible
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 22),
-                      onPressed: () => cycleBalancePrivacyTracked(ref,
-                          surface: 'home_hero')),
+                  const _BalanceVisibility(),
                 ]),
             body: KuteRefreshIndicator(
               onRefresh: onRefresh,
@@ -142,7 +155,7 @@ class WalletOverview extends ConsumerWidget {
                         WalletBalances(
                             bitcoin: bitcoin,
                             dollars: const _DollarsBalance(),
-                            onBitcoin: () => showWalletGoals(context),
+                            onBitcoin: bitcoinAccount,
                             onDollars: dollars),
                         const SizedBox(height: 16),
                         WalletActions(
@@ -209,34 +222,323 @@ class WalletOverview extends ConsumerWidget {
   }
 }
 
+class _BalanceVisibility extends ConsumerWidget {
+  const _BalanceVisibility();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visible = ref.watch(settingsProvider.select((s) => s.balanceVisible));
+    return IconButton(
+      tooltip: context.l10n.balance,
+      color: context.colors.textPrimary,
+      icon: Icon(
+          visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          size: 22),
+      onPressed: () => cycleBalancePrivacyTracked(ref, surface: 'home_hero'),
+    );
+  }
+}
+
+/// One layout for either side of the spending wallet. The account selects
+/// the balance, history and action handlers without changing navigation.
+class WalletAccountPage extends ConsumerWidget {
+  const WalletAccountPage.bitcoin({super.key, required this.balance})
+      : asset = WalletAsset.bitcoin;
+  const WalletAccountPage.dollars({super.key})
+      : asset = WalletAsset.dollars,
+        balance = const _DollarsBalance();
+
+  final WalletAsset asset;
+  final Widget balance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
+    final c = context.colors;
+    final wallet = ref.watch(settingsProvider.select((s) => s.activeWallet));
+    if (wallet == null || !ref.watch(walletOverviewEnabled)) {
+      return const SizedBox.shrink();
+    }
+    final usd = asset == WalletAsset.dollars;
+    final scope = usd ? ActivityScope.investments : ActivityScope.bitcoin;
+    void goHomeBranch(String location) {
+      if (usd) {
+        TrackingService.screenView('tab_home');
+        TrackingService.track('shell_tab_changed', params: {
+          'from_tab': 'usd',
+          'to_tab': 'home',
+          'method': 'tap',
+        });
+      }
+      context.go(location);
+    }
+
+    void home() => goHomeBranch('/home');
+    void bitcoin() {
+      if (usd) goHomeBranch(bitcoinAccountLocation);
+    }
+
+    void dollars() {
+      if (!usd) _openDollars(context, ref);
+    }
+
+    void history() => showActivityHistory(context,
+        source: usd ? kUsdSurfaceSource : 'home', scope: scope);
+    void run(String id) {
+      final actions = usd
+          ? UsdAccountActionBar.moneyActions(context)
+          : bitcoinWalletDockActions(context, ref, wallet);
+      TrackingService.quickAction(id, source: usd ? kUsdSurfaceSource : 'home');
+      actions.firstWhere((a) => a.trackingId == id).onTap?.call();
+    }
+
+    void convert() {
+      TrackingService.quickAction('swap',
+          source: usd ? kUsdSurfaceSource : 'home');
+      showOwnMoneyMove(context,
+          from:
+              usd ? MoneyMovementAccount.dollars : MoneyMovementAccount.bitcoin,
+          entrySource: kUsdHomeSwapSource);
+    }
+
+    return KuteBarContextScope(
+      active: TickerMode.valuesOf(context).enabled,
+      barContext: const KuteBarContext.hidden(),
+      child: Material(
+        color: c.background,
+        child: SafeArea(
+          child: WalletFrame(
+            asset: asset,
+            onHome: home,
+            onScan: () {
+              TrackingService.quickAction('scan', source: 'home');
+              bitcoinScanDockAction(context, ref, wallet).onTap?.call();
+            },
+            onMore: () => showWalletMore(context, ref),
+            onActivity: () => showActivityHistory(context,
+                source: 'home', scope: ActivityScope.all),
+            onBitcoin: bitcoin,
+            onDollars: dollars,
+            header: Row(children: [
+              BackButton(color: c.textPrimary, onPressed: home),
+              Expanded(
+                  child: Text(
+                      wallet.name.isEmpty ? t.accountWallet : wallet.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -.5))),
+              const _BalanceVisibility(),
+            ]),
+            body: KuteRefreshIndicator(
+              onRefresh: () => usd
+                  ? ref.read(refreshEverythingProvider)(RefreshTrigger(
+                      kUsdSurfaceSource,
+                      tab: InvestmentsTab.activity.key))
+                  : ref.read(refreshEverythingProvider).home(),
+              color: c.accent,
+              backgroundColor: c.surface,
+              child: CustomScrollView(
+                key: PageStorageKey('wallet-${wallet.id}-${asset.name}'),
+                physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics()),
+                slivers: [
+                  SliverList.list(children: [
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Expanded(
+                          child: _AccountTabs(
+                              asset: asset,
+                              bitcoin: bitcoin,
+                              dollars: dollars)),
+                      IconButton(
+                        tooltip: t.charts,
+                        icon: Icon(Icons.show_chart_rounded,
+                            color: c.textSecondary),
+                        onPressed: () => _chart(context),
+                      ),
+                    ]),
+                    const SizedBox(height: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: balance,
+                    ),
+                    const SizedBox(height: 22),
+                    WalletActions(
+                        send: () => run('send'),
+                        receive: () => run('receive'),
+                        convert: convert),
+                    const SizedBox(height: 10),
+                    ListTile(
+                      key: const ValueKey('wallet-account-details'),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                      minLeadingWidth: 22,
+                      horizontalTitleGap: 12,
+                      leading: Icon(
+                          usd
+                              ? Icons.pie_chart_outline_rounded
+                              : Icons.flag_outlined,
+                          color: c.textSecondary,
+                          size: 21),
+                      title: Text(
+                          usd ? t.walletPortfolioAction : t.balanceGoalsHeading,
+                          style: TextStyle(
+                              color: c.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500)),
+                      trailing: Icon(Icons.chevron_right_rounded,
+                          color: c.textTertiary, size: 20),
+                      onTap: () => usd
+                          ? UsdAccountActionBar.openPortfolioFromBalance(
+                              context)
+                          : showWalletGoals(context),
+                    ),
+                    Divider(height: 1, color: c.borderSubtle),
+                    if (usd)
+                      const DollarsActivityTab(inline: true)
+                    else
+                      const DepositWaitingLine(),
+                    const SizedBox(height: 12),
+                  ]),
+                  _RecentActivity(scope: scope, onOpen: history),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _chart(BuildContext context) {
+    final usd = asset == WalletAsset.dollars;
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (context) => AppBottomSheetContainer(
+        maxHeight: .92,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AppBottomSheetHeader(
+              // The Dollars series is cash on the spending account only.
+              title: usd
+                  ? '${context.l10n.usdAccountTab} · ${context.l10n.ledgerHlCash}'
+                  : context.l10n.bitcoin,
+              compact: true,
+              trailing: const AppBottomSheetCloseButton(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: usd
+                  ? const UsdBalanceChart(framed: false)
+                  : Consumer(
+                      builder: (_, ref, __) => BitcoinBalanceHistory(
+                          btcFormat: ref.watch(
+                              settingsProvider.select((s) => s.btcFormat)))),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountTabs extends StatelessWidget {
+  const _AccountTabs(
+      {required this.asset, required this.bitcoin, required this.dollars});
+  final WalletAsset asset;
+  final VoidCallback bitcoin, dollars;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget tab(WalletAsset item) {
+      final usd = item == WalletAsset.dollars;
+      final selected = asset == item;
+      return Semantics(
+        role: SemanticsRole.tab,
+        container: true,
+        selected: selected,
+        button: true,
+        excludeSemantics: true,
+        label: usd ? context.l10n.usdAccountTab : context.l10n.bitcoin,
+        onTap: usd ? dollars : bitcoin,
+        child: InkWell(
+          key: ValueKey('account-tab-${item.name}'),
+          onTap: usd ? dollars : bitcoin,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+                border: Border(
+                    bottom: BorderSide(
+                        width: 2,
+                        color: selected ? c.textPrimary : Colors.transparent))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _CurrencyMark(usd: usd),
+                const SizedBox(width: 8),
+                Flexible(
+                    child: Text(
+                        usd ? context.l10n.usdAccountTab : context.l10n.bitcoin,
+                        style: TextStyle(
+                            color: selected ? c.textPrimary : c.textSecondary,
+                            fontSize: 16,
+                            letterSpacing: -.3,
+                            fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      role: SemanticsRole.tabBar,
+      container: true,
+      explicitChildNodes: true,
+      child: Row(children: [
+        Flexible(child: tab(WalletAsset.bitcoin)),
+        const SizedBox(width: 18),
+        Flexible(child: tab(WalletAsset.dollars)),
+      ]),
+    );
+  }
+}
+
 class _RecentActivity extends ConsumerWidget {
-  const _RecentActivity({required this.onOpen});
+  const _RecentActivity({required this.onOpen, this.scope = ActivityScope.all});
   final VoidCallback onOpen;
+  final ActivityScope scope;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final items = watchAllActivity(ref, scope: ActivityScope.all);
+    final items = watchAllActivity(ref, scope: scope);
     final emptyHeight =
         (MediaQuery.sizeOf(context).height * .38).clamp(170.0, 440.0);
     return SliverToBoxAdapter(
         child: Column(children: [
-      if (items.entries.isNotEmpty)
-        Row(children: [
-          Expanded(
-              child: Text(context.l10n.activity,
-                  style: TextStyle(
-                      color: c.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600))),
-          TextButton(
-              onPressed: onOpen,
-              child: Text(context.l10n.seeAll,
-                  style: TextStyle(color: c.textSecondary))),
-        ]),
+      if (items.entries.isNotEmpty || scope != ActivityScope.all)
+        ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              Expanded(
+                  child: Text(context.l10n.activity,
+                      style: TextStyle(
+                          color: c.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600))),
+              if (items.entries.isNotEmpty)
+                TextButton(
+                    onPressed: onOpen,
+                    child: Text(context.l10n.seeAll,
+                        style: TextStyle(color: c.textSecondary))),
+            ])),
       ActivityRowStyle(
           compact: true,
           child: AllActivityPreview(
-              scope: ActivityScope.all,
+              scope: scope,
+              includeStandingOrders: scope != ActivityScope.investments,
               plainRows: true,
               emptyState: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: emptyHeight),
@@ -378,7 +680,11 @@ class WalletFrame extends StatefulWidget {
       required this.onScan,
       required this.onMore,
       required this.onActivity,
-      required this.onDollars});
+      required this.onBitcoin,
+      required this.onDollars,
+      this.asset});
+  final WalletAsset? asset;
+  final VoidCallback onBitcoin;
   final Widget header, body;
   final Widget? reminder;
   final VoidCallback onHome, onScan, onMore, onActivity, onDollars;
@@ -445,7 +751,7 @@ class _WalletFrameState extends State<WalletFrame> {
             fallback: Icon(Icons.home_outlined),
           ),
           widget.onHome,
-          active: true);
+          active: widget.asset == null);
       final scan = navItem(
           t.scan, const Icon(Icons.qr_code_scanner_rounded), widget.onScan);
       final more = navItem(
@@ -462,9 +768,15 @@ class _WalletFrameState extends State<WalletFrame> {
                       children: [
                         home,
                         navItem(
+                            t.bitcoin,
+                            const Icon(Icons.currency_bitcoin_rounded),
+                            widget.onBitcoin,
+                            active: widget.asset == WalletAsset.bitcoin),
+                        navItem(
                             t.usdAccountTab,
                             const Icon(Icons.attach_money_rounded),
-                            widget.onDollars),
+                            widget.onDollars,
+                            active: widget.asset == WalletAsset.dollars),
                         navItem(t.activity, const Icon(Icons.history_rounded),
                             widget.onActivity),
                         scan,

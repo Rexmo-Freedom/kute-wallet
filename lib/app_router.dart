@@ -1,3 +1,4 @@
+import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/helpers/root_navigator.dart';
 import 'package:kute/screens/bank/bank_screen.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
@@ -762,7 +763,9 @@ class AppRouter {
                   // Detail/sub-routes off /home still keep the fade-scale below.
                   pageBuilder: (context, state) => NoTransitionPage<void>(
                     key: state.pageKey,
-                    child: const MainScreen(),
+                    child: MainScreen(
+                      bitcoin: state.uri.queryParameters['asset'] == 'bitcoin',
+                    ),
                   ),
                   routes: [
                     GoRoute(
@@ -1007,6 +1010,7 @@ class AppRouter {
                     return NoTransitionPage<void>(
                       key: state.pageKey,
                       child: UsdAccountScreen(
+                          overview: const WalletAccountPage.dollars(),
                           initialTab: InvestmentsTab.fromKey(tab),
                           initialSection: PortfolioSection.forLink(tab)),
                     );

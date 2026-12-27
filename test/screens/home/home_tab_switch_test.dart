@@ -1,5 +1,5 @@
-// The spending Home supplies its own controls. Dollars keeps the pager
-// switch and a four-dot More button. Hardware wallets retain their strip.
+// Both accounts supply their own navigation. A market browser keeps
+// the pager switch. Hardware wallets retain their strip.
 // These tests exercise the real shell and its route transitions.
 import 'dart:ui' show SemanticsRole, Tristate;
 
@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kute/screens/usd/usd_account_screen.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/providers/nav_bar_visibility_provider.dart';
 import 'package:kute/screens/home/components/home_tab_switch.dart';
@@ -28,6 +30,13 @@ final _track = find.byKey(const ValueKey('home-tab-switch-track'));
 final _home = find.descendant(of: _switch, matching: find.text('Home'));
 final _more = find.byKey(const ValueKey('wallet-more'));
 final _dollars = find.text('Dollars');
+const _account = UsdAccountScreen(overview: WalletAccountPage.dollars());
+final _page = find.byType(WalletAccountPage);
+final _btcTab = find.byKey(const ValueKey('account-tab-bitcoin'));
+final _usdTab = find.byKey(const ValueKey('account-tab-dollars'));
+final _market = [
+  investmentsTabProvider.overrideWith((_) => InvestmentsTab.investing),
+];
 
 /// The thumb's place along the track: 0 under Home, 1 under Dollars.
 double _place(WidgetTester tester) {
@@ -35,9 +44,6 @@ double _place(WidgetTester tester) {
   final track = tester.getRect(_track);
   return (thumb.left - track.left) / (track.width - thumb.width);
 }
-
-Color _colorOf(WidgetTester tester, Finder text) =>
-    tester.widget<Text>(text).style!.color!;
 
 List<(String, Map<String, Object>?)> _events() {
   final events = <(String, Map<String, Object>?)>[];
@@ -59,40 +65,35 @@ void main() {
     OpenOnce.reset();
   });
 
-  testWidgets('The Dollars balance opens the switch and Home removes it',
+  testWidgets('Home opens either account with the same controls',
       (tester) async {
     final events = _events();
-    final router = await pumpTopSwitchShell(tester, home: const Home());
+    final router = await pumpTopSwitchShell(tester,
+        home: Builder(
+            builder: (context) => Home(
+                  bitcoin:
+                      GoRouterState.of(context).uri.queryParameters['asset'] ==
+                          'bitcoin',
+                )),
+        dollars: _account);
     await _settle(tester);
-    expect(find.byType(WalletOverview), findsOneWidget);
-    expect(find.byType(KuteTopNavBar), findsNothing);
-    expect(_switch, findsNothing);
-    await tester.tap(find.byTooltip('Home'));
-    await _settle(tester);
-    expect(find.text('Financial hub'), findsNothing);
-    expect(events.map((e) => e.$1), isNot(contains('shell_tab_changed')));
-    await tester.tap(
-        find.descendant(of: find.byType(WalletBalances), matching: _dollars));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(_place(tester), inExclusiveRange(0.0, 1.0));
-    await _settle(tester);
-    expect(router.routeInformationProvider.value.uri.path, '/usd');
-    expect(_place(tester), moreOrLessEquals(1));
-    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
-    final c = tester.element(_switch).colors;
-    expect(_colorOf(tester, _dollars), c.textPrimary);
-    expect(_colorOf(tester, _home), c.textSecondary);
-    await tester.tap(_dollars);
-    await _settle(tester);
-    expect(router.routeInformationProvider.value.uri.path, '/usd');
-    expect(find.text('Financial hub'), findsNothing);
-
-    await tester.tap(_home);
-    await _settle(tester);
-    expect(router.routeInformationProvider.value.uri.path, '/home');
-    expect(_switch, findsNothing);
-    expect(find.byType(WalletOverview), findsOneWidget);
+    for (final asset in WalletAsset.values) {
+      final label = asset == WalletAsset.bitcoin ? 'Bitcoin' : 'Dollars';
+      expect(find.byType(WalletOverview), findsOneWidget);
+      await tester.tap(find.descendant(
+          of: find.byType(WalletBalances), matching: find.text(label)));
+      await _settle(tester);
+      expect(find.byType(KuteTopNavBar), findsNothing);
+      expect(_switch, findsNothing);
+      expect(tester.widget<WalletAccountPage>(_page).asset, asset);
+      expect(find.byTooltip('Scan'), findsOneWidget);
+      expect(find.byTooltip('More'), findsOneWidget);
+      await tester.tap(find.byTooltip('Home'));
+      await _settle(tester);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+      expect(find.byType(WalletOverview), findsOneWidget);
+      expect(find.text('Financial hub'), findsNothing);
+    }
     expect(
         events,
         contains(predicate<(String, Map<String, Object>?)>((e) =>
@@ -105,44 +106,42 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
   });
 
-  testWidgets('under Reduce Motion the thumb moves at once', (tester) async {
-    final router = await pumpTopSwitchShell(tester, reduceMotion: true);
+  testWidgets('under Reduce Motion the account changes at once',
+      (tester) async {
+    final router =
+        await pumpTopSwitchShell(tester, reduceMotion: true, dollars: _account);
     await _settle(tester);
-    expect(_switch, findsNothing);
     router.go('/usd');
     await tester.pump();
     await tester.pump();
-    expect(_place(tester), moreOrLessEquals(1));
+    expect(tester.getRect(_page).left, closeTo(0, .01));
+    expect(_switch, findsNothing);
     expect(router.routeInformationProvider.value.uri.path, '/usd');
   });
 
-  testWidgets('a swipe from Dollars drags the thumb then reveals Home',
+  testWidgets('a swipe moves the Dollars account and lands on Home',
       (tester) async {
     final events = _events();
-    final router = await pumpTopSwitchShell(tester, location: '/usd');
+    final router =
+        await pumpTopSwitchShell(tester, location: '/usd', dollars: _account);
     await _settle(tester);
     final finger = await tester.startGesture(const Offset(70, 500));
     await finger.moveBy(const Offset(40, 0));
     await tester.pump();
-    final first = _place(tester);
-    expect(first, lessThan(1));
+    final first = tester.getCenter(_page).dx;
     await finger.moveBy(const Offset(129, 0));
     await tester.pump();
-    // 129 px of a 430-wide screen is 0.3 of a page.
-    expect(first - _place(tester), moreOrLessEquals(0.3, epsilon: 0.001));
-    final held = _place(tester);
+    final held = tester.getCenter(_page).dx;
+    expect(held - first, closeTo(129, .1));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(_place(tester), moreOrLessEquals(held));
-    final c = tester.element(_switch).colors;
-    expect(_colorOf(tester, _dollars), isNot(c.textSecondary));
-    expect(_colorOf(tester, _dollars), isNot(c.textPrimary));
+    expect(tester.getCenter(_page).dx, closeTo(held, .1));
+    expect(_switch, findsNothing);
     expect(router.routeInformationProvider.value.uri.path, '/usd');
-
     await finger.moveBy(const Offset(100, 0));
     await tester.pump();
     await finger.up();
     await _settle(tester);
-    expect(_switch, findsNothing);
+    expect(_page, findsNothing);
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(
         events,
@@ -150,17 +149,16 @@ void main() {
             e.$1 == 'shell_tab_changed' &&
             e.$2!['method'] == 'swipe' &&
             e.$2!['to_tab'] == 'home')));
-
     await tester.dragFrom(const Offset(360, 500), const Offset(-300, 0));
     await _settle(tester);
     expect(router.routeInformationProvider.value.uri.path, '/usd');
-    expect(_place(tester), moreOrLessEquals(1));
+    expect(tester.getRect(_page).left, closeTo(0, .01));
   });
 
-  testWidgets('a swipe that does not land springs the thumb back',
-      (tester) async {
+  testWidgets('a cancelled swipe restores the same account', (tester) async {
     final events = _events();
-    final router = await pumpTopSwitchShell(tester, location: '/usd');
+    final router =
+        await pumpTopSwitchShell(tester, location: '/usd', dollars: _account);
     await _settle(tester);
     final finger = await tester.startGesture(const Offset(70, 500));
     await finger.moveBy(const Offset(40, 0));
@@ -170,21 +168,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await finger.up();
     await _settle(tester);
-    expect(_place(tester), moreOrLessEquals(1));
+    expect(tester.getRect(_page).left, closeTo(0, .01));
     expect(router.routeInformationProvider.value.uri.path, '/usd');
     expect(events.map((e) => e.$1), isNot(contains('shell_tab_changed')));
   });
 
-  testWidgets('a link adds the switch only on Dollars', (tester) async {
-    final router = await pumpTopSwitchShell(tester);
+  testWidgets('Dollars and a market browser never draw overlapping navigation',
+      (tester) async {
+    final router = await pumpTopSwitchShell(tester, dollars: _account);
     await _settle(tester);
-    expect(_switch, findsNothing);
     router.go('/usd');
     await _settle(tester);
-    expect(_place(tester), moreOrLessEquals(1));
-    router.go('/home');
-    await _settle(tester);
     expect(_switch, findsNothing);
+    final container = ProviderScope.containerOf(tester.element(_page));
+    container.read(investmentsTabProvider.notifier).state =
+        InvestmentsTab.investing;
+    await _settle(tester);
+    expect(_place(tester), moreOrLessEquals(1));
+    expect(_page, findsNothing);
+    await tester.tap(find.text('Overview').first);
+    await _settle(tester);
+    expect(router.routeInformationProvider.value.uri.toString(),
+        '/usd?tab=activity');
+    expect(_switch, findsNothing);
+    expect(_usdTab, findsOneWidget);
+    expect(_btcTab, findsOneWidget);
   });
 
   for (final (size, locale, scale) in [
@@ -221,10 +229,14 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
     });
 
-    testWidgets('Dollars switch fits equally at $size, $locale, ${scale}x',
+    testWidgets('Market switch fits equally at $size, $locale, ${scale}x',
         (tester) async {
       await pumpTopSwitchShell(tester,
-          size: size, locale: locale, textScale: scale, location: '/usd');
+          size: size,
+          locale: locale,
+          textScale: scale,
+          location: '/usd',
+          overrides: _market);
       await _settle(tester);
       expect(tester.takeException(), isNull);
       final track = tester.getRect(_track);
@@ -267,7 +279,7 @@ void main() {
   }
 
   testWidgets('the words that fit keep their size', (tester) async {
-    await pumpTopSwitchShell(tester, location: '/usd');
+    await pumpTopSwitchShell(tester, location: '/usd', overrides: _market);
     await _settle(tester);
     expect(tester.getRect(_home).width,
         moreOrLessEquals(tester.getSize(_home).width));
@@ -275,11 +287,12 @@ void main() {
         moreOrLessEquals(tester.getSize(_dollars).width));
   });
 
-  testWidgets('screen readers hear Home and Dollars and can go home',
+  testWidgets('market screen readers hear Home and Dollars and can go home',
       (tester) async {
     final handle = tester.ensureSemantics();
     try {
-      final router = await pumpTopSwitchShell(tester, location: '/usd');
+      final router = await pumpTopSwitchShell(tester,
+          location: '/usd', overrides: _market);
       await _settle(tester);
       final home = tester.getSemantics(find.bySemanticsLabel('Home'));
       final dollars = tester.getSemantics(find.bySemanticsLabel('Dollars'));
@@ -303,12 +316,12 @@ void main() {
   testWidgets('Dollars opens More and its Wallets row opens account management',
       (tester) async {
     final events = _events();
-    await pumpTopSwitchShell(tester, location: '/usd');
+    await pumpTopSwitchShell(tester, location: '/usd', dollars: _account);
     await _settle(tester);
     expect(find.byType(HubPlusGearGlyph), findsNothing);
     expect(find.byType(WalletMoreGlyph), findsOneWidget);
     expect(find.byTooltip('More'), findsOneWidget);
-    await tester.tap(_more);
+    await tester.tap(find.byTooltip('More'));
     await _settle(tester);
     expect(find.text('More'), findsOneWidget);
     expect(find.text('Financial hub'), findsNothing);
@@ -357,15 +370,17 @@ void main() {
 
   testWidgets('on a narrow phone the More target stays 44', (tester) async {
     await pumpTopSwitchShell(tester,
-        location: '/usd', size: const Size(320, 568));
+        location: '/usd', size: const Size(320, 568), dollars: _account);
     await _settle(tester);
-    await tester.tapAt(tester.getCenter(_more) + const Offset(-21, 0));
+    await tester
+        .tapAt(tester.getCenter(find.byTooltip('More')) + const Offset(-21, 0));
     await _settle(tester);
     expect(find.text('More'), findsOneWidget);
   });
 
   testWidgets('the bar slides away with scroll and comes back', (tester) async {
-    final router = await pumpTopSwitchShell(tester, location: '/usd');
+    final router =
+        await pumpTopSwitchShell(tester, location: '/usd', overrides: _market);
     await _settle(tester);
     final container = ProviderScope.containerOf(tester.element(_switch));
     container.read(navBarHiddenProvider.notifier).state = true;

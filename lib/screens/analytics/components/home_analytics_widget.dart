@@ -1136,7 +1136,7 @@ class _InternalAnalyticsViewState
       case AnalyticsTab.valuation:
         // The Balance tab: its own range row under the plot (the range
         // row above and LIVE are the Price tab's).
-        return _BitcoinBalanceHistory(btcFormat: btcFormat, goal: balanceGoal);
+        return BitcoinBalanceHistory(btcFormat: btcFormat, goal: balanceGoal);
       default:
         break;
     }
@@ -1286,14 +1286,14 @@ class _InternalAnalyticsViewState
 /// worth, whatever unit the hero leads with, and no second line names the
 /// sats (the hero over the card does). Until a price is known the line is
 /// the sats and the amount is written in bitcoin, as the app writes one.
-class _BitcoinBalanceHistory extends ConsumerWidget {
+class BitcoinBalanceHistory extends ConsumerWidget {
   final String btcFormat;
 
   /// The Bitcoin home's next milestone, drawn as the plot's goal line
   /// (balance_goals.dart), in sats; null draws none.
   final KuteTrendGoal? goal;
 
-  const _BitcoinBalanceHistory({required this.btcFormat, this.goal});
+  const BitcoinBalanceHistory({super.key, required this.btcFormat, this.goal});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

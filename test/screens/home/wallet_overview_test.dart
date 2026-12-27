@@ -48,6 +48,7 @@ Future<List<String>> _show(WidgetTester tester, Size size,
                       onMore: () => taps.add('more'),
                       onScan: () => taps.add('scan'),
                       onActivity: () => taps.add('activity'),
+                      onBitcoin: () => taps.add('bitcoinNav'),
                       onDollars: () => taps.add('dollarsNav'),
                       body: ListView(
                         key: _bodyKey,
@@ -195,12 +196,20 @@ void main() {
       (tester) async {
     final taps = await _show(tester, const Size(1024, 768));
     final body = tester.getRect(find.byKey(_bodyKey));
-    for (final label in ['Home', 'Dollars', 'Activity', 'Scan', 'More']) {
+    for (final label in [
+      'Home',
+      'Bitcoin',
+      'Dollars',
+      'Activity',
+      'Scan',
+      'More'
+    ]) {
       final target = find.byTooltip(label);
       expect(tester.getRect(target).right, lessThan(body.left));
       await tester.tap(target);
     }
-    expect(taps, ['home', 'dollarsNav', 'activity', 'scan', 'more']);
+    expect(
+        taps, ['home', 'bitcoinNav', 'dollarsNav', 'activity', 'scan', 'more']);
     expect(tester.takeException(), isNull);
   });
 
@@ -211,7 +220,14 @@ void main() {
     final sidebar = find.byIcon(Icons.view_sidebar_outlined);
     final body = tester.getRect(find.byKey(_bodyKey));
     expect(body.width, lessThanOrEqualTo(744));
-    for (final label in ['Home', 'Dollars', 'Activity', 'Scan', 'More']) {
+    for (final label in [
+      'Home',
+      'Bitcoin',
+      'Dollars',
+      'Activity',
+      'Scan',
+      'More'
+    ]) {
       final target = find.widgetWithText(ListTile, label);
       expect(tester.getRect(target).right, lessThan(body.left));
       await tester.tap(target);
@@ -225,8 +241,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(_bodyKey)), body);
     expect(find.text('Activity'), findsOneWidget);
-    expect(
-        taps, ['home', 'dollarsNav', 'activity', 'scan', 'more', 'activity']);
+    expect(taps, [
+      'home',
+      'bitcoinNav',
+      'dollarsNav',
+      'activity',
+      'scan',
+      'more',
+      'activity'
+    ]);
     expect(tester.takeException(), isNull);
   });
 }

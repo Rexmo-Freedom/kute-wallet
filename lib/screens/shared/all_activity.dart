@@ -385,11 +385,13 @@ class AllActivityPreview extends ConsumerWidget {
     this.limit = kHomeActivityPreviewRows,
     this.plainRows = false,
     this.emptyState,
+    this.includeStandingOrders = true,
     this.scope = ActivityScope.bitcoin,
   });
 
   final int limit;
   final bool plainRows;
+  final bool includeStandingOrders;
   final Widget? emptyState;
   final ActivityScope scope;
 
@@ -404,7 +406,8 @@ class AllActivityPreview extends ConsumerWidget {
     // A standing order in flight (a prediction or an Investing order whose
     // money is on its way) leads the Investments' activity: a row that
     // can be cancelled, opening its journey.
-    final standing = scope != ActivityScope.bitcoin &&
+    final standing = includeStandingOrders &&
+        scope != ActivityScope.bitcoin &&
         ref.watch(
             standingOrdersProvider.select((all) => all.any((o) => o.isOpen)));
     if (shown.isEmpty) {

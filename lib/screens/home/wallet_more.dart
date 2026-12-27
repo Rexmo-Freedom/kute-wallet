@@ -137,7 +137,7 @@ Future<void> showWalletMore(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Shared by the spending wallet's Bitcoin balance and the Goals shortcut.
+/// The Goals shortcut on Bitcoin and in the four-dot menu.
 /// Keep the existing chart, goal ladder and the wallet's privacy controls.
 Future<void> showWalletGoals(BuildContext context) async {
   await OpenOnce.run<void>(

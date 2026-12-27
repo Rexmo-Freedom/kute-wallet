@@ -665,9 +665,12 @@ class _AppShellState extends ConsumerState<AppShell>
             ),
           ),
 
-          // The spending overview owns its own header and responsive navigation.
-          if (_kShellTabs[currentIndex] != ActiveNavTab.home ||
-              !ref.watch(walletOverviewEnabled))
+          // The overview and its two accounts share WalletFrame. Market
+          // browsers keep the venue navigation and search controls.
+          if (!(_kShellTabs[currentIndex] == ActiveNavTab.home &&
+                  ref.watch(walletOverviewEnabled)) &&
+              !(_kShellTabs[currentIndex] == ActiveNavTab.usd &&
+                  ref.watch(walletDollarsEnabled)))
             Positioned(
               top: 0,
               left: 0,
