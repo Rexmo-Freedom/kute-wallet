@@ -34,6 +34,7 @@ import 'package:flutter/material.dart';
 
 import 'package:kute/helpers/accessibility.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
+import 'package:kute/screens/shared/sal_sprite.dart' show SalClip, SalSpriteCache;
 
 /// One controller, one painter, the shared plumbing of the scenes below.
 class _SceneLoop extends StatefulWidget {
@@ -500,6 +501,7 @@ Color? _lensColor(String c, KuteDogPalette p) => switch (c) {
     };
 
 class _MagnifierPainter extends CustomPainter {
+  final SalClip? sprite;
   final double ms;
   final bool still;
   final KuteDogPalette palette;
@@ -510,6 +512,7 @@ class _MagnifierPainter extends CustomPainter {
   final double dpr;
 
   const _MagnifierPainter({
+    required this.sprite,
     required this.ms,
     required this.still,
     required this.palette,
@@ -519,6 +522,15 @@ class _MagnifierPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final clip = sprite;
+    if (clip != null) {
+      // Play the search sheet on the glyph's existing two-second clock.
+      final frame = still ? 0 : (ms * clip.frames / _kMagnifierMs).floor();
+      canvas.drawImageRect(clip.image, clip.cell(frame), Offset.zero & size,
+          Paint()..filterQuality = FilterQuality.medium);
+      return;
+    }
+
     // Everything below is in device pixels, so every cell, the ring and
     // the scan's steps land on whole device pixels at 1x, 2x and 3x.
     canvas.save();
@@ -614,6 +626,7 @@ class _MagnifierPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MagnifierPainter old) =>
+      old.sprite != sprite ||
       old.ms != ms ||
       old.still != still ||
       old.lens != lens ||
@@ -621,21 +634,14 @@ class _MagnifierPainter extends CustomPainter {
       old.palette != palette;
 }
 
-/// The dock's search-or-ask-Sal glyph: a magnifying glass whose lens is
-/// Sal's face, his two ears standing up behind the rim, so the silhouette
-/// says "search" and "dog" at once. The ring and handle wear the theme's
-/// foreground, so it reads in light and dark alike.
+/// The dock's search glyph uses the same Blender clip as the search pill.
+/// The hand-drawn lens is a fallback if the sheet cannot be decoded.
 ///
-/// Motion is a short beat, not a loop ([_kMagnifierMs]): the glass scans
-/// a couple of pixels left and right and back with his eyes following
-/// it, an ear flicks, and he blinks, when the glyph appears and then once
+/// Motion is a short beat ([_kMagnifierMs]) on appearance and once
 /// every [interval]. Nothing ticks in between. It holds still while the
 /// app is in the background, while another route covers this one, while
 /// its tickers are off (a shell tab out of view), and for good under
 /// Reduce Motion, where the rest frame is all there is.
-///
-/// Every cell, the ring and each step of the scan are whole device
-/// pixels, so he stays sharp at 1x, 2x and 3x.
 class KuteDogMagnifier extends StatefulWidget {
   /// Edge length of the glyph's square in logical pixels.
   final double size;
@@ -672,17 +678,33 @@ class _KuteDogMagnifierState extends _KuteDogBeatState<KuteDogMagnifier> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = KuteDogPalette.of(context);
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final density = SalSpriteCache.densityFor(dpr);
+    return FutureBuilder<SalClip?>(
+      initialData: SalSpriteCache.ready('search', density),
+      future: SalSpriteCache.clip('search', density),
+      builder: (context, snapshot) => _glyph(context, dpr, snapshot),
+    );
+  }
+
+  Widget _glyph(BuildContext context, double dpr, AsyncSnapshot<SalClip?> sheet) {
+    final palette = KuteDogPalette.of(context);
     final size = Size.square(widget.size);
 
-    _MagnifierPainter painter(double ms, bool still) => _MagnifierPainter(
-          ms: ms,
-          still: still,
-          palette: palette,
-          lens: widget.lensColor,
-          dpr: dpr,
-        );
+    _MagnifierPainter? painter(double ms, bool still) {
+      // Avoid flashing the legacy lens while the Blender sheet loads.
+      if (!sheet.hasData && sheet.connectionState != ConnectionState.done) {
+        return null;
+      }
+      return _MagnifierPainter(
+        sprite: sheet.data,
+        ms: ms,
+        still: still,
+        palette: palette,
+        lens: widget.lensColor,
+        dpr: dpr,
+      );
+    }
 
     if (still) return CustomPaint(size: size, painter: painter(0, true));
     return RepaintBoundary(
