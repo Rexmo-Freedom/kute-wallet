@@ -45,17 +45,17 @@ void main() {
     expect(uri.queryParameters, {
       'modal': 'add-custom-connector',
       'connectorName': 'Kute',
-      'connectorUrl': public,
+      'connectorUrl': '$public/claude',
     });
     expect(copies, isEmpty);
     expect(find.text('Connect with Claude'), findsOneWidget);
   }, variant: desktop);
 
   testWidgets(
-      'ChatGPT and Gemini open their setup pages with only the URL copied',
+      'ChatGPT, Gemini and Grok open their setup pages with only the URL copied',
       (tester) async {
     await setup(tester);
-    for (final label in ['ChatGPT', 'Gemini']) {
+    for (final label in ['ChatGPT', 'Gemini', 'Grok']) {
       await tester.tap(find.text('Connect with $label'));
       await tester.pumpAndSettle();
       expect(
@@ -66,8 +66,9 @@ void main() {
     expect(launches.map((u) => u.toString()), [
       'https://chatgpt.com/plugins',
       'https://gemini.google.com/apps',
+      'https://grok.com/connectors',
     ]);
-    expect(copies, [public, public]);
+    expect(copies, ['$public/chatgpt', '$public/gemini', '$public/grok']);
   }, variant: desktop);
 
   testWidgets('a blocked clipboard keeps the URL selectable', (tester) async {
@@ -76,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(launches, hasLength(1));
     expect(find.text('URL copied'), findsNothing);
-    expect(find.text(public), findsOneWidget);
+    expect(find.text('$public/chatgpt'), findsOneWidget);
   }, variant: desktop);
 
   testWidgets('a blocked launch keeps manual setup available', (tester) async {
@@ -84,7 +85,7 @@ void main() {
     await tester.tap(find.text('Connect with Claude'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Couldn’t open Claude'), findsOneWidget);
-    expect(find.text(public), findsOneWidget);
+    expect(find.text('$public/claude'), findsOneWidget);
     expect(copies, isEmpty);
   }, variant: desktop);
 

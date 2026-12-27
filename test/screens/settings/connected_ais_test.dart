@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kute/models/affiliate_model.dart';
@@ -157,6 +158,124 @@ void main() {
                   200);
             }));
   });
+
+  testWidgets('local ChatGPT is separate from remote setup and closes on lock',
+      (tester) async {
+    final c = setupWallet();
+    final calls = <String>[];
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs()))));
+      await tester.pumpAndSettle();
+      final local = find.text('Ask ChatGPT inside Kute');
+      expect(find.text('Connect with ChatGPT'), findsOneWidget);
+      if (const bool.fromEnvironment('KUTE_CHATGPT_PLAN')) {
+        expect(local, findsOneWidget);
+        await tester.tap(local);
+        await tester.pumpAndSettle();
+        expect(find.text('Continue with ChatGPT'), findsOneWidget);
+        expect(find.text('Send to ChatGPT'), findsNothing);
+        c.read(appLockedProvider.notifier).state = true;
+        await tester.pumpAndSettle();
+        expect(find.text('Continue with ChatGPT'), findsNothing);
+        expect(find.text('Return to your unlocked wallet.'), findsOneWidget);
+      } else {
+        expect(local, findsNothing);
+      }
+      expect(calls, ['connections']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((request) async {
+              calls.add(request.url.pathSegments.last);
+              return http.Response('{"connections":[]}', 200);
+            }));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  for (final valid in [true, false]) {
+    testWidgets('only opens the confirmed wallet page (match $valid)',
+        (tester) async {
+      final c = setupWallet();
+      var consumed = false;
+      final router = GoRouter(routes: [
+        GoRoute(
+            path: '/',
+            builder: (ctx, _) => Scaffold(
+                body: TextButton(
+                    onPressed: () => ConnectedAIs.open(ctx),
+                    child: const Text('Inbox')))),
+        GoRoute(
+            path: '/usd',
+            builder: (_, state) => Scaffold(body: Text('Wallet ${state.uri}'))),
+      ]);
+      addTearDown(router.dispose);
+      final until = DateTime.now()
+          .toUtc()
+          .add(const Duration(minutes: 5))
+          .toIso8601String();
+      final grant = {
+        'client': 'Example',
+        'scope': 'balances:read views:send',
+        'id': 'grant',
+        'pending': false,
+        'expiresAt': until,
+        'viewUntil': until,
+        'viewId': 'one-time',
+        'viewName': 'positions',
+      };
+      await withFakeNetwork(() async {
+        await tester.pumpWidget(UncontrolledProviderScope(
+            container: c,
+            child: MaterialApp.router(
+                routerConfig: router,
+                theme: ThemeData(extensions: [AppColorsExtension.light()]))));
+        await tester.tap(find.text('Inbox'));
+        await tester.pumpAndSettle();
+        final open = find.text('Open Positions');
+        expect(open, findsOneWidget);
+        expect(find.textContaining('https://other.invalid'), findsNothing);
+        expect(consumed, isFalse);
+        await tester.ensureVisible(open);
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        expect(consumed, isTrue);
+        expect(find.text('Wallet /usd?tab=positions'),
+            valid ? findsOneWidget : findsNothing);
+        if (!valid) {
+          expect(
+              find.text('This page is no longer available.'), findsOneWidget);
+          router.pop();
+          await tester.pumpAndSettle();
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+          () => MockClient((request) async {
+                if (request.url.pathSegments.last == 'take-view') {
+                  expect(consumed, isFalse);
+                  expect(jsonDecode(request.body), {'id': 'one-time'});
+                  consumed = true;
+                  return http.Response(
+                      jsonEncode({'view': valid ? 'positions' : 'investing'}),
+                      200);
+                }
+                expect(request.url.pathSegments.last, 'connections');
+                return http.Response(
+                    jsonEncode({
+                      'connections': [
+                        if (!consumed) grant,
+                        {
+                          ...grant,
+                          'id': 'other',
+                          'viewName': 'https://other.invalid'
+                        },
+                      ]
+                    }),
+                    200);
+              }));
+    });
+  }
 
   testWidgets('setup copies only the public URL and never starts pairing',
       (tester) async {

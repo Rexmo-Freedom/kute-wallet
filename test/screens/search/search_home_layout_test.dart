@@ -575,7 +575,7 @@ void main() {
 
   testWidgets(
       'Connect your own AI: one short band first under the composer, the '
-      'three marks, gone once there is a query; a tap opens Connected AIs',
+      'four marks, gone once there is a query; a tap opens Connected AIs',
       (tester) async {
     final events = <(String, Map<String, Object>?)>[];
     TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
@@ -629,15 +629,16 @@ void main() {
     expect(find.text('Connect your own AI'), findsOneWidget);
     expect(find.text('Choose what to share with your assistant'),
         findsOneWidget);
-    // Claude, ChatGPT and Gemini, in that order.
+    // Claude, ChatGPT, Gemini and Grok, in that order.
     final logos = tester.widgetList<SvgPicture>(find.descendant(
         of: find.byKey(const ValueKey('search-home-connect-ai-logos')),
         matching: find.byType(SvgPicture)));
-    expect(logos.length, 3);
+    expect(logos.length, 4);
     expect(kConnectOwnAiLogos, [
       'lib/assets/ai/claude.svg',
       'lib/assets/ai/chatgpt.svg',
       'lib/assets/ai/gemini.svg',
+      'lib/assets/ai/grok.svg',
     ]);
     // Full width, under the composer, over the first block, on screen.
     final rect = tester.getRect(card);

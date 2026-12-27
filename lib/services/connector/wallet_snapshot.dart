@@ -27,6 +27,7 @@ const connectorPermissions = {
   'markets:read': 'Public markets',
   'bitcoin:read': 'Bitcoin balance',
   'activity:read': 'Recent activity',
+  'views:send': 'Send pages to Kute',
   'drafts:create': 'One simulated order',
 };
 

@@ -32,7 +32,8 @@ class FirebaseService {
   static final reviewSignal = ValueNotifier<bool>(false);
 
   static void _review(RemoteMessage message) {
-    if (message.data['type'] == 'mcp_demo_review') {
+    if (message.data['type'] == 'mcp_demo_review' ||
+        message.data['type'] == 'mcp_wallet_view') {
       reviewSignal.value = true;
     }
   }

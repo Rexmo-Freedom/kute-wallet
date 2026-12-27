@@ -10,7 +10,8 @@ enum ConnectorHost {
   chatGPT('ChatGPT', 'chatgpt',
       'Copies the URL. In Plugins, choose + → Add custom MCP server.'),
   gemini('Gemini', 'gemini',
-      'Copies the URL. In Connected Apps, choose Add a custom app if available.');
+      'Copies the URL. In Connected Apps, choose Add a custom app if available.'),
+  grok('Grok', 'grok', 'Copies the URL. Choose New Connector → Custom.');
 
   const ConnectorHost(this.label, this.asset, this.hint);
   final String label, asset, hint;
@@ -26,6 +27,7 @@ enum ConnectorHost {
           }),
         chatGPT => Uri.https('chatgpt.com', '/plugins'),
         gemini => Uri.https('gemini.google.com', '/apps'),
+        grok => Uri.https('grok.com', '/connectors'),
       };
 }
 
@@ -45,7 +47,7 @@ class ConnectorSetup extends StatefulWidget {
 class _ConnectorSetupState extends State<ConnectorSetup> {
   String? _feedback;
   bool _opening = false;
-  bool _manual = false;
+  Uri? _manual;
 
   Future<bool> _copy(Uri endpoint) async {
     try {
@@ -61,12 +63,13 @@ class _ConnectorSetupState extends State<ConnectorSetup> {
     setState(() {
       _opening = true;
       _feedback = null;
-      _manual = false;
+      _manual = null;
     });
     // Both calls must start in the original user gesture for browser
     // clipboard and popup permissions. Claude needs no clipboard access.
-    final copy = host == ConnectorHost.claude ? null : _copy(endpoint);
-    final target = host.setupUri(endpoint);
+    final resource = endpoint.replace(path: '${endpoint.path}/${host.asset}');
+    final copy = host == ConnectorHost.claude ? null : _copy(resource);
+    final target = host.setupUri(resource);
     bool opened;
     try {
       opened = await widget.open(target);
@@ -77,7 +80,7 @@ class _ConnectorSetupState extends State<ConnectorSetup> {
     if (!mounted) return;
     setState(() {
       _opening = false;
-      _manual = !opened || copied == false;
+      _manual = !opened || copied == false ? resource : null;
       _feedback = !opened
           ? 'Couldn’t open ${host.label}. Go to ${target.host}${target.path} and add Kute manually.'
           : copied == false
@@ -141,7 +144,7 @@ class _ConnectorSetupState extends State<ConnectorSetup> {
       ],
       if (_feedback != null)
         Semantics(liveRegion: true, child: Text(_feedback!)),
-      if (_manual) _address(endpoint),
+      if (_manual != null) _address(_manual!),
       ExpansionTile(
         title: const Text('Connect by URL'),
         tilePadding: EdgeInsets.zero,
@@ -150,7 +153,7 @@ class _ConnectorSetupState extends State<ConnectorSetup> {
         children: [
           const Text(
               '1. In your assistant, add a remote MCP connector named Kute. Paste this URL and choose OAuth. Only assistants registered with Kute can connect.'),
-          if (!_manual) _address(endpoint),
+          _address(endpoint),
           const SizedBox(height: 8),
           const Text(
               '2. On the Kute page, open the web wallet or use the code here within 5 minutes.'),

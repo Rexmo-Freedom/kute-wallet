@@ -91,6 +91,11 @@ class ConnectorApi {
     await _post('disconnect', {'id': id});
   }
 
+  Future<String> takeView(String id) async {
+    final reply = await _post('take-view', {'id': id});
+    return reply['view'] as String;
+  }
+
   Future<void> dismiss(String review) async {
     await _post('dismiss', {'id': review});
   }

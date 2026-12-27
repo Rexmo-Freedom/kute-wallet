@@ -57,7 +57,7 @@ fvm flutter test --no-pub --dart-define=KUTE_MCP=true test/screens/settings/conn
 ```
 
 Unlock the spending wallet and open **Search → Connect your own AI**.
-Claude opens with the public URL filled in. For ChatGPT or Gemini, paste
+Claude opens with the public URL filled in. For ChatGPT, Gemini or Grok, paste
 the copied URL into the custom server form if your account supports it.
 Select OAuth, check the permissions in Kute and finish in the browser.
 On a phone, scan or enter the code from the computer. Keep pairing codes
@@ -65,6 +65,38 @@ out of chat. This flow never requests a personal AI API key.
 
 The shortcut disappears once the assistant finishes authorization.
 **Settings → Connected AIs** stays available to review or disconnect access.
+
+The four buttons use provider-specific paths under the configured backend,
+`/mcp/claude`, `/mcp/chatgpt`, `/mcp/gemini` and `/mcp/grok`. The generic
+`/mcp` remains under **Connect by URL**. See the [server configuration](https://github.com/Rexmo-Freedom/backend/blob/mcp-connection/internal/connector/README.md#connect-from-the-four-wallet-buttons)
+for callback registration and per-host permissions. An enabled button starts
+setup. It does not indicate a completed connection or directory listing.
+
+Only Dollars is selected initially. Share additional fields explicitly.
+Where supported, choose **Send pages to Kute** to receive a single-use page
+in **Connected AIs**. Open or dismiss it within five minutes. Mobile alerts
+require Firebase and separate consent. ChatGPT remains read-only. No
+assistant can prefill, approve, sign or execute a financial transaction.
+
+### Optional ChatGPT questions on local desktop
+
+For an eligible local open-source macOS or Windows build, enable both flags.
+
+```sh
+fvm flutter run -d macos --dart-define=KUTE_MCP=true --dart-define=KUTE_CHATGPT_PLAN=true
+```
+
+Choose **Connected AIs → Ask ChatGPT inside Kute → Continue with ChatGPT**.
+Verify the account and plan in the system browser. Choose fields for one
+question, review the figures and tap **Send to ChatGPT**. This uses the
+[plan usage flow](https://developers.openai.com/siwc/token-sharing-open-source)
+directly from this installation. It uses the same local snapshot projection
+as MCP. There is no hosted tool call, access to past chats or wallet control.
+The app keeps a registration hint in secure storage. OAuth tokens live only
+for the signed-in sheet. Closing it clears them and attempts refresh-token
+revocation. Check account usage and revoke access in ChatGPT if needed.
+Keep this flag off for hosted, paid or distributed commercial builds pending
+provider approval. Mobile and web use the external assistant flow.
 
 ## Releases
 

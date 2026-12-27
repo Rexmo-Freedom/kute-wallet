@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/platform/platform_caps.dart';
 import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/scanner/scanner_sheet.dart';
+import 'package:kute/screens/settings/chatgpt_plan_sheet.dart';
 import 'package:kute/screens/settings/connector_setup.dart';
 import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/services/connector/connector_invite.dart';
@@ -100,6 +102,9 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
           _grants.any((g) =>
               _live(g['expiresAt']) &&
               (g['pending'] == true ||
+                  (!_live(g['viewUntil']) &&
+                      parsePermissions(g['scope'])?.contains('views:send') ==
+                          true) ||
                   (g['reviewUntil'] == null &&
                       parsePermissions(g['scope'])?.contains('drafts:create') ==
                           true)))) {
@@ -250,7 +255,10 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       _permissions = selections;
       _snapshot = snapshot;
       _message = null;
-      if (key == 'drafts:create' && !on) _notify = false;
+      if (!selections.contains('drafts:create') &&
+          !selections.contains('views:send')) {
+        _notify = false;
+      }
     });
   }
 
@@ -327,7 +335,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       return;
     }
     await _api.device(id, token);
-    _message = 'Demo notifications will arrive on this device.';
+    _message = 'Notifications are enabled for this connection.';
   }
 
   bool _live(Object? at) =>
@@ -415,7 +423,10 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       if (updating)
         Text(_permissions.map((k) => connectorPermissions[k]!).join(' · ')),
       if (snapshot.sections.isNotEmpty) ..._summary(snapshot.sections),
-      if (demo && !updating && row['notifications'] == true && _mobile)
+      if ((demo || _permissions.contains('views:send')) &&
+          !updating &&
+          row['notifications'] == true &&
+          _mobile)
         SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Notify this device'),
@@ -458,6 +469,8 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     'bitcoin:read': 'Current Bitcoin balance in sats.',
     'activity:read':
         'Up to 30 Bitcoin and USDB transfers, with dates, amounts, directions and confirmation status.',
+    'views:send':
+        'Allow a page suggestion in your inbox. Only you can open it. No payments or orders.',
     'drafts:create':
         'Allow a fictional example in the Kute inbox. It can’t place a trade or move money.'
   };
@@ -536,13 +549,50 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     'get_public_markets': 'Public markets',
     'get_wallet_actions': 'Wallet features',
     'get_wallet_activity': 'Recent activity',
+    'send_wallet_view': 'Page sent to Kute',
     'send_demo_review': 'Simulated review'
   };
+
+  // No URI or other arguments come from the assistant. Opening is a
+  // separate wallet gesture and requires a fresh, single-use owner check.
+  static const _pages = {
+    'bitcoin': ('Bitcoin', '/home'),
+    'dollars': ('Dollars', '/usd'),
+    'activity': ('Activity', '/home?tab=activity'),
+    'positions': ('Positions', '/usd?tab=positions'),
+    'charts': ('Charts', '/usd?tab=charts'),
+    'investing': ('Investing', '/usd?tab=investing'),
+    'predictions': ('Predictions', '/usd?tab=predictions'),
+  };
+
+  Future<void> _takeView(Map<String, dynamic> grant,
+      {required bool open}) async {
+    final view = await _api.takeView(grant['viewId'] as String);
+    final page = _pages[view];
+    if (!_active || !mounted) return;
+    if (!open ||
+        page == null ||
+        view != grant['viewName'] ||
+        !_live(grant['viewUntil']) ||
+        !_live(grant['expiresAt'])) {
+      await _reload();
+      if (open) _message = 'This page is no longer available.';
+      return;
+    }
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.go(page.$2);
+  }
 
   List<Widget> _connection(Map<String, dynamic> g) {
     final id = g['id'] as String;
     final draft = g['review'] is String && _live(g['reviewUntil']);
     final permissions = parsePermissions(g['scope']);
+    final canSendPage =
+        permissions?.contains('views:send') == true && g['pending'] == false;
+    final page = canSendPage && g['viewId'] is String && _live(g['viewUntil'])
+        ? _pages[g['viewName']]
+        : null;
     final access = g['accessLog'];
     final capturedAt = g['capturedAt'];
     final live = ref.read(connectorUpdatesProvider).contains(id);
@@ -576,6 +626,22 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                 ? null
                 : () => ref.read(connectorUpdatesProvider.notifier).stop(id),
             child: const Text('Stop live updates')),
+      if (page != null) ...[
+        Text('Page available until ${_time(g['viewUntil'])}'),
+        Wrap(children: [
+          TextButton(
+              onPressed:
+                  _busy ? null : () => _run(() => _takeView(g, open: true)),
+              child: Text('Open ${page.$1}')),
+          TextButton(
+              onPressed:
+                  _busy ? null : () => _run(() => _takeView(g, open: false)),
+              child: const Text('Dismiss page')),
+        ]),
+      ] else if (canSendPage && _canNotify)
+        TextButton(
+            onPressed: _busy ? null : () => _run(() => _notifyHere(id)),
+            child: const Text('Notify this device for pages')),
       if (draft) ...[
         const SizedBox(height: 14),
         const Text('Demo order · Hyperliquid spot',
@@ -593,7 +659,8 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                       await _reload();
                     }),
             child: const Text('Dismiss demo')),
-      ] else if (permissions?.contains('drafts:create') == true &&
+      ] else if (!canSendPage &&
+          permissions?.contains('drafts:create') == true &&
           _canNotify &&
           g['reviewUntil'] == null)
         TextButton(
@@ -730,6 +797,8 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                       ..._connection(g),
                     if (_grants.any((g) => _live(g['expiresAt'])))
                       const Divider(height: 28),
+                    if (localPlanEnabled)
+                      ChatGPTPlanEntry(wallet: _wallet!, summary: _summary),
                     if (connected)
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
