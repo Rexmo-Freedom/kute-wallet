@@ -1,14 +1,13 @@
-// The app's one back / close chassis (founder, 4 November 2026: "X
-// buttons across the app are not very fintech-like"): a 40 circle in a
-// soft tint of the ink with a thin drawn glyph, a 44 touch target, the
-// press on KuteMotion's spring, the same in light and dark; and a sheet
-// header's close sits centred on the title's first line.
+// Plain back and close glyphs share the same target, press animation,
+// accessibility labels and header alignment. Test their appearance on
+// neutral pages, tinted sheets and alongside filled video controls.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_back_button.dart';
+import 'package:kute/screens/shared/side_tint_palette.dart';
 import 'package:kute/theme/app_theme.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child,
@@ -29,26 +28,24 @@ Future<void> _pump(WidgetTester tester, Widget child,
   ));
 }
 
-/// The tinted circle a button draws.
-Finder _circle(Finder button) => find.descendant(
+Finder _face(Finder button) => find.descendant(
     of: button,
-    matching: find.byWidgetPredicate((w) =>
-        w is AnimatedContainer &&
-        w.decoration is ShapeDecoration &&
-        (w.decoration as ShapeDecoration).shape is CircleBorder));
+    matching: find.byWidgetPredicate(
+        (w) => w is AnimatedContainer && w.decoration is ShapeDecoration));
+
+ShapeDecoration _decoration(WidgetTester tester, Finder button) =>
+    tester.widget<AnimatedContainer>(_face(button)).decoration
+        as ShapeDecoration;
 
 Color _fill(WidgetTester tester, Finder button) =>
-    ((tester.widget<AnimatedContainer>(_circle(button)).decoration
-            as ShapeDecoration)
-        .color)!;
+    _decoration(tester, button).color!;
 
-KuteNavGlyphPainter _glyph(WidgetTester tester, Finder button) =>
-    tester
-        .widget<CustomPaint>(find.descendant(
-            of: button,
-            matching: find.byWidgetPredicate(
-                (w) => w is CustomPaint && w.painter is KuteNavGlyphPainter)))
-        .painter as KuteNavGlyphPainter;
+KuteNavGlyphPainter _glyph(WidgetTester tester, Finder button) => tester
+    .widget<CustomPaint>(find.descendant(
+        of: button,
+        matching: find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is KuteNavGlyphPainter)))
+    .painter as KuteNavGlyphPainter;
 
 double _scale(WidgetTester tester, Finder button) => tester
     .widget<AnimatedScale>(
@@ -57,7 +54,7 @@ double _scale(WidgetTester tester, Finder button) => tester
 
 void main() {
   testWidgets(
-      'close and back: a 40 circle, a 44 target, the thin drawn X and '
+      'close and back: a 40 face, a 44 target, the thin drawn X and '
       'chevron in the ink, read out as Close and Back', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pump(
@@ -70,8 +67,8 @@ void main() {
     final back = find.byType(KuteCircleBackButton);
     expect(tester.getSize(close), const Size(44, 44));
     expect(tester.getSize(back), const Size(44, 44));
-    expect(tester.getSize(_circle(close)), const Size(40, 40));
-    expect(tester.getSize(_circle(back)), const Size(40, 40));
+    expect(tester.getSize(_face(close)), const Size(40, 40));
+    expect(tester.getSize(_face(back)), const Size(40, 40));
     final c = AppColorsExtension.light();
     expect(_glyph(tester, close).glyph, KuteNavGlyph.close);
     expect(_glyph(tester, back).glyph, KuteNavGlyph.back);
@@ -84,24 +81,79 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the tint: the ink at 6% in light and 10% in dark',
-      (tester) async {
-    await _pump(tester, KuteCloseButton(onPressed: () {}));
-    final light = AppColorsExtension.light();
-    expect(_fill(tester, find.byType(KuteCloseButton)),
-        light.textPrimary.withValues(alpha: 0.06));
+  for (final dark in [false, true]) {
+    testWidgets('Back and Close are clear at rest (dark = $dark)',
+        (tester) async {
+      await _pump(
+          tester,
+          const Row(children: [
+            Expanded(child: KuteBackButton()),
+            KuteCircleBackButton(),
+            KuteBareCloseButton(),
+          ]),
+          dark: dark);
+      final colors =
+          dark ? AppColorsExtension.dark() : AppColorsExtension.light();
+      for (final type in [
+        KuteBackButton,
+        KuteCircleBackButton,
+        KuteCloseButton
+      ]) {
+        final button = find.byType(type);
+        expect(_fill(tester, button), Colors.transparent);
+        expect(_glyph(tester, button).color, colors.textPrimary);
+        final shape =
+            _decoration(tester, button).shape as RoundedRectangleBorder;
+        expect(shape.borderRadius, BorderRadius.circular(10));
+      }
+    });
+  }
 
-    await _pump(tester, KuteCloseButton(onPressed: () {}), dark: true);
+  testWidgets('A tinted sheet keeps its own contrasting glyph and surface',
+      (tester) async {
+    await _pump(
+        tester,
+        const SideTintedSubtree(
+            side: AppColors.marketUp, child: KuteCloseButton()));
+    final close = find.byType(KuteCloseButton);
+    final tint = SheetTint.maybeOf(tester.element(close))!;
+    expect(_glyph(tester, close).color, tint.on);
+    expect(_fill(tester, close), tint.pane(.10));
+    final gesture = await tester.startGesture(tester.getCenter(close));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(_fill(tester, close), tint.pane(.18));
+    await gesture.cancel();
     await tester.pumpAndSettle();
-    final dark = AppColorsExtension.dark();
-    expect(_fill(tester, find.byType(KuteCloseButton)),
-        dark.textPrimary.withValues(alpha: 0.10));
-    expect(_glyph(tester, find.byType(KuteCloseButton)).color,
-        dark.textPrimary);
+  });
+
+  testWidgets('Scanner controls keep the custom fill and outline over video',
+      (tester) async {
+    const fill = Color(0x73000000);
+    const edge = Color(0x3DFFFFFF);
+    await _pump(
+        tester,
+        KuteCircleButton(
+          fill: fill,
+          borderColor: edge,
+          semanticsLabel: 'Torch',
+          onPressed: () {},
+          child: const Icon(Icons.flash_on, color: Colors.white),
+        ));
+    final control = find.byType(KuteCircleButton);
+    expect(_fill(tester, control), fill);
+    expect(
+        (_decoration(tester, control).shape as CircleBorder).side.color, edge);
+    final gesture = await tester.startGesture(tester.getCenter(control));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(_fill(tester, control),
+        Color.alphaBlend(Colors.white.withValues(alpha: .12), fill));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(_fill(tester, control), fill);
   });
 
   testWidgets(
-      'held: the circle sinks to 92% and its tint deepens; released it '
+      'Press adds a subtle highlight at 92% scale, then the control '
       'comes back and the tap runs once', (tester) async {
     var taps = 0;
     await _pump(tester, KuteCloseButton(onPressed: () => taps++));
@@ -110,11 +162,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(_scale(tester, close), kKuteNavPressScale);
     final c = AppColorsExtension.light();
-    expect(_fill(tester, close), c.textPrimary.withValues(alpha: 0.12));
+    expect(_fill(tester, close), c.textPrimary.withValues(alpha: 0.06));
+    final shape = _decoration(tester, close).shape as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(10));
     await gesture.up();
     await tester.pumpAndSettle();
     expect(_scale(tester, close), 1.0);
-    expect(_fill(tester, close), c.textPrimary.withValues(alpha: 0.06));
+    expect(_fill(tester, close), Colors.transparent);
     expect(taps, 1);
   });
 
@@ -157,12 +211,11 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('the edge of the 44 target still takes the tap',
-      (tester) async {
+  testWidgets('the edge of the 44 target still takes the tap', (tester) async {
     var taps = 0;
     await _pump(tester, KuteCircleBackButton(onPressed: () => taps++));
     final rect = tester.getRect(find.byType(KuteCircleBackButton));
-    // 1 px inside the target, outside the 40 circle.
+    // 1 px inside the target, outside the 40 face.
     await tester.tapAt(rect.topLeft + const Offset(1, 1));
     await tester.pump();
     expect(taps, 1);
@@ -215,8 +268,8 @@ void main() {
         Builder(
           builder: (context) => TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const Scaffold(
-                    body: Center(child: KuteCloseButton())))),
+                builder: (_) =>
+                    const Scaffold(body: Center(child: KuteCloseButton())))),
             child: const Text('open'),
           ),
         ));

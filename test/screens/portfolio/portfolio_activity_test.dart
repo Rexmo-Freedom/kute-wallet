@@ -398,9 +398,10 @@ void main() {
           findsNWidgets(kActivityPreviewRows));
       expect(kActivityPreviewRows, 5);
       expect(find.byKey(seeAll), findsOneWidget);
-      // The same widget Home's selected Activity pill is.
+      // A plain link under the preview.
       final pill = tester.widget<KutePill>(find.byKey(seeAll));
       expect(pill.label, 'See all');
+      expect(pill.flat, isTrue);
       expect(pill.icon, Icons.arrow_forward_rounded);
       expect(pill.selected, isTrue);
       expect(pill.size, KutePillSize.regular);

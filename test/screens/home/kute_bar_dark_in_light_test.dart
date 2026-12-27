@@ -1,12 +1,5 @@
-// The bar is dark in light mode, in every state (founder, 7 November 2026,
-// of the white "Search or Manage with AI", "Pick a market group" and "Send
-// to a friend" pills: "shoudn tthe button be black idk. why you didnt
-// change?"; kute_bar_surface.dart). Every non-trade state the shell bar
-// shows paints the primary button's dark fill with its light hairline and
-// soft shadow, the words white, a hint's second line quieter, a disabled
-// step quieter still; a cross-fade between states never shows white; a
-// tinted slip's own white button keeps the light pill while off; and dark
-// mode keeps its own look.
+// Flat actions stay readable in both themes and during state changes.
+// Sal on his own has no halo or filled background.
 
 import 'dart:ui' as ui;
 
@@ -105,12 +98,12 @@ BoxDecoration _decoration(WidgetTester tester, Finder box) =>
 Color? _ink(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text).last).style?.color;
 
-/// The bar's surface is the dark one: the fill, the hairline, the shadow.
+/// Floating actions keep contrast without shadows.
 void _expectDark(WidgetTester tester, Finder box) {
   final d = _decoration(tester, box);
   expect(d.color, AppColorsExtension.light().textPrimary);
-  expect((d.border! as Border).top.color, KuteBarSurface.edge);
-  expect(d.boxShadow, [KuteBarSurface.shadow(visible: true)]);
+  expect(d.borderRadius, KuteBarSurface.radius);
+  expect(d.boxShadow, isNull);
 }
 
 /// The colour at [at] (logical px) of what the boundary painted last.
@@ -147,15 +140,13 @@ void main() {
   });
 
   testWidgets(
-      'light mode: every non-trade bar state paints the dark fill, its '
-      'hairline and its shadow, the words white, a hint quieter, a step '
-      'to take quieter still', (tester) async {
+      'light mode keeps contrast for actions, hints and disabled states', (tester) async {
     await _pump(tester);
 
     // The search pill (the default over any page).
     await _push(tester);
     _expectDark(tester, _pillBox);
-    expect(_ink(tester, 'Search or Manage with AI'), KuteBarSurface.ink);
+    expect(_ink(tester, 'Search your wallet'), KuteBarSurface.ink);
     await _pop(tester);
 
     // The two-line hints: a category sheet's, a market's Send to a friend.
@@ -228,8 +219,10 @@ void main() {
       _expectDark(tester, _buttonBox);
       expect(_ink(tester, words), ink, reason: words);
       if (ctx.share != null) {
-        // The round share button beside it: the folded pill, dark too.
-        _expectDark(tester, _pillBox);
+        final folded = _decoration(tester, _pillBox);
+        expect(folded.color, Colors.transparent);
+        expect(folded.border, isNull);
+        expect(folded.boxShadow, isNull);
       }
       await _pop(tester);
     }
@@ -296,7 +289,7 @@ void main() {
       'to on to busy, and back to the pill: its middle stays dark on every '
       'frame', (tester) async {
     await _pump(tester);
-    const pill = KuteBarContext(label: 'Search or Manage with AI');
+    const pill = KuteBarContext(label: 'Search your wallet');
     final notifier = ValueNotifier<KuteBarContext>(pill);
     addTearDown(notifier.dispose);
     await _push(tester, notifier: notifier);

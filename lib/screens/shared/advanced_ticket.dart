@@ -1529,12 +1529,6 @@ class _AdvancedOddsTrackState extends State<AdvancedOddsTrack> {
                           color: c.textPrimary,
                           shape: BoxShape.circle,
                           border: Border.all(color: c.background, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.18),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2)),
-                          ],
                         ),
                       ),
                     ),

@@ -82,6 +82,7 @@ import 'package:kute/screens/portfolio/portfolio_screen.dart';
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/investment_action_bar.dart';
 import 'package:kute/screens/shared/investment_balance_header.dart';
+import 'package:kute/screens/shared/wallet_actions.dart';
 import 'package:kute/screens/activity/activity_history_screen.dart'
     show ActivityHistoryScreen;
 import 'package:kute/screens/shared/kute_action_cards.dart' show KuteActionCard;
@@ -158,29 +159,17 @@ Future<void> _tapPill(WidgetTester tester, String label) async {
 KuteBarContext? _barTop(WidgetTester tester) =>
     kuteBarTop(_container(tester).read(kuteBarContextProvider));
 
-/// Opens the Portfolio the way the page offers it (founder, 4 November
-/// 2026): on the Overview pill the bar is "See full portfolio and
-/// activity", and its tap pushes the Portfolio screen over the page. The
-/// shell bar is not mounted here, so its tap is the context's own handler.
-/// These pages hold nothing, where the bar is "Start investing" instead
-/// (founder, 27 November 2026; dollars_default_tab_test.dart drives both),
-/// so the Overview is told it holds something first.
+/// Open the full list of positions from the inline link.
 Future<void> openPortfolio(WidgetTester tester) async {
   final l10n = _l10n(tester);
   if (_container(tester).read(investmentsTabProvider) !=
       InvestmentsTab.activity) {
     await _tapPill(tester, l10n.overview);
   }
-  final barBefore = _barTop(tester);
-  if (barBefore?.label == l10n.dollarsStartInvesting) {
-    _container(tester).read(dollarsOverviewEmptyProvider.notifier).state =
-        false;
-    await _pumpFrames(tester, 2);
-  }
-  final bar = _barTop(tester);
-  expect(bar?.label, l10n.seeFullPortfolioAndActivity);
-  expect(bar?.isPrimary, isTrue);
-  bar!.onPrimary!();
+  expect(_barTop(tester)?.hidden, isTrue);
+  final positions = find.byKey(const ValueKey('dollars-portfolio-balances'));
+  await tester.ensureVisible(positions);
+  await tester.tap(positions);
   await _pumpFrames(tester, 5);
   expect(find.byType(PortfolioScreen), findsOneWidget);
 }
@@ -484,7 +473,7 @@ void main() {
 
   testWidgets(
       'no venue Deposit or Withdraw anywhere; the actions are one row '
-      'under the hero, Buy dollars · Move · Receive · Send, the dock is '
+      'under the hero, Send · Receive · Convert, the dock is '
       'search alone, and Receive opens the Dollars receive screen',
       (tester) async {
     final events = recordEvents();
@@ -510,43 +499,28 @@ void main() {
         findsNothing);
     expect(find.text(l10n.dollarDeposit, skipOffstage: false), findsNothing);
 
-    // The action row under the hero: Buy dollars, Move, Receive and Send,
-    // four equal squared buttons in the Bitcoin row's columns (founder, 4
-    // November 2026: the Portfolio is no longer needed on the top buttons,
-    // the Activity pill's bar opens it; 7 November 2026: Swap, called Move
-    // since 25 November 2026), each once
-    // on the page; then the pills. The action keys stay `receive` and
-    // `send` so the events read as before.
     final row = find.byType(UsdAccountActionRow);
     expect(row, findsOneWidget);
     expect(tester.getTopLeft(row).dy,
         greaterThan(tester.getBottomLeft(find.byType(PoolBalanceHeader)).dy - 1));
     final actions = UsdAccountActionBar.moneyActions(tester.element(row));
-    // Buy dollars leads the row, then Move, Receive and Send.
     expect(actions.map((a) => a.label),
-        [l10n.buyDollarsAction, l10n.moveVerb, l10n.receive, l10n.send]);
-    expect(actions.map((a) => a.trackingId),
-        ['buy_dollars', 'swap', 'receive', 'send']);
+        [l10n.send, l10n.receive, l10n.walletConvert]);
+    expect(actions.map((a) => a.trackingId), ['send', 'receive', 'swap']);
     expect(actions.map((a) => a.icon), [
-      Icons.attach_money_rounded,
-      Icons.swap_horiz_rounded,
+      Icons.north_east_rounded,
       Icons.south_west_rounded,
-      Icons.north_east_rounded
+      Icons.swap_horiz_rounded,
     ]);
     expect(find.text(l10n.receive), findsOneWidget);
     expect(find.text(l10n.send), findsOneWidget);
     expect(find.text(l10n.walletPortfolioAction), findsNothing);
-    expect(find.text(l10n.buyDollarsAction), findsOneWidget);
-    expect(find.text(l10n.moveVerb), findsOneWidget);
-    // Four squares, balanced: equal quarters of the row, the squares
-    // centred in them.
-    final squares = find.descendant(
-        of: row, matching: find.byType(Expanded));
-    expect(squares, findsNWidgets(4));
-    final widths = [
-      for (var i = 0; i < 4; i++) tester.getSize(squares.at(i)).width
-    ];
-    expect(widths.toSet(), hasLength(1));
+    expect(find.text(l10n.buyDollarsAction), findsNothing);
+    expect(find.text(l10n.walletConvert), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.byType(WalletActions)),
+        findsOneWidget);
+    expect(find.descendant(of: row, matching: find.byType(CircleAvatar)),
+        findsNothing);
     expect(tester.getTopLeft(find.byType(KutePillTabs).first).dy,
         greaterThan(tester.getBottomLeft(row).dy));
 
@@ -617,8 +591,7 @@ void main() {
         findsNothing);
     final top = kuteBarTop(container.read(kuteBarContextProvider));
     expect(top, isNotNull);
-    expect(top!.label, l10n.searchOrManageAi);
-    expect(top.source, 'portfolio');
+    expect(top!.hidden, isTrue);
     await closePortfolio(tester);
     expect(kuteBarTop(container.read(kuteBarContextProvider))?.source,
         isNot('portfolio'));
@@ -962,7 +935,7 @@ void main() {
     expect(find.byType(PortfolioScreen), findsOneWidget);
     // The page under it keeps its pill: Portfolio is no pill to pick.
     expect(container.read(investmentsTabProvider),
-        container.read(investmentsOpeningTabProvider));
+        kInvestmentsDefaultTab);
     expect(container.read(portfolioSectionProvider), PortfolioSection.charts);
     expect(_sectionOn(tester), 'charts');
     expect(find.byKey(const ValueKey('portfolio-section-charts')),
@@ -974,7 +947,7 @@ void main() {
     await _pumpFrames(tester, 6);
     expect(find.byType(PortfolioScreen), findsOneWidget);
     expect(container.read(investmentsTabProvider),
-        container.read(investmentsOpeningTabProvider));
+        kInvestmentsDefaultTab);
     expect(container.read(portfolioSectionProvider), PortfolioSection.balances);
     expect(_sectionOn(tester), 'balances');
     expect(find.byKey(const ValueKey('portfolio-balance-overview')),
@@ -1129,10 +1102,10 @@ void main() {
     expect(find.byType(ActivityHistoryScreen), findsNothing);
     expect(_sectionOn(tester), 'activity');
 
-    // Away and back: the Portfolio comes back on the section it was left
-    // on. Opening the screen is no pill switch, so no strip event.
+    // The Activity shortcut reopens the matching Portfolio section.
     await closePortfolio(tester);
-    await openPortfolio(tester);
+    await tester.tap(find.byKey(const ValueKey('dollars-portfolio-activity')));
+    await _pumpFrames(tester, 5);
     expect(_sectionOn(tester), 'activity');
     expect(find.byKey(const ValueKey('portfolio-activity')), findsOneWidget);
     expect(events.where((e) => e.$1 == 'analytics_tab_selected').length,
@@ -1502,6 +1475,23 @@ void main() {
     await unmountInvestments(tester);
   });
 
+  for (final section in PortfolioSection.values) {
+    testWidgets('the inline link opens ${section.key} directly', (tester) async {
+      await pumpRouted(tester);
+      await _pumpFrames(tester, 6);
+      final link = find.byKey(ValueKey('dollars-portfolio-${section.key}'));
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await _pumpFrames(tester, 6);
+      expect(find.byType(PortfolioScreen), findsOneWidget);
+      expect(_sectionOn(tester), section.key);
+      await closePortfolio(tester);
+      expect(_barTop(tester)?.hidden, isTrue);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+  }
+
   testWidgets(
       'the balance opens the Portfolio, as the bar does (founder, 13 '
       'November 2026): a tap on the total, or on the line under it, pushes '
@@ -1541,7 +1531,7 @@ void main() {
     expect(UsdAccountActionBar.balanceSource, 'usd_balance');
     // The page under it keeps its pill.
     expect(container.read(investmentsTabProvider),
-        container.read(investmentsOpeningTabProvider));
+        kInvestmentsDefaultTab);
     await closePortfolio(tester);
 
     // The line under the total opens it too.
@@ -1558,8 +1548,8 @@ void main() {
     // The bar's own open, for comparison: the same screen, the bar's
     // source.
     await openPortfolio(tester);
-    expect(events.last.$1, 'quick_action_tapped');
-    expect(events.last.$2, {
+    final tap = events.lastWhere((event) => event.$1 == 'quick_action_tapped');
+    expect(tap.$2, {
       'action': UsdAccountActionBar.portfolioActionId,
       'source': kUsdSurfaceSource,
     });

@@ -1,10 +1,5 @@
-// The web has no MEDIUM (founder, 27 November 2026, a 960 window: "too
-// many rows of stuff. Make it more like the desktop"): in a browser the
-// desktop structure starts where the phone ends. The Dollars page at a
-// medium width is the left navigation and the browse (no pill rows), its
-// positions column only from 1100; a phone's width keeps the pills; the
-// native rule is untouched. Off the web the browser's rule is forced
-// (KuteLayout.debugWeb, KuteBarPane.debugWeb).
+// Tablet portrait keeps a centred column on web and native. The desk
+// navigation and independent positions pane appear as room permits.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +13,7 @@ import 'package:kute/screens/hyperliquid/components/hl_coin_icon.dart'
     show HlIconAvailability;
 import 'package:kute/screens/shared/kute_desk_market.dart';
 import 'package:kute/screens/shared/kute_pill_tabs.dart';
+import 'package:kute/screens/usd/investments_category_sheet.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
 
 import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
@@ -74,15 +70,17 @@ void main() {
           find.byKey(const ValueKey('dollars-positions-column')))
       .offstage;
 
-  test('the thresholds: the browser\'s EXPANDED from the phone\'s end', () {
+  test('web and native keep the tablet column from 600 to 899', () {
     expect(KuteLayout.forWidth(599), KuteFormFactor.compact);
     expect(KuteLayout.forWidth(700), KuteFormFactor.medium,
         reason: 'native: MEDIUM as before');
     KuteLayout.debugWeb = true;
     expect(KuteLayout.forWidth(599), KuteFormFactor.compact);
-    expect(KuteLayout.forWidth(600), KuteFormFactor.expanded);
+    expect(KuteLayout.forWidth(600), KuteFormFactor.medium);
+    expect(KuteLayout.forWidth(899), KuteFormFactor.medium);
+    expect(KuteLayout.forWidth(900), KuteFormFactor.expanded);
     expect(KuteLayout.forWidth(960), KuteFormFactor.expanded);
-    expect(kuteDeskNavFrom, 600);
+    expect(kuteDeskNavFrom, 900);
     expect(kutePositionsColumnFrom, 1100);
     // A market page is the desk from where its chart keeps 520.
     expect(kuteWebDeskMarketMinWidth, inInclusiveRange(1000, 1060));
@@ -90,7 +88,35 @@ void main() {
     expect(kuteDeskNavFrom, kuteDeskNavMinWidth);
   });
 
-  for (final width in [640.0, 960.0]) {
+  for (final isWeb in [false, true]) {
+    for (final size in const [Size(820, 1180), Size(1180, 820)]) {
+      testWidgets('Dollars on a tablet $size, web $isWeb', (tester) async {
+        if (isWeb) web();
+        await pumpInvestments(tester,
+            size: size,
+            designSize: KuteLayout.designSizeFor(size),
+            child: const Scaffold(body: UsdAccountScreen()),
+            overrides: [_holding()]);
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byKey(const ValueKey('dollars-portfolio-activity')),
+            findsOneWidget);
+        if (size.width < 900) {
+          expect(find.byType(UsdAccountActionRow), findsOneWidget);
+          expect(nav, findsNothing);
+          expect(find.byType(KutePillTabs), findsWidgets);
+        } else {
+          expect(nav, findsOneWidget);
+          expect(positionsColumnShown(tester), isTrue);
+        }
+        expect(tester.takeException(), isNull);
+        await unmountInvestments(tester);
+      });
+    }
+  }
+
+  for (final width in [900.0, 960.0, 1099.0]) {
     testWidgets('web at $width: the left navigation, no pill rows, no '
         'positions column', (tester) async {
       web();
@@ -102,6 +128,28 @@ void main() {
       await unmountInvestments(tester);
     });
   }
+
+  testWidgets('native tablet market chips have flat paging controls',
+      (tester) async {
+    const size = Size(960, 820);
+    await pumpInvestments(tester,
+        size: size,
+        designSize: KuteLayout.designSizeFor(size),
+        browsePredictions: true,
+        child: const Scaffold(
+          body: InvestmentsCategoryChips(tab: InvestmentsTab.predictions),
+        ));
+    await tester.pump();
+    final next = find.byKey(const ValueKey('chip-row-next')).first;
+    expect(tester.widget<IconButton>(next).tooltip, isNotEmpty);
+    await tester.tap(next);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+    final previous = find.byKey(const ValueKey('chip-row-previous')).first;
+    expect(tester.widget<IconButton>(previous).tooltip, isNotEmpty);
+    expect(tester.takeException(), isNull);
+    await unmountInvestments(tester);
+  });
 
   testWidgets('web at 1440: the navigation and the positions column',
       (tester) async {

@@ -113,7 +113,7 @@ void main() {
   });
 
   testWidgets(
-      'the web\'s wide and medium layouts: no default pill on a pushed page, '
+      'only expanded web omits the default pill on a pushed page, '
       'a page\'s own primary still shows',
       (tester) async {
     KuteLayout.debugWeb = true;
@@ -125,10 +125,12 @@ void main() {
     for (final size in const [Size(1440, 900), Size(760, 900)]) {
       await _pump(tester, size: size);
       await _push(tester, _page(), name: 'add_wallet');
-      expect(_up(tester), isFalse);
-      expect(find.byType(KuteSalPill).hitTestable(), findsNothing);
-      expect(find.text('Search or Manage with AI').hitTestable(),
-          findsNothing);
+      final desktop = size.width >= 900;
+      expect(_up(tester), !desktop);
+      expect(find.byType(KuteSalPill).hitTestable(),
+          desktop ? findsNothing : findsOneWidget);
+      expect(find.text('Search your wallet').hitTestable(),
+          desktop ? findsNothing : findsOneWidget);
       await _push(
           tester,
           _page(
@@ -178,7 +180,7 @@ void main() {
     _nav(tester).pop();
     await tester.pumpAndSettle();
     expect(_up(tester), isFalse, reason: 'back on the home: still no pill');
-    expect(find.text('Search or Manage with AI').hitTestable(), findsNothing);
+    expect(find.text('Search your wallet').hitTestable(), findsNothing);
     // A plain page (the Portfolio, Add account): none, then none again.
     await _push(tester, _page(), name: 'portfolio');
     expect(_up(tester), isFalse);
@@ -201,7 +203,7 @@ void main() {
 
     await _push(tester, _page(), name: 'settings');
     expect(_up(tester), isTrue);
-    expect(find.text('Search or Manage with AI'), findsOneWidget);
+    expect(find.text('Search your wallet'), findsOneWidget);
 
     _nav(tester).pop();
     await tester.pumpAndSettle();
@@ -428,7 +430,7 @@ void main() {
     addTearDown(() => kuteShellMounted.value = false);
     final container = await _pump(tester);
     // On the tab root the one pill is the default.
-    expect(find.text('Search or Manage with AI'), findsOneWidget);
+    expect(find.text('Search your wallet'), findsOneWidget);
 
     await _push(tester, _page(barContext: _market), name: 'market');
     expect(find.text('Share with your friends'), findsOneWidget);
@@ -439,7 +441,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(kuteBarContextProvider), isEmpty);
     expect(find.text('Share with your friends'), findsNothing);
-    expect(find.text('Search or Manage with AI'), findsOneWidget);
+    expect(find.text('Search your wallet'), findsOneWidget);
     expect(find.byType(KuteSalPill), findsOneWidget);
     expect(_up(tester), isTrue);
     // Back at the foot: no lift kept from the popped page.
@@ -521,8 +523,9 @@ void main() {
     final folded = tester.getRect(find.byType(KuteSalPill));
     expect(folded.width, moreOrLessEquals(KuteSalPill.collapsedSize, epsilon: 1));
     expect(folded.height, moreOrLessEquals(KuteSalPill.collapsedSize, epsilon: 1));
-    // Docked at the right edge, where the full pill ended.
-    expect(folded.right, moreOrLessEquals(full.right, epsilon: 1));
+    // A compact search label no longer fills the screen. The folded
+    // circle docks to the screen gutter independently of the label width.
+    expect(folded.right, moreOrLessEquals(390 - 12.w, epsilon: 1));
     expect(folded.center.dx, greaterThan(full.center.dx + 100));
     expect(find.text('Share with your friends'), findsNothing);
 

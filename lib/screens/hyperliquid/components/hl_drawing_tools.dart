@@ -15,9 +15,7 @@ import 'package:kute/screens/shared/charts/kute_chart_indicators.dart'
     show kuteIndEma9Color;
 import 'package:kute/theme/app_theme.dart';
 
-/// The app's selected-pill look (the range row's thumb in
-/// kute_trend_chart.dart): white with a hairline and a soft shadow in
-/// light, the surface with a subtler hairline in dark.
+/// The selected tool uses a distinct surface and a hairline outline.
 BoxDecoration hlSelectedPillDecoration(BuildContext context,
     {required double radius}) {
   final c = context.colors;
@@ -29,15 +27,6 @@ BoxDecoration hlSelectedPillDecoration(BuildContext context,
       color: light ? c.border : c.borderSubtle,
       width: light ? 1.0 : 0.5,
     ),
-    boxShadow: [
-      BoxShadow(
-        color: light
-            ? Colors.black.withValues(alpha: 0.04)
-            : Colors.transparent,
-        blurRadius: 10,
-        offset: const Offset(0, 2),
-      ),
-    ],
   );
 }
 

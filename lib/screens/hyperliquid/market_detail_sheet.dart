@@ -919,20 +919,8 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
                         // 2026-10-20): the position has its own screen,
                         // and the chart already marks entry and
                         // liquidation.
-                        // The options under the chart, as two cards side
-                        // by side (founder, 4 November 2026: "big squares",
-                        // kute_action_cards.dart), as on the position
-                        // screen and the Predictions screens: the chart's
-                        // editing mode (drawing tools, indicators) and
-                        // About, whose sheet holds the stats and long-form
-                        // details, so the chart keeps the screen.
-                        // (The "Why is it moving?" row is gone: that
-                        // question is the first Ask Sal chip in the bar's
-                        // Sal sheet; founder, 31 October 2026.)
-                        // In place (EXPANDED) About is on the page: its
-                        // stats and long-form details beside the order book
-                        // and the recent trades, the Advanced chart card
-                        // over them.
+                        // On phones, keep secondary tools in one compact
+                        // row. The wider layouts already include the details.
                         if (deskWeb) ...[
                           // What the market is (the positions are in the
                           // right column, under the order form).
@@ -957,9 +945,11 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
                             bookInColumn: deskBook,
                           )
                         else if (!_advancedChart)
-                          KuteActionCardGrid(
+                          Wrap(
                             key: const ValueKey('hl-market-options'),
-                            cards: [
+                            spacing: 8,
+                            alignment: WrapAlignment.spaceBetween,
+                            children: [
                               _advancedCard(),
                               _aboutCard(m, isStock, position),
                             ],
@@ -1714,26 +1704,30 @@ class _HlMarketDetailSheetState extends ConsumerState<HlMarketDetailSheet>
 
   /// "Advanced chart": the chart's editing mode (drawing tools,
   /// indicators).
-  KuteActionCard _advancedCard() => KuteActionCard.option(
+  Widget _advancedCard() => TextButton.icon(
         key: const ValueKey('hl-advanced-chart'),
-        icon: Icons.candlestick_chart_rounded,
-        title: context.l10n.hlAdvancedChart,
-        subtitle: context.l10n.optionAdvancedChartSub,
-        onTap: () => HlCandleChart.openAdvanced(_chartHostKey),
+        style: TextButton.styleFrom(
+            foregroundColor: context.colors.textPrimary,
+            minimumSize: const Size(44, 48)),
+        icon: const Icon(Icons.candlestick_chart_rounded, size: 18),
+        label: Text(context.l10n.hlAdvancedChart),
+        onPressed: () => HlCandleChart.openAdvanced(_chartHostKey),
       );
 
-  /// "About Bitcoin": the option card beside Advanced chart, opening the
+  /// "About Bitcoin": the action beside Advanced chart, opening the
   /// sheet with the market's Stats and everything the old Details
   /// expander held.
-  KuteActionCard _aboutCard(
+  Widget _aboutCard(
       HlMarket m, bool isStock, HlPerpPosition? position) {
     final name = hlFriendlyName(m.coin) ?? m.unitAssetName ?? m.coin;
-    return KuteActionCard.option(
+    return TextButton.icon(
       key: const ValueKey('hl-about'),
-      icon: Icons.info_outline_rounded,
-      title: context.l10n.investingAboutMarket(name),
-      subtitle: context.l10n.optionAboutMarketSub,
-      onTap: () {
+      style: TextButton.styleFrom(
+          foregroundColor: context.colors.textSecondary,
+          minimumSize: const Size(44, 48)),
+      icon: const Icon(Icons.info_outline_rounded, size: 18),
+      label: Text(context.l10n.investingAboutMarket(name)),
+      onPressed: () {
         // The descriptions table is read while the sheet slides in.
         ref.read(hlMarketDescriptionsProvider);
         // THE DESK: at the window's right edge, as every panel the page

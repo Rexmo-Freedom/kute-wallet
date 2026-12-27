@@ -50,10 +50,10 @@ import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart';
 import 'package:kute/theme/app_theme.dart';
 
-import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
+import '../../helpers/portfolio_overrides.dart'
+    show NoLivePolyPrices, PortfolioTestTrading;
 import '../hyperliquid/hl_market_map_fixture.dart';
-import 'dollars_overview_no_cut_test.dart'
-    show NoLivePolyPrices, longPositions;
+import 'dollars_overview_no_cut_test.dart' show longPositions;
 import 'investments_harness.dart';
 
 const _out = String.fromEnvironment('DOLLARS_OVERVIEW_RENDER_OUT');

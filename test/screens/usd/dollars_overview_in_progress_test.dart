@@ -54,8 +54,7 @@ import 'package:kute/screens/usd/usd_account_screen.dart'
     show
         InvestmentsBody,
         InvestmentsTab,
-        UsdAccountScreen,
-        dollarsOverviewEmptyProvider;
+        UsdAccountScreen;
 import 'package:kute/services/one_balance/funded_orders.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart'
     show OneBalanceVenue;
@@ -64,7 +63,8 @@ import 'package:kute/services/standing_orders/standing_orders_provider.dart';
 import 'package:polybrainz_polymarket/polybrainz_polymarket.dart'
     show Position;
 
-import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
+import '../../helpers/portfolio_overrides.dart'
+    show NoLivePolyPrices, PortfolioTestTrading;
 import '../../services/standing_orders/fake_secret_store.dart';
 import 'investments_harness.dart';
 
@@ -204,19 +204,6 @@ PolymarketPosition _poly(String token) => PolymarketPosition(
     pnlPercent: 0,
     isResolved: false,
     tokenId: token);
-
-class _Prices extends LivePriceNotifier {
-  @override
-  LivePriceState build() => const LivePriceState(live: false, prices: {});
-  @override
-  void acquire() {}
-  @override
-  void release() {}
-  @override
-  void pause() {}
-  @override
-  void resume() {}
-}
 
 ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(
     tester.element(find.byType(InvestmentsBody, skipOffstage: false)));
@@ -947,7 +934,7 @@ void main() {
           findsOneWidget);
       expect(inSquares(find.byKey(const ValueKey('portfolio-lone'))),
           findsOneWidget);
-      expect(_container(tester).read(dollarsOverviewEmptyProvider), isFalse);
+      expect(find.byKey(const ValueKey('dollars-portfolio-balances')), findsOneWidget);
 
       // Still there just before the ticket's time for it is up...
       const shown = FundedOrdersNotifier.stopStepsFor;
@@ -1217,7 +1204,7 @@ void main() {
       polymarketTradingProvider.overrideWith(_Pm.new),
       polymarketActivePositionsProvider
           .overrideWith((ref) => ref.watch(_positions)),
-      livePriceProvider.overrideWith(_Prices.new),
+      livePriceProvider.overrideWith(NoLivePolyPrices.new),
     ]);
     final container = _container(tester);
     await container.read(polymarketTradingProvider.future);
@@ -1537,7 +1524,7 @@ void main() {
           size: const Size(390, 1400),
           overrides: [
             polymarketTradingProvider.overrideWith(_Pm.new),
-            livePriceProvider.overrideWith(_Prices.new),
+            livePriceProvider.overrideWith(NoLivePolyPrices.new),
           ]);
       final container = _container(tester);
       await container.read(polymarketTradingProvider.future);

@@ -317,9 +317,6 @@ class _AnimatedQrViewState extends ConsumerState<AnimatedQrView> {
         decoration: BoxDecoration(
           color: isSelected ? c.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(8.r),
-          boxShadow: isSelected
-              ? [BoxShadow(color: c.cardShadow, blurRadius: 4, offset: const Offset(0, 1))]
-              : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

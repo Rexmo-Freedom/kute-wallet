@@ -49,12 +49,8 @@ final selectedNetworkTypeProvider = StateProvider<String>((ref) => "Bitcoin Netw
 bool shellStripIsSwitch(WalletConfig? shellWallet, WalletConfig? owner) =>
     !showBankTab && shellWallet == null && shellShowsUsdTab(owner);
 
-/// Navigation-only pill. Holds the destination tabs that drive repeated
-/// product exposure (every session, every screen a user returns from):
-/// Bitcoin | Investments for the spending account, the wallet | Investing
-/// | Predictions for a Ledger. Money actions (Send / Receive / Convert /
-/// Pay Link) live on the home card stack, so the nav never competes with
-/// transactional intent.
+/// Home and Dollars switch between pages. Hardware and watch-only wallets
+/// expose only the tabs available to that wallet and its region.
 class FloatingActionPill extends ConsumerStatefulWidget {
   final ActiveNavTab activeTab;
 
@@ -66,7 +62,7 @@ class FloatingActionPill extends ConsumerStatefulWidget {
   final void Function(ActiveNavTab)? onSelectTab;
 
   /// The shell's continuous page position, which places the Bitcoin |
-  /// Dollars switch's thumb ([HomeTabSwitch.position]); null with no pager.
+  /// Dollars switch's underline ([HomeTabSwitch.position]); null with no pager.
   final Animation<double>? pagePosition;
   const FloatingActionPill({
     super.key,
@@ -215,15 +211,8 @@ class _FloatingActionPillState extends ConsumerState<FloatingActionPill> {
     final List<ServiceTabData> tabs = [
       if (shellWallet == null)
         ServiceTabData(
-          // The four tabs share one icon family at one weight: Bitcoin,
-          // dollars, a rising trend for Investing and a ring for the
-          // chance of an outcome in Predictions (user decision 2026-10-12,
-          // replacing the mascot and the venue logos).
-          icon: Icons.currency_bitcoin_rounded,
-          // The first tab is named for what it holds, the same way a
-          // Ledger's first tab is (founder, 5 November 2026: back to
-          // "Bitcoin" after a short spell as "Savings").
-          label: context.l10n.bitcoin,
+          icon: owner == null ? Icons.home_outlined : Icons.currency_bitcoin_rounded,
+          label: owner == null ? context.l10n.home : context.l10n.bitcoin,
           active: widget.activeTab == ActiveNavTab.home,
           onTap: () => _handleHome(context),
         )
@@ -295,7 +284,7 @@ class _FloatingActionPillState extends ConsumerState<FloatingActionPill> {
     }
     // Shared strip (lib/screens/shared/service_tab_strip.dart) for any
     // other wallet: one or two tabs drawn plain, both labelled, equal
-    // width, no slide; a Ledger's three keep the sliding pill.
+    // width, no slide; a Ledger's three reveal the active label.
     return ServiceTabStrip(tabs: tabs, plain: tabs.length <= 2);
   }
 }

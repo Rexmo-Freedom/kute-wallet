@@ -8,7 +8,7 @@ import 'package:kute/screens/usd/dollars_desk_nav.dart';
 import 'package:kute/theme/app_theme.dart';
 
 void main() {
-  testWidgets('a click on the open section closes it, the next opens it',
+  testWidgets('categories are folded at rest and open on demand',
       (tester) async {
     var picked = 'a';
     var bTaps = 0;
@@ -47,6 +47,9 @@ void main() {
         ));
     await tester.pumpWidget(build());
     await tester.pumpAndSettle();
+    expect(find.text('its categories'), findsNothing);
+    await tester.tap(find.text('Investing'));
+    await tester.pumpAndSettle();
     expect(find.text('its categories'), findsOneWidget);
     expect(find.byIcon(Icons.expand_more_rounded), findsOneWidget);
 
@@ -61,9 +64,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('its categories'), findsOneWidget);
 
-    // Shut, then another section picked: that one opens.
+    // Markets retain a quiet sidebar when changing sections.
     await tester.tap(find.text('Investing'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Predictions'));
+    await tester.pumpAndSettle();
+    expect(bTaps, 1);
+    expect(find.text('its categories'), findsNothing);
     await tester.tap(find.text('Predictions'));
     await tester.pumpAndSettle();
     expect(bTaps, 1);

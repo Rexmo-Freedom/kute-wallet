@@ -150,6 +150,8 @@ void main() {
     final up = tester.widget<Container>(_trade('invest')).decoration!
         as BoxDecoration;
     expect(up.color, AppColors.marketUp);
+    expect(up.gradient, isNull);
+    expect(up.boxShadow, isNull);
     expect(up.borderRadius, KuteBarPrimaryButton.radius);
     final words =
         find.descendant(of: _trade('invest'), matching: find.text('Invest'));

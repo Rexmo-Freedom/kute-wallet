@@ -155,7 +155,11 @@ BoxDecoration? _surfaceOf(WidgetTester tester, Finder card) {
 /// Opens the hub from the top bar's + and gear.
 Future<void> _openHub(WidgetTester tester) async {
   await tester.tap(find.byType(HubPlusGearGlyph));
-  await tester.pumpAndSettle();
+  // Drive the entrance transition independently of live wallet animations.
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(find.byKey(const ValueKey('hub-cards')), findsOneWidget);
 }
 
 Future<void> _loadInter() async {
@@ -204,8 +208,7 @@ void main() {
         tester.widget<HubPlusGearGlyph>(find.byType(HubPlusGearGlyph));
     expect(glyph.color,
         tester.element(find.byType(HubPlusGearGlyph)).colors.textPrimary);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     expect(find.text('Financial hub'), findsOneWidget);
     expect(find.text('Spending'), findsOneWidget);
     expect(find.text('Savings'), findsOneWidget);
@@ -264,8 +267,7 @@ void main() {
   testWidgets('the hub has no Portfolio row (it lives inside Investments)',
       (tester) async {
     await _pump(tester, activeTab: ActiveNavTab.trading);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     expect(find.byKey(const ValueKey('hub-portfolio')), findsNothing);
     expect(find.text('Portfolio'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -274,8 +276,7 @@ void main() {
   testWidgets('the button names the tab it was opened on', (tester) async {
     final events = _events();
     await _pump(tester, activeTab: ActiveNavTab.predictions);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     expect(find.text('Financial hub'), findsOneWidget);
     expect(
         events.where((e) => e.$1 == 'wallet_actions_opened').map((e) => e.$2), [
@@ -287,8 +288,7 @@ void main() {
       (tester) async {
     final events = _events();
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('settings route'), findsOneWidget);
@@ -302,8 +302,7 @@ void main() {
       (tester) async {
     final events = _events();
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     await tester.tap(find.text('Support'));
     await tester.pumpAndSettle();
     expect(find.text('Financial hub'), findsNothing);
@@ -315,8 +314,7 @@ void main() {
 
   testWidgets('Referrals closes the hub and opens /affiliate', (tester) async {
     await _pump(tester);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
     await tester.tap(find.text('Referrals'));
     await tester.pumpAndSettle();
     expect(find.text('Financial hub'), findsNothing);
@@ -521,7 +519,7 @@ void main() {
   testWidgets('re-tapping the active first tab opens nothing', (tester) async {
     final events = _events();
     await _pump(tester);
-    await tester.tap(find.text('Bitcoin'));
+    await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Financial hub'), findsNothing);
     expect(find.text('Add account'), findsNothing);
@@ -553,8 +551,8 @@ void main() {
             ),
           ])),
     ]);
-    await tester.tap(find.byType(HubPlusGearGlyph));
-    await tester.pumpAndSettle();
+    await _openHub(tester);
+    expect(find.text('Financial hub'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
     expect(find.byType(Badge), findsNothing);
     expect(find.byIcon(Icons.support_agent_rounded), findsOneWidget);

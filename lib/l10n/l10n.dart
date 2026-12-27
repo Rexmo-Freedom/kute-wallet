@@ -67,3 +67,34 @@ AppLocalizations appL10n() {
   return l10nForLanguage(
       stored ?? PlatformDispatcher.instance.locale.languageCode);
 }
+
+/// Short labels shared by the wallet overview and its action menus.
+extension WalletActionLabels on AppLocalizations {
+  (String, String) get _walletLabels => switch (localeName.split('_').first) {
+        'bg' => ('Обмени', 'Добави пари'),
+        'cs' => ('Směnit', 'Přidat peníze'),
+        'da' => ('Veksl', 'Tilføj penge'),
+        'de' => ('Tauschen', 'Geld einzahlen'),
+        'el' => ('Μετατροπή', 'Προσθήκη χρημάτων'),
+        'es' => ('Convertir', 'Añadir dinero'),
+        'et' => ('Vaheta', 'Lisa raha'),
+        'fi' => ('Vaihda', 'Lisää rahaa'),
+        'fr' => ('Convertir', 'Ajouter de l’argent'),
+        'hr' => ('Zamijeni', 'Dodaj novac'),
+        'hu' => ('Átváltás', 'Pénz hozzáadása'),
+        'it' => ('Converti', 'Aggiungi fondi'),
+        'ja' => ('交換', '入金'),
+        'lt' => ('Keisti', 'Pridėti pinigų'),
+        'lv' => ('Mainīt', 'Pievienot naudu'),
+        'nl' => ('Wisselen', 'Geld toevoegen'),
+        'pl' => ('Wymień', 'Dodaj pieniądze'),
+        'pt' => ('Converter', 'Adicionar dinheiro'),
+        'ro' => ('Schimbă', 'Adaugă bani'),
+        'sk' => ('Zameniť', 'Pridať peniaze'),
+        'sl' => ('Zamenjaj', 'Dodaj denar'),
+        'sv' => ('Växla', 'Sätt in pengar'),
+        _ => ('Convert', 'Add money'),
+      };
+  String get walletConvert => _walletLabels.$1;
+  String get walletAddMoney => _walletLabels.$2;
+}

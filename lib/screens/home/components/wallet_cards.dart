@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:hive_ce/hive.dart';
 import 'package:kute/helpers/accessibility.dart';
 import 'package:kute/providers/auth_provider.dart';
@@ -303,48 +302,13 @@ class _StackedWalletDeckState extends State<StackedWalletDeck>
       lift = _liftAmplitude * math.sin(math.pi * shifted);
     }
 
-    // Front card gets an accent-colored outer glow so the selection is
-    // unmistakable on the card itself (the ambient tint behind is a
-    // secondary cue). Back cards stay neutral — they live under a peek
-    // so extra chrome would read as noise.
-    //
-    // IMPORTANT: the AnimatedContainer MUST always be present (not
-    // conditionally wrapped), because its child holds a GlobalKey
-    // (SizeChangedLayoutNotifier below). Adding/removing the
-    // AnimatedContainer between rebuilds reparents the GlobalKey's
-    // element — when that reparent collides with an ancestor
-    // LayoutBuilder performing layout (e.g. returning from a pushed
-    // screen), Flutter asserts "_RenderSizeChangedWithCallback was
-    // mutated in _RenderLayoutBuilder.performLayout". Keeping the
-    // wrapper stable and toggling the shadow via the decoration keeps
-    // the tree shape constant.
-    final List<BoxShadow> shadows =
-        (isFront && widget.accentColors != null)
-            ? [
-                BoxShadow(
-                  color: widget.accentColors![cardIdx].withValues(alpha: 0.18),
-                  blurRadius: 18,
-                  spreadRadius: -6,
-                  offset: const Offset(0, 22),
-                ),
-              ]
-            : const <BoxShadow>[];
-
     // SizeChangedLayoutNotifier posts a SizeChangedLayoutNotification
     // every time its subtree's size changes (including every frame while
     // the card's internal AnimatedSize is animating). The outer listener
     // catches it and re-measures so the stack reflows in real time.
-    final Widget contents = AnimatedContainer(
-      duration: _reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: shadows,
-      ),
-      child: SizeChangedLayoutNotifier(
-        key: _cardKeys[cardIdx],
-        child: widget.cards[cardIdx],
-      ),
+    final Widget contents = SizeChangedLayoutNotifier(
+      key: _cardKeys[cardIdx],
+      child: widget.cards[cardIdx],
     );
 
     // Keep the wrapper chain identical between front and back so the

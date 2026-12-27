@@ -2627,8 +2627,7 @@ class _ChipRowState extends State<_ChipRow> {
   }
 }
 
-/// The arrow at a chip row's faded edge: a small round button on the
-/// page's surface, one step that way.
+/// A flat chevron at the faded edge of a horizontally scrolling row.
 class _ChipRowArrow extends StatelessWidget {
   const _ChipRowArrow({required this.forward, required this.onTap});
 
@@ -2638,29 +2637,21 @@ class _ChipRowArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Center(
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          key: ValueKey(forward ? 'chip-row-next' : 'chip-row-previous'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: c.background,
-              shape: BoxShape.circle,
-              border: Border.all(color: c.border),
-            ),
-            child: Icon(
-              forward
-                  ? Icons.chevron_right_rounded
-                  : Icons.chevron_left_rounded,
-              size: 20,
-              color: c.textSecondary,
-            ),
-          ),
+    final labels = MaterialLocalizations.of(context);
+    return Material(
+      color: c.background,
+      child: IconButton(
+        key: ValueKey(forward ? 'chip-row-next' : 'chip-row-previous'),
+        tooltip: forward ? labels.nextPageTooltip : labels.previousPageTooltip,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          foregroundColor: c.textSecondary,
+          minimumSize: const Size(44, 44),
+        ),
+        icon: Icon(
+          forward ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+          size: 20,
         ),
       ),
     );

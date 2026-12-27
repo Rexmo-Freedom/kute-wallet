@@ -240,6 +240,11 @@ void main() {
           ),
         ));
     final card = find.byKey(const ValueKey('advanced-odds-track'));
+    final thumb = tester.widget<Container>(
+        find.byKey(const ValueKey('advanced-odds-thumb')));
+    final surface = thumb.decoration! as BoxDecoration;
+    expect(surface.boxShadow, isNull);
+    expect(surface.border, isNotNull);
     expect(find.descendant(of: card, matching: find.byKey(const ValueKey('price'))),
         findsOneWidget);
     expect(find.text('Market 55%'), findsOneWidget);

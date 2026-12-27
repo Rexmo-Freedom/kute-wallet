@@ -1,12 +1,5 @@
-// A look by eye at the top of the homes (founder, 8 November 2026, option
-// A; 12 November 2026, "occupy all available space"): the Bitcoin | Dollars
-// switch filling the bar from the 16 margin up to the round +-and-gear at
-// the right, written only when asked:
-//   TOP_SWITCH_RENDER=<dir> flutter test test/render/top_switch_render_test.dart
-// Light and dark, 320, 375, 393 and 430 wide, a long locale, 1.3x and 1.5x
-// text, and the thumb in the middle of a swipe. Written or not, each case
-// checks that the switch runs from the margin to the button's gap.
-
+// Visual regression checks for the spending Home and the Dollars switch.
+// Set TOP_SWITCH_RENDER to an output directory to also write PNGs.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,6 +10,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/screens/home/home.dart';
+import 'package:kute/screens/home/wallet_overview.dart'
+    show WalletFrame, WalletBalances;
+import 'package:kute/screens/shared/wallet_actions.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
 
 import '../screens/home/top_switch_harness.dart';
@@ -92,27 +88,42 @@ void main() {
             location: location,
             home: const Home(),
             dollars: const UsdAccountScreen());
-        // Past the hub glyph's first play: its rest frame.
         for (var i = 0; i < 30; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        final track = tester.getRect(_track);
-        final button = tester
-            .getRect(find.byKey(const ValueKey('financial-hub-square')));
-        final slot = 46.w < 44 ? 44.0 : 46.w;
-        expect(track.left, moreOrLessEquals(16.w, epsilon: 0.01));
-        expect(track.right,
-            moreOrLessEquals(button.left - 8.w - (slot - 46.w) / 2,
-                epsilon: 0.01));
+        if (location == '/home') {
+          expect(_track, findsNothing);
+          expect(find.byType(WalletFrame), findsOneWidget);
+          final balances = tester.getRect(find.byType(WalletBalances));
+          expect(balances.left, greaterThan(0));
+          expect(balances.right, lessThan(size.width));
+          expect(balances.center.dx, closeTo(size.width / 2, 1));
+          expect(tester.getRect(find.byType(WalletActions)).top,
+              greaterThan(balances.bottom));
+        } else {
+          final track = tester.getRect(_track);
+          final button =
+              tester.getRect(find.byKey(const ValueKey('wallet-more')));
+          expect(track.left, moreOrLessEquals(16.w, epsilon: .01));
+          expect(
+              track.right, moreOrLessEquals(button.left - 8.w, epsilon: .01));
+          expect(button.width, greaterThanOrEqualTo(44));
+        }
         expect(tester.takeException(), isNull);
-        if (_dir != null) await _shoot(tester, '${name}_${location == '/usd' ? 'dollars' : 'bitcoin'}');
+        if (_dir != null) {
+          await _shoot(
+              tester, '${name}_${location == '/usd' ? 'dollars' : 'bitcoin'}');
+        }
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 7));
       });
     }
   }
 
-  for (final (name, dark) in [('mid_swipe_light', false), ('mid_swipe_dark', true)]) {
+  for (final (name, dark) in [
+    ('mid_swipe_light', false),
+    ('mid_swipe_dark', true)
+  ]) {
     testWidgets(name, (tester) async {
       debugDisableShadows = true;
       addTearDown(() => debugDisableShadows = true);
@@ -120,19 +131,22 @@ void main() {
       await pumpTopSwitchShell(tester,
           size: const Size(375, 812),
           dark: dark,
+          location: '/usd',
           home: const Home(),
           dollars: const UsdAccountScreen());
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      // Held 40% of the way to Dollars (the first step wins the arena).
-      final finger = await tester.startGesture(const Offset(300, 170));
-      await finger.moveBy(const Offset(-40, 0));
+      // Held 40% of the way to Home (the first step wins the arena).
+      final finger = await tester.startGesture(const Offset(60, 170));
+      await finger.moveBy(const Offset(40, 0));
       await tester.pump();
-      await finger.moveBy(const Offset(-150, 0));
+      await finger.moveBy(const Offset(150, 0));
       await tester.pump();
-      expect(tester.getTopLeft(_thumb).dx,
-          greaterThan(tester.getTopLeft(_track).dx + 30));
+      final thumb = tester.getRect(_thumb);
+      final track = tester.getRect(_track);
+      expect(thumb.left, greaterThan(track.left));
+      expect(thumb.right, lessThan(track.right));
       if (_dir != null) await _shoot(tester, name);
       await finger.up();
       await tester.pump(const Duration(seconds: 1));

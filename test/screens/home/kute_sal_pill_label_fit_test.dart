@@ -1,9 +1,4 @@
-// The bar's idle labels fit ONE line on a 375 pt phone in every shipped
-// language (founder, 2 November 2026: "search predictions and manage with
-// AI"): "Search predictions or Manage with AI" with Predictions picked,
-// "Search investments or Manage with AI" with Investing, "Search or
-// manage with AI" everywhere else. Each is drawn in the floating pill at
-// the shell bar's own gutters, in Inter, and its line must not be cut.
+// Scoped search labels fit the pill at 375 pt in every shipped language.
 // The English pills are written as a PNG when asked:
 //
 //   BAR_LABEL_FRAMES=<dir> flutter test test/screens/home/kute_sal_pill_label_fit_test.dart
@@ -56,9 +51,9 @@ void main() {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = l10nForLanguage(locale.languageCode);
       final labels = [
-        l10n.searchPredictionsOrManageAi,
-        l10n.searchInvestmentsOrManageAi,
-        l10n.searchOrManageAi,
+        l10n.searchPredictionsHint,
+        l10n.searchInvestmentsHint,
+        l10n.searchYourWallet,
       ];
       await tester.pumpWidget(ProviderScope(
         overrides: [aiEnabledProvider.overrideWith((_) async => true)],

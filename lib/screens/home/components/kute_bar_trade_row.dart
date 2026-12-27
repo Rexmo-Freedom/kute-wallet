@@ -1,46 +1,6 @@
-// lib/screens/home/components/kute_bar_trade_row.dart
-//
-// THE TRADE ROW (founder, 4 November 2026; kute_bar_context.dart, THE
-// TRADE ROW): on a market page the shell bar (kute_shell_bar.dart) is the
-// page's trade buttons, one floating row at the foot of the screen:
-//
-//   * the trade pills ([KuteBarTradePill]): Invest | Short on Investing,
-//     Yes | No on one prediction, each the bar's primary shape (52 tall,
-//     fully rounded) in the market's solid colour with its contrast ink
-//     (white on the up and down colours) and the live figure after the
-//     words ("Yes 62%"); the pinned pair's own fill, its top highlight and,
-//     in light mode, its quiet glow (marketPairDecoration). A spot token's
-//     Sell is the bar's neutral surface (dark in light mode, a light
-//     hairline, white words; kute_bar_surface.dart). The press spring of
-//     every button; a tap runs exactly what the pinned button ran;
-//   * at the row's end the round Sal button ([KuteBarShareButton]): the
-//     Sal pill folded to its 52 circle (KuteSalPill.collapsed), Sal and
-//     the share badge, no words (founder: "just a share button on the
-//     right side, in the same button style, with Sal, with no text"); read
-//     aloud as "Send to a friend". A tap opens the page's Send to a friend
-//     Sal sheet, the circle travelling to the composer as the pill does; on
-//     an open position in profit it opens the brag card instead ("Brag
-//     about it").
-//
-// THE SHARE BADGE (founder, 5 November 2026: "Kute symbol here should be
-// with the share", then of the 3D clip with the glyph in front of Sal:
-// "still not clear, kinda hides behind Sal"): share is said by a vector
-// badge, apart from Sal. The circle holds his deadpan `idle` face whole,
-// [kSalShareButtonSalSize] (not 38: no ear at the circle's edge), centred;
-// over its bottom right, past the edge like an app badge, the share badge
-// (kute_share_badge.dart): an ink disc in a white ring with the white iOS
-// share glyph, whose arrow bobs up out of the tray as Sal blinks (his
-// frames drive it; none under Reduce Motion, where he holds frame 0). On
-// the dark circle of light mode it inverts: a white disc, the ink glyph, a
-// ring of the circle's dark fill. The same button for Brag.
-//
-// An open position's Close position or Sell keeps its own red primary
-// button and takes the same round button at its right ([KuteBarShareSlot]:
-// in and out with the context, the width on the chip spring).
-//
-// The pills sit in the bar's own box (no translate), so every tap lands
-// where the pill is drawn; the gaps between them let taps through to the
-// page.
+// Shared trade row for Investing and Predictions. Directional actions show
+// the market colour and contrasting text. Neutral actions retain a border.
+// The Share action uses Sal and the share badge.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -141,16 +101,13 @@ class KuteBarTradePill extends StatelessWidget {
     final BoxDecoration decoration = fill != null
         // The pinned pair's own slab, in the bar's pill shape.
         ? marketPairDecoration(fill,
-            borderRadius: KuteBarPrimaryButton.radius, glow: isLight)
-        // The bar's neutral surface (the Sal pill's and its one shadow):
-        // dark in light mode, the surface grey in dark.
+            borderRadius: KuteBarPrimaryButton.radius)
         : BoxDecoration(
             color: isLight ? KuteBarSurface.fill(context) : c.surface,
             borderRadius: KuteBarPrimaryButton.radius,
             border: Border.all(
                 color: isLight ? KuteBarSurface.edge : c.borderSubtle,
                 width: isLight ? KuteBarSurface.edgeWidth : 0.5),
-            boxShadow: [KuteBarSurface.shadow(visible: isLight)],
           );
     return Semantics(
       button: true,

@@ -1,32 +1,5 @@
-// lib/screens/shared/market_pair_button.dart
-//
-// The shared directional "badge" CTA used by every paired market
-// button in the app: Buy/Sell and Long/Short on the Hyperliquid market
-// detail sheet, Close position on the HL position detail sheet, the
-// YES/NO pair on the Polymarket market detail sheet, and Up/Down on
-// the 5-minute crypto cards. Replaces four private near-copies
-// (`_CtaButton`, `_CloseCtaButton`, `_ActionButton`, `_UpDownButton`)
-// that had drifted apart on height, radius, glow, and hex codes.
-//
-// Spec (the consolidated look — SOLID fills, user decision: tinted /
-// duotone pair buttons were explicitly rejected):
-//   * 60.h tall, 16.r corners, solid saturated fill
-//   * fill from `AppColors.marketUp` / `AppColors.marketDown` (callers
-//     pass the color explicitly so semantic one-offs stay possible)
-//   * label contrast picked via `contrastingOnColor`
-//   * a whisper of a top highlight on the fill so the solid slab reads
-//     as a pressable surface instead of flat paint
-//   * optional icon — bare (centered row) or on a translucent disc
-//     (left-aligned badge layout)
-//   * optional big value/percentage second line (odds, price), rendered
-//     with `RollingNumberText` so live updates roll instead of jump
-//   * optional light-mode glow shadow (flag; some surfaces keep it,
-//     the HL market detail deliberately dropped it) — tight and quiet
-//     so it reads as elevation, not a color smear
-//   * pressed: scale to 0.97 (reduce-motion aware) + medium haptic,
-//     matching AppButton's press language
-//   * disabled (enabled: false): 0.35 opacity + inert, matching
-//     AppButton's disabled treatment
+// Shared directional actions on Investing and Predictions markets.
+// Keep the solid market colour, accessible ink and press feedback.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,43 +8,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/screens/shared/rolling_number_text.dart';
 import 'package:kute/theme/app_theme.dart';
 
-/// The pair buttons' solid fill: [color] with a whisper of a top
-/// highlight so the slab reads as pressable, and with [glow] a tight,
-/// quiet coloured shadow (callers pass it for light mode only). Shared by
-/// [MarketPairButton] and the Predictions list's compact Up / Down pills,
-/// so the two read as the same buttons.
+/// Use the same flat fill for both sides on the market page, the desktop
+/// ticket, the trade bar and the compact Up / Down round.
 BoxDecoration marketPairDecoration(
   Color color, {
   BorderRadiusGeometry borderRadius = AppRadius.buttonBorder,
-  bool glow = false,
 }) =>
-    BoxDecoration(
-      color: color,
-      borderRadius: borderRadius,
-      // Subtle top-highlight so the solid fill reads as a raised,
-      // pressable surface (kept faint enough to preserve the flat
-      // brand look; the label contrast math is unaffected).
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Color.alphaBlend(Colors.white.withValues(alpha: 0.08), color),
-          color,
-        ],
-        stops: const [0.0, 0.55],
-      ),
-      // Tight, quiet elevation glow. The previous 18-blur/0.22 halo read
-      // as a color smear on white.
-      boxShadow: glow
-          ? [
-              BoxShadow(
-                color: color.withValues(alpha: 0.16),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ]
-          : null,
-    );
+    BoxDecoration(color: color, borderRadius: borderRadius);
 
 class MarketPairButton extends StatefulWidget {
   /// Main label. Sentence case verbs ("Buy", "Long", "Close position");
@@ -97,9 +40,6 @@ class MarketPairButton extends StatefulWidget {
   /// bare and the row is centered.
   final bool iconDisc;
 
-  /// Soft colored glow under the button in light mode.
-  final bool glow;
-
   /// When false the button renders at 0.35 opacity and ignores taps —
   /// same disabled grammar as AppButton. Default true (backward
   /// compatible: every existing call site stays enabled).
@@ -118,7 +58,6 @@ class MarketPairButton extends StatefulWidget {
     this.value,
     this.icon,
     this.iconDisc = false,
-    this.glow = false,
     this.enabled = true,
     this.compact = false,
   });
@@ -137,7 +76,6 @@ class _MarketPairButtonState extends State<MarketPairButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final fg = contrastingOnColor(widget.color);
     final twoLine = widget.value != null;
@@ -224,9 +162,7 @@ class _MarketPairButtonState extends State<MarketPairButton> {
       curve: Curves.easeOutCubic,
       height: widget.compact ? 44.h : 60.h,
       padding: EdgeInsets.symmetric(horizontal: 14.w),
-      // The glow: light mode only, opt-in.
-      decoration: marketPairDecoration(widget.color,
-          glow: widget.glow && isLight && widget.enabled),
+      decoration: marketPairDecoration(widget.color),
       child: Row(
         mainAxisAlignment: (twoLine || widget.iconDisc)
             ? MainAxisAlignment.start

@@ -1,3 +1,4 @@
+import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/shared/kute_refresh_indicator.dart';
 import 'package:kute/screens/home/components/get_app_notice.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
@@ -322,7 +323,7 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients) return;
+    if (!_scrollController.hasClients || ref.read(walletOverviewEnabled)) return;
     _updateNavBarHidden();
     final offset = _scrollController.offset;
     final delta = offset - _lastScrollOffset;
@@ -494,6 +495,16 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
 
     final bool needsBackup =
         ref.watch(pendingSpendingWalletBackupProvider) != null;
+    if (ref.watch(walletOverviewEnabled)) {
+      return WalletOverview(
+        key: ValueKey(activeWallet.id),
+        wallet: activeWallet,
+        needsBackup: needsBackup,
+        bitcoin: const _BitcoinAccountFront(overview: true),
+        controller: _scrollController,
+        onRefresh: _handleRefresh,
+      );
+    }
     final bool isEuropeanUser = country != null &&
         ['AT', 'BE', 'DE', 'ES', 'FR', 'IT', 'NL', 'PT'].contains(country);
 
@@ -1134,7 +1145,8 @@ class _WalletDeckWrapper extends ConsumerWidget {
 /// asset. Mirrors the USDC card layout so the two read as siblings,
 /// but with Bitcoin orange accent + ₿ icon + sats-native balance.
 class _BitcoinAccountFront extends ConsumerStatefulWidget {
-  const _BitcoinAccountFront();
+  const _BitcoinAccountFront({this.overview = false});
+  final bool overview;
 
   @override
   ConsumerState<_BitcoinAccountFront> createState() =>
@@ -1189,6 +1201,7 @@ class _BitcoinAccountFrontState extends ConsumerState<_BitcoinAccountFront>
       btcSats: btcSats,
       createdEmpty: createdEmpty,
     )) {
+      if (widget.overview) return WalletFigure(value: '—', detail: context.l10n.feeUiUpdatingBalance);
       return const _HeroBalanceSkeleton();
     }
     // First real balance of this process (once; the key is consumed).
@@ -1229,6 +1242,11 @@ class _BitcoinAccountFrontState extends ConsumerState<_BitcoinAccountFront>
         : '••••••••';
     final btcNumberStr =
         isBalanceVisible ? btcSats.toFormattedString(btcFormat) : '••••••••';
+    if (widget.overview) {
+      final unit = btcFormat == 'sats' ? context.l10n.accountSats : 'BTC';
+      return WalletFigure(value: isBalanceVisible ? '$btcNumberStr $unit' : btcNumberStr,
+        detail: isBalanceVisible && btcSats != 0 && (!fiatPerBtc.isFinite || fiatPerBtc <= 0) ? '—' : fiatStr);
+    }
     // Hero balance: Bitcoin logo on the left, the BTC/sats amount as
     // the big 56.sp headline, fiat value as the small secondary line
     // directly underneath. The unit suffix ("sats" / "BTC") used to

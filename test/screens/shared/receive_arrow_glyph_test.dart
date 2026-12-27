@@ -85,6 +85,12 @@ Widget _rows(WalletConfig wallet) => Consumer(
               actions: bitcoinWalletDockActions(context, ref, wallet)),
           const SizedBox(height: 24),
           const UsdAccountActionRow(key: ValueKey('dollars-row')),
+          KuteTopBarActions(
+            key: const ValueKey('desktop-row'),
+            source: 'usd',
+            actions: UsdAccountActionBar.moneyActions(context),
+            labels: false,
+          ),
         ],
       ),
     );
@@ -116,22 +122,24 @@ void main() {
       await _pump(tester, _rows(_spending), dark: dark);
       final colors = tester.element(find.byType(UsdAccountActionRow)).colors;
       for (final row in ['bitcoin-row', 'dollars-row']) {
-        final glyph = _in(row, find.byType(ReceiveArrowGlyph));
+        final glyph = _in(row, find.byIcon(Icons.south_west_rounded));
         expect(glyph, findsOneWidget, reason: row);
         expect(_in(row, find.text('Receive')), findsOneWidget, reason: row);
-        final arrow = tester.widget<Icon>(find.descendant(
-            of: glyph, matching: find.byIcon(Icons.south_west_rounded)));
+        final arrow = tester.widget<Icon>(glyph);
         final send =
             tester.widget<Icon>(_in(row, find.byIcon(Icons.north_east_rounded)));
         expect(arrow.color, send.color, reason: row);
         expect(arrow.color, colors.textPrimary, reason: row);
         expect(arrow.size, send.size, reason: row);
-        // Nothing drawn in code beside the icon: the badge is gone.
-        expect(find.descendant(of: glyph, matching: find.byType(CustomPaint)),
-            findsNothing,
-            reason: row);
-        // At rest, exactly where the Send arrow sits.
-        expect(_offset(tester, glyph), Offset.zero, reason: row);
+        final moving = _in(row, find.byType(ReceiveArrowGlyph));
+        if (row == 'bitcoin-row') {
+          expect(moving, findsOneWidget);
+          expect(_offset(tester, moving), Offset.zero);
+          expect(find.descendant(of: moving, matching: find.byType(CustomPaint)),
+              findsNothing);
+        } else {
+          expect(moving, findsNothing);
+        }
         expect(
             tester.getCenter(glyph).dy,
             moreOrLessEquals(tester
@@ -156,7 +164,7 @@ void main() {
     addTearDown(() => UsdAccountActionBar.debugReceiveOpener = null);
     await _pump(tester, _rows(_spending));
 
-    await tester.tap(_in('dollars-row', find.byType(ReceiveArrowGlyph)));
+    await tester.tap(_in('dollars-row', find.byIcon(Icons.south_west_rounded)));
     await tester.pump();
     expect(dollarsOpened, 1);
     await tester.tap(_in('bitcoin-row', find.byType(ReceiveArrowGlyph)));
@@ -176,7 +184,8 @@ void main() {
     expect(_in('bitcoin-row', find.byType(ReceiveArrowGlyph)), findsOneWidget);
     expect(_in('bitcoin-row', find.byIcon(Icons.south_west_rounded)),
         findsOneWidget);
-    expect(_in('dollars-row', find.byType(ReceiveArrowGlyph)), findsOneWidget);
+    expect(_in('dollars-row', find.byIcon(Icons.south_west_rounded)),
+        findsOneWidget);
   });
 
   testWidgets(
@@ -266,8 +275,8 @@ void main() {
     expect(_offset(tester, glyph), Offset.zero);
     await press.cancel();
     await tester.pumpAndSettle();
-    // The Dollars row's Receive presses the same way.
-    final dollars = _in('dollars-row', find.byType(ReceiveArrowGlyph));
+    // The desktop Dollars action keeps press feedback too.
+    final dollars = _in('desktop-row', find.byType(ReceiveArrowGlyph));
     final second = await tester.startGesture(tester.getCenter(dollars));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 220));

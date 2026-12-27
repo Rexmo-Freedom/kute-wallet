@@ -1,21 +1,5 @@
-// The Sal sheet's home variant, flat (founder, 31 October 2026): the sheet
-// at 96% with the keyboard down, the composer line pinned at the top under
-// the handle (Sal at 32, the text at 18 sp, the hint in textSecondary and
-// never cut, a hairline in the border colour under it, no box, the send
-// arrow only with text) and the content scrolling under it. No
-// filter row anywhere: the scope chip ("All ⌄") at the line's end only
-// with a query, opening the scope menu. Blocks flat on the sheet: 13 sp
-// w600 titles 12 over 56 px rows 14 apart, 28 between blocks, nothing
-// drawn between rows; "Moving now" a two-column grid of six flat rows;
-// "Trending predictions" one-line rows with the chance gauge and the chance
-// in 16 w600; "Recent" rows; no Investing block until there are results,
-// whose Investing rows carry the 48 by 20 sparkline. Over the blocks, the
-// Connect your own AI card (founder, 2 November 2026), gone with a query;
-// the home with it is written as a PNG, in Inter, when asked, and so is
-// the home opened on Investing and on Predictions on a 375 pt phone (the
-// venue hints whole on the line):
-//
-//   SEARCH_FRAMES=<dir> flutter test test/screens/search/search_home_layout_test.dart
+// Phone search layout, scoped recents and per-venue discovery.
+// SEARCH_FRAMES captures Investing and Predictions on a 375 pt phone.
 
 import 'dart:async';
 import 'dart:convert';
@@ -28,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -51,16 +34,13 @@ import 'package:kute/screens/search/components/search_composer.dart';
 import 'package:kute/screens/search/components/search_rows.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
-import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
-    show CapabilityUnavailableSheet;
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/sal_sprite.dart'
-    show SalSprite, SalSpriteCache, kSalSpriteDir;
+    show SalSpriteCache, kSalSpriteDir;
 import 'package:kute/services/advisor/advisor_input_guard.dart';
 import 'package:kute/services/http/shared_http_client.dart';
 import 'package:kute/services/hyperliquid/hl_sparkline_cache.dart';
 import 'package:kute/services/search_recent_store.dart';
-import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
 
 class _Sports extends SportsLiveNotifier {
@@ -258,13 +238,6 @@ Rect _sheet(WidgetTester tester) =>
 
 final Finder _chip = find.byKey(const ValueKey('search-scope-chip'));
 
-/// The send arrow's scale (0 without text, 1 with).
-final Finder _sendScale = find
-    .ancestor(
-        of: find.byIcon(Icons.arrow_upward_rounded),
-        matching: find.byType(AnimatedScale))
-    .first;
-
 /// No hairline anywhere in the sheet: nothing half a pixel tall.
 Finder get _hairlines => find.descendant(
     of: find.byType(UnifiedSearchSurface),
@@ -293,7 +266,8 @@ void main() {
       (tester) async {
     // In Inter, so the hint is measured as the app draws it.
     await tester.runAsync(_loadInter);
-    await _open(tester, recent: 6);
+    await _open(tester, recent: 6, screen: const Size(430, 580),
+        category: SearchCategory.perpetuals);
     // The keyboard stays down until the field is tapped.
     expect(
         tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
@@ -303,15 +277,15 @@ void main() {
     expect(find.text('All'), findsNothing);
     // The sheet stands at 96% of the screen.
     final sheet = _sheet(tester);
-    expect(sheet.bottom, _screen.height);
+    expect(sheet.bottom, 580);
     expect(sheet.height,
-        moreOrLessEquals(_screen.height * kSearchSheetFraction, epsilon: 0.5));
+        moreOrLessEquals(580 * kSearchSheetFraction, epsilon: 0.5));
     // The composer line: under the handle row, in the gutters, 56 tall,
     // nothing but a hairline in the border colour under it; the text at
     // 18 sp, the hint in textSecondary at the same size (it fits).
     final composer = tester.getRect(find.byType(KuteSearchComposer));
     expect(composer.top,
-        moreOrLessEquals(sheet.top + kSearchSheetHandleRow, epsilon: 0.5));
+        moreOrLessEquals(sheet.top + kSearchSheetHandleRow * 580 / 932, epsilon: 0.5));
     expect(composer.left, moreOrLessEquals(kSearchSheetGutter, epsilon: 0.5));
     expect(composer.right,
         moreOrLessEquals(_screen.width - kSearchSheetGutter, epsilon: 0.5));
@@ -328,21 +302,14 @@ void main() {
     expect((decoration.border! as Border).top, BorderSide.none);
     expect((decoration.border! as Border).bottom,
         BorderSide(color: light.border, width: KuteSearchComposer.hairline));
-    // Sal at 32, centred on the line.
-    final sal = tester.getRect(find
-        .descendant(
-            of: find.byType(KuteSearchComposer),
-            matching: find.byType(SalSprite))
-        .first);
-    expect(sal.width, 32);
-    expect(sal.center.dy, moreOrLessEquals(composer.center.dy, epsilon: 0.5));
+    expect(find.byIcon(Icons.search_rounded), findsWidgets);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.style?.fontSize, 18);
     expect(field.decoration?.hintStyle?.fontSize, 18);
     expect(field.decoration?.hintStyle?.color, light.textSecondary);
-    expect(field.decoration?.hintText, 'Search or Manage with AI');
+    expect(field.decoration?.hintText, 'Search investments');
     // The send arrow is away without text.
-    expect(tester.widget<AnimatedScale>(_sendScale).scale, 0);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
     // The content starts under the line and scrolls under it: the line
     // does not move.
     final recent = find.byKey(const ValueKey('search-home-recent'));
@@ -359,14 +326,14 @@ void main() {
   });
 
   testWidgets(
-      'typing: the send arrow and the scope chip appear; the chip opens the '
+      'typing: the scope chip appears; the chip opens the '
       'scope menu, a pick narrows the results and renames the chip',
       (tester) async {
     await _open(tester);
     final container = ProviderScope.containerOf(
         tester.element(find.byType(UnifiedSearchSurface)));
     await _type(tester, 'tesla');
-    expect(tester.widget<AnimatedScale>(_sendScale).scale, 1);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
     expect(_chip, findsOneWidget);
     expect(
         tester
@@ -418,14 +385,13 @@ void main() {
       'the blocks: flat 56 px rows 14 apart, 28 between blocks, 13 sp w600 '
       'titles 12 over the rows, Moving now a two-column grid of six',
       (tester) async {
-    await _open(tester);
+    await _open(tester, category: SearchCategory.perpetuals);
     expect(_hairlines, findsNothing);
-    // Three blocks, no Investing block on the empty state.
     expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Moving now'), findsOneWidget);
-    expect(find.text('Trending predictions'), findsOneWidget);
+    expect(find.text('Trending predictions'), findsNothing);
     expect(find.text('Investing'), findsNothing);
-    expect(find.byType(SearchBlockHeader), findsNWidgets(3));
+    expect(find.byType(SearchBlockHeader), findsNWidgets(2));
 
     // Recent: 56 px rows, 14 apart, titles 16 w500.
     final recent = find.byKey(const ValueKey('search-home-recent'));
@@ -466,6 +432,17 @@ void main() {
     expect(move.style?.fontSize, 16);
     expect(move.style?.fontWeight, FontWeight.w600);
 
+    expect(tester.getRect(grid).top - tester.getRect(find.text('Moving now')).bottom,
+        moreOrLessEquals(12, epsilon: 0.5));
+    final headers = find.byType(SearchBlockHeader);
+    expect(tester.getRect(headers.at(1)).top - tester.getRect(recent).bottom,
+        moreOrLessEquals(28, epsilon: 0.5));
+    await _close(tester);
+  });
+
+  testWidgets('Predictions search keeps its own trending rows', (tester) async {
+    await _open(tester, category: SearchCategory.predictions);
+    expect(find.text('Moving now'), findsNothing);
     // Trending: one-line 56 px rows 14 apart, the gauge and the chance in
     // 16 w600 at the right gutter.
     final trending = find.byKey(const ValueKey('search-home-trending'));
@@ -496,13 +473,6 @@ void main() {
         tester.getRect(trending).top -
             tester.getRect(find.text('Trending predictions')).bottom,
         moreOrLessEquals(12, epsilon: 0.5));
-    expect(tester.getRect(grid).top - tester.getRect(find.text('Moving now')).bottom,
-        moreOrLessEquals(12, epsilon: 0.5));
-    final headers = find.byType(SearchBlockHeader);
-    expect(tester.getRect(headers.at(1)).top - tester.getRect(recent).bottom,
-        moreOrLessEquals(28, epsilon: 0.5));
-    expect(tester.getRect(headers.at(2)).top - tester.getRect(grid).bottom,
-        moreOrLessEquals(28, epsilon: 0.5));
     await _close(tester);
   });
 
@@ -510,12 +480,12 @@ void main() {
     (
       SearchCategory.perpetuals,
       'investing',
-      'Search investments or Manage with AI'
+      'Search investments'
     ),
     (
       SearchCategory.predictions,
       'predictions',
-      'Search predictions or Manage with AI'
+      'Search predictions'
     ),
   ]) {
     testWidgets(
@@ -570,97 +540,36 @@ void main() {
     });
   }
 
-  testWidgets(
-      'Connect your own AI: one short band first under the composer, the '
-      'three marks, gone once there is a query; a tap opens Unavailable',
+  testWidgets('Wallet search keeps recent queries without unrelated trends or unavailable AI',
       (tester) async {
-    final events = <(String, Map<String, Object>?)>[];
-    TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
-    addTearDown(() => TrackingService.debugTrackObserver = null);
-    final frames = Platform.environment['SEARCH_FRAMES'];
-    if (frames != null) {
-      await tester.runAsync(() async {
-        final inter = FontLoader('Inter');
-        for (final f in ['Regular', 'SemiBold', 'Bold']) {
-          inter.addFont(rootBundle.load('lib/assets/fonts/Inter-$f.ttf'));
-        }
-        await inter.load();
-      });
-    }
     await _open(tester);
-    final card = find.byKey(const ValueKey('search-home-connect-ai'));
-    expect(card, findsOneWidget);
-    if (frames != null) {
-      // The marks decode on real time.
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 500)));
-      await tester.pump();
-      final view = tester.binding.renderViews.first;
-      final layer = view.debugLayer! as OffsetLayer;
-      await tester.runAsync(() async {
-        final image = await layer.toImage(Offset.zero & view.size, pixelRatio: 2);
-        final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        Directory(frames).createSync(recursive: true);
-        File('$frames/search_home_connect_ai.png')
-            .writeAsBytesSync(png!.buffer.asUint8List());
-      });
-    }
-    // One short band: the title with the marks at its end, the line under
-    // them across the band.
-    final band = tester.getRect(card);
-    final marks =
-        tester.getRect(find.byKey(const ValueKey('search-home-connect-ai-logos')));
-    final title = tester.getRect(find.text('Connect your own AI'));
-    final line = tester
-        .getRect(find.text('Let Claude, ChatGPT or Grok manage your wallet'));
-    expect(marks.height, 28);
-    expect(marks.left, greaterThan(title.right));
-    // 12 padding inside the 1 px hairline.
-    expect(marks.right, moreOrLessEquals(band.right - 13, epsilon: 0.5));
-    expect(line.top, greaterThan(marks.bottom));
-    expect(line.left, moreOrLessEquals(band.left + 13, epsilon: 0.5));
-    // It hugs them: no air at its foot beyond the padding.
-    expect(marks.top, moreOrLessEquals(band.top + 13, epsilon: 0.5));
-    expect(band.bottom - line.bottom, moreOrLessEquals(13, epsilon: 0.5));
-    expect(find.text('Connect your own AI'), findsOneWidget);
-    expect(find.text('Let Claude, ChatGPT or Grok manage your wallet'),
-        findsOneWidget);
-    // Claude, ChatGPT and Grok, in that order.
-    final logos = tester.widgetList<SvgPicture>(find.descendant(
-        of: find.byKey(const ValueKey('search-home-connect-ai-logos')),
-        matching: find.byType(SvgPicture)));
-    expect(logos.length, 3);
-    expect(kConnectOwnAiLogos, [
-      'lib/assets/ai/claude.svg',
-      'lib/assets/ai/chatgpt.svg',
-      'lib/assets/ai/grok.svg',
-    ]);
-    // Full width, under the composer, over the first block, on screen.
-    final rect = tester.getRect(card);
-    final composer = tester.getRect(find.byType(KuteSearchComposer));
-    expect(rect.top, greaterThan(composer.bottom));
-    expect(rect.left, moreOrLessEquals(kSearchSheetGutter, epsilon: 0.5));
-    expect(rect.right,
-        moreOrLessEquals(_screen.width - kSearchSheetGutter, epsilon: 0.5));
-    expect(rect.bottom, lessThan(_screen.height));
-    expect(rect.bottom,
-        lessThan(tester.getRect(find.byType(SearchBlockHeader).first).top));
-    // A query: the results, no card.
-    await _type(tester, 'tesla');
-    expect(card, findsNothing);
-    await tester.enterText(find.byType(TextField), '');
-    await tester.pumpAndSettle();
-    expect(card, findsOneWidget);
-    // The tap: the shared Unavailable sheet, counted as a search tap.
-    await tester.tap(find.text('Connect your own AI'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CapabilityUnavailableSheet), findsOneWidget);
-    expect(
-        events.where((e) => e.$1 == 'search_result_tapped').single.$2?[
-            'result_type'],
-        'connect_own_ai');
-    _navigator.currentState!.pop();
-    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.hintText, 'Search your wallet');
+    expect(field.textInputAction, TextInputAction.search);
+    expect(find.byKey(const ValueKey('search-home-connect-ai')), findsNothing);
+    expect(find.text('Moving now'), findsNothing);
+    expect(find.text('Trending predictions'), findsNothing);
+    expect(find.text('Recent'), findsOneWidget);
+    expect(find.text('fed rates 1'), findsOneWidget);
+    expect(find.text('BTC 0'), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('Transaction search does not show global recent queries or trends',
+      (tester) async {
+    await _open(tester, category: SearchCategory.transactions);
+    expect(find.text('Recent'), findsNothing);
+    expect(find.text('Moving now'), findsNothing);
+    expect(find.text('Trending predictions'), findsNothing);
+    expect(find.text('Transactions'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('A fresh wallet search explains what can be found', (tester) async {
+    await _open(tester, recent: 0);
+    expect(find.byKey(const ValueKey('search-home-hint')), findsOneWidget);
+    expect(find.text('Moving now'), findsNothing);
+    expect(find.text('Trending predictions'), findsNothing);
     await _close(tester);
   });
 
@@ -675,7 +584,7 @@ void main() {
     for (final m in _universe) {
       HlIconAvailability.debugSeed(m, hit: m.coin != 'HYPE');
     }
-    await _open(tester, recent: 0);
+    await _open(tester, recent: 0, category: SearchCategory.perpetuals);
     final movers = find.byType(SearchMoverRow);
     expect(movers, findsNWidgets(6));
     expect([for (final r in tester.widgetList<SearchMoverRow>(movers)) r.market.coin],
@@ -700,7 +609,7 @@ void main() {
     });
     addTearDown(() => SharedHttpClient.debugOverride = null);
 
-    await _open(tester, recent: 0, liveSal: true);
+    await _open(tester, recent: 0, category: SearchCategory.perpetuals, liveSal: true);
     expect(find.text('Moving now'), findsOneWidget);
     expect(find.byKey(const ValueKey('search-home-moving-loading')),
         findsOneWidget);
@@ -717,7 +626,7 @@ void main() {
     expect(find.text('Moving now'), findsNothing);
     expect(find.byType(SearchMoverRow), findsNothing);
     expect(find.byType(HlLetterBadge), findsNothing);
-    expect(find.text('Trending predictions'), findsOneWidget);
+    expect(find.text('Trending predictions'), findsNothing);
     expect(asked, hasLength(_universe.length), reason: 'each asked once');
     expect(asked.where((u) => u.contains('coincap')), isEmpty);
     await _close(tester);
@@ -725,7 +634,7 @@ void main() {
 
   testWidgets('without recents or movers only Trending shows, still flat',
       (tester) async {
-    await _open(tester, recent: 0, movers: false);
+    await _open(tester, recent: 0, movers: false, category: SearchCategory.predictions);
     expect(find.text('Recent'), findsNothing);
     expect(find.text('Moving now'), findsNothing);
     expect(find.text('Trending predictions'), findsOneWidget);

@@ -383,11 +383,13 @@ class AllActivityPreview extends ConsumerWidget {
   const AllActivityPreview({
     super.key,
     this.limit = kHomeActivityPreviewRows,
+    this.plainRows = false,
     this.emptyState,
     this.scope = ActivityScope.bitcoin,
   });
 
   final int limit;
+  final bool plainRows;
   final Widget? emptyState;
   final ActivityScope scope;
 
@@ -420,6 +422,18 @@ class AllActivityPreview extends ConsumerWidget {
                   fill: e.fill!, compareWithSpendingWallet: true)
               : buildUnifiedTransactionItem(e.tx!, context, ref),
         );
+    if (plainRows) {
+      return ActivityRowLayout(
+        shape: ActivityRowShape.plain,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (standing) const StandingOrdersSection(),
+            for (final entry in shown) rowOf(entry),
+          ],
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

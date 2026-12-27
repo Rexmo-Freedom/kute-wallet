@@ -8123,7 +8123,6 @@ class _BinaryToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
     // Reduce-motion: the selection-state colour/shape tween is decorative,
     // so collapse it to an instant swap when the user has asked for it.
     final reduceMotion = MediaQuery.of(context).disableAnimations;
@@ -8174,15 +8173,6 @@ class _BinaryToggleButton extends StatelessWidget {
             color: bg,
             borderRadius: BorderRadius.circular(16.r),
             border: borderColor == null ? null : Border.all(color: borderColor),
-            boxShadow: (selected && isLight && tintOn == null)
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.16),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
           ),
           child: Row(
             children: [
@@ -8340,7 +8330,6 @@ class _IconDiscButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
     // Reduce-motion: this is the same decorative selection tween as the
     // binary toggle — instant swap when reduce-motion is on.
     final reduceMotion = MediaQuery.of(context).disableAnimations;
@@ -8389,15 +8378,6 @@ class _IconDiscButton extends StatelessWidget {
             color: bg,
             borderRadius: BorderRadius.circular(16.r),
             border: borderColor == null ? null : Border.all(color: borderColor),
-            boxShadow: (selected && isLight && tintOn == null)
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.16),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
           ),
           child: Row(
             children: [
@@ -8456,10 +8436,6 @@ class _IconDiscButton extends StatelessWidget {
   }
 }
 
-// Predict CTA. Polymarket's reference: a flat saturated fill with
-// white text — no shadow chrome, no contrast helper picking black.
-// We add a subtle colored glow on light mode so the CTA still pops
-// against the white sheet.
 /// Whether a successful placement from the slip ends on the shared
 /// confirmation. Spot bets do (and the confirmation fires the success
 /// haptic, so the controller skips its own); limit orders keep the short

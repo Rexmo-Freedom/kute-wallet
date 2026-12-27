@@ -16,6 +16,7 @@ import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
     show pickSpendingWallet;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_action_cards.dart';
+import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/home/shell_venue_tabs.dart'
@@ -44,6 +45,7 @@ import 'package:kute/theme/app_theme.dart';
 void showWalletMoneyActions(
   BuildContext context, {
   required String source,
+  bool walletsOnly = false,
 }) {
   // One sheet at a time: a second tap while it slides in does nothing.
   const key = 'wallet_money_actions';
@@ -53,7 +55,29 @@ void showWalletMoneyActions(
     key,
     () => showAppBottomSheet<void>(
       context: context,
-      builder: (_) => _WalletMoneyActionsSheet(
+      builder: (sheet) => walletsOnly
+          ? KuteBarContextScope(
+              barContext: const KuteBarContext.hidden(),
+              child: AppBottomSheetContainer(
+                maxHeight: .88,
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    AppBottomSheetHeader(
+                      title: sheet.l10n.wallets,
+                      compact: true,
+                      trailing: const AppBottomSheetCloseButton(),
+                    ),
+                    _WalletsSection(
+                      sheetContext: sheet,
+                      callerContext: context,
+                      source: source,
+                      compact: true,
+                    ),
+                  ]),
+                ),
+              ),
+            )
+          : _WalletMoneyActionsSheet(
         callerContext: context,
         source: source,
       ),
@@ -224,11 +248,13 @@ class _WalletsSection extends ConsumerWidget {
     required this.sheetContext,
     required this.callerContext,
     required this.source,
+    this.compact = false,
   });
 
   final BuildContext sheetContext;
   final BuildContext callerContext;
   final String source;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -289,6 +315,32 @@ class _WalletsSection extends ConsumerWidget {
       callerContext.pushNamed('addWallet');
     }
 
+    if (compact) {
+      final c = context.colors;
+      return Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final wallet in wallets)
+              ListTile(
+                key: ValueKey('hub-account-${wallet.id}'),
+                title: Text(wallet.name.isEmpty ? context.l10n.accountWallet : wallet.name),
+                leading: _WalletMark(wallet: wallet),
+                trailing: wallet.id == (shellWalletId ?? spending?.id)
+                    ? Icon(Icons.check_rounded, color: c.textPrimary) : null,
+                onTap: () => openWallet(wallet),
+              ),
+            ListTile(
+              key: const ValueKey('hub-add-account'),
+              leading: Icon(Icons.add_rounded, color: c.textPrimary),
+              title: Text(context.l10n.addWallet),
+              onTap: addWallet,
+            ),
+          ]),
+        ),
+      );
+    }
     final gap = SizedBox(height: kKuteActionCardGap.w);
     return Padding(
       // Clear of the cards above, as Settings' sections sit under its

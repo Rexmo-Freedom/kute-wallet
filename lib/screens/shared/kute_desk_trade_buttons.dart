@@ -91,7 +91,7 @@ class _KuteDeskTradeButtonState extends State<KuteDeskTradeButton> {
     final height = widget.compact
         ? kuteDeskTradeButtonCompactHeight
         : kuteDeskTradeButtonHeight;
-    final radius = BorderRadius.circular(height / 2);
+    const radius = KuteBarPrimaryButton.radius;
     final style =
         KuteBarPrimaryButton.labelStyle(context, weight: FontWeight.w800)
             .copyWith(
@@ -99,7 +99,7 @@ class _KuteDeskTradeButtonState extends State<KuteDeskTradeButton> {
                 fontSize: widget.compact ? 14 : 17,
                 letterSpacing: widget.compact ? -0.1 : -0.2);
     final decoration = fill != null
-        ? marketPairDecoration(fill, borderRadius: radius, glow: isLight)
+        ? marketPairDecoration(fill, borderRadius: radius)
         : BoxDecoration(
             color: isLight ? KuteBarSurface.fill(context) : c.surface,
             borderRadius: radius,

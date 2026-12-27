@@ -45,15 +45,6 @@ class NeutralActionChip extends StatelessWidget {
               color: isLight ? c.border : c.borderSubtle,
               width: isLight ? 1.0 : 0.5,
             ),
-            boxShadow: isLight
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
           ),
           alignment: Alignment.center,
           child: Row(

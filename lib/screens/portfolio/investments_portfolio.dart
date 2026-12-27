@@ -541,8 +541,7 @@ class _ChartsBox extends ConsumerWidget {
       key: const ValueKey('statistics-chart-empty'),
       padding: EdgeInsets.only(top: kPortfolioSectionEmptyTop.h),
       child: PortfolioSectionEmpty(
-          title: context.l10n.pnlNoHistoryTitle,
-          tagline: PortfolioSectionTagline.pnl),
+          title: context.l10n.pnlNoHistoryTitle),
     );
     if (!venues.any) return sectionEmpty;
     return PortfolioStatisticsOverview(

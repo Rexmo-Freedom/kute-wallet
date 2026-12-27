@@ -333,8 +333,7 @@ void main() {
     expect(panel.top, rest.bottom + kuteAttachedPanelGap);
     expect(panel.center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.01));
     expect(panel.width, kuteAttachedPanelWidth);
-    expect(find.byKey(const ValueKey('search-home-connect-ai')),
-        findsOneWidget);
+    expect(find.byKey(const ValueKey('search-home-connect-ai')), findsNothing);
     // No dim over the page, no row for the close X.
     expect(find.byType(AnimatedModalBarrier), findsNothing);
     expect(find.byType(KuteCloseButton), findsNothing);
@@ -406,9 +405,9 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('the icon button opens into a field at its spot; a narrow '
-      'panel lists the results in one column', (tester) async {
-    await _pump(tester, const Size(620, 900), left: 322, button: true);
+  testWidgets('the icon button opens into a field at its spot, '
+      'the results fit two columns', (tester) async {
+    await _pump(tester, const Size(1000, 900), left: 565, button: true);
     final rest = tester.getRect(_button);
     await tester.tap(_button);
     await tester.pumpAndSettle();
@@ -416,16 +415,16 @@ void main() {
     expect(typed.left, rest.left);
     expect(typed.top, rest.top);
     expect(typed.height, rest.height);
-    expect(typed.right, 620 - kuteAttachedPanelGutter);
+    expect(typed.right, 1000 - kuteAttachedPanelGutter);
     expect(_input(tester).focusNode.hasFocus, isTrue);
     expect(find.descendant(of: _typed, matching: _sal), findsOneWidget);
     final panel = tester.getRect(_panel);
-    expect(panel.left, kuteAttachedPanelGutter);
-    expect(panel.right, 620 - kuteAttachedPanelGutter);
-    expect(panel.width, lessThan(kSearchTwoColumnsMinWidth));
+    expect(panel.left, 1000 - kuteAttachedPanelGutter - kuteAttachedPanelWidth);
+    expect(panel.right, 1000 - kuteAttachedPanelGutter);
+    expect(panel.width, kuteAttachedPanelWidth);
     await _type(tester, 'tesla');
     expect(find.text('Tesla'), findsOneWidget);
-    expect(_twoColumns, findsNothing);
+    expect(_twoColumns, findsOneWidget);
 
     // The on-screen keyboard: the panel ends above it, the field stays.
     tester.view.viewInsets = const FakeViewPadding(bottom: 360);
@@ -518,8 +517,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('Sal\'s answer takes the panel; the bar\'s field rests above '
-      'it with its words', (tester) async {
+  testWidgets('Search submits without opening a conversation', (tester) async {
     await _pump(tester, const Size(1440, 900));
     final rest = tester.getRect(_field);
     final label =
@@ -527,11 +525,10 @@ void main() {
     await tester.tap(_field);
     await tester.pumpAndSettle();
     await _type(tester, 'tesla');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(find.text('An answer.'), findsOneWidget);
-    // The conversation has its own header, close X and composer.
-    expect(_typed, findsNothing);
+    expect(find.text('An answer.'), findsNothing);
+    expect(_typed, findsOneWidget);
     final panel = tester.getRect(_panel);
     expect(panel.top, rest.bottom + kuteAttachedPanelGap);
     expect(panel.center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.01));
@@ -585,22 +582,24 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('MEDIUM (a native 820 window): an anchor changes nothing, '
-      'the centred panel', (tester) async {
-    KuteLayout.debugWeb = false;
-    await _pumpAnchored(tester, const Size(820, 1180));
-    await tester.tap(find.text('Anchored'));
-    await tester.pumpAndSettle();
-    expect(_typed, findsNothing);
-    final panel = tester.getRect(_panel);
-    expect(panel.top, kutePanelTop(const Size(820, 1180)));
-    expect(panel.center.dx, 410);
-    expect(find.byType(AnimatedModalBarrier), findsOneWidget);
-    expect(find.byType(KuteCloseButton), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    await _close(tester);
-  });
+  for (final web in [true, false]) {
+    testWidgets('MEDIUM (820, web = $web): an anchor changes nothing, '
+        'the centred panel', (tester) async {
+      KuteLayout.debugWeb = web;
+      await _pumpAnchored(tester, const Size(820, 1180));
+      await tester.tap(find.text('Anchored'));
+      await tester.pumpAndSettle();
+      expect(_typed, findsNothing);
+      final panel = tester.getRect(_panel);
+      expect(panel.top, kutePanelTop(const Size(820, 1180)));
+      expect(panel.center.dx, 410);
+      expect(find.byType(AnimatedModalBarrier), findsOneWidget);
+      expect(find.byType(KuteCloseButton), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await _close(tester);
+    });
+  }
 
   testWidgets('a phone: an anchor changes nothing, the sheet',
       (tester) async {
@@ -662,7 +661,7 @@ Future<void> _pumpAnchored(WidgetTester tester, Size size) async {
                   source: 'home',
                   anchor: const KuteSearchAnchor(
                       rect: Rect.fromLTWH(100, 13, 300, 38),
-                      label: 'Search or Manage with AI'),
+                      label: 'Search your wallet'),
                 ),
                 child: const Text('Anchored'),
               ),

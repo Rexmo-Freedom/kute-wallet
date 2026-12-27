@@ -43,6 +43,7 @@ import 'package:kute/models/settings_model.dart' show WalletConfig;
 import 'package:kute/providers/shell_wallet_provider.dart'
     show shellVenueOwnerProvider;
 import 'package:kute/screens/home/components/kute_top_nav_bar.dart';
+import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/home/shell_venue_tabs.dart'
     show shellDrawsPredictionsTab, shellDrawsTradingTab, shellShowsUsdTab;
 import 'package:kute/screens/usd/usd_account_screen.dart'
@@ -664,19 +665,19 @@ class _AppShellState extends ConsumerState<AppShell>
             ),
           ),
 
-          // The ONE persistent top nav bar. Reads the shell's current index
-          // for its active tab, routes taps back through [_selectTab] (not
-          // `context.go`) so the branch switches without a remount.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: KuteTopNavBar(
-              activeTab: _kShellTabs[currentIndex],
-              onSelectTab: _selectTab,
-              pagePosition: _page,
+          // The spending overview owns its own header and responsive navigation.
+          if (_kShellTabs[currentIndex] != ActiveNavTab.home ||
+              !ref.watch(walletOverviewEnabled))
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: KuteTopNavBar(
+                activeTab: _kShellTabs[currentIndex],
+                onSelectTab: _selectTab,
+                pagePosition: _page,
+              ),
             ),
-          ),
         ],
       ),
     );

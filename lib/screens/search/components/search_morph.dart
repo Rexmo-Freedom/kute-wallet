@@ -203,14 +203,15 @@ class _MorphBoxState extends State<_MorphBox>
     // Pill-end values (kute_bottom_action_bar.dart, KuteSalPill) and
     // composer-end values (search_composer.dart). "Pill" is the start when
     // opening and the end when closing.
-    const pillRadius = 28.0; // _kDockPillTallHeight / 2
+    final source = widget.opening ? widget.from : widget.to;
+    final iconOnly = source.width <= source.height;
     const pillSprite = 38.0;
     final pillLead = 8.w;
     // The pill is dark in light mode (kute_bar_surface.dart): it leaves
     // and lands dark, its words white, never a white flash on the tap.
     final isLight = Theme.of(context).brightness == Brightness.light;
     final pillLabel = TextStyle(
-      color: isLight ? KuteBarSurface.ink : c.textPrimary,
+      color: isLight ? KuteBarSurface.ink : KuteBarSurface.inkOnWhite,
       fontSize: 15.sp,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.2,
@@ -224,27 +225,19 @@ class _MorphBoxState extends State<_MorphBox>
         context,
         widget.hint,
         KuteSearchComposer.hintWidth(context, composerRect.width));
-    // The line's end: no fill, no corner, no shadow, a uniform hairline
-    // gone to nothing (a rounded box cannot wear a one-sided border, so
-    // the line's own hairline underneath is drawn apart and fades in).
-    final lineDecoration = BoxDecoration(
+    const lineDecoration = BoxDecoration(
       color: Colors.transparent,
       borderRadius: BorderRadius.zero,
-      border: Border.all(color: Colors.transparent, width: 0),
     );
     final hairlineColor = c.border;
     const hairline = KuteSearchComposer.hairline;
-    // The pill's surface (kute_bottom_action_bar.dart): the bar's dark
-    // fill, its light hairline and its soft shadow in light, one step up
-    // in dark.
     final pillDecoration = BoxDecoration(
-      color: isLight ? KuteBarSurface.fill(context) : c.surface,
-      borderRadius: BorderRadius.circular(pillRadius),
-      border: Border.all(
-        color: isLight ? KuteBarSurface.edge : c.borderSubtle,
-        width: isLight ? KuteBarSurface.edgeWidth : 0.5,
-      ),
-      boxShadow: isLight ? [KuteBarSurface.shadow(visible: true)] : null,
+      color: iconOnly
+          ? Colors.transparent
+          : isLight
+              ? KuteBarSurface.fill(context)
+              : KuteBarSurface.whiteFill,
+      borderRadius: KuteBarSurface.radius,
     );
     final opening = widget.opening;
     final rectTween = RectTween(begin: widget.from, end: widget.to);
@@ -265,7 +258,7 @@ class _MorphBoxState extends State<_MorphBox>
             final k = (opening ? t : 1 - t).clamp(0.0, 1.0);
             final rect = rectTween.evaluate(_t) ?? widget.to;
             // The pill's surface becomes the line's: the fill, the corner
-            // and the shadow go, the hairline settles under the line.
+            // fade out as the hairline appears under the line.
             final decoration =
                 BoxDecoration.lerp(pillDecoration, lineDecoration, k) ??
                     lineDecoration;
@@ -322,7 +315,7 @@ class _MorphBoxState extends State<_MorphBox>
                                     child: Stack(
                                       alignment: Alignment.centerLeft,
                                       children: [
-                                        if (labelOpacity > 0)
+                                        if (!iconOnly && labelOpacity > 0)
                                           Opacity(
                                             opacity: labelOpacity,
                                             child: Text(

@@ -144,13 +144,9 @@ void main() {
           (tester) async {
         final probe =
             await _openSearch(tester, product: product, aiEnabled: aiEnabled);
-        // With Sal on, the field names both jobs in the bar's words,
-        // narrowed to the venue; search-only keeps the market hint.
-        final hint = !aiEnabled
-            ? 'Search markets'
-            : product == InvestmentsProduct.trading
-                ? 'Search investments or Manage with AI'
-                : 'Search predictions or Manage with AI';
+        final hint = product == InvestmentsProduct.trading
+            ? 'Search investments'
+            : 'Search predictions';
         expect(
             tester
                 .widget<TextField>(find.byType(TextField))
@@ -161,7 +157,7 @@ void main() {
         expect(find.text('Markets'), findsNothing);
         expect(find.byIcon(Icons.qr_code_scanner_rounded), findsNothing);
         expect(tester.widget<TextField>(find.byType(TextField)).textInputAction,
-            aiEnabled ? TextInputAction.send : TextInputAction.search);
+            TextInputAction.search);
         expect(
             probe.container.read(selectedSearchCategoryProvider),
             product == InvestmentsProduct.trading
@@ -186,29 +182,17 @@ void main() {
         expect(probe.container.read(searchQueryProvider), isEmpty);
         expect(probe.publicQueries, isNot(contains(privateQuery)));
 
-        if (aiEnabled) {
-          // Venue context must not restrict Sal to investment questions.
-          await tester.enterText(
-              find.byType(TextField), 'How do rainbows form?');
-          await tester.testTextInput.receiveAction(TextInputAction.send);
-          await tester.pumpAndSettle();
-          expect(probe.advisorRequests, ['How do rainbows form?']);
-          expect(find.byType(SalChatPanel), findsOneWidget);
-          expect(probe.container.read(searchQueryProvider), isEmpty);
-        } else {
-          await tester.enterText(find.byType(TextField), 'bitcoin');
-          await tester.runAsync(() async {
-            await tester.testTextInput.receiveAction(TextInputAction.search);
-            await Future<void>.delayed(Duration.zero);
-          });
-          await tester.pumpAndSettle();
-          expect(probe.container.read(searchQueryProvider), 'bitcoin');
-          expect(
-              tester.widget<TextField>(find.byType(TextField)).controller!.text,
-              'bitcoin');
-          expect(find.byType(SalChatPanel), findsNothing);
-          expect(probe.advisorRequests, isEmpty);
-        }
+        await tester.enterText(find.byType(TextField), 'bitcoin');
+        await tester.runAsync(() async {
+          await tester.testTextInput.receiveAction(TextInputAction.search);
+          await Future<void>.delayed(Duration.zero);
+        });
+        await tester.pumpAndSettle();
+        expect(probe.container.read(searchQueryProvider), 'bitcoin');
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+            'bitcoin');
+        expect(find.byType(SalChatPanel), findsNothing);
+        expect(probe.advisorRequests, isEmpty);
         probe.navigator.currentState!.pop();
         await tester.pumpAndSettle();
         // The idle Home-style mascot's delayed tagline exits after unmount.
@@ -218,9 +202,13 @@ void main() {
     }
   }
 
-  testWidgets('Home keeps Ask Sal but has no scanner in the search sheet',
+  testWidgets('Explicit Settings help keeps Ask Sal without a scanner',
       (tester) async {
-    final probe = await _openSearch(tester);
+    final probe = await _openSearch(tester,
+        barContext: const KuteBarContext(
+          label: 'Ask Sal about Kute',
+          source: 'settings',
+        ));
     expect(find.byIcon(Icons.qr_code_scanner_rounded), findsNothing);
     expect(find.byTooltip('Scan QR code'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Explain margin');

@@ -60,7 +60,7 @@ typedef DollarsDeskNavSection = ({
 /// to close things like Investing please. We need to be able to close"): a
 /// click on it folds its categories away and a second click brings them
 /// back, a chevron at the row's end saying which; picking another section
-/// opens that one. What is picked does not change by closing.
+/// keeps its categories folded until requested. What is picked does not change by closing.
 class DollarsDeskNav extends StatefulWidget {
   const DollarsDeskNav({
     super.key,
@@ -93,9 +93,9 @@ class DollarsDeskNav extends StatefulWidget {
 }
 
 class _DollarsDeskNavState extends State<DollarsDeskNav> {
-  /// The section folded shut, by its item's key; null, the picked one is
-  /// open.
-  Key? _closed;
+  // Keep the hierarchy short on first entry. The current category stays
+  // selected when the user collapses the section.
+  Key? _expanded;
 
   List<DollarsDeskNavSection> get sections => widget.sections;
   Widget? get categories => widget.categories;
@@ -103,10 +103,10 @@ class _DollarsDeskNavState extends State<DollarsDeskNav> {
 
   void _tap(DollarsDeskNavSection s) {
     if (s.selected && categories != null) {
-      setState(() => _closed = _closed == s.key ? null : s.key);
+      setState(() => _expanded = _expanded == s.key ? null : s.key);
       return;
     }
-    if (_closed != null) setState(() => _closed = null);
+    if (_expanded != null) setState(() => _expanded = null);
     s.onTap();
   }
 
@@ -144,7 +144,7 @@ class _DollarsDeskNavState extends State<DollarsDeskNav> {
                 onTap: () => _tap(s),
                 level: 0,
                 open: s.selected && categories != null
-                    ? _closed != s.key
+                    ? _expanded == s.key
                     : null,
                 leading: switch (DollarsDeskNav._sectionId(s.key)) {
                   final id? => deskNavSectionIcon(id),
@@ -153,9 +153,9 @@ class _DollarsDeskNavState extends State<DollarsDeskNav> {
                 // The open section's categories carry the surface; shut,
                 // the section wears it itself.
                 ancestor:
-                    s.selected && categories != null && _closed != s.key,
+                    s.selected && categories != null && _expanded == s.key,
               ),
-              if (s.selected && categories != null && _closed != s.key)
+              if (s.selected && categories != null && _expanded == s.key)
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 8),
                   child: categories,

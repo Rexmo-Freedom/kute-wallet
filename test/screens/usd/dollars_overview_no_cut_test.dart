@@ -23,6 +23,7 @@ import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show InvestmentsTab, UsdAccountScreen;
 
+import '../../helpers/portfolio_overrides.dart' show NoLivePolyPrices;
 import 'investments_harness.dart';
 
 /// The founder's two, and a third as long.
@@ -62,20 +63,6 @@ List<PolymarketPosition> longPositions() => [
             isResolved: false,
             tokenId: 'tok-long-$i'),
     ];
-
-/// No live prices: the positions' own (the render's too).
-class NoLivePolyPrices extends LivePriceNotifier {
-  @override
-  LivePriceState build() => const LivePriceState(live: false, prices: {});
-  @override
-  void acquire() {}
-  @override
-  void release() {}
-  @override
-  void pause() {}
-  @override
-  void resume() {}
-}
 
 void main() {
   setUp(() {

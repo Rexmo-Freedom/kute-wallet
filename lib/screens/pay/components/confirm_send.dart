@@ -488,14 +488,6 @@ class _SlideToConfirmState extends State<_SlideToConfirm>
                 color: c.accent.withValues(alpha: 0.35),
                 width: 1.2,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: c.accent.withValues(alpha: 0.18),
-                  blurRadius: 18,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Stack(
               children: [
@@ -577,9 +569,7 @@ class _SlideToConfirmState extends State<_SlideToConfirm>
                     ),
                   ),
                 ),
-                // Draggable thumb — solid accent circle with a subtle
-                // outer ring + shadow so it reads as a physical knob
-                // floating above the rail.
+                // A contrasting thumb keeps the drag gesture visible.
                 Positioned(
                   left: _dragX,
                   top: 0,
@@ -612,18 +602,6 @@ class _SlideToConfirmState extends State<_SlideToConfirm>
                         decoration: BoxDecoration(
                           color: c.accent,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                            BoxShadow(
-                              color: c.accent.withValues(alpha: 0.45),
-                              blurRadius: 20,
-                              offset: const Offset(0, 0),
-                            ),
-                          ],
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.25),
                             width: 1.0,

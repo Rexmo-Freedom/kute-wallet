@@ -1,10 +1,8 @@
 // lib/screens/search/unified_search_screen.dart
 //
-// THE SAL SHEET (founder, 31 October 2026: "it must be and look much
-// better"): ONE surface for search AND Sal, opened from the floating pill
-// (kute_shell_bar.dart). Typing shows the live results, send asks Sal (the
-// chat takes over the body once a conversation is active).
-//
+// Wallet search and contextual help share the same sheet. A normal
+// query stays in search on Enter. A dedicated help entry can ask Sal.
+
 // FLAT AND TYPOGRAPHIC (founder, 31 October 2026: the tile idea was "2019
 // fintech"): no cards, no boxed input, no hairlines between rows, no
 // filter pill row. The sheet stands at 96% of the screen with the KEYBOARD
@@ -14,17 +12,9 @@
 // are a 13 sp w600 title 12 over 56 px rows 14 apart, 28 between blocks;
 // titles 16 w500, figures 16 w600 (search_rows.dart). Two variants:
 //
-//   * HOME (the bar on the Bitcoin or Dollars home): while nothing is
-//     typed, first the CONNECT YOUR OWN AI card (founder, 2 November 2026:
-//     the wallet run by the person's own Claude, ChatGPT or Grok; the
-//     big action card with the three marks, not live yet: it opens the
-//     Unavailable sheet; gone once anything is typed), then at most three
-//     blocks: "Recent" (the last things opened from
-//     search, with Clear; only when there are any), "Moving now" (six of
-//     the day's biggest liquid moves in a two-column grid of flat rows;
-//     "See all ›" to Investing's Trending), "Trending predictions" (three
-//     one-line rows with the chance gauge). Typing cross-fades (150 ms)
-//     to the results, Predictions, Investing (with sparklines),
+//   * HOME: recent searches. A venue's search also shows its own
+//     movers or trending events. Only the gift picker mixes both feeds.
+//     Typing switches to results, Predictions, Investing (with sparklines),
 //     Transactions, three per group under All with a "See all" row, and
 //     puts the SCOPE CHIP ("All ⌄") at the end of the composer line: it
 //     opens a short menu of the four scopes (All · Predictions ·
@@ -40,7 +30,7 @@
 //     at the top right): "Pick a gift for Anna", "Pick a gift" with no
 //     contact ([sendPickSheetTitle]), the body on that heading's edge (20,
 //     not the plain sheet's 16). Then the composer with Sal reading
-//     "Search predictions and investments", no Connect your own AI card,
+//     "Search predictions and investments",
 //     the same Recent, Moving now (no "See all": it
 //     would leave the send) and Trending predictions, and the same
 //     results, markets only (Predictions and Investing, no
@@ -109,8 +99,8 @@
 //     neighbours in the bar: the bar's own background covers them on
 //     that stretch of its row ([_AttachedSearchFrame.clear]).
 //   * THE PANEL HANGS UNDER IT, at once on focus, before anything is
-//     typed: Connect your own AI, Recent, Moving now, Trending
-//     predictions, then the results, on the field's left edge (the
+//     typed: recent searches and venue-specific suggestions, then
+//     the results on the field's left edge (the
 //     field's own width when that is wide enough for the two result
 //     columns; its right edge when the left would pass the window),
 //     hugging its content down to the window's bottom, or to just above
@@ -142,8 +132,6 @@ import 'package:kute/screens/shared/components/sheet_detail_row.dart'
     show SheetAnimatedSize;
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/shared/kute_action_cards.dart';
-import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
-    show showCapabilityUnavailableSheet;
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_share_actions.dart'
     show KuteBarPreview, KuteMarketBarAction, KuteMarketBarContext;
@@ -340,8 +328,8 @@ class KuteSearchAnchor {
 /// (default [SearchCategory.all]) so callers can pre-select a section —
 /// e.g. the Predictions screen passes [SearchCategory.predictions].
 ///
-/// Home, Investing and Predictions combine search with Sal: typing filters
-/// results in the initial category and submitting starts a general conversation.
+/// Home, Investing and Predictions search on submission. Sal answers
+/// only when opened explicitly from an informational or support screen.
 /// [searchHint] lets a venue describe its initial market context in the field.
 ///
 /// [source] is the categorical screen the search was opened from
@@ -352,7 +340,6 @@ Future<void> showKuteSearch(
   SearchCategory initialCategory = SearchCategory.all,
   // Results-first open (the pool screens' Search chip): the sheet opens
   // straight into the typeahead surface — no mascot / AI intro.
-  // Submitting can still ask Sal a general question.
   bool searchFirst = false,
   // Domain-scoped open (user decision: the pool screens search ONLY their
   // own markets): the category is fixed, the filter chips are hidden, and
@@ -444,7 +431,7 @@ Future<void> showKuteSearch(
   final composerKey = GlobalKey(debugLabel: 'kute-search-composer');
   final hint = sendPick != null
       ? context.l10n.sendPickSearchHint
-      : searchManageAiHint(context, effectiveCategory);
+      : searchScopeHint(context, effectiveCategory);
   Rect? restRect;
   if (travels) {
     // The way in: from the pill to where the composer will rest, on the
@@ -929,16 +916,13 @@ void endKuteSearchSession(ProviderContainer container) {
   container.read(searchMarketsOnlyProvider.notifier).state = false;
 }
 
-/// The composer's hint with Sal available: the bar's own words, "Search
-/// or Manage with AI", narrowed to the venue the sheet opens on
-/// ("Search predictions or Manage with AI", "Search investments or
-/// manage with AI"). The pill's travel lands on the same words.
-String searchManageAiHint(BuildContext context, SearchCategory category) {
+/// Use the same scoped hint when the search pill expands and at rest.
+String searchScopeHint(BuildContext context, SearchCategory category) {
   final l10n = context.l10n;
   return switch (category) {
-    SearchCategory.predictions => l10n.searchPredictionsOrManageAi,
-    SearchCategory.perpetuals => l10n.searchInvestmentsOrManageAi,
-    SearchCategory.all || SearchCategory.transactions => l10n.searchOrManageAi,
+    SearchCategory.predictions => l10n.searchPredictionsHint,
+    SearchCategory.perpetuals => l10n.searchInvestmentsHint,
+    SearchCategory.all || SearchCategory.transactions => l10n.searchYourWallet,
   };
 }
 
@@ -1058,6 +1042,16 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
   bool get _contextScreen =>
       widget.barContext != null && widget.barContext!.hasRecommendations;
 
+  // Only an explicit help context may submit a question. Enter on a
+  // wallet or market search must never turn that query into a chat.
+  bool get _helpRequested =>
+      widget.sendPick == null &&
+      (widget.initialQuestion?.trim().isNotEmpty == true ||
+          widget.barContext?.advisorContext != null ||
+          widget.barContext?.source == 'settings' ||
+          widget.barContext?.source == 'move' ||
+          widget.barContext?.prompts.isNotEmpty == true);
+
   @override
   void dispose() {
     _initialQuestion?.cancel();
@@ -1100,7 +1094,10 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       // markets in the results get tagged live with a real scoreline even
       // when search was opened from a surface that never connected it.
       // Idempotent: `connect()` does nothing when already connected.
-      if (widget.walletId == null) {
+      final category = ref.read(selectedSearchCategoryProvider);
+      if (widget.walletId == null &&
+          (category == SearchCategory.all ||
+              category == SearchCategory.predictions)) {
         ref.read(sportsLiveProvider.notifier).connect();
       }
       ref.read(searchQueryProvider.notifier).state = value.trim();
@@ -1141,17 +1138,20 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     });
   }
 
-  /// Search results update while typing; submitting asks Sal a general question.
-  /// With AI disabled, submit only publishes a privacy-checked search query.
+  /// Submit a search unless the user explicitly opened help.
   Future<void> _submit() async {
     final q = _controller.text.trim();
     if (q.isEmpty) return;
     HapticFeedback.lightImpact();
-    // Kept in Recent (on the device only).
-    unawaited(SearchRecentStore.record(
-        SearchRecentEntry(kind: SearchRecentKind.query, id: q, label: q)));
+    // Keep transaction searches and help questions out of global recents.
+    if (!_helpRequested &&
+        ref.read(selectedSearchCategoryProvider) != SearchCategory.transactions) {
+      unawaited(SearchRecentStore.record(
+          SearchRecentEntry(kind: SearchRecentKind.query, id: q, label: q)));
+    }
     _focusNode.unfocus();
-    final aiEnabled = ref.read(aiEnabledProvider).valueOrNull ?? true;
+    final aiEnabled =
+        _helpRequested && (ref.read(aiEnabledProvider).valueOrNull ?? true);
     if (!mounted) return;
     // Send mode searches on send too: Sal answers nothing there.
     if (!aiEnabled || widget.sendPick != null) {
@@ -1229,9 +1229,9 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     final hlResults = hlAsync.valueOrNull ?? const [];
     final hlLoading = query.isNotEmpty && hlAsync.isLoading;
 
-    // Master AI kill switch (fail-open while loading). When AI is off the
-    // surface degrades to search-only: no chat, no send-to-Sal.
-    final aiEnabled = ref.watch(aiEnabledProvider).valueOrNull ?? true;
+    // Only explicit help screens offer Sal and only when permitted.
+    final aiEnabled =
+        _helpRequested && (ref.watch(aiEnabledProvider).valueOrNull ?? true);
 
     // Visibility per category filter.
     final showTx = send == null &&
@@ -1497,9 +1497,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       body = SearchEmptyState(text: context.l10n.searchSearching, sad: false);
       bodyKey = 'draft';
     } else {
-      // The search home: Recent, Moving now and the trending predictions,
-      // scoped by the pills (search_rows.dart). On a context screen it is
-      // the screen's preview card and its action rows, sized to them.
+      // Keep suggestions scoped to the current screen.
       body = _SearchHome(
         category: category,
         panel: widget.panel,
@@ -1542,13 +1540,13 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         ? const _PredictionTopicsRow()
         : null;
 
-    final sendLabel = send != null
-        ? context.l10n.searchAction
-        : context.l10n.salSendQuestion;
+    final sendLabel =
+        aiEnabled ? context.l10n.salSendQuestion : context.l10n.searchAction;
     // The panel: typing searches at once (a hardware keyboard), unless a
     // question is already on its way to Sal.
-    final autofocus =
-        widget.panel && (widget.initialQuestion?.trim() ?? '').isEmpty;
+    final autofocus = (widget.panel ||
+            widget.lockCategory && category == SearchCategory.transactions) &&
+        (widget.initialQuestion?.trim() ?? '').isEmpty;
     final attachedFrame =
         widget.attached ? _AttachedSearchFrame.maybeOf(context) : null;
     final Widget composer = attachedFrame != null
@@ -1593,19 +1591,11 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
                 // Send mode's arrow searches (Sal answers nothing there).
                 sendLabel: sendLabel,
                 scope: scope,
-                // With Sal available the field names both jobs, the words
-                // the pill wears; search-only keeps the scoped hint. Send
-                // mode says what the search is for.
                 hint: send != null
                     ? context.l10n.sendPickSearchHint
                     : aiEnabled
-                        ? searchManageAiHint(context, widget.initialCategory)
-                        : (widget.initialCategory ==
-                                    SearchCategory.perpetuals ||
-                                widget.initialCategory ==
-                                    SearchCategory.predictions)
-                            ? context.l10n.searchMarketsHint
-                            : context.l10n.searchYourWallet,
+                        ? context.l10n.salAskQuestionHint
+                        : searchScopeHint(context, category),
               ),
             ),
           );
@@ -2616,29 +2606,8 @@ final _hlLogoRevisionProvider = Provider.autoDispose<int>((ref) {
   return revision.value;
 });
 
-/// The search home (founder, 31 October 2026; flat): the Connect your own
-/// AI card ([_ConnectOwnAiCard]; founder, 2 November 2026), then at most
-/// three blocks on the sheet's surface, 28 apart, each a 13 sp w600 title
-/// 12 over its rows (search_rows.dart), rising in 20 ms apart
-/// (KuteStaggerIn):
-///
-///   1. "Recent" (the last things opened from search, SearchRecentStore;
-///      only when there are any): 56 px rows with the logo or a magnifier,
-///      the name, its ✕; "Clear" at the title's end.
-///   2. "Moving now": six of the day's largest moves among the loaded
-///      liquid Investing markets that have a logo of their own
-///      ([searchMoversWithLogos]), a two-column grid of flat rows (the
-///      ticker, the move); "See all ›" opens Investing on Trending.
-///      While the logos are still unknown, skeleton rows.
-///   3. "Trending predictions": three one-line rows from the loaded
-///      trending feed, the chance gauge and the chance at the right.
-///
-/// No Investing block here (it is a results group) and no prompt chips:
-/// the composer is the way to Sal. On a context screen it is the
-/// surface's own home instead ([KuteBarContext.sheetHome]: over the
-/// category sheet, every category of the venue as the grid's tiles), or
-/// a market page's preview row and its send cards. Never generic arrow
-/// cards: action cards are drawn only with a market's preview.
+/// Recent searches, plus suggestions only for the selected venue.
+/// Explicit send and share contexts keep their own actions and options.
 class _SearchHome extends ConsumerWidget {
   const _SearchHome(
       {required this.category,
@@ -2652,8 +2621,7 @@ class _SearchHome extends ConsumerWidget {
 
   final SearchCategory category;
 
-  /// Send mode's venues (see the file header): no Connect your own AI
-  /// card, no "See all" out of the send, and only the venues whose browse
+  /// Send mode's venues: no "See all" out of the send, and only those whose browse
   /// is open; null: the ordinary home.
   final ({bool predictions, bool investing})? sendVenues;
 
@@ -2668,11 +2636,10 @@ class _SearchHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final send = sendVenues;
-    final showInvesting = (category == SearchCategory.all ||
-            category == SearchCategory.perpetuals) &&
+    final both = send != null && category == SearchCategory.all;
+    final showInvesting = (both || category == SearchCategory.perpetuals) &&
         (send?.investing ?? true);
-    final showPredictions = (category == SearchCategory.all ||
-            category == SearchCategory.predictions) &&
+    final showPredictions = (both || category == SearchCategory.predictions) &&
         (send?.predictions ?? true);
     final gutters = EdgeInsets.fromLTRB(
         kSearchSheetGutter.w, 12.h, kSearchSheetGutter.w, 16.h);
@@ -2714,9 +2681,11 @@ class _SearchHome extends ConsumerWidget {
     // only those with a logo of their own (founder, 11 November 2026: a
     // market with no logo is a thin one). Logos not known yet are
     // settled in the background; the grid chooses again when they are.
-    final universe =
-        ref.watch(hyperliquidBrowseUniverseProvider).valueOrNull ?? const [];
-    ref.watch(_hlLogoRevisionProvider);
+    final universe = showInvesting
+        ? ref.watch(hyperliquidBrowseUniverseProvider).valueOrNull ??
+            const <HlMarket>[]
+        : const <HlMarket>[];
+    if (showInvesting) ref.watch(_hlLogoRevisionProvider);
     final movers =
         showInvesting ? searchMoversWithLogos(searchMoverPool(universe)) : null;
     if (movers != null && movers.pending.isNotEmpty) {
@@ -2760,60 +2729,68 @@ class _SearchHome extends ConsumerWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       shrinkWrap: panel,
       children: [
-        // Under the composer, before anything else; the home (and so the
-        // card) gives way to the results as soon as there is a query.
-        // Never in send mode.
-        if (send == null) ...[
-          const KuteStaggerIn(index: 0, child: _ConnectOwnAiCard()),
-          gap,
-        ],
         ValueListenableBuilder<List<SearchRecentEntry>>(
           valueListenable: SearchRecentStore.entries,
           builder: (context, all, _) {
-            // Send mode: only what can be sent from here.
+            // A wallet-only search must never suggest global market queries.
             final recent = [
               for (final e in all)
                 if (switch (e.kind) {
-                  SearchRecentKind.query => true,
+                  SearchRecentKind.query =>
+                    category != SearchCategory.transactions,
                   SearchRecentKind.prediction => showPredictions,
                   SearchRecentKind.investing => showInvesting,
                 })
                   e,
             ];
-            return recent.isEmpty
-              ? const SizedBox.shrink()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    block(
-                      0,
-                      l10n.searchHomeRecent,
-                      SearchRowList(
-                        key: const ValueKey('search-home-recent'),
-                        children: [
-                          for (final e in recent)
-                            _RecentRow(
-                                entry: e,
-                                onQuery: onRecentQuery,
-                                universe: universe),
-                        ],
-                      ),
-                      trailing: SearchBlockAction(
-                        label: l10n.searchHomeClear,
-                        onTap: () {
-                          // ignore: discarded_futures
-                          SearchRecentStore.clear();
-                        },
-                      ),
-                    ),
-                    if (moving.isNotEmpty ||
-                        movingLoading ||
-                        trending.isNotEmpty ||
-                        trendingLoading)
-                      gap,
-                  ],
-                );
+            if (recent.isEmpty) {
+              if (showInvesting || showPredictions) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                key: const ValueKey('search-home-hint'),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  category == SearchCategory.transactions
+                      ? l10n.transactions
+                      : l10n.searchIdlePrompt,
+                  style: TextStyle(
+                      fontSize: 14.sp, color: context.colors.textSecondary),
+                ),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                block(
+                  0,
+                  l10n.searchHomeRecent,
+                  SearchRowList(
+                    key: const ValueKey('search-home-recent'),
+                    children: [
+                      for (final e in recent)
+                        _RecentRow(
+                            entry: e,
+                            onQuery: onRecentQuery,
+                            universe: universe),
+                    ],
+                  ),
+                  trailing: SearchBlockAction(
+                    label: l10n.searchHomeClear,
+                    onTap: () {
+                      // ignore: discarded_futures
+                      SearchRecentStore.clear();
+                    },
+                  ),
+                ),
+                if (moving.isNotEmpty ||
+                    movingLoading ||
+                    trending.isNotEmpty ||
+                    trendingLoading)
+                  gap,
+              ],
+            );
           },
         ),
         if (moving.isNotEmpty || movingLoading) ...[
@@ -2895,121 +2872,6 @@ class _SearchHome extends ConsumerWidget {
     final router = GoRouter.maybeOf(context);
     Navigator.of(context).maybePop();
     router?.go('/hyperliquid');
-  }
-}
-
-/// The marks on the Connect your own AI card, in order: Claude, ChatGPT,
-/// Grok (the official marks, from Simple Icons and Lobe Icons; lib/assets/ai).
-const List<String> kConnectOwnAiLogos = [
-  'lib/assets/ai/claude.svg',
-  'lib/assets/ai/chatgpt.svg',
-  'lib/assets/ai/grok.svg',
-];
-
-/// CONNECT YOUR OWN AI (founder, 2 November 2026: "the option to connect
-/// the wallet with your own local AI ... shown as a bigger card ... on the
-/// search sheet", then "must be smaller"): one short full-width band on the
-/// big cards' soft card ([KuteActionCard.surfaceOf]), a smaller radius
-/// (16), 12 padding: "Connect your own AI" (15, w600)
-/// with the Claude, ChatGPT and Grok marks in overlapping white discs of
-/// [_disc] at its end, and "Let Claude, ChatGPT or Grok manage your
-/// wallet" (13, textSecondary) across the band's whole width under them,
-/// one line in English (two at most). Not live yet: a tap opens the
-/// shared Unavailable sheet (the Dollars row's old Manage with AI did the
-/// same) and counts as a search tap (`connect_own_ai`).
-class _ConnectOwnAiCard extends ConsumerWidget {
-  const _ConnectOwnAiCard();
-
-  static const double _disc = 28;
-
-  /// How far each disc steps right of the one before it.
-  static const double _step = 20;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final l10n = context.l10n;
-    final count = kConnectOwnAiLogos.length;
-    final logos = SizedBox(
-      key: const ValueKey('search-home-connect-ai-logos'),
-      width: _disc + _step * (count - 1),
-      height: _disc,
-      child: Stack(
-        children: [
-          for (var i = 0; i < count; i++)
-            Positioned(
-              left: _step * i,
-              top: 0,
-              child: Container(
-                width: _disc,
-                height: _disc,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  // White in both modes: the marks keep their own ink.
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.border, width: 1),
-                ),
-                child: SvgPicture.asset(kConnectOwnAiLogos[i],
-                    width: 16, height: 16),
-              ),
-            ),
-        ],
-      ),
-    );
-    final band = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: KuteActionCard.surfaceOf(context)
-          .copyWith(borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.connectOwnAiTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      KuteActionCard.titleStyle(c).copyWith(fontSize: 15.sp),
-                ),
-              ),
-              const SizedBox(width: 12),
-              logos,
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            l10n.connectOwnAiSubtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: KuteActionCard.subtitleStyle(c),
-          ),
-        ],
-      ),
-    );
-    return Semantics(
-      key: const ValueKey('search-home-connect-ai'),
-      button: true,
-      label: '${l10n.connectOwnAiTitle}, ${l10n.connectOwnAiSubtitle}',
-      excludeSemantics: true,
-      child: KutePressable(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            _trackSearchResultTap(ref, 'connect_own_ai');
-            unawaited(showCapabilityUnavailableSheet(
-              context,
-              message: l10n.capabilityUnavailable,
-              surface: 'connect_own_ai',
-            ));
-          },
-          child: band,
-        ),
-      ),
-    );
   }
 }
 

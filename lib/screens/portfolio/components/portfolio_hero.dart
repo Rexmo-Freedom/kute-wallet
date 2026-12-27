@@ -354,6 +354,7 @@ class _HeroFigure extends ConsumerWidget {
                     icon: Icons.close_rounded,
                     selected: true,
                     link: true,
+                    flat: true,
                     size: KutePillSize.compact,
                     onTap: () => portfolioPickPnlVenue(ref, null),
                   ),

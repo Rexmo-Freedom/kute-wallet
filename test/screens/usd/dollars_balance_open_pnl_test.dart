@@ -37,21 +37,9 @@ import 'package:kute/theme/app_theme.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show InvestmentsTab, UsdAccountScreen;
 
-import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
+import '../../helpers/portfolio_overrides.dart'
+    show NoLivePolyPrices, PortfolioTestTrading;
 import 'investments_harness.dart';
-
-class _NoLive extends LivePriceNotifier {
-  @override
-  LivePriceState build() => const LivePriceState(live: false, prices: {});
-  @override
-  void acquire() {}
-  @override
-  void release() {}
-  @override
-  void pause() {}
-  @override
-  void resume() {}
-}
 
 /// An open prediction: [size] shares bought at [avg] (0: its cost not
 /// known yet), now at [now].
@@ -89,7 +77,7 @@ const _perp = HlPerpPosition(
 List<Override> _held(List<PolymarketPosition> predictions,
         {List<HlPerpPosition> perps = const []}) =>
     [
-      livePriceProvider.overrideWith(_NoLive.new),
+      livePriceProvider.overrideWith(NoLivePolyPrices.new),
       polymarketActivePositionsProvider.overrideWith((_) => predictions),
       if (perps.isNotEmpty)
         hyperliquidTradingProvider.overrideWith(() => PortfolioTestTrading(

@@ -16,6 +16,7 @@ import 'package:kute/providers/hyperliquid_trading_provider.dart';
 import 'package:kute/providers/open_pnl_history_provider.dart';
 import 'package:kute/providers/placing_polymarket_bet_provider.dart';
 import 'package:kute/providers/polymarket_combos_provider.dart';
+import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/providers/polymarket_open_orders_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart';
 import 'package:kute/providers/portfolio_performance_provider.dart';
@@ -33,6 +34,23 @@ import 'package:money2/money2.dart';
 import 'package:polybrainz_polymarket/polybrainz_polymarket.dart' show Order;
 
 import 'fake_swap_orders.dart';
+
+/// Keep prices from the supplied positions. Both the venue subscription
+/// and individual position cards can otherwise start a real connection.
+class NoLivePolyPrices extends LivePriceNotifier {
+  @override
+  LivePriceState build() => const LivePriceState(live: false, prices: {});
+  @override
+  void acquire() {}
+  @override
+  void addTokens(List<String> tokenIds, {bool pin = true}) {}
+  @override
+  void release() {}
+  @override
+  void pause() {}
+  @override
+  void resume() {}
+}
 
 class PortfolioTestTrading extends HyperliquidTradingNotifier {
   PortfolioTestTrading([this.initial = const HyperliquidTradingState()]);

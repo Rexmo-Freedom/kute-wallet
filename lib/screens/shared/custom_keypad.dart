@@ -29,13 +29,8 @@ class CustomKeypad extends StatelessWidget {
   /// own the whole screen and keep the full size.
   final bool compact;
 
-  /// Draws the digit keys in the app's own chip chrome: the 12r action
-  /// radius, a hairline border and, in light mode, the soft lift every
-  /// other neutral control has. Off by default so the surfaces inside
-  /// the wallet keep exactly what they have today.
-  ///
-  /// Without it the pad is the only surface-filled control in the app
-  /// with no border and a 24r corner, when nothing else is 24.
+  /// PIN screens can opt into outlined keys. Amount entry leaves the
+  /// number pad on the page itself and highlights only the pressed key.
   final bool chromed;
 
   /// Web only: a hardware keyboard's digits and Backspace press the keys
@@ -281,7 +276,7 @@ class _BouncingKeyState extends State<_BouncingKey>
     );
 
     _color = ColorTween(
-      begin: widget.isSecondary ? Colors.transparent : widget.surfaceColor,
+      begin: widget.chromed && !widget.isSecondary ? widget.surfaceColor : Colors.transparent,
       end: widget.isSecondary ? widget.surfaceColor : widget.activeColor,
     ).animate(_controller);
   }
@@ -291,9 +286,10 @@ class _BouncingKeyState extends State<_BouncingKey>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.surfaceColor != widget.surfaceColor ||
         oldWidget.activeColor != widget.activeColor ||
-        oldWidget.isSecondary != widget.isSecondary) {
+        oldWidget.isSecondary != widget.isSecondary ||
+        oldWidget.chromed != widget.chromed) {
       _color = ColorTween(
-        begin: widget.isSecondary ? Colors.transparent : widget.surfaceColor,
+        begin: widget.chromed && !widget.isSecondary ? widget.surfaceColor : Colors.transparent,
         end: widget.isSecondary ? widget.surfaceColor : widget.activeColor,
       ).animate(_controller);
     }
@@ -325,8 +321,6 @@ class _BouncingKeyState extends State<_BouncingKey>
   Widget build(BuildContext context) {
     final c = context.colors;
     final isLight = !context.isDark;
-    // The digits read as ten solid keys; the biometric and backspace
-    // keys stay quiet until pressed, which is what a phone keypad does.
     final chrome = widget.chromed && !widget.isSecondary;
     return GestureDetector(
       onTapDown: _onTapDown,
@@ -340,23 +334,12 @@ class _BouncingKeyState extends State<_BouncingKey>
             height: widget.height,
             decoration: BoxDecoration(
               color: _color.value,
-              borderRadius: widget.chromed
-                  ? AppRadius.buttonBorder
-                  : BorderRadius.circular(24.r),
+              borderRadius: AppRadius.buttonBorder,
               border: chrome
                   ? Border.all(
                       color: isLight ? c.border : c.borderSubtle,
                       width: isLight ? 1.0 : 0.5,
                     )
-                  : null,
-              boxShadow: chrome && isLight
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
                   : null,
             ),
             alignment: Alignment.center,

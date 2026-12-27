@@ -1,7 +1,7 @@
 // The dock's square button is search on every surface (owner decision: each job
 // has one home; accounts open from the wallet's name at the top). While Sal is
 // available the glyph is a magnifying glass whose lens is Sal's face, his ears
-// over the rim ("Search or Manage with AI"); with AI off it is the plain
+// over the rim ("Search your wallet"); with AI off it is the plain
 // magnifier at the same visual size. Never a plus, and a tap opens the unified
 // search sheet scoped to the host.
 
@@ -20,8 +20,6 @@ import 'package:kute/providers/polymarket_sports_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/trade_notifications_provider.dart';
 import 'package:kute/providers/unified_search_provider.dart';
-import 'package:kute/screens/home/components/deposit_sheet.dart'
-    show DepositSheet;
 import 'package:kute/screens/home/components/kute_bottom_action_bar.dart';
 import 'package:kute/screens/home/home.dart' show HomeDock;
 import 'package:kute/screens/portfolio/open_investments_screen.dart'
@@ -31,8 +29,6 @@ import 'package:kute/screens/scanner/scanner_sheet.dart' show ScannerSheet;
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/bitcoin_wallet_actions.dart'
     show bitcoinHomeDockActions, bitcoinWalletDockActions;
-import 'package:kute/screens/shared/capability_unavailable_sheet.dart'
-    show CapabilityUnavailableSheet;
 import 'package:kute/screens/shared/kute_dog_scenes.dart';
 import 'package:kute/screens/shared/money_movement_sheet.dart'
     show
@@ -171,8 +167,8 @@ void main() {
     expect(find.byType(KuteDogMagnifier), findsOneWidget);
     expect(find.byIcon(Icons.search_rounded), findsNothing);
     expect(find.byIcon(Icons.add_rounded), findsNothing);
-    expect(find.byTooltip('Search or Manage with AI'), findsOneWidget);
-    expect(find.bySemanticsLabel('Search or Manage with AI'), findsOneWidget);
+    expect(find.byTooltip('Search your wallet'), findsOneWidget);
+    expect(find.bySemanticsLabel('Search your wallet'), findsOneWidget);
     // The glyph's square fills most of the 54 button, inside it with a
     // small margin, the glass in the theme's foreground like the other
     // dock icons.
@@ -224,7 +220,7 @@ void main() {
     // The same visual size as Sal's glass (its lens about 18 across).
     expect(tester.widget<Icon>(find.byIcon(Icons.search_rounded)).size, 34);
     expect(find.byTooltip('Search'), findsOneWidget);
-    expect(find.byTooltip('Search or Manage with AI'), findsNothing);
+    expect(find.byTooltip('Search your wallet'), findsNothing);
     expect(find.bySemanticsLabel('Search'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.search_rounded));
     expect(opened, 1);
@@ -334,9 +330,7 @@ void main() {
   });
 
   testWidgets(
-      'the Investments money verbs are one compact row, Buy dollars, '
-      'Move, Receive and Send, and the dock is search alone; Receive '
-      'opens the Dollars receive screen, Buy dollars its own opener',
+      'Send, Receive and Convert are live, and Receive opens the Dollars sheet',
       (tester) async {
     final events = <(String, Map<String, Object>?)>[];
     TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
@@ -344,9 +338,6 @@ void main() {
     var receiveOpened = 0;
     UsdAccountActionBar.debugReceiveOpener = (_) => receiveOpened++;
     addTearDown(() => UsdAccountActionBar.debugReceiveOpener = null);
-    var buyOpened = 0;
-    UsdAccountActionBar.debugBuyDollarsOpener = (_) => buyOpened++;
-    addTearDown(() => UsdAccountActionBar.debugBuyDollarsOpener = null);
     await _pump(
         tester,
         const Column(mainAxisSize: MainAxisSize.min, children: [
@@ -363,28 +354,16 @@ void main() {
     expect(find.byKey(const ValueKey('dock-search-pill')), findsNothing);
     expect(find.byKey(const ValueKey('dock-bar-room')), findsOneWidget);
     expect(find.byType(KuteDogMagnifier), findsNothing);
-    // The row: Buy dollars first, then Move, then Receive and Send with
-    // the Bitcoin dock's arrows and action keys (founder, 2 November 2026:
-    // "Send and Receive, not Add and Send"; "Buy dollars" in place of
-    // Manage with AI; 4 November 2026: the Portfolio is no longer a top
-    // button, the Activity pill's bar opens it; 7 November 2026: Swap, in
-    // the Bitcoin row's Scan column; 25 November 2026: "make sure swap
-    // button in dollars is called move").
     final actions = UsdAccountActionBar.moneyActions(
         tester.element(find.byType(UsdAccountActionRow)));
-    expect(actions.map((a) => a.label),
-        ['Buy dollars', 'Move', 'Receive', 'Send']);
-    expect(actions.map((a) => a.trackingId),
-        ['buy_dollars', 'swap', 'receive', 'send']);
+    expect(actions.map((a) => a.label), ['Send', 'Receive', 'Convert']);
+    expect(actions.map((a) => a.trackingId), ['send', 'receive', 'swap']);
     expect(actions.map((a) => a.icon), [
-      Icons.attach_money_rounded,
-      Icons.swap_horiz_rounded,
+      Icons.north_east_rounded,
       Icons.south_west_rounded,
-      Icons.north_east_rounded
+      Icons.swap_horiz_rounded,
     ]);
-    // Buy dollars first and solid (founder, 2 November 2026), the rest
-    // outlined.
-    expect(actions.map((a) => a.solid), [true, false, false, false]);
+    expect(find.text('Buy dollars'), findsNothing);
     expect(find.text('Portfolio'), findsNothing);
     expect(actions.map((a) => a.onTap), everyElement(isNotNull));
     expect(find.text('Receive'), findsOneWidget);
@@ -401,56 +380,19 @@ void main() {
         {'action': 'receive', 'source': 'usd'});
     expect(TrackingService.takeEntrySource('usd_receive'), 'usd_dock');
 
-    // Buy dollars: its own action key; no Move sheet behind it any more,
-    // so it leaves no Move entry source.
-    events.clear();
-    await tester.tap(find.text('Buy dollars'));
-    await tester.pump();
-    expect(buyOpened, 1);
-    expect(events.where((e) => e.$1 == 'quick_action_tapped').single.$2,
-        {'action': 'buy_dollars', 'source': 'usd'});
-    expect(TrackingService.takeEntrySource('move'), 'unknown');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-      'Buy dollars is not available yet: the shared Unavailable sheet with '
-      'its generic sentence, never the Move sheet (founder, 6 November '
-      '2026)', (tester) async {
+  testWidgets('Convert keeps the pinned Bitcoin to Dollars route',
+      (tester) async {
     final events = <(String, Map<String, Object>?)>[];
     TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
     addTearDown(() => TrackingService.debugTrackObserver = null);
     await _pump(tester, const UsdAccountActionRow());
-    await tester.tap(find.text('Buy dollars'));
-    await tester.pumpAndSettle();
-    final l10n =
-        AppLocalizations.of(tester.element(find.byType(UsdAccountActionRow)));
-    expect(find.byType(CapabilityUnavailableSheet), findsOneWidget);
-    final sheet = tester.widget<CapabilityUnavailableSheet>(
-        find.byType(CapabilityUnavailableSheet));
-    expect(sheet.message, l10n.capabilityUnavailable);
-    expect(sheet.regionRestricted, isFalse);
-    expect(find.text(l10n.gateUnavailableTitle), findsOneWidget);
-    expect(find.text(l10n.capabilityUnavailable), findsOneWidget);
-    expect(find.byType(DepositSheet), findsNothing);
-    expect(events.where((e) => e.$1 == 'quick_action_tapped').single.$2,
-        {'action': 'buy_dollars', 'source': 'usd'});
-    expect(TrackingService.takeEntrySource('move'), 'unknown');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-      'Move (founder, 7 November 2026: "a move button ... Only on dollars"; '
-      'Move since 25 November 2026): the Move sheet on Bitcoin → Dollars, pinned to the two accounts, '
-      'under its own entry source', (tester) async {
-    final events = <(String, Map<String, Object>?)>[];
-    TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
-    addTearDown(() => TrackingService.debugTrackObserver = null);
     final opened = <MoneyMovementRequest>[];
     debugMoneyMovementSheetOpener = (_, request) => opened.add(request);
     addTearDown(() => debugMoneyMovementSheetOpener = null);
-    await _pump(tester, const UsdAccountActionRow());
-    await tester.tap(find.text('Move'));
+    await tester.tap(find.text('Convert'));
     await tester.pump();
     final request = opened.single;
     expect(request.route,
@@ -499,9 +441,9 @@ void main() {
 
       // Move stays on the Dollars home alone, in the column Scan takes here.
       final dollars = UsdAccountActionBar.moneyActions(
-          tester.element(find.byType(KuteCompactActions)))[1];
+          tester.element(find.byType(KuteCompactActions))).last;
       expect(dollars.trackingId, 'swap');
-      expect(dollars.label, 'Move');
+      expect(dollars.label, 'Convert');
       expect(tester.takeException(), isNull);
     });
 
@@ -670,8 +612,7 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    testWidgets('a solid Portfolio wears the primary CTA fill, Withdraw '
-        'keeps the neutral chrome (${dark ? 'dark' : 'light'})',
+    testWidgets('flat dock actions retain contrast and full hit areas (${dark ? 'dark' : 'light'})',
         (tester) async {
       await _pump(
           tester,
@@ -694,34 +635,23 @@ void main() {
           ),
           dark: dark);
       final context = tester.element(find.text('Portfolio'));
-      Container box(String label) => tester.widget<Container>(find
-          .ancestor(of: find.text(label), matching: find.byType(Container))
-          .last);
-      BoxDecoration fill(String label) =>
-          box(label).decoration! as BoxDecoration;
-      // Portfolio: near-black with white in light, white with near-black
-      // in dark, no border, no shadow.
-      expect(fill('Portfolio').color, context.ctaFill);
-      expect(fill('Portfolio').color,
-          dark ? AppColors.ctaFillDark : context.colors.textPrimary);
-      expect(fill('Portfolio').border, isNull);
-      expect(fill('Portfolio').boxShadow, isNull);
-      expect(fill('Portfolio').borderRadius, AppRadius.buttonBorder);
-      expect(tester.widget<Text>(find.text('Portfolio')).style!.color,
-          context.ctaOnColor);
-      expect(tester.widget<Icon>(find.byIcon(Icons.pie_chart_rounded)).color,
-          context.ctaOnColor);
-      // Withdraw: unchanged neutral chrome.
-      expect(fill('Withdraw').color,
-          dark ? context.colors.surface : Colors.white);
-      expect(fill('Withdraw').border, isNotNull);
-      expect(tester.widget<Text>(find.text('Withdraw')).style!.color,
-          context.colors.textPrimary);
-      expect(tester.widget<Icon>(find.byIcon(Icons.north_east_rounded)).color,
-          context.colors.textPrimary);
-      // Same size either way.
-      expect(tester.getSize(find.byWidget(box('Portfolio'))).height,
-          tester.getSize(find.byWidget(box('Withdraw'))).height);
+      for (final (label, icon, weight) in [
+        ('Portfolio', Icons.pie_chart_rounded, FontWeight.w600),
+        ('Withdraw', Icons.north_east_rounded, FontWeight.w500),
+      ]) {
+        final words = find.text(label);
+        final style = tester.widget<Text>(words).style!;
+        expect(style.color, context.colors.textPrimary);
+        expect(style.fontWeight, weight);
+        expect(tester.widget<Icon>(find.byIcon(icon)).color,
+            context.colors.textPrimary);
+        final hit =
+            find.ancestor(of: words, matching: find.byType(InkWell)).first;
+        expect(tester.getSize(hit).height, 54);
+        final surface =
+            find.ancestor(of: hit, matching: find.byType(Material)).first;
+        expect(tester.widget<Material>(surface).color, Colors.transparent);
+      }
     });
   }
 
@@ -777,7 +707,7 @@ void main() {
     expect(investing.initialCategory, SearchCategory.perpetuals);
     expect(
         tester.widget<TextField>(find.byType(TextField)).decoration!.hintText,
-        'Search investments or Manage with AI');
+        'Search investments');
     expect(tester.takeException(), isNull);
   });
 }

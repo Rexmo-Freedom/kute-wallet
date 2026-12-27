@@ -24,9 +24,7 @@
 // its last frame and calls [onComplete] once. [SalSprite.sequence] plays
 // a one-shot and then a loop (body_sit_down → body_sit). Under Reduce
 // Motion frame 0 is all there is; while an ancestor TickerMode is off the
-// ticker is muted; unmounted, it stops. On a dark background a body clip
-// gets a 6% white radial glow behind it, so the render's contact shadow
-// does not float (the renders are lit for light).
+// ticker is muted; unmounted, it stops.
 //
 // ONE CONTINUOUS PERFORMANCE (founder, 31 October 2026: "the animation
 // should loop, not stop and load a new one"). A clip change is never a
@@ -993,7 +991,7 @@ class _SalSpriteState extends State<SalSprite>
         return;
       }
       _arrive(name, c);
-      // A cell where there was nothing (or a glow to add): rebuild.
+      // A cell where there was nothing: rebuild.
       setState(() {});
     }));
   }
@@ -1205,43 +1203,12 @@ class _SalSpriteState extends State<SalSprite>
           ? widget.fallback
           : SizedBox(width: widget.size, height: widget.size);
     }
-    final dark = MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark ||
-        _isDarkTheme(context);
-    final paint = RepaintBoundary(
+    return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
         painter: _SalSpritePainter(_paint),
       ),
     );
-    if (!clip.body || !dark) return paint;
-    // The glow under a body on a dark ground.
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        IgnorePointer(
-          child: Container(
-            width: widget.size,
-            height: widget.size,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [Color(0x0FFFFFFF), Color(0x00FFFFFF)],
-                stops: [0.0, 1.0],
-              ),
-            ),
-          ),
-        ),
-        paint,
-      ],
-    );
-  }
-
-  /// The theme's darkness, read without a dependency on the app theme
-  /// package (this file is a widget leaf).
-  static bool _isDarkTheme(BuildContext context) {
-    final ink = DefaultTextStyle.of(context).style.color;
-    if (ink == null) return false;
-    return ink.computeLuminance() > 0.5;
   }
 }
 

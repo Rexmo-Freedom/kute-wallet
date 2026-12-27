@@ -5,7 +5,7 @@
 // MaterialApp builder's Stack, app_widget.dart), so it sits over pushed
 // pages, modal barriers and sheets. It shows the topmost [KuteBarContext]
 // on the stack while that context's route is current, else the default
-// ("Search or Manage with AI") over any page or sheet pushed over the tabs
+// ("Search your wallet") over any page or sheet pushed over the tabs
 // ([KuteBarRouteObserver.over]); with nothing over them (Home, Dollars
 // draw their own pill in their dock) it is away. A hidden context or the
 // keyboard slides it down ([KuteMotion.sheetOut]); it springs back when
@@ -22,7 +22,7 @@
 // MOVEMENT ON A MARKET PAGE (founder: "some kind of movement around the
 // screen of this Share with your friends"):
 //
-//   * scrolling down, the pill folds into Sal alone, a 52 circle docked
+//   * scrolling down, the pill folds into Sal alone, a 52 px target docked
 //     at the bottom right ([KuteSalPill.collapsed]: the text slides out,
 //     the width follows on the chip spring), so the content and the
 //     buttons are clear; when the scroll has been still for
@@ -37,19 +37,19 @@
 // friend on the top right in Hyperliquid and Predictions. It must be a
 // floating button"; kute_bar_trade_row.dart): on a market page the bar is
 // the page's trade buttons, Invest | Short or Yes | No, as floating pills
-// with the round Sal button at the row's end. An open position's Close
-// or Sell primary carries the same round button at its right, and so does
+// with the Sal button at the row's end. An open position's Close
+// or Sell primary carries the same button at its right, and so does
 // a slip's Place (THIS prediction to a friend, screens/share/slip_share
 // .dart). The row never folds. A page with no trade pair (an event, a
 // game) has the Sal pill, "Send to a friend", which folds into that same
-// circle while the page scrolls (above). No page draws a header button
+// target while the page scrolls (above). No page draws a header button
 // any more.
 //
 // STRAIGHT INTO THE SEND (founder, 5 November 2026: "the other shares are
 // just sharing the market, no picker"; "so we can take the user straight
 // into that"): a context with its own action
 // ([KuteBarContext.directAction], a market page's: the market send
-// sheet) runs it on a tap of the pill or the round button; no Sal sheet
+// sheet) runs it on a tap of the pill or the icon button; no Sal sheet
 // in between. Only a context without one opens the Sal sheet.
 //
 // THE PILL BECOMES THE COMPOSER (founder, 31 October 2026;
@@ -66,13 +66,8 @@
 // ([_searchCovered]; founder, 6 November 2026: "Predictions on search
 // have no buy button on the bet slip").
 //
-// DARK IN LIGHT MODE, IN EVERY STATE (founder, 7 November 2026: "shoudn
-// tthe button be black idk"; kute_bar_surface.dart): the pill, one line or
-// two, the folded circle, the round share button, the primary button
-// enabled, busy or disabled and a trade row's neutral pill all wear the
-// primary's near-black fill with white words, a light hairline and a soft
-// shadow, so a cross-fade between them never shows white; only a coloured
-// button keeps its own colours. Dark mode keeps its white pill.
+// Floating actions use a contrasting fill over scrolling pages. Folded
+// Sal and secondary actions stay unboxed. Trade colors are unchanged.
 //
 // Reduce Motion: the full pill, still, above the action row; it still
 // slides in and out with the keyboard and the Sal sheet, at once, and the
@@ -130,6 +125,15 @@ const Duration kBarScrollIdle = Duration(milliseconds: 600);
 /// above it (see the file header).
 const double kBarKeyboardGap = 12;
 
+// Older entry points pass a generic AI label even when they only search.
+// Payment reviews instead open the dedicated help context.
+String _pillLabel(BuildContext context, KuteBarContext ctx) {
+  if (ctx.source == 'send_review') return context.l10n.barAskSalSub;
+  return ctx.label == context.l10n.searchOrManageAi
+      ? context.l10n.searchYourWallet
+      : ctx.label;
+}
+
 class KuteShellBar extends ConsumerStatefulWidget {
   const KuteShellBar({super.key});
 
@@ -152,7 +156,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
   /// Whether the last build showed a market page's context.
   bool _market = false;
 
-  /// Folded to the circle (a market page scrolling down).
+  /// Folded to the icon (a market page scrolling down).
   bool _collapsed = false;
   Timer? _idle;
 
@@ -384,7 +388,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
         : stackTop != null && stackTop.current
         ? stackTop
         : over || kuteShellMounted.value
-            ? KuteBarContext(label: context.l10n.searchOrManageAi)
+            ? KuteBarContext(label: context.l10n.searchYourWallet)
             : null;
     // While the pill has become the Sal sheet's composer the bar holds
     // its place as it was: the sheet's keyboard, the hidden contexts the
@@ -392,7 +396,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // is transparent; its return lands where it rests).
     // A context placed in the page's header (KuteBarPlacement.header)
     // keeps the pill away: the Investing position's market context, whose
-    // control is the round Sal button beside Close position.
+    // control is the Sal button beside Close position.
     // Only while the sheet is on top: covered, the bar is the covering
     // page's; back on top, it holds what it showed when it became the
     // composer, so the way back lands on it.
@@ -429,10 +433,10 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
         paneNow != null &&
         paneNow.topSearch &&
         (paneNow.route == null || KuteBarRouteObserver.onTop(paneNow.route!));
-    // THE WEB'S WIDE AND MEDIUM LAYOUTS HAVE NO DEFAULT PILL (founder,
+    // EXPANDED WEB HAS NO DEFAULT PILL (founder,
     // 27 November 2026, on Add account: "this button also has no
     // business being here"): the search lives in the top bar there, so
-    // the search / Manage with AI pill (in any tab's wording) is never
+    // the search pill (in any tab's wording) is never
     // shown on any page; a context with its own action (a primary, a
     // trade row, a page's direct action) still is. "/" and Cmd/Ctrl+K
     // still open the search ([_webSearch]).
@@ -482,7 +486,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // A primary action busy: the button's own Sal waits (sal_moments.dart),
     // so no `think` reaction is asked for on top of it.
     // The pill, or the primary button, cross-fading on the settle; the
-    // folded circle keeps to the right.
+    // folded icon keeps to the right.
     final Widget switcher = AnimatedSwitcher(
       duration: reduce ? Duration.zero : KuteMotion.settleDuration,
       switchInCurve: KuteMotion.settle,
@@ -492,7 +496,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
         children: [..._outgoingOnce(previous), if (current != null) current],
       ),
       child: ctx.isTrade
-          // A market page's trade pills and the round Sal button.
+          // A market page's trade pills and the Sal button.
           ? KuteBarTradeRow(
               key: const ValueKey('kute-bar-trade-row'),
               barContext: ctx,
@@ -530,7 +534,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
               : Builder(
                   key: const ValueKey('kute-bar-pill'),
                   builder: (pillContext) => KuteSalPill(
-                    label: ctx.label,
+                    label: _pillLabel(context, ctx),
                     sublabel: ctx.sublabel,
                     clip: ctx.clip,
                     aiEnabled: aiEnabled,
@@ -706,7 +710,7 @@ Future<void> openKuteBarSheet(
     if (rect != null) {
       morph = KuteSearchMorphSource(
         rect: rect,
-        label: ctx.label,
+        label: _pillLabel(navContext, ctx),
         // Where the control rests when the sheet closes (the pill may
         // have folded or moved meanwhile).
         rectNow: () => source.mounted
@@ -737,7 +741,7 @@ Future<void> openKuteBarSheet(
 /// 2026; see KuteBarContext.primary). The button is only as wide as what
 /// it says, like the search pill: Sal's 28 px face, the label and the
 /// padding, at least [minWidth] and at most the screen less its 16 px
-/// gutters, centred, [height] tall, fully rounded. It morphs from the
+/// gutters, centred, [height] tall. It morphs from the
 /// search pill and between its states with the Dollars strip's motion
 /// (kute_pill_tabs.dart): the width springs on [KuteMotion.chip] (the
 /// button's own words' room, which the shell bar's [KuteMorphSize]
@@ -748,9 +752,7 @@ Future<void> openKuteBarSheet(
 /// changes its words with the same pieces (kute_morph_label.dart). At once
 /// under Reduce Motion.
 ///
-/// THREE STATES, ON THE ONE DARK FILL IN LIGHT MODE (founder, 7 November
-/// 2026; kute_bar_surface.dart: the fill, its light hairline and its soft
-/// shadow in every state):
+/// Three states share the same contrasting fill in light mode.
 ///   * DISABLED says the step to take ([KuteBarContext.disabledLabel]:
 ///     "Enter an amount", "Add who to send to"): in light mode on the dark
 ///     fill in the quieter disabled ink (white at 60%, still AA), Sal
@@ -787,11 +789,10 @@ class KuteBarPrimaryButton extends StatefulWidget {
   /// [barContext]'s own handler.
   final VoidCallback? onPrimaryTap;
 
-  /// The button's height, its narrowest width, and the pill radius that
-  /// follows from the height.
+  /// Shared measurements for the primary and secondary actions.
   static const double height = 52;
   static const double minWidth = 160;
-  static final BorderRadius radius = BorderRadius.circular(height / 2);
+  static const BorderRadius radius = KuteBarSurface.radius;
 
   /// Sal's face and the padding before it and after the label.
   static const double salSize = 28;
@@ -854,8 +855,7 @@ class KuteBarPrimaryButton extends StatefulWidget {
 
 /// A SECOND OPTION PAIRED WITH THE BAR (founder, 1 November 2026: the
 /// Log in screen's "Use Face ID" over "Use your 12 words"): the
-/// bar's own shape and height in the light pill look (white, surface in
-/// dark; a hairline; textPrimary words at w600), its [leading] glyph or,
+/// bar's height and type, without the fill, its [leading] glyph or,
 /// while [busy], a small spinner in its place; [width] wide (the page
 /// gives it and the bar the wider of their two widths:
 /// [KuteBarPrimaryButton.widthFor], [widthFor]), centred by the page. The
@@ -906,7 +906,6 @@ class KuteBarSecondaryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
     final enabled = onTap != null && !busy;
     return Semantics(
       button: true,
@@ -932,13 +931,6 @@ class KuteBarSecondaryPill extends StatelessWidget {
                   ? KuteBarPrimaryButton.paddingEnd
                   : KuteBarPrimaryButton.paddingStart,
               end: KuteBarPrimaryButton.paddingEnd,
-            ),
-            decoration: BoxDecoration(
-              color: isLight ? Colors.white : c.surface,
-              borderRadius: KuteBarPrimaryButton.radius,
-              border: Border.all(
-                  color: isLight ? c.border : c.borderSubtle,
-                  width: isLight ? 1.0 : 0.5),
             ),
             child: Row(
               mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
@@ -1046,7 +1038,7 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
   final List<_LeavingWords> _leaving = [];
 
   /// The words' widest room: the bar's width less Sal, the gap and the
-  /// padding (beside the round share button when there is one), as the
+  /// padding (beside the share button when there is one), as the
   /// last layout gave it.
   double _roomMax = double.infinity;
 
@@ -1311,7 +1303,7 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
 
     final screen = MediaQuery.sizeOf(context).width;
     // Its own width, at least [KuteBarPrimaryButton.minWidth] and at most
-    // the bar's (the screen's, less the round share button beside it: the
+    // the bar's (the screen's, less the share button beside it: the
     // layout's, read by [_MaxWidthProbe]); exactly the pair's width beside
     // a page's own pill.
     final Widget button = _MaxWidthProbe(
@@ -1371,9 +1363,6 @@ class _KuteBarPrimaryButtonState extends State<KuteBarPrimaryButton>
                 color: fill,
                 borderRadius: radius,
                 border: Border.all(color: border, width: isLight ? 1.0 : 0.5),
-                // The dark surface's lift; the same shadow, transparent,
-                // on every other look (kute_bar_surface.dart).
-                boxShadow: [KuteBarSurface.shadow(visible: darkSurface)],
               ),
               child: ClipRRect(
                 borderRadius: radius,
@@ -1503,21 +1492,9 @@ class _Shimmer extends StatelessWidget {
 }
 
 
-/// EXPANDED web: the home tabs' search, a field pinned at the top of the
-/// content column in place of the floating pill (founder, 26 November
-/// 2026, on a laptop: "it is better to look more searchable ... put it on
-/// the top on desktop"). It reads as the app's text field (AppTextField's
-/// fill, border and radius), with the pill's own words as its
-/// placeholder and Sal's mark at its end ([KuteSearchFieldLine], the one
-/// look of this field). IT IS TYPED IN WHERE IT STANDS (founder, 9
-/// December 2026: "the button itself seems like I'm going to write and I
-/// don't actually"; "so we must fix, while still showing the options"): a
-/// click, or "/" or Cmd/Ctrl+K with no field focused, opens the search
-/// the pill opens as this field's own dropdown ([_anchor];
-/// unified_search_screen.dart, THE TOP BAR'S FIELD): the same field, with
-/// the caret in it, is laid exactly over this one and the options (then
-/// the results) hang under it; a click outside or Escape closes it. Built
-/// only for the web's wide layout; the phones keep the pill.
+/// Desktop search doubles as its own input. When space is tight it
+/// becomes a single icon. A click, slash or Cmd/Ctrl+K opens the panel
+/// anchored to the control, with the same label, width and focus state.
 class KuteTopSearchField extends ConsumerStatefulWidget {
   const KuteTopSearchField(
       {super.key, this.inTopBar = false, this.button = false});
@@ -1561,7 +1538,7 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
     if (top != null && top.current && top.kind == KuteBarKind.search) {
       return top;
     }
-    return KuteBarContext(label: context.l10n.searchOrManageAi);
+    return KuteBarContext(label: context.l10n.searchYourWallet);
   }
 
   void _open([BuildContext? source]) {
@@ -1586,7 +1563,7 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
     return KuteSearchAnchor(
       rect: rect,
       // The words and Sal's clip this control is drawn with.
-      label: _label ?? context.l10n.searchOrManageAi,
+      label: _label ?? context.l10n.searchYourWallet,
       clip: _clip,
       button: widget.button,
       now: _anchor,
@@ -1639,16 +1616,14 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
       final search = top != null && top.current && top.kind == KuteBarKind.search
           ? top
           : null;
-      _label = search?.label ?? context.l10n.searchOrManageAi;
+      _label = search == null
+          ? context.l10n.searchYourWallet
+          : _pillLabel(context, search);
       _clip = search?.clip ?? 'search';
     }
-    final label = _label ?? context.l10n.searchOrManageAi;
-    // The bar's own outlined buttons (KuteTopBarActions): their height,
-    // pill radius, surface and thin border; the app's focused border when
-    // the keyboard is on it (founder, 27 November 2026: the search "a
-    // large grey slab"; it belongs to the bar). The look is
-    // [KuteSearchFieldLine]'s, shared with the field typed in over this
-    // one.
+    final label = _label ?? context.l10n.searchYourWallet;
+    // The icon-only target has the same height as the full search
+    // field, so the attached panel opens at the same vertical offset.
     const height = KuteTopBarActions.height;
     void focus(bool on) {
       if (on != _focused) setState(() => _focused = on);
@@ -1664,10 +1639,12 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
             excludeSemantics: true,
             child: Material(
               key: const ValueKey('kute-top-search-button'),
-              color: KuteSearchFieldLine.fill(context),
-              shape: KuteSearchFieldLine.shape(context, height,
-                  focused: _focused),
-              clipBehavior: Clip.antiAlias,
+              color: Colors.transparent,
+              shape: _focused
+                  ? RoundedRectangleBorder(
+                      side: BorderSide(color: c.borderFocused, width: 1.5),
+                    )
+                  : null,
               child: InkWell(
                 onTap: () => _open(fieldContext),
                 onFocusChange: focus,
@@ -1675,7 +1652,7 @@ class _KuteTopSearchFieldState extends ConsumerState<KuteTopSearchField> {
                   width: height,
                   height: height,
                   child: Icon(Icons.search_rounded,
-                      size: 18, color: c.textPrimary),
+                      size: 21, color: c.textPrimary),
                 ),
               ),
             ),

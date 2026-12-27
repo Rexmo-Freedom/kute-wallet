@@ -21,7 +21,7 @@ class AppCard extends StatefulWidget {
   /// Fill override; defaults to the theme surface.
   final Color? color;
 
-  /// Corner radius; defaults to the card baseline (18).
+  /// Corner radius; defaults to the card baseline (12).
   final double? radius;
 
   /// When false, the hairline border is dropped (e.g. cards already sitting
@@ -50,7 +50,7 @@ class _AppCardState extends State<AppCard> {
     final c = context.colors;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final r = widget.radius ?? 18.r;
+    final r = widget.radius ?? 12.r;
 
     final Widget card = Container(
       padding: widget.padding,
@@ -62,15 +62,6 @@ class _AppCardState extends State<AppCard> {
                 color: isLight ? c.border.withValues(alpha: 0.6) : c.borderSubtle,
                 width: 0.5,
               )
-            : null,
-        boxShadow: isLight
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ]
             : null,
       ),
       child: widget.child,

@@ -963,13 +963,6 @@ class _RecoverWalletState extends ConsumerState<RecoverWallet>
       padding: EdgeInsets.only(bottom: bottomInset),
       decoration: BoxDecoration(
         color: c.surfaceLight,
-        boxShadow: [
-          BoxShadow(
-            color: c.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
       ),
       child: SizedBox(
         height: 52.h,

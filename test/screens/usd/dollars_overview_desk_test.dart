@@ -228,6 +228,7 @@ Future<void> _pump(
   int balancePrivacy = 0,
   int bets = 3,
   bool dollarHistory = true,
+  bool openMarkets = true,
   List<Override> overrides = const [],
   GoRouter? router,
 
@@ -303,17 +304,11 @@ Future<void> _pump(
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  // With nothing open the page opens on Investing: the Overview is a pick.
-  if (perps.isEmpty) {
-    final nav = find.byKey(const ValueKey('dollars-desk-nav-activity'));
-    if (nav.evaluate().isNotEmpty) {
-      await tester.tap(nav);
-    } else {
-      await tapPill(tester, 'Overview');
-    }
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+  final markets = find.byKey(const ValueKey('dollars-desk-discover'));
+  if (openMarkets && markets.evaluate().isNotEmpty) {
+    await tester.ensureVisible(markets);
+    await tester.tap(find.descendant(of: markets, matching: find.text('Markets')));
+    await _settle(tester);
   }
 }
 
@@ -727,35 +722,23 @@ void main() {
   });
 
   testWidgets(
-      'nothing held: the dashboard still stands (the lists), no tiles, no '
-      'chart card (a dollar history draws none), and the column is "No open '
-      'positions" with its "Start investing"', (tester) async {
-    await _pump(tester, bets: 0);
+      'nothing held: portfolio shortcuts, no automatic market feed',
+      (tester) async {
+    await _pump(tester, bets: 0, openMarkets: false);
     expect(_desk, findsOneWidget);
-    // All of them would read $0.00.
     expect(_figures, findsNothing);
-    // Nothing open: nothing to chart, whatever the Dollars balance did.
     expect(_chartCard, findsNothing);
     expect(find.byType(BalanceHistoryChart), findsNothing);
-    expect(_moving, findsOneWidget);
-    expect(_trending, findsOneWidget);
-
-    // The empty state is the column's, once.
-    expect(tester.widget<Offstage>(_column).offstage, isFalse);
-    expect(
-        find.descendant(
-            of: _column,
-            matching: find.byKey(const ValueKey('dollars-activity-empty'))),
-        findsOneWidget);
+    expect(_moving, findsNothing);
+    expect(_trending, findsNothing);
     expect(find.text('No open positions'), findsOneWidget);
     expect(_latest, findsNothing);
-    final start = find.byKey(const ValueKey('dollars-start-investing-wide'));
-    expect(find.descendant(of: _column, matching: start), findsOneWidget);
-    await tester.tap(find.descendant(
-        of: start, matching: find.text('Start investing')));
+    expect(find.text('Start investing'), findsNothing);
+    expect(find.byKey(const ValueKey('dollars-portfolio-activity')), findsOneWidget);
+    await tester.tap(find.text('Markets'));
     await _settle(tester);
-    expect(
-        _container(tester).read(investmentsTabProvider), InvestmentsTab.investing);
+    expect(_moving, findsOneWidget);
+    expect(_trending, findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });
@@ -797,13 +780,9 @@ void main() {
       Rect plot() =>
           tester.getRect(find.byKey(const ValueKey('trend-chart-plot')));
       expect(plot().height, plotHeight);
-      // The lists under the card: their heading and their first rows
-      // inside the window, all of them on a tall one.
-      final lists = tester.getRect(_moving);
-      expect(lists.top + 120, lessThan(size.height));
-      if (size.height >= 1000) {
-        expect(lists.bottom, lessThanOrEqualTo(size.height));
-      }
+      // Market discovery remains secondary to the portfolio links.
+      expect(tester.getRect(_moving).top,
+          greaterThan(tester.getRect(find.byKey(const ValueKey('dollars-portfolio-activity'))).bottom));
       expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
@@ -1051,6 +1030,8 @@ void main() {
     expect(_trending, findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('dollars-desk-nav-activity')));
+    await _settle(tester);
+    await tester.tap(find.text('Markets'));
     await _settle(tester);
     events.clear();
     await tester

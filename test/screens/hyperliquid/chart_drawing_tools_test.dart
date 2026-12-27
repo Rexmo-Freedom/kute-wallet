@@ -199,6 +199,7 @@ void main() {
           matching: find.byType(AnimatedContainer));
       final box = tester.widget<AnimatedContainer>(pill).decoration
           as BoxDecoration;
+      expect(box.boxShadow, isNull);
       return box.color != Colors.transparent;
     }
 

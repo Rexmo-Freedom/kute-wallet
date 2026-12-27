@@ -1,46 +1,6 @@
-// lib/screens/portfolio/portfolio_screen.dart
-//
-// THE PORTFOLIO AS ITS OWN SCREEN (founder, 31 October 2026: "since we
-// only have 2 buttons on the top now, we should and must have the
-// portfolio part of the add and send on the top, maybe as a new screen?
-// and we have more space for everything there"). The Dollars tab's action
-// row and its Activity tab's "See full portfolio and activity" push this,
-// full screen, over the shell (route `/portfolio`, app_router.dart), with
-// the app's standard back. No dock: Add and Send are not repeated here.
-//
-// Redesigned on 7 November 2026 (founder: "yes build this", after the
-// Robinhood / Public / Webull / Polymarket / Kalshi review), the page is
-// investments_portfolio.dart's, top down: the hero (the total, the P&L
-// over the range with its percent, ONE P&L chart with 1D to ALL,
-// "Invested $X · Available $Y"; components/portfolio_hero.dart), the
-// Positions | P&L | Activity switch (Positions first and the default)
-// pinned under the app bar once it reaches it, then the section.
-//
-// A deep link naming a Portfolio section (`/usd?tab=portfolio|positions|
-// orders…`, PortfolioSection.forLink) opens this screen on that section
-// (usd_account_screen.dart, openInvestmentsPortfolio), as do a filled
-// order's "View positions", a resting order's "View orders" and a trade
-// notification.
-//
-// THE BAR SHARES WHAT THE PAGE SHOWS (founder, 2 November 2026: "On
-// share and brag portfolio we should say share portfolio on the bottom.
-// PnL should say [something else]"): on Activity and Positions, with a
-// position open or a P&L off zero, "Share portfolio" opens the portfolio
-// card (Positions, the screen's first section, and Activity, its last);
-// on P&L, with a P&L drawn, "Share P&L" opens the P&L card for the
-// range the hero's chart draws (its pill lit, pnlShownRangeProvider: ALL
-// when the pick reaches past the history), of the "By product" row picked
-// alone when one is (portfolioPnlVenueProvider; both venues otherwise;
-// brag_preview_sheet.dart), its figure the hero's own
-// (portfolio_pnl_period.dart). The label
-// morphs on a switch like every bar label (kute_morph_label.dart).
-// Nothing to share: the default bar.
-//
-// Analytics: the existing `analytics_tab_selected` on a section pill
-// (surface investments, tab positions, sub / from_sub: positions | pnl |
-// activity, the sections as their pills name them since the redesign of
-// 7 November 2026, PortfolioSection.eventName); the screen itself adds no
-// event.
+// The Dollars balance opens the last Portfolio section. Inline links,
+// order confirmations and notifications can open a specific section.
+// Share follows the selected section and is hidden when unavailable.
 
 import 'dart:async';
 
@@ -112,7 +72,7 @@ class PortfolioScreen extends ConsumerWidget {
           : null,
     };
     if (share == null) {
-      return KuteBarContext(label: l10n.searchOrManageAi, source: 'portfolio');
+      return const KuteBarContext.hidden();
     }
     return KuteBarContext.primary(
       label: share.$1,
@@ -180,13 +140,6 @@ class PortfolioScreen extends ConsumerWidget {
           bottom: false,
           child: Material(
             color: Colors.transparent,
-            // The bar over this page: the default search and Sal, no row
-            // of its own (founder, 31 October 2026: "only auto managed";
-            // money moves from the Add and Send flows).
-            // Share (founder, 1 and 2 November 2026): with something to
-            // share, the bar is the section's own share, "Share portfolio"
-            // (Activity, Positions) or "Share P&L" (P&L) ([barContext]);
-            // the Sal sheet stays a long press away.
             child: KuteBarContextScope(
               barContext: barContext(context, ref, section),
               // The bar floats over the list (nothing reserves room); each

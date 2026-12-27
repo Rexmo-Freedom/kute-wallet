@@ -206,17 +206,14 @@ void main() {
             of: find.byKey(const ValueKey('dollars-pnl-switch')),
             matching: find.text('Open profits')),
         findsOneWidget);
-    expect(find.text('Profits'), findsNothing);
+    expect(find.byKey(const ValueKey('dollars-portfolio-charts')), findsOneWidget);
     expect(find.byKey(const ValueKey('dollars-pnl-chart')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsNothing);
 
-    // The bar on Overview: "See full portfolio and activity", the
-    // Portfolio's own key under this surface.
+    // Portfolio links are inline, leaving the space below them clear.
     final bar = kuteBarTop(_container(tester).read(kuteBarContextProvider));
-    expect(bar!.isPrimary, isTrue);
-    expect(bar.label, 'See full portfolio and activity');
-    expect(bar.disabledLabel, 'See full portfolio and activity');
-    expect(bar.actionable, isTrue);
+    expect(bar!.hidden, isTrue);
+    expect(find.byKey(const ValueKey('dollars-portfolio-activity')), findsOneWidget);
     // Its tap (the push and the event) is driven under a router in
     // investments_screen_test.dart (openPortfolio).
     expect(events.where((e) => e.$1 == 'quick_action_tapped'), isEmpty);
@@ -226,7 +223,7 @@ void main() {
     final venueBar =
         kuteBarTop(_container(tester).read(kuteBarContextProvider));
     expect(venueBar!.isPrimary, isFalse);
-    expect(venueBar.label, 'Search investments or Manage with AI');
+    expect(venueBar.label, 'Search investments');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });
@@ -420,7 +417,7 @@ void main() {
     await unmountInvestments(tester);
   });
 
-  testWidgets('nothing open and no map: one Sal "No open positions", no P&L card',
+  testWidgets('nothing open: show the portfolio links without a second full empty state',
       (tester) async {
     await pumpInvestments(tester, child: _onOverview);
     expect(find.byKey(const ValueKey('dollars-activity-empty')), findsOneWidget);
@@ -428,7 +425,7 @@ void main() {
         find.descendant(
             of: find.byKey(const ValueKey('dollars-activity-empty')),
             matching: find.byType(NoActivityState)),
-        findsOneWidget);
+        findsNothing);
     expect(find.text('No open positions'), findsOneWidget);
     expect(find.byKey(const ValueKey('dollars-activity-squares')), findsNothing);
     expect(find.byKey(const ValueKey('dollars-pnl-strip')), findsNothing);

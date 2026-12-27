@@ -1,26 +1,4 @@
-// The Dollars page opens on Overview, the first pill, the pills reading
-// Overview · Investing · Predictions (founder, 26 November 2026, phones and
-// web: "open in Overview with a button saying Start investing which brings
-// us to Investing"; it opened on Investing from 25 November, on Overview
-// from 8 November), and Overview holds the open positions and the P&L:
-//
-//   * since 4 December 2026 (founder) that is with something open, or
-//     before that is known; with nothing open the page opens on Investing
-//     (investmentsOpeningTab), once, never moving after it has settled;
-//   * the first open and every Bitcoin | Dollars switch land on Overview
-//     (kInvestmentsDefaultTab, openInvestmentsOnDefaultTab), whatever the
-//     policy withholds, the switch put back in place with no motion of its
-//     own; a pick still switches in; a link naming a pill keeps it
-//     (`?tab=predictions`), `?tab=activity` and `?tab=overview` name Overview;
-//   * on Overview: the open positions, the open P&L, then the map, at the
-//     cards' width; with nothing open Sal over "No open positions", the
-//     bar "Start investing", which lands on Investing; no map; the map's
-//     skeleton in its place; a tile, scrolled to, opens its market, the
-//     page clearing the bar; no category picked on Investing touches it;
-//   * Investing is its plain list: no map, on any category;
-//   * the map reads its own data: a new universe lands on Overview with the
-//     pill on screen, and a pull re-reads the market lists, reporting
-//     `tab: activity`.
+// Dollars always opens on holdings. Explicit market requests stay in place.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -195,54 +173,18 @@ void main() {
       expect(kInvestmentsPills.first, kInvestmentsDefaultTab);
     });
 
-    // Founder, 4 December 2026: "if there are no open bets or investments,
-    // open in Investing; if there are, open on Overview".
-    test('where it opens: Investing only once nothing open is known', () {
-      expect(investmentsOpeningTab(false), InvestmentsTab.investing);
-      expect(investmentsOpeningTab(true), InvestmentsTab.activity);
-      // Not known yet (the lists loading, a venue unreadable): Overview.
-      expect(investmentsOpeningTab(null), InvestmentsTab.activity);
-      // Investing's browsing withheld: its pill is only the notice.
-      expect(investmentsOpeningTab(false, investingBrowsable: false),
-          InvestmentsTab.activity);
-    });
-
-    testWidgets(
-        'nothing open: the first open lands on Investing, and so does every '
-        'switch to Dollars', (tester) async {
+    testWidgets('empty wallets stay on Overview, including after a market visit',
+        (tester) async {
       final events = recordEvents();
       final container = await _pump(tester, size: const Size(390, 844));
-      expect(container.read(dollarsOverviewHoldsProvider), isFalse);
-      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
-      expect(_strip(tester).selectedIndex,
-          kInvestmentsPills.indexOf(InvestmentsTab.investing));
-      // The opening is no pick of the person's.
-      expect(events.where((e) => e.$1 == 'analytics_tab_selected'), isEmpty);
-
-      await tapPill(tester, 'Overview');
       expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
+      expect(_strip(tester).selectedIndex, 0);
+      expect(events.where((e) => e.$1 == 'analytics_tab_selected'), isEmpty);
+      await tapPill(tester, 'Investing');
+      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
       openInvestmentsOnDefaultTab(_ref(tester));
       await tester.pump();
-      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
-      expect(tester.takeException(), isNull);
-      await unmountInvestments(tester);
-    });
-
-    testWidgets(
-        'something open: Overview, and the page never moves once it has '
-        'shown it (a close that empties it, a pull that reloads)',
-        (tester) async {
-      final container = await _pumpHeld(tester, size: const Size(390, 844));
-      expect(container.read(dollarsOverviewHoldsProvider), isTrue);
       expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
-
-      // The last position closes: the lists reload, then hold nothing.
-      container.read(dollarsOverviewHoldsProvider.notifier).state = null;
-      await tester.pump();
-      container.read(dollarsOverviewHoldsProvider.notifier).state = false;
-      await tester.pump();
-      expect(container.read(investmentsTabProvider), InvestmentsTab.activity,
-          reason: 'the Overview on screen stays');
       expect(tester.takeException(), isNull);
       await unmountInvestments(tester);
     });
@@ -281,7 +223,6 @@ void main() {
         'both venues\' browsing withheld: still Overview, first open and after '
         'the switch, even with nothing open', (tester) async {
       final container = await _pump(tester, browseInvesting: false);
-      expect(container.read(dollarsOverviewHoldsProvider), isFalse);
       expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
       await tapPill(tester, 'Predictions');
       openInvestmentsOnDefaultTab(_ref(tester));
@@ -411,7 +352,7 @@ void main() {
       await unmountInvestments(tester);
     });
 
-    testWidgets('nothing open: Sal over "No open positions", no heading',
+    testWidgets('empty wallet: one position summary, no heading',
         (tester) async {
       await _pump(tester, link: InvestmentsTab.activity);
       expect(find.byType(HlMarketMapCard), findsNothing);
@@ -425,84 +366,24 @@ void main() {
       await unmountInvestments(tester);
     });
 
-    testWidgets(
-        'nothing open: the bar is "Start investing" and lands on Investing',
-        (tester) async {
-      final events = recordEvents();
-      // Nothing open opens on Investing; Overview is reached by name.
-      final container = await _pump(tester,
-          link: InvestmentsTab.activity, size: const Size(390, 1400));
-      expect(container.read(investmentsTabProvider), InvestmentsTab.activity);
-      // No button of its own on the page (founder, 27 November 2026): the
-      // bar is the action.
-      expect(find.byKey(const ValueKey('dollars-start-investing')),
-          findsNothing);
-      expect(find.byKey(const ValueKey('dollars-start-investing-wide')),
-          findsNothing);
-      final bar = kuteBarTop(container.read(kuteBarContextProvider));
-      expect(bar!.isPrimary, isTrue);
-      expect(bar.label, 'Start investing');
-      expect(bar.actionable, isTrue);
-      bar.onPrimary!();
-      await _frames(tester);
-      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
-      expect(_strip(tester).selectedIndex,
-          kInvestmentsPills.indexOf(InvestmentsTab.investing));
-      expect(find.byType(HyperliquidScreen), findsOneWidget);
-      expect(
-          events.where((e) =>
-              e.$1 == 'quick_action_tapped' &&
-              e.$2?['action'] == 'start_investing' &&
-              e.$2?['source'] == 'overview_empty'),
-          hasLength(1));
-      expect(tester.takeException(), isNull);
-      await unmountInvestments(tester);
-    });
-
-    testWidgets(
-        'a laptop: the top bar\'s pill, centred under the empty state, '
-        'content width', (tester) async {
-      final events = recordEvents();
-      // Nothing open opens on Investing; Overview is reached by name.
-      final container = await _pump(tester,
-          link: InvestmentsTab.activity, size: const Size(1440, 1600));
-      final pill = find.byKey(const ValueKey('dollars-start-investing-wide'));
-      expect(pill, findsOneWidget);
-      final empty = tester.getRect(_empty);
-      final box = tester.getRect(pill);
-      // Its own width, never the column's.
-      expect(box.width, lessThan(empty.width - 64));
-      expect((box.center.dx - empty.center.dx).abs(), lessThan(1));
-      expect(box.top,
-          greaterThan(tester.getRect(find.text('No open positions')).bottom));
-      await tester.tap(find.text('Start investing'));
-      await tester.pump();
-      expect(container.read(investmentsTabProvider), InvestmentsTab.investing);
-      expect(
-          events.where((e) =>
-              e.$1 == 'quick_action_tapped' &&
-              e.$2?['action'] == 'start_investing' &&
-              e.$2?['source'] == 'overview_empty'),
-          hasLength(1));
-      // The laptop's Investing page (mounted beside Overview on a wide
-      // window) wants the shell's Material, which this phone harness does
-      // not give it: what it draws is not this test's.
-      await _frames(tester);
-      tester.takeException();
-      await unmountInvestments(tester);
-    });
-
-    testWidgets('positions held: the bar is the Portfolio\'s again',
-        (tester) async {
-      final container =
-          await _pumpHeld(tester, link: InvestmentsTab.activity);
-      final bar = kuteBarTop(container.read(kuteBarContextProvider));
-      expect(bar!.isPrimary, isTrue);
-      expect(bar.label, 'See full portfolio and activity');
-      expect(find.text('Start investing'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await unmountInvestments(tester);
-    });
+    for (final held in [false, true]) {
+      testWidgets('Portfolio links stay inline with held = $held',
+          (tester) async {
+        const size = Size(390, 1400);
+        final container = held
+            ? await _pumpHeld(tester, size: size)
+            : await _pump(tester, size: size);
+        final bar = kuteBarTop(container.read(kuteBarContextProvider));
+        expect(bar?.hidden, isTrue);
+        expect(find.text('Start investing'), findsNothing);
+        for (final section in PortfolioSection.values) {
+          expect(find.byKey(ValueKey('dollars-portfolio-${section.key}')),
+              findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+        await unmountInvestments(tester);
+      });
+    }
   });
 
   group('the last category is not remembered', () {

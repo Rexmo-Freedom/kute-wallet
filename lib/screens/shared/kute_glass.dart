@@ -44,20 +44,13 @@ class KuteGlass extends StatelessWidget {
     final highContrast = MediaQuery.of(context).highContrast;
 
     if (highContrast) {
-      // Solid tonal surface with a soft lift — the high-contrast fallback.
+      // Solid tonal surface — the high-contrast fallback.
       return Container(
         padding: padding,
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: borderRadius,
           border: Border.all(color: c.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
         ),
         child: child,
       );

@@ -8,12 +8,8 @@
 // naming the round they bet on, the next one ("Next · Starts in 02:34";
 // founder, 12 November 2026: never the round in play), and no strip of
 // rounds: about 210 px. The buttons keep their
-// squared ~14 px corners (not full pills) and wear the market page's solid
-// Yes / No fill (founder, 2 November 2026: "put them back at the darker
-// colours"): the market colour with its faint top highlight, white text
-// (the side then its chance, no arrow) and, in light mode, the same quiet
-// glow. A tap opens the slip on that side. The market page keeps the full
-// card.
+// squared ~14 px corners, flat directional fills and white labels.
+// A tap opens the slip on that side. The market page keeps the full card.
 // The buttons bet only on the next round: crypto_next_round_card_test.dart.
 
 import 'package:flutter/material.dart';
@@ -26,6 +22,7 @@ import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/providers/crypto_live_odds_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart';
+import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/providers/polymarket_provider.dart';
 import 'package:kute/screens/polymarket/polymarket_screen.dart';
 import 'package:kute/screens/shared/market_pair_button.dart';
@@ -33,6 +30,8 @@ import 'package:kute/services/polymarket/crypto_window_results.dart';
 import 'package:kute/services/polymarket/current_round.dart';
 import 'package:kute/services/polymarket_clob_websocket.dart';
 import 'package:kute/theme/app_theme.dart';
+
+import '../../helpers/portfolio_overrides.dart' show NoLivePolyPrices;
 
 final _start = DateTime.utc(2026, 11, 1, 12, 0);
 final _now = _start.add(const Duration(seconds: 146));
@@ -93,6 +92,9 @@ List<Override> compactCardOverrides() => [
             CryptoWindowResult(4, null),
           ]),
       cryptoOddsClockProvider.overrideWithValue(() => _now),
+      cryptoOddsForegroundProvider.overrideWithValue(() => true),
+      cryptoOddsMidpointsProvider.overrideWithValue((_) async => const {}),
+      livePriceProvider.overrideWith(NoLivePolyPrices.new),
       // The next round, listed: the one the buttons bet on.
       polyRoundWindowReaderProvider.overrideWithValue(
           (asset, start, minutes) async => start == _nextEpoch
@@ -168,6 +170,9 @@ void main() {
     }
     final card = find.byKey(const ValueKey('crypto-round-compact'));
     expect(card, findsOneWidget);
+    final surface = tester.widget<Container>(card).decoration! as BoxDecoration;
+    expect(surface.boxShadow, isNull);
+    expect(surface.border, isNotNull);
     final h = tester.getSize(card).height;
     expect(h, inInclusiveRange(200, 225));
     expect(find.byKey(const ValueKey('crypto-round-strip')), findsNothing);
@@ -185,8 +190,7 @@ void main() {
     expect(find.descendant(of: up, matching: find.text('Up')), findsOneWidget);
     expect(
         find.descendant(of: down, matching: find.text('Down')), findsOneWidget);
-    // Solid buttons: the market page's Yes / No fill and glow exactly,
-    // white text, no arrows.
+    // Flat fills and white text, matching the market page.
     for (final (pill, color) in [
       (up, AppColors.marketUp),
       (down, AppColors.marketDown),
@@ -195,10 +199,9 @@ void main() {
           .descendant(of: pill, matching: find.byType(Container))
           .first);
       final deco = box.decoration! as BoxDecoration;
-      final page = marketPairDecoration(color, glow: true);
       expect(deco.color, color);
-      expect(deco.gradient, page.gradient);
-      expect(deco.boxShadow, page.boxShadow);
+      expect(deco.gradient, isNull);
+      expect(deco.boxShadow, isNull);
       // The more squared buttons: a rounded rectangle (~14 px corners),
       // not a full pill.
       final radius = (deco.borderRadius! as BorderRadius).topLeft.x;

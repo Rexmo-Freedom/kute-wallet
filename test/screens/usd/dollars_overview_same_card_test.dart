@@ -56,7 +56,8 @@ import 'package:kute/theme/app_theme.dart';
 import 'package:polybrainz_polymarket/polybrainz_polymarket.dart'
     show Position;
 
-import '../../helpers/portfolio_overrides.dart' show PortfolioTestTrading;
+import '../../helpers/portfolio_overrides.dart'
+    show NoLivePolyPrices, PortfolioTestTrading;
 import 'investments_harness.dart';
 
 const _token = 'tok-hegseth';
@@ -166,19 +167,6 @@ StandingOrder _order(
       filledUsd: filledUsd,
     );
 
-class _NoLive extends LivePriceNotifier {
-  @override
-  LivePriceState build() => const LivePriceState(live: false, prices: {});
-  @override
-  void acquire() {}
-  @override
-  void release() {}
-  @override
-  void pause() {}
-  @override
-  void resume() {}
-}
-
 class _Sweeper extends VenueSweeperNotifier {
   @override
   VenueSweeperState build() => const VenueSweeperState();
@@ -246,7 +234,7 @@ Future<void> _pumpOverview(WidgetTester tester,
       textScale: textScale,
       openPnlSources: openPnlSources,
       overrides: [
-        livePriceProvider.overrideWith(_NoLive.new),
+        livePriceProvider.overrideWith(NoLivePolyPrices.new),
         ...overrides,
       ]);
   for (var i = 0; i < 6; i++) {
@@ -261,7 +249,7 @@ Future<void> _pumpPortfolio(WidgetTester tester,
       size: const Size(390, 1400),
       dark: dark,
       overrides: [
-        livePriceProvider.overrideWith(_NoLive.new),
+        livePriceProvider.overrideWith(NoLivePolyPrices.new),
         usdBalanceUnknownProvider.overrideWithValue(false),
         venueSweeperProvider.overrideWith(_Sweeper.new),
         hyperliquidActivityFillsProvider.overrideWithValue(const <HlFill>[]),

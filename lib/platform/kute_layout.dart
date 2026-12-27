@@ -25,13 +25,8 @@
 // the window ([designSizeFor]): one design pixel is one logical pixel and
 // `.w`, `.h`, `.sp` and `.r` stop growing.
 //
-// THE WEB HAS NO MEDIUM (founder, 27 November 2026, a 960 browser
-// window: "too many rows of stuff. Make it more like the desktop"): in a
-// browser EXPANDED starts where the phone ends, at [mediumMinWidth], so a
-// narrow laptop window has the desktop's structure (the top bar, the
-// Dollars page's left navigation, the panels) rather than the medium
-// column with its stacked pills ([expandedFrom]). The native apps (the
-// iPad) keep MEDIUM from 600 to 899 as before.
+// Use the same breakpoints on web and native so a portrait iPad or
+// split-screen window keeps a readable wallet and full-size controls.
 //
 // Read the form factor with [KuteLayout.of] (the window) or, inside a
 // pane, lay out by the pane's own constraints (LayoutBuilder): a 430 pane
@@ -81,9 +76,7 @@ abstract final class KuteLayout {
   /// Whether the browser's rules apply.
   static bool get web => kIsWeb || debugWeb;
 
-  /// Where EXPANDED starts: [expandedMinWidth] in the native apps, the
-  /// phone's end ([mediumMinWidth]) in a browser (see the file header).
-  static double get expandedFrom => web ? mediumMinWidth : expandedMinWidth;
+  static double get expandedFrom => expandedMinWidth;
 
   static KuteFormFactor forWidth(double width) => width < mediumMinWidth
       ? KuteFormFactor.compact

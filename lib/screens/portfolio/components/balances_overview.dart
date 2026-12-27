@@ -755,8 +755,7 @@ class _BalancesOverviewState extends State<BalancesOverview> {
           if (widget.sharesHeader) ...[
             PortfolioSectionEmpty(
                 key: const ValueKey('portfolio-balance-no-positions'),
-                title: l10n.portfolioNoOpenPositions,
-                tagline: PortfolioSectionTagline.portfolio),
+                title: l10n.portfolioNoOpenPositions),
             SizedBox(height: 16.h),
             const PortfolioBrowseInvesting(),
           ] else

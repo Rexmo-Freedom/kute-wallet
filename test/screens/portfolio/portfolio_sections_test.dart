@@ -37,6 +37,7 @@ import 'package:kute/providers/hyperliquid_markets_provider.dart';
 import 'package:kute/providers/hyperliquid_sats_pnl_provider.dart'
     show hyperliquidActivityFillsProvider;
 import 'package:kute/providers/hyperliquid_trading_provider.dart';
+import 'package:kute/providers/polymarket_live_prices_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart'
     show PolymarketPosition, polymarketActivePositionsProvider;
 import 'package:kute/providers/one_balance_provider.dart';
@@ -278,6 +279,7 @@ Future<void> _mount(WidgetTester tester,
     overrides: [
       ...portfolioOverrides(
           trading: trading, history: history, openPnlSources: sources),
+      livePriceProvider.overrideWith(NoLivePolyPrices.new),
       // The Investments activity reads the price (no rates box here).
       currentBtcUsdProvider.overrideWithValue(100000),
       hyperliquidLiveMidProvider('BTC').overrideWith((_) => null),
@@ -477,7 +479,7 @@ void main() {
     for (final section in PortfolioSection.values) {
       _expectSameRect(sal[section]!, base, 'Sal on $section');
     }
-    expect(base.width, moreOrLessEquals(160.sp));
+    expect(base.width, moreOrLessEquals(96.sp));
     // Never traded: the total and its line; no P&L line, no chart.
     expect(find.byKey(const ValueKey('portfolio-hero-no-history')),
         findsOneWidget);
@@ -493,6 +495,7 @@ void main() {
     final browse = find.byKey(const ValueKey('portfolio-browse-investing'));
     final pill = tester.widget<KutePill>(browse);
     expect(pill.label, 'Browse Investing');
+    expect(pill.flat, isTrue);
     expect(pill.link, isTrue);
     expect(pill.icon, Icons.arrow_forward_rounded);
     await _unmount(tester);

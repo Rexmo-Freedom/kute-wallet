@@ -10,6 +10,8 @@
 // this strip; the spending account's Bitcoin | Dollars is its own switch
 // (home/components/home_tab_switch.dart).
 
+import 'dart:math' as math;
+
 import 'package:kute/theme/kute_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -107,16 +109,17 @@ class _ServiceTabStripState extends State<ServiceTabStrip>
   Widget build(BuildContext context) {
     final c = context.colors;
     final tabs = widget.tabs;
-    if (tabs.isEmpty) return SizedBox(height: widget.height ?? 44.h);
+    final height = widget.height ?? math.max(44.0, 44.h);
+    if (tabs.isEmpty) return SizedBox(height: height);
 
     final int activeIndex =
         tabs.indexWhere((t) => t.active).clamp(0, tabs.length - 1);
     if (widget.plain) {
       return SizedBox(
-        height: widget.height ?? 44.h,
+        height: height,
         child: Row(
           children: [
-            // The selection springs across (KuteMotion.chip): the fill
+            // The selection springs across (KuteMotion.chip): the underline
             // and tint of each tab ease between their two states; at
             // once under Reduce Motion.
             for (var i = 0; i < tabs.length; i++)
@@ -177,7 +180,7 @@ class _ServiceTabStripState extends State<ServiceTabStrip>
     // Flexible so it can never overflow: the strip is overflow-proof on any
     // width.
     return SizedBox(
-      height: widget.height ?? 44.h,
+      height: height,
       child: AnimatedBuilder(
         animation: _slide,
         builder: (context, _) {
@@ -235,12 +238,6 @@ class ServiceTab extends StatelessWidget {
     final double l = labelled ? 1 : r;
     final Color foreground =
         Color.lerp(colors.textSecondary, colors.textPrimary, r)!;
-    final bool isLight = Theme.of(context).brightness == Brightness.light;
-    // Active tab wears the neutral fill, revealed with the slide. No
-    // border (user decision: the outlined pill read as clutter).
-    final Color fillColor =
-        (isLight ? Colors.white : colors.surface).withValues(alpha: r);
-
     final iconArea = SizedBox(
       width: 24.sp,
       height: 24.sp,
@@ -281,7 +278,7 @@ class ServiceTab extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     height: 1.0,
                   ),
                 ),
@@ -310,8 +307,12 @@ class ServiceTab extends StatelessWidget {
               vertical: 8.h,
             ),
             decoration: BoxDecoration(
-              color: fillColor,
-              borderRadius: BorderRadius.circular(12.r),
+              border: Border(
+                bottom: BorderSide(
+                  width: 2,
+                  color: colors.textPrimary.withValues(alpha: r),
+                ),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -344,7 +345,7 @@ class ServiceTab extends StatelessWidget {
                                       ? foreground
                                       : colors.textPrimary,
                                   fontSize: 14.sp,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 0.1,
                                 ),
                               ),

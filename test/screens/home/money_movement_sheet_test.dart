@@ -66,8 +66,6 @@ import 'package:kute/services/hyperliquid/hypercore_activation_fee.dart'
 import 'package:kute/services/one_balance/bitcoin_to_dollars_leg.dart'
     show BitcoinLegSent;
 import 'package:kute/services/one_balance/dollars_to_bitcoin_minimum.dart';
-import 'package:kute/screens/shared/kute_back_button.dart'
-    show KuteCircleButton;
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show kUsdHomeSwapSource;
 import 'package:kute/screens/usd/usd_withdraw_screen.dart'
@@ -709,7 +707,7 @@ void main() {
     expect(_last('move_direction_changed')['to'], 'bitcoin');
     expect(_last('move_direction_changed')['reversed'], false);
 
-    // The flip: the swap circle on the squares' shared edge.
+    // The reversal control between accounts.
     await tester.tap(find.byKey(const ValueKey('money-movement-swap')));
     await _frames(tester);
     expect(_last('move_direction_changed')['from'], 'bitcoin');
@@ -737,7 +735,7 @@ void main() {
     // The Dollars home's Move (founder, 25 November 2026: "make sure
     // swap button in dollars is called move"): the title, and the bar's
     // verb.
-    expect(_title('Move'), findsOneWidget);
+    expect(_title('Convert'), findsOneWidget);
     expect(_title('Swap'), findsNothing);
     expect(find.text('Move money'), findsNothing);
     expect(find.textContaining('Buy'), findsNothing);
@@ -748,7 +746,7 @@ void main() {
     await _frames(tester);
     expect(find.text('Move from'), findsNothing);
     await _type(tester, '5');
-    expect(_button(tester).text, r'Move $5');
+    expect(_button(tester).text, r'Convert $5');
     await _confirm(tester);
     expect(_railCalls, 1);
     await _close(tester, c);
@@ -759,9 +757,9 @@ void main() {
       'asked for filled in once the price is up', (tester) async {
     final c = await _open(tester, const MoneyMovementRoute(_b, _d),
         pinned: true, initialTargetUsd: 5);
-    expect(_title('Move'), findsOneWidget);
+    expect(_title('Convert'), findsOneWidget);
     expect(find.byKey(const ValueKey('money-movement-swap')), findsOneWidget);
-    expect(_button(tester).text, r'Move $5');
+    expect(_button(tester).text, r'Convert $5');
     await _close(tester, c);
   });
 
@@ -1622,7 +1620,7 @@ void main() {
     });
 
     testWidgets(
-        'Move under a swap country block: the circle still turns Dollars → '
+        'Move under a swap country block: the swap action still turns Dollars → '
         'Bitcoin (open) into Bitcoin → Dollars, which says why and offers '
         'Check connection; turned back, it moves again. Never silently '
         'disabled', (tester) async {
@@ -1633,8 +1631,8 @@ void main() {
       await _type(tester, '5');
       await _frames(tester, 12);
       expect(restricted(), findsNothing);
-      expect(_button(tester).text, r'Move $5');
-      expect(tester.widget<KuteCircleButton>(swap).enabled, isTrue);
+      expect(_button(tester).text, r'Convert $5');
+      expect(tester.widget<IconButton>(swap).onPressed, isNotNull);
 
       // Into the blocked direction: the swap goes through, the screen says
       // why in place of the fee, and the bar is its own state.
@@ -1648,7 +1646,7 @@ void main() {
       await _type(tester, '5');
       await _frames(tester, 12);
       expect(_button(tester).text, 'Check connection');
-      expect(tester.widget<KuteCircleButton>(swap).enabled, isTrue);
+      expect(tester.widget<IconButton>(swap).onPressed, isNotNull);
       await tester.tap(_cta);
       await _frames(tester, 12);
       expect(_railCalls, 0);
@@ -1660,7 +1658,7 @@ void main() {
       expect(restricted(), findsNothing);
       await _type(tester, '5');
       await _frames(tester, 12);
-      expect(_button(tester).text, r'Move $5');
+      expect(_button(tester).text, r'Convert $5');
       expect(_button(tester).onPressed, isNotNull);
       await _close(tester, c);
     });
@@ -1782,7 +1780,7 @@ void main() {
         final c = await _open(tester, const MoneyMovementRoute(_d, _b),
             overrides: venues(p: 60), ownMoveEntrySource: source);
         expect(_last('move_sheet_opened')['entry_source'], source);
-        expect(_title('Move'), findsOneWidget);
+        expect(_title('Convert'), findsOneWidget);
         // $10 of Dollars and $60 of Predictions cash: 10 + 60 x 0.98, the
         // figure the engine's plan covers, the card's figure too.
         final reach = investmentsSpendable(
@@ -1794,7 +1792,7 @@ void main() {
 
         await tester.tap(find.text('Max').last);
         await _frames(tester);
-        expect(_button(tester).text, r'Move $68.80');
+        expect(_button(tester).text, r'Convert $68.80');
         expect(find.text('Insufficient balance'), findsNothing);
         expect(_button(tester).onPressed, isNotNull);
         expect(_railCalls, 0);
@@ -1813,7 +1811,7 @@ void main() {
           ownMoveEntrySource: kUsdWithdrawSearchSource);
       await _type(tester, '40');
       expect(find.text('Insufficient balance'), findsNothing);
-      expect(_button(tester).text, r'Move $40');
+      expect(_button(tester).text, r'Convert $40');
       await _confirm(tester);
       await _frames(tester, 8);
 
@@ -1931,17 +1929,19 @@ void main() {
     // into Dollars → Bitcoin and back, and the available figure, Max and
     // the checks follow the direction on screen.
     testWidgets(
-        "Move: the circle reverses the move; From, its figure, Max and the "
+        "Move: the swap action reverses the move; From, its figure, Max and the "
         'over-balance check follow; nothing is sent', (tester) async {
       _dollars = 10;
       final c = await _open(tester, const MoneyMovementRoute(_b, _d),
           overrides: venues(p: 60),
           ownMoveEntrySource: kUsdHomeSwapSource);
       expect(_last('move_sheet_opened')['entry_source'], kUsdHomeSwapSource);
-      expect(_title('Move'), findsOneWidget);
+      expect(_title('Convert'), findsOneWidget);
       final from = find.byKey(const ValueKey('money-movement-from'));
       final to = find.byKey(const ValueKey('money-movement-to'));
       final swap = find.byKey(const ValueKey('money-movement-swap'));
+      expect(tester.getBottomLeft(from).dy, lessThanOrEqualTo(tester.getTopLeft(to).dy));
+      expect(tester.getSize(swap).shortestSide, greaterThanOrEqualTo(44));
       Finder inFrom(String text) =>
           find.descendant(of: from, matching: find.text(text));
       Finder inTo(String text) =>
@@ -1954,7 +1954,7 @@ void main() {
           .map((e) => (e.widget as Text).data)
           .any((t) => t == r'$19.99 available' || t == r'$20.00 available');
       bool bitcoinMax() =>
-          {r'Move $19.99', r'Move $20'}.contains(_button(tester).text);
+          {r'Convert $19.99', r'Convert $20'}.contains(_button(tester).text);
       String typed() => tester
           .widget<BigAmountDisplay>(find.byType(BigAmountDisplay))
           .amountText;
@@ -1984,7 +1984,7 @@ void main() {
       expect(typed(), '');
       await tester.tap(find.text('Max').last);
       await _frames(tester);
-      expect(_button(tester).text, r'Move $68.80');
+      expect(_button(tester).text, r'Convert $68.80');
       // $50 is past Dollars ($10) but within reach: not insufficient.
       await tester.tap(find.text(r'$50').last);
       await _frames(tester);

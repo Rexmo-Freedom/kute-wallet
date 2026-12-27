@@ -977,7 +977,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
   /// The two-way screen between the person's own Bitcoin and Dollars
   /// (showOwnMoneyMove; founder, 7 November 2026: "a button in a
   /// reversible way"): its ends are those two accounts, never picked, and
-  /// the swap circle reverses them. Titled "Swap".
+  /// the reverse control switches the source and destination.
   bool get _ownMoneySwap {
     final route = _movementRoute;
     return _isMoneyMovement &&
@@ -989,8 +989,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
         });
   }
 
-  /// From and To as two squares, the swap circle on their shared edge
-  /// (deposit_route_card.dart, MoveRouteSquares). [available] is what the
+  /// From and To share the deposit and withdrawal layout. [available] is what the
   /// source has to move, in dollars; a balance still loading, or one that
   /// cannot be read, says so in its place.
   Widget _movementRouteCard({required String? available}) {
@@ -1009,21 +1008,21 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
     final state = _sourceBalanceState;
     final line = state ??
         (available == null ? null : context.l10n.hlYieldAvailableLine(available));
-    MoveRouteSquareEnd end(MoneyMovementAccount account, bool source) =>
-        MoveRouteSquareEnd(
+    MoveRouteEndpoint end(MoneyMovementAccount account, bool source) =>
+        MoveRouteEndpoint(
           name: _movementName(account),
           asset: _movementAsset(account),
-          line: source ? line : null,
+          detail: source ? line : null,
           onTap: pickable ? () => _pickMovementAccount(source: source) : null,
         );
     // The swap is never held back by the policy: a direction the policy
     // withholds says so once it is on screen (the restriction note and
     // the bar's own state), as when a door opens on it.
-    return MoveRouteSquares(
+    return MoveRouteCard(
       key: const ValueKey('money-movement-route'),
       from: end(route.from, true),
       to: end(route.to, false),
-      showSwap: showSwap,
+      hideSwap: !showSwap,
       onSwap: editable &&
               showSwap &&
               route.reversed.isOffered &&
@@ -1495,9 +1494,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
     // is more common in crypto lingo. or just 'swap'"): the two-way screen
     // between Bitcoin and Dollars. The Portfolio's Move money, any
     // account to any other, keeps its name.
-    // Since 25 November 2026 the Dollars home's button says "Move", so
-    // the screen it opens is titled the same.
-    if (_ownMoneySwap) return context.l10n.moveVerb;
+    if (_ownMoneySwap) return context.l10n.walletConvert;
     if (_isMoneyMovement || _ownMoneyMove) return context.l10n.moveTransfer;
     if (_destPredictions) return context.l10n.moveAddPredictions;
     if (_destHyperliquid) return context.l10n.moveAddInvesting;
@@ -1530,8 +1527,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
     // ends reach Predictions and Investing, where a swap is not what
     // happens; a verb that changed with the picked pair would not match
     // the title over it.
-    // "Move" since 25 November 2026, the Dollars home button's word.
-    if (_ownMoneySwap) return context.l10n.moveVerb;
+    if (_ownMoneySwap) return context.l10n.walletConvert;
     // The person's own money moves ("Move $50"); only money from outside
     // is bought.
     if (_isMoneyMovement || _ownMoneyMove) return context.l10n.moveVerb;
@@ -3833,11 +3829,12 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
   /// fee, so this whole figure is what the quote asks for and what the
   /// SDK then sends.
   Future<int> _sparkDrainSats() async {
+    final insufficient = context.l10n.insufficientBalance;
     final wrapper = await ref.read(breezSDKProvider.future);
     final sdk = wrapper.instance;
     if (sdk == null) throw StateError('The spending wallet is disconnected.');
     final sats = await sparkDrainBalanceSats(sdk);
-    if (sats < _kMinSats) throw context.l10n.insufficientBalance;
+    if (sats < _kMinSats) throw insufficient;
     return sats;
   }
 
@@ -4425,12 +4422,13 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
   /// cent-floored figure on screen (which left sub-cent dust behind) or a
   /// ledger-sum fallback. A Spark token transfer charges no fee on top.
   Future<BigInt> _usdDrainBaseUnits() async {
+    final insufficient = context.l10n.insufficientBalance;
     final wrapper = await ref.read(breezSDKProvider.future);
     final sdk = wrapper.instance;
     if (sdk == null) throw StateError('The spending wallet is disconnected.');
     final units = await usdDrainBaseUnits(sdk);
     if (units < BigInt.from((_kMinUsdc * 1e6).round())) {
-      throw context.l10n.insufficientBalance;
+      throw insufficient;
     }
     return units;
   }
@@ -5710,6 +5708,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
   /// itself before anything was signed ([HyperCoreMoveRail.opensCctpFallback]):
   /// to Dollars on every door, to Bitcoin on Move money.
   Future<void> _dispatchHyperliquidToBtc(double usd) async {
+    final insufficient = context.l10n.insufficientBalance;
     if (_processing) return;
     final dollars = _destUsd;
     final drain = _drainArmed;
@@ -5736,7 +5735,7 @@ class _DepositSheetState extends ConsumerState<DepositSheet> {
         final fresh = await ref.refresh(hyperliquidAccountProvider.future);
         usd = hypercoreSendableUsdc(fresh.withdrawable, fresh.spotBalances);
         if (!usd.isFinite || usd < _kMinUsdc) {
-          throw context.l10n.insufficientBalance;
+          throw insufficient;
         }
       }
       final account = await ref.read(hyperliquidAddressProvider.future);

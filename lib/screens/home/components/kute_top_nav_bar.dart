@@ -31,19 +31,17 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:kute/platform/kute_wide_frames.dart';
 import 'package:kute/providers/nav_bar_visibility_provider.dart';
 import 'package:kute/providers/shell_wallet_provider.dart';
-import 'package:kute/providers/active_shell_tab_provider.dart'
-    show ActiveNavTab;
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/screens/home/components/action_pill.dart';
 import 'package:kute/screens/home/components/desktop_top_bar_money.dart';
 import 'package:kute/screens/home/components/kute_shell_bar.dart'
     show KuteTopSearchField;
-import 'package:kute/screens/shared/kute_wordmark.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/screens/home/components/home_tab_switch.dart'
     show homeTabSwitchTrackHeight;
 import 'package:kute/screens/shared/kute_back_button.dart' show kKuteNavHitSize;
 import 'package:kute/screens/shared/wallet_money_actions.dart';
+import 'package:kute/screens/home/wallet_more.dart';
 import 'package:kute/theme/app_theme.dart';
 
 /// The hub button's square, in design units (pre-`.w`).
@@ -150,7 +148,7 @@ class KuteTopNavBar extends ConsumerWidget {
 /// in desktop"; wide_design_2.md, A). On EXPANDED one bar across the
 /// window (its gutters, [KuteLayout.paneGap]), [kuteTopBarHeight]
 /// tall, in place of the phone strip centred in an empty band:
-///   * LEFT: Sal and the wordmark, the lockup the PIN screen shows
+///   * LEFT: Sal, matching Home
 ///     (kute_pin_scaffold.dart), then the Bitcoin | Dollars switch beside
 ///     it at its phone size (another wallet's tab strip likewise).
 ///   * CENTRE: the active tab's balance ([KuteDesktopMoney.balance];
@@ -240,7 +238,7 @@ class _KuteDesktopTopBar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const _KuteLockup(),
+                        const _KuteMark(),
                         SizedBox(width: narrow ? 20 : 28),
                         SizedBox(
                           width: switchStrip
@@ -370,7 +368,7 @@ extension on _KuteDesktopTopBar {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        compact ? const _KuteMark() : const _KuteLockup(),
+                        const _KuteMark(),
                         SizedBox(width: gap),
                         // Its width while the row has it; a window just
                         // past a phone's narrows it rather than overflow.
@@ -480,7 +478,7 @@ class _SearchBarSlots extends MultiChildLayoutDelegate {
   final double gap;
 
   /// The search button's room (the bar's icon buttons' size).
-  static const double _button = 38;
+  static const double _button = 44;
 
   @override
   void performLayout(Size size) {
@@ -533,7 +531,7 @@ class _SearchBarSlots extends MultiChildLayoutDelegate {
       oldDelegate.mode != mode || oldDelegate.gap != gap;
 }
 
-/// Sal alone (a window just past a phone's: the wordmark gives way).
+/// Sal is the wallet mark at every width.
 class _KuteMark extends StatelessWidget {
   const _KuteMark();
 
@@ -624,28 +622,6 @@ class _TopBarSlots extends MultiChildLayoutDelegate {
   bool shouldRelayout(_TopBarSlots oldDelegate) => oldDelegate.search != search;
 }
 
-/// Sal and the wordmark as one lockup, as the PIN screen shows them.
-class _KuteLockup extends StatelessWidget {
-  const _KuteLockup();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      key: ValueKey('kute-top-bar-lockup'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SalSprite(
-          clip: 'blink',
-          size: 36,
-          fallback: SizedBox(width: 36, height: 36),
-        ),
-        SizedBox(width: 8),
-        KuteWordmark(size: 24),
-      ],
-    );
-  }
-}
-
 /// The Financial hub door: the "+"-with-a-gear glyph ([HubPlusGearGlyph])
 /// in the neutral square chip (founder, 8 November 2026: "should be square
 /// like it was before"), right of the tab strip. It opens the hub sheet: wallets and Add wallet, with
@@ -673,6 +649,13 @@ class _FinancialHubButtonState extends State<_FinancialHubButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.activeTab == ActiveNavTab.usd) {
+      return Consumer(builder:(context,ref,_)=>IconButton(
+        key:const ValueKey('wallet-more'),
+        tooltip:context.l10n.polyPillMore,
+        onPressed:()=>showWalletMore(context,ref),
+        icon:WalletMoreGlyph(color:context.colors.textPrimary)));
+    }
     final c = context.colors;
     final isLight = Theme.of(context).brightness == Brightness.light;
     return Semantics(
@@ -712,15 +695,6 @@ class _FinancialHubButtonState extends State<_FinancialHubButton> {
                   color: isLight ? c.border : c.borderSubtle,
                   width: isLight ? 1.0 : 0.5,
                 ),
-                boxShadow: isLight
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
               ),
               child: HubPlusGearGlyph(
                   color: c.textPrimary, size: 24.sp, pressed: _pressed),

@@ -1,44 +1,11 @@
-// lib/screens/home/components/deposit/deposit_route_card.dart
-//
-// The Move sheet's route, as one card instead of two side-by-side
-// chips: a From row and a To row stacked on a single neutral surface,
-// each with the pool or wallet's mark, its name, where it sits and —
-// on the right of the row that carries it — what is available to move.
-// The flip affordance is the one circle riding the hairline between
-// the rows.
-//
-// Purely presentational: every tap is a callback the Move sheet owns,
-// exactly the ones the two chips carried before.
-//
-// SWAP, IN SQUARES (founder, 7 November 2026, the Dollars home's new
-// button: "it basically allows for [both directions] but with a button in
-// a reversible way. Also this screen make it with the squares you just
-// [did], just better overall"): Move money between the person's own
-// accounts ([MoveRouteSquares]) shows its two ends as the Send Review's
-// From and To do, two of the app's cards side by side
-// ([KuteActionCard.fact], kute_action_cards.dart): each end's mark at the
-// top left, "From" / "To" over the account's name and, on From, what it
-// has to move ("$273.44 available"). To says no figure: what the
-// destination holds is not what this screen spends, and the Dollars a
-// person moves from are all their dollar money (Dollars, Predictions and
-// Investing cash), so a Dollars balance on To would read as a second,
-// smaller "Dollars". The swap circle ([KuteCircleButton]) rides the edge
-// the two share, centred on it; a tap reverses the move: the circle turns
-// half a turn on the chip spring and the pair switches in as every
-// switch does (KuteMotion.switchIn, [SelectionFade]), from the right,
-// where the new From was. Under Reduce Motion it is drawn at once.
+// Shared route rows for Convert, Move, deposits and withdrawals.
+// The parent sheet owns eligibility, balances and all callbacks.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/l10n/l10n.dart';
-import 'package:kute/screens/shared/kute_action_cards.dart';
-import 'package:kute/screens/shared/kute_back_button.dart'
-    show KuteCircleButton;
-import 'package:kute/screens/shared/kute_motion.dart'
-    show SelectionFade, kuteMotion;
 import 'package:kute/theme/app_theme.dart';
-import 'package:kute/theme/kute_motion.dart';
 
 /// One end of a move: the pool or wallet the money leaves, or the one
 /// it lands in.
@@ -96,11 +63,7 @@ class MoveRouteEndpoint {
   final VoidCallback? onTap;
 }
 
-/// The route on one card. With both ends it is From over To with the
-/// flip circle between them. With one end it is that row alone, no
-/// divider and no flip: the other side is the sheet's own subject and
-/// there is nothing to choose about it. A deposit states where the
-/// money comes from, a cash-out states where it lands.
+/// A pinned route can omit one endpoint or disallow reversal.
 class MoveRouteCard extends StatelessWidget {
   const MoveRouteCard({
     super.key,
@@ -126,66 +89,42 @@ class MoveRouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
-      child: to == null
-          ? _MoveRouteRow(label: context.l10n.from, endpoint: from!)
-          : from == null
-              ? _MoveRouteRow(label: context.l10n.to, endpoint: to!)
-              : Stack(
-              alignment: Alignment.centerRight,
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _MoveRouteRow(
-                        label: context.l10n.from,
-                        endpoint: from!,
-                        reserveFlip: true),
-                    Padding(
-                      padding: EdgeInsets.only(left: 62.w),
-                      child: Divider(
-                          height: 1, thickness: 0.5, color: c.borderSubtle),
-                    ),
-                    _MoveRouteRow(
-                        label: context.l10n.to,
-                        endpoint: to!,
-                        reserveFlip: true),
-                  ],
-                ),
-                if (!hideSwap)
-                  Padding(
-                    padding: EdgeInsets.only(right: 14.w),
-                    child: Material(
-                      color: c.background,
-                      shape: CircleBorder(
-                        side: BorderSide(color: c.borderSubtle, width: 0.5),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: onSwap,
-                        child: SizedBox(
-                          width: 38.sp,
-                          height: 38.sp,
-                          child: Icon(
-                            Icons.swap_vert_rounded,
-                            color: onSwap == null
-                                ? c.textTertiary
-                                : c.textPrimary,
-                            size: 20.sp,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-    );
+    final reversible = from != null && to != null && !hideSwap;
+    return Row(children: [
+      Expanded(
+          child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (from != null)
+            _MoveRouteRow(
+                key: const ValueKey('money-movement-from'),
+                label: context.l10n.from,
+                endpoint: from!),
+          if (from != null && to != null)
+            Divider(
+                indent: 52.w, height: 1, thickness: .5, color: c.borderSubtle),
+          if (to != null)
+            _MoveRouteRow(
+                key: const ValueKey('money-movement-to'),
+                label: context.l10n.to,
+                endpoint: to!),
+        ],
+      )),
+      if (reversible)
+        IconButton(
+          key: const ValueKey('money-movement-swap'),
+          onPressed: onSwap,
+          tooltip: context.l10n.swap,
+          style: IconButton.styleFrom(
+            foregroundColor: c.textPrimary,
+            minimumSize: const Size.square(48),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          icon: const Icon(Icons.swap_vert_rounded, size: 23),
+        ),
+    ]);
   }
 }
 
@@ -193,15 +132,11 @@ class _MoveRouteRow extends StatelessWidget {
   const _MoveRouteRow({
     required this.label,
     required this.endpoint,
-    this.reserveFlip = false,
+    super.key,
   });
 
   final String label;
   final MoveRouteEndpoint endpoint;
-
-  /// Keeps the right edge clear of the flip circle riding the hairline
-  /// of a two-row card. A single row has no circle to avoid.
-  final bool reserveFlip;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +145,7 @@ class _MoveRouteRow extends StatelessWidget {
     final detail = endpoint.detail;
     final available = endpoint.available;
     final body = Padding(
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
+      padding: EdgeInsets.fromLTRB(6.w, 9.h, 6.w, 9.h),
       child: Row(
         children: [
           SizedBox(
@@ -277,13 +212,21 @@ class _MoveRouteRow extends StatelessWidget {
                           color: c.textTertiary, size: 18.sp),
                   ],
                 ),
-                if (origin != null || detail != null) ...[
+                if (origin == null && detail != null) ...[
+                  SizedBox(height: 2.h),
+                  Text(detail,
+                      style: TextStyle(
+                        color: endpoint.detailIsError
+                            ? AppColors.error
+                            : c.textSecondary,
+                        fontSize: 13.sp,
+                      )),
+                ] else if (origin != null) ...[
                   SizedBox(height: 2.h),
                   Text.rich(
                     TextSpan(children: [
-                      if (origin != null) TextSpan(text: origin),
-                      if (origin != null && detail != null)
-                        const TextSpan(text: ' · '),
+                      TextSpan(text: origin),
+                      if (detail != null) const TextSpan(text: ' · '),
                       if (detail != null)
                         TextSpan(
                           text: detail,
@@ -309,11 +252,8 @@ class _MoveRouteRow extends StatelessWidget {
           ),
           if (available != null) ...[
             SizedBox(width: 10.w),
-            _AvailableBalance(
-                value: available, onTap: endpoint.onAvailableTap),
+            _AvailableBalance(value: available, onTap: endpoint.onAvailableTap),
           ],
-          // Keeps the row clear of the flip circle riding the hairline.
-          if (reserveFlip) SizedBox(width: 44.w),
         ],
       ),
     );
@@ -379,146 +319,6 @@ class _AvailableBalance extends StatelessWidget {
           child: column,
         ),
       ),
-    );
-  }
-}
-
-/// One end of [MoveRouteSquares]: the account the money leaves or lands
-/// in.
-@immutable
-class MoveRouteSquareEnd {
-  const MoveRouteSquareEnd({
-    required this.name,
-    required this.asset,
-    this.line,
-    this.onTap,
-  });
-
-  /// The account's name ("Bitcoin", "Dollars").
-  final String name;
-
-  /// The account's mark (a brand SVG).
-  final String asset;
-
-  /// The line under the name: what the source has to move ("$273.44
-  /// available") or its balance's state ("Updating balance"). Null draws
-  /// none.
-  final String? line;
-
-  /// Opens the account picker (the Portfolio's Move money, whose ends are
-  /// a choice); the name then wears the picker's chevron. Null: the end
-  /// only states.
-  final VoidCallback? onTap;
-}
-
-/// Move money's two ends as two squares side by side with the swap circle
-/// on their shared edge (see the file header). [onSwap] null draws the
-/// circle quiet (a busy sheet, a pair with no way back); [showSwap] false
-/// draws none at all.
-class MoveRouteSquares extends StatefulWidget {
-  const MoveRouteSquares({
-    super.key,
-    required this.from,
-    required this.to,
-    this.onSwap,
-    this.showSwap = true,
-  });
-
-  final MoveRouteSquareEnd from;
-  final MoveRouteSquareEnd to;
-  final VoidCallback? onSwap;
-  final bool showSwap;
-
-  /// The circle's diameter in design units: a step under the header's 40,
-  /// so it rides the gap without reaching the cards' text.
-  static const double swapSize = 36;
-
-  @override
-  State<MoveRouteSquares> createState() => _MoveRouteSquaresState();
-}
-
-class _MoveRouteSquaresState extends State<MoveRouteSquares> {
-  /// Half a turn per swap, for the circle's arrows.
-  double _turns = 0;
-
-  @override
-  void didUpdateWidget(MoveRouteSquares oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final reversed = oldWidget.from.name == widget.to.name &&
-        oldWidget.to.name == widget.from.name;
-    if (reversed) _turns += 0.5;
-  }
-
-  KuteActionCard _end(BuildContext context, String key, String label,
-      MoveRouteSquareEnd end) {
-    final c = context.colors;
-    final pick = end.onTap;
-    return KuteActionCard.fact(
-      key: ValueKey('money-movement-$key'),
-      visual: SvgPicture.asset(end.asset,
-          width: kKuteActionCardVisualSize.sp,
-          height: kKuteActionCardVisualSize.sp),
-      label: label,
-      title: end.name,
-      // A pickable end says so with the picker's chevron after its name.
-      oneLineTitle: pick == null
-          ? null
-          : (style) => Row(children: [
-                Flexible(
-                  child: Text(end.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style),
-                ),
-                Icon(Icons.keyboard_arrow_down_rounded,
-                    color: c.textTertiary, size: 18.sp),
-              ]),
-      subtitle: end.line,
-      onTap: pick,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final l10n = context.l10n;
-    // The switch's one choreography: the new From comes in from the
-    // right, where it was the To.
-    final pair = SelectionFade(
-      selection: '${widget.from.name}>${widget.to.name}',
-      child: KuteActionCardGrid(
-        key: const ValueKey('money-movement-squares'),
-        cards: [
-          _end(context, 'from', l10n.from, widget.from),
-          _end(context, 'to', l10n.to, widget.to),
-        ],
-      ),
-    );
-    if (!widget.showSwap) return pair;
-    final swap = widget.onSwap;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        pair,
-        KuteCircleButton(
-          key: const ValueKey('money-movement-swap'),
-          size: MoveRouteSquares.swapSize,
-          semanticsLabel: l10n.swap,
-          enabled: swap != null,
-          onPressed: swap ?? () {},
-          // The page's own ground with a hairline: the cards' edges stop
-          // at the circle instead of showing through it.
-          fill: c.background,
-          borderColor: c.border,
-          child: AnimatedRotation(
-            turns: _turns,
-            duration: kuteMotion(context, KuteMotion.chipDuration),
-            curve: KuteMotion.chip,
-            child: Icon(Icons.swap_horiz_rounded,
-                color: c.textPrimary, size: 20.sp),
-          ),
-        ),
-      ],
     );
   }
 }

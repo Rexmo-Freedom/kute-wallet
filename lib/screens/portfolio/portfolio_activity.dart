@@ -268,6 +268,7 @@ class PortfolioActivitySliver extends ConsumerWidget {
               icon: Icons.arrow_forward_rounded,
               selected: true,
               link: true,
+              flat: true,
               onTap: seeAll,
             ),
           ),
@@ -398,8 +399,7 @@ class _PortfolioActivitySectionState
       key: const ValueKey('portfolio-activity-empty'),
       padding: EdgeInsets.only(top: kPortfolioSectionEmptyTop.h),
       child: PortfolioSectionEmpty(
-          title: l10n.ledgerActivityEmpty,
-          tagline: PortfolioSectionTagline.activity),
+          title: l10n.ledgerActivityEmpty),
     );
     if (everything.isEmpty) {
       if (activity.loading) {

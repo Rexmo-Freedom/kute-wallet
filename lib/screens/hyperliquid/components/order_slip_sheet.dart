@@ -7649,112 +7649,90 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
             alignment: Alignment.bottomCenter,
             sequential: true,
             animateSize: false,
-            child: DecoratedBox(
-              // On the tinted sheet the white button is only a shade away
-              // from the veils around it, so it gets a soft drop shadow to
-              // lift clear of the fill. Dropped while the action is
-              // disabled, where the button fades to 0.35 and a full-weight
-              // shadow would read as a rendering fault.
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.buttonBorder,
-                // In place the bar's own button carries its own lift.
-                boxShadow: tinted &&
-                        primaryAction != null &&
-                        !(widget.embedded && !advanced)
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]
-                    : null,
-              ),
-              // The steps under the button name the step it is on: the
-              // busy button only spins, and a screen reader hears it.
-              child: Semantics(
-                label: bitcoinStep,
-                liveRegion: bitcoinStep != null,
-                // THE BAR IS THE BUTTON (kute_shell_bar.dart): the ticket
-                // declares its primary action and draws no button of its
-                // own. In send mode the send is the one primary, never
-                // an order (screens/share/slip_share.dart).
-                child: _barOrInPlace(
-                  advanced: advanced,
-                  theme: appTheme,
-                  barContext: widget.sendPick != null
-                      ? _sendBarContext(widget.sendPick!,
-                          minUsd: minAmountUsd)
-                      : standingOk
-                      // The busy button as it is (Sal working on it),
-                      // saying "OK" and taking the tap while the order is
-                      // on its way: it closes the ticket exactly as
-                      // leaving does, the order goes on (founder, 10
-                      // November 2026, on 2.2.0 (99): "instead of cancel,
-                      // we should say ok"). No Cancel anywhere (founder,
-                      // 11 November 2026).
-                      ? KuteBarContext.primary(
-                          label: context.l10n.ok,
-                          // In place the page stays: leaving the ticket
-                          // is a fresh one in its place.
-                          onPrimary: widget.embedded && !advanced
-                              ? _leaveInPlace
-                              : () => Navigator.of(context).maybePop(),
-                          busy: true,
-                          tapWhileBusy: true,
-                          busyLabel: context.l10n.ok,
-                          category: SearchCategory.perpetuals,
-                          source: 'order_slip',
-                          // Never waits on input.
-                          disabledLabel: null,
-                        )
-                      : KuteBarContext.primary(
-                    label: funded != null &&
-                        funded.failed &&
-                        !_advancedStopReset &&
-                        !belowMin &&
-                        (primaryKind == 'trade' ||
-                            (primaryKind == 'deposit' && _doorIsRetry))
-                    ? '${_strings.walletsTryAgain} · $primaryLabel'
-                    : primaryLabel,
-                    onPrimary: primaryAction,
-                    enabled: primaryAction != null,
-                    busy: _ledgerBusy ||
-                    _checkingConnection ||
-                    bitcoinStep != null ||
-                    _isPlacing ||
-                    _preparing ||
-                    _depositCalculating ||
-                    primaryKind == 'loading',
-                    busyLabel: primaryKind == 'loading'
-                    ? context.l10n.loadingAccount
-                    : primaryKind == 'check'
-                        ? context.l10n.checkConnection
-                        : _depositCalculating && primaryKind == 'deposit'
-                        ? context.l10n.feeUiCalculating
-                        : bitcoinStep != null
-                            ? null
-                            : confirmingWithExchange
-                            ? context.l10n.investingConfirmingWithExchange
-                            : (_isPlacing &&
-                                    _fundingStage != null &&
-                                    _fundingStage != OrderFundingStage.order
-                                // Phrased around the order, never as money
-                                // moving into Investments (it is there).
-                                ? context.l10n.slipStepPreparingOrder
-                                // After the tap the button says what is
-                                // happening, never the action again
-                                // (founder, 12 November 2026: "should be,
-                                // after I press, processing or something").
-                                : _isPlacing
-                                ? context.l10n.betPlacingOrder
-                                : _preparing
-                                ? context.l10n.activityProcessingEllipsis
-                                : null),
-                    category: SearchCategory.perpetuals,
-                    source: 'order_slip',
-                    disabledLabel: primaryKind == 'trade' && _marginUsd <= 0 && !placesMinimum ? context.l10n.barNeedAmount : null,
-                  ),
+            // The steps under the button name the step it is on: the
+            // busy button only spins, and a screen reader hears it.
+            child: Semantics(
+              label: bitcoinStep,
+              liveRegion: bitcoinStep != null,
+              // THE BAR IS THE BUTTON (kute_shell_bar.dart): the ticket
+              // declares its primary action and draws no button of its
+              // own. In send mode the send is the one primary, never
+              // an order (screens/share/slip_share.dart).
+              child: _barOrInPlace(
+                advanced: advanced,
+                theme: appTheme,
+                barContext: widget.sendPick != null
+                    ? _sendBarContext(widget.sendPick!,
+                        minUsd: minAmountUsd)
+                    : standingOk
+                    // The busy button as it is (Sal working on it),
+                    // saying "OK" and taking the tap while the order is
+                    // on its way: it closes the ticket exactly as
+                    // leaving does, the order goes on (founder, 10
+                    // November 2026, on 2.2.0 (99): "instead of cancel,
+                    // we should say ok"). No Cancel anywhere (founder,
+                    // 11 November 2026).
+                    ? KuteBarContext.primary(
+                        label: context.l10n.ok,
+                        // In place the page stays: leaving the ticket
+                        // is a fresh one in its place.
+                        onPrimary: widget.embedded && !advanced
+                            ? _leaveInPlace
+                            : () => Navigator.of(context).maybePop(),
+                        busy: true,
+                        tapWhileBusy: true,
+                        busyLabel: context.l10n.ok,
+                        category: SearchCategory.perpetuals,
+                        source: 'order_slip',
+                        // Never waits on input.
+                        disabledLabel: null,
+                      )
+                    : KuteBarContext.primary(
+                  label: funded != null &&
+                      funded.failed &&
+                      !_advancedStopReset &&
+                      !belowMin &&
+                      (primaryKind == 'trade' ||
+                          (primaryKind == 'deposit' && _doorIsRetry))
+                  ? '${_strings.walletsTryAgain} · $primaryLabel'
+                  : primaryLabel,
+                  onPrimary: primaryAction,
+                  enabled: primaryAction != null,
+                  busy: _ledgerBusy ||
+                  _checkingConnection ||
+                  bitcoinStep != null ||
+                  _isPlacing ||
+                  _preparing ||
+                  _depositCalculating ||
+                  primaryKind == 'loading',
+                  busyLabel: primaryKind == 'loading'
+                  ? context.l10n.loadingAccount
+                  : primaryKind == 'check'
+                      ? context.l10n.checkConnection
+                      : _depositCalculating && primaryKind == 'deposit'
+                      ? context.l10n.feeUiCalculating
+                      : bitcoinStep != null
+                          ? null
+                          : confirmingWithExchange
+                          ? context.l10n.investingConfirmingWithExchange
+                          : (_isPlacing &&
+                                  _fundingStage != null &&
+                                  _fundingStage != OrderFundingStage.order
+                              // Phrased around the order, never as money
+                              // moving into Investments (it is there).
+                              ? context.l10n.slipStepPreparingOrder
+                              // After the tap the button says what is
+                              // happening, never the action again
+                              // (founder, 12 November 2026: "should be,
+                              // after I press, processing or something").
+                              : _isPlacing
+                              ? context.l10n.betPlacingOrder
+                              : _preparing
+                              ? context.l10n.activityProcessingEllipsis
+                              : null),
+                  category: SearchCategory.perpetuals,
+                  source: 'order_slip',
+                  disabledLabel: primaryKind == 'trade' && _marginUsd <= 0 && !placesMinimum ? context.l10n.barNeedAmount : null,
                 ),
               ),
             ),

@@ -404,59 +404,15 @@ class AppDecorations {
   static BoxDecoration card(BuildContext context,
       {Color? color, Color? borderColor}) {
     final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
     return BoxDecoration(
       color: color ?? c.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      // Light mode drops the border entirely — cards lift from the
-      // white background via layered shadows instead of a hairline
-      // outline (the fintech "floating card" look). Dark mode is
-      // unchanged and keeps the 1px outline.
-      border:
-          isLight ? null : Border.all(color: borderColor ?? c.border, width: 1),
-      boxShadow: isLight
-          ? [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 4)),
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1)),
-            ]
-          : null,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: borderColor ?? c.borderSubtle, width: .5),
     );
   }
 
-  static BoxDecoration fintechCard(BuildContext context, {Color? accentColor}) {
-    final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return BoxDecoration(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      // Same rule as `card`: light mode = no border, just shadow.
-      // Dark mode keeps the existing 1px outline.
-      border: isLight ? null : Border.all(color: c.border, width: 1),
-      boxShadow: isLight
-          ? [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 6)),
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2)),
-            ]
-          : [
-              BoxShadow(
-                  color: c.cardShadow,
-                  blurRadius: 20,
-                  offset: const Offset(0, 4))
-            ],
-    );
-  }
+  static BoxDecoration fintechCard(BuildContext context, {Color? accentColor}) =>
+      card(context);
 
   static BoxDecoration innerCard(BuildContext context, {Color? borderColor}) {
     final c = context.colors;

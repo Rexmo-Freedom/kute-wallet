@@ -704,8 +704,7 @@ class _OverviewBody extends ConsumerWidget {
             padding: EdgeInsets.only(top: (kPortfolioSectionEmptyTop - 4).h),
             child: PortfolioSectionEmpty(
                 key: const ValueKey('statistics-pnl-no-history'),
-                title: l10n.pnlNoHistoryTitle,
-                tagline: PortfolioSectionTagline.pnl),
+                title: l10n.pnlNoHistoryTitle),
           ),
         if (resting) _PnlOrders(listed: listed, orders: orders!),
       ]);

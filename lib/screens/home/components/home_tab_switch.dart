@@ -1,11 +1,5 @@
-// lib/screens/home/components/home_tab_switch.dart
-//
-// The Bitcoin | Dollars switch at the top of the spending account's homes
-// (founder, 8 November 2026: "look more like these, to have uniform design",
-// of the Overview · Investing · Predictions pills). No track: the selected
-// item wears the pills' own chrome ([KutePill.chrome]) as a thumb that slides
-// between the two, and the other item is plain tertiary words, at the pills'
-// large height. Both items are the same width; each keeps its glyph and label.
+// The top tabs share one underline which follows the pager position.
+// Both items retain their icon, label and full-width tap target.
 //
 // THE THUMB MOVES AS THE PILLS DO (founder, 8 November 2026: "the same
 // elastic"). Under the finger it follows the shell's page position
@@ -36,7 +30,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:kute/screens/shared/kute_back_button.dart'
     show kKuteNavHitSize;
-import 'package:kute/screens/shared/kute_pill_tabs.dart' show KutePill;
 import 'package:kute/screens/shared/service_tab_strip.dart'
     show ServiceTabData;
 import 'package:kute/theme/app_theme.dart';
@@ -82,7 +75,7 @@ class HomeTabSwitch extends StatelessWidget {
   TextStyle _labelStyle(BuildContext context) =>
       DefaultTextStyle.of(context).style.merge(TextStyle(
             fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: 0.1,
             height: 1.0,
           ));
@@ -268,9 +261,14 @@ class _SwitchBody extends StatelessWidget {
               // Past either end the thumb presses against the wall.
               widthFactor: (1 - overshoot * 0.6) / tabs.length,
               heightFactor: 1,
-              child: DecoratedBox(
+              child: Align(
                 key: const ValueKey('home-tab-switch-thumb'),
-                decoration: KutePill.chrome(context, selected: true),
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: 28,
+                  height: 2,
+                  child: ColoredBox(color: context.colors.textPrimary),
+                ),
               ),
             ),
           ),
@@ -317,7 +315,7 @@ class _SwitchItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final foreground = Color.lerp(c.textPrimary, c.textTertiary, away)!;
+    final foreground = Color.lerp(c.textPrimary, c.textSecondary, away)!;
     return Semantics(
       role: SemanticsRole.tab,
       container: true,

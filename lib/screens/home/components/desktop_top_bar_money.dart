@@ -1,38 +1,6 @@
-// lib/screens/home/components/desktop_top_bar_money.dart
-//
-// THE MONEY IN THE DESKTOP TOP BAR (EXPANDED; founder, 26 November 2026,
-// of the Dollars right pane: "on the desktop these buttons should move
-// more towards the top, the balance always on the top … check main
-// fintech apps, and do what they do, like Polymarket and such … but keep
-// the same feel as Kute mobile, don't change that much"). As Polymarket,
-// Kalshi, Robinhood and Coinbase do on a desktop, the account's money
-// lives in the top bar, always in view: the ACTIVE TAB'S balance, its
-// actions at the right, then the hub button (kute_top_nav_bar.dart). The
-// balance itself stands in the bar's CENTRE, larger (founder, 24 November
-// 2026, of the figure beside the actions: "make the balance bigger in the
-// center"; of Bitcoin's: "same here"): [KuteDesktopMoney.balance] and
-// [KuteDesktopMoney.actions] are the two halves the bar places.
-//
-//   * Dollars: the one-balance total ([InvestmentBalanceHeader.
-//     oneBalanceFigure]: rolling, dimmed with the stale sweep while saved,
-//     dots with balances hidden) and under it on one small line what the
-//     phone's hero writes there ([OneBalancePnlAvailableLine]:
-//     "▲ $3.00 (+1.5%) · Available $25.00"). The figure is not a button
-//     (founder, 25 November 2026: "not in number clicking"). Its actions:
-//     Portfolio · Buy dollars · Move · Receive · Send (the Portfolio's
-//     door beside Buy dollars, then [UsdAccountActionBar.moneyActions]).
-//   * Bitcoin: the ₿ balance with its fiat line under it, as the hero
-//     draws them (the shimmer while the wallet wakes up, dots with balances
-//     hidden); a tap cycles the balances' privacy, as the hero's does. Its
-//     actions: Purchase · Scan · Receive · Send ([bitcoinHomeDockActions]).
-//   * Another wallet on the first tab: that wallet's balance (its card's
-//     figures) and the same four actions for it.
-//
-// The actions are the phone's own, same order, handlers and events, as
-// compact pills ([KuteTopBarActions]). The in-flight Dollars lines the
-// hero wrote under the total sit at the top of the Dollars page's left
-// pane (usd_account_screen.dart). Switching tabs fades one group into
-// the other; the hub button never moves.
+// The desktop bar uses the active account's balance and the same money
+// actions as its smaller layouts. Hiding balances masks both lines, and
+// narrow windows keep the actions accessible through labelled tooltips.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -112,9 +80,8 @@ class KuteDesktopMoney extends ConsumerWidget {
           'usd',
           _actions
               ? KuteTopBarActions(
-                  // The Portfolio's door stands beside Buy dollars
-                  // (founder, 25 November 2026: "on web put the portfolio
-                  // button next to buy dollars"), then the phone's four.
+                  // Keep the portfolio shortcut beside the same actions
+                  // that appear under the balance on smaller screens.
                   actions: [
                     UsdAccountActionBar.portfolioAction(context),
                     ...UsdAccountActionBar.moneyActions(context),
@@ -436,7 +403,7 @@ class KuteTopBarBalance extends StatelessWidget {
 
   static TextStyle figureStyle(Color color) => TextStyle(
         fontSize: figureSize,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.4,
         height: 1.0,
         fontFeatures: const [FontFeature.tabularFigures()],
@@ -446,7 +413,7 @@ class KuteTopBarBalance extends StatelessWidget {
   static TextStyle lineStyle(Color color) => TextStyle(
         color: color,
         fontSize: lineSize,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: -0.1,
         height: 1.2,
         fontFeatures: const [FontFeature.tabularFigures()],

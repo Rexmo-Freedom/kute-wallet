@@ -206,7 +206,7 @@ import 'package:kute/screens/shared/rolling_number_text.dart';
 import 'package:kute/screens/shared/transactions_builder.dart'
     show ActivityRowMask, ActivityRowNote, buildUnifiedTransactionItem;
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart'
-    show DollarsOverviewHeading, dollarsOverviewSplits;
+    show DollarsOverviewHeading, DollarsPortfolioLinks, dollarsOverviewSplits;
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show InvestmentsTab, openInvestmentsPortfolio, pickInvestmentsPill;
 import 'package:kute/services/hyperliquid/hl_markets_disk_cache.dart'
@@ -404,6 +404,7 @@ class DollarsOverviewDesk extends StatelessWidget {
               children: [
                 DollarsDeskFigures(),
                 DollarsDeskChartCard(),
+                DollarsPortfolioLinks(),
                 DollarsDeskMarkets(),
               ],
             ),
@@ -722,13 +723,32 @@ class DollarsDeskMarkets extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Behind another pill, or the page parked: nothing read, nothing
     // drawn.
-    if (!TickerMode.of(context)) return const SizedBox.shrink();
+    if (!TickerMode.valuesOf(context).enabled) return const SizedBox.shrink();
     final venues = ref.watch(portfolioVenuesProvider);
     final policy = ref.watch(runtimeCapabilitiesProvider);
     final investing = venues.trading && policy.allows('hyperliquid.browse');
     final predictions =
         venues.predictions && policy.allows('polymarket.browse');
     if (!investing && !predictions) return const SizedBox.shrink();
+    return Material(
+      color: Colors.transparent,
+      child: ExpansionTile(
+        key: const ValueKey('dollars-desk-discover'),
+        title: Text(context.l10n.categoryGroupMarkets),
+        leading: const Icon(Icons.public_rounded, size: 20),
+        tilePadding: EdgeInsets.symmetric(horizontal: 12.w),
+        collapsedTextColor: context.colors.textPrimary,
+        textColor: context.colors.textPrimary,
+        collapsedIconColor: context.colors.textSecondary,
+        iconColor: context.colors.textSecondary,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        children: [_lists(investing, predictions)],
+      ),
+    );
+  }
+
+  Widget _lists(bool investing, bool predictions) {
     if (!investing) return const _TrendingPredictions();
     if (!predictions) return const _MovingNow();
     final gap = 16.w;

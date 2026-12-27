@@ -5,9 +5,9 @@
 // tried: "I liked the previous one better ... same design, just make it look
 // better"): one plain LINE pinned at the TOP of the search sheet, under the
 // drag handle. Sal's `search` clip at 32 on the left, centred on the text, the
-// text at 18 sp, the hint ("Search or Manage with AI", narrowed to the venue)
+// text at 18 sp, the hint ("Search your wallet", narrowed to the venue)
 // in textSecondary so it reads as something to tap, a hairline in the border
-// colour under the whole line, and the circular send arrow at the right that
+// colour under the whole line, and the send arrow at the right that
 // scales in only once there is text. The hint is never cut: the arrow's slot
 // is closed while the line is empty, and a hint longer than the line (the
 // venue hints in the longer languages) shrinks to fit it
@@ -48,6 +48,7 @@ import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:kute/theme/app_theme.dart';
+import 'package:kute/theme/kute_bar_surface.dart';
 
 class KuteSearchComposer extends StatelessWidget {
   const KuteSearchComposer({
@@ -71,8 +72,7 @@ class KuteSearchComposer extends StatelessWidget {
   final VoidCallback onSubmit;
   final bool aiEnabled;
 
-  /// Null: "Search or Manage with AI" with Sal, the wallet search hint
-  /// without.
+  /// Falls back to the wallet search hint.
   final String? hint;
   final String? sendLabel;
 
@@ -104,8 +104,7 @@ class KuteSearchComposer extends StatelessWidget {
 
   /// The send arrow and the space before it; the slot is closed while the
   /// line is empty, so the hint has the whole line.
-  static const double sendSize = 36;
-  static double sendSlot(BuildContext context) => 8.w + sendSize;
+  static const double sendSize = 44;
 
   /// The hairline under the line: thin, but present enough to read as an
   /// input.
@@ -166,10 +165,7 @@ class KuteSearchComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final hintText = hint ??
-        (aiEnabled
-            ? context.l10n.searchOrManageAi
-            : context.l10n.searchYourWallet);
+    final hintText = hint ?? context.l10n.searchYourWallet;
     // The line itself is the root (no gutters here): the sheet insets it,
     // and the morph measures this box. A tap on Sal or around the text
     // focuses the field too.
@@ -262,24 +258,17 @@ class KuteSearchComposer extends StatelessWidget {
     final c = context.colors;
     if (!aiEnabled) {
       if (!hasText) return const SizedBox.shrink();
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          controller.clear();
-          onChanged?.call('');
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(Icons.close_rounded, size: 20, color: c.textTertiary),
-        ),
-      );
+      return _ClearSearchButton(onTap: () {
+        controller.clear();
+        onChanged?.call('');
+      });
     }
     // The slot opens as the arrow scales in, so while the line is empty
     // the hint has all of it.
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
-      width: hasText ? sendSlot(context) : 0,
+      width: hasText ? sendSize : 0,
       height: sendSize,
       alignment: Alignment.centerRight,
       child: OverflowBox(
@@ -295,18 +284,14 @@ class KuteSearchComposer extends StatelessWidget {
             duration: const Duration(milliseconds: 150),
             curve: Curves.easeOut,
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               // Haptics belong to the caller ([onSubmit]), which also runs
               // from the keyboard's action key.
               onTap: hasText ? onSubmit : null,
-              child: Container(
-                width: sendSize,
-                height: sendSize,
-                decoration: BoxDecoration(
-                  color: context.ctaFill,
-                  shape: BoxShape.circle,
-                ),
+              child: SizedBox.square(
+                dimension: sendSize,
                 child: Icon(Icons.arrow_upward_rounded,
-                    size: 20, color: context.ctaOnColor),
+                    size: 22, color: c.textPrimary),
               ),
             ),
           ),
@@ -316,11 +301,25 @@ class KuteSearchComposer extends StatelessWidget {
   }
 }
 
-/// The desktop top bar's search field: at rest a button that reads as the
-/// app's input (the bar's outlined buttons' height, pill radius, surface
-/// and thin border), with a [controller] the same field typed in (see the
-/// file header). [label] is its words: what the button says, and the
-/// placeholder while nothing is typed.
+/// A clear action with the same keyboard and screen reader behavior
+/// across the search sheet and desktop toolbar.
+class _ClearSearchButton extends StatelessWidget {
+  const _ClearSearchButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+        onPressed: onTap,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        style: IconButton.styleFrom(shape: const RoundedRectangleBorder()),
+        icon: Icon(Icons.close_rounded, size: 20, color: context.colors.textSecondary),
+      );
+}
+
+/// The same field at rest in the desktop top bar and while typing.
+/// [label] is both the action's accessible name and its placeholder.
 class KuteSearchFieldLine extends StatelessWidget {
   const KuteSearchFieldLine({
     super.key,
@@ -381,27 +380,18 @@ class KuteSearchFieldLine extends StatelessWidget {
   /// The send arrow in the field (the composer line's, smaller).
   static const double sendSize = 28;
 
-  /// The field's fill: white in light mode, the surface in dark.
-  static Color fill(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.light
-          ? Colors.white
-          : context.colors.surface;
+  /// Use the same quiet field whether the panel is closed or open.
+  static Color fill(BuildContext context) => Color.alphaBlend(
+      context.colors.textPrimary.withValues(alpha: .055),
+      context.colors.background);
 
-  /// The field's outline: a pill with the bar's thin border, the app's
-  /// focused border when [focused].
-  static ShapeBorder shape(BuildContext context, double height,
-      {bool focused = false}) {
-    final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(height / 2),
-      side: focused
-          ? BorderSide(color: c.borderFocused, width: 1.5)
-          : BorderSide(
-              color: isLight ? c.border : c.borderSubtle,
-              width: isLight ? 1.0 : 0.5),
-    );
-  }
+  static ShapeBorder shape(BuildContext context, {bool focused = false}) =>
+      RoundedRectangleBorder(
+        borderRadius: KuteBarSurface.radius,
+        side: focused
+            ? BorderSide(color: context.colors.borderFocused, width: 1.5)
+            : BorderSide.none,
+      );
 
   /// The words' style (the placeholder's; what is typed wears the same
   /// type in the text colour).
@@ -457,7 +447,7 @@ class KuteSearchFieldLine extends StatelessWidget {
     return Material(
       key: surfaceKey,
       color: fill(context),
-      shape: shape(context, height, focused: focused),
+      shape: shape(context, focused: focused),
       clipBehavior: Clip.antiAlias,
       child: controller == null
           ? InkWell(onTap: onTap, onFocusChange: onFocusChange, child: row)
@@ -521,17 +511,10 @@ class KuteSearchFieldLine extends StatelessWidget {
     final controller = this.controller!;
     if (!aiEnabled) {
       if (!hasText) return const SizedBox.shrink();
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          controller.clear();
-          onChanged?.call('');
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Icon(Icons.close_rounded, size: 18, color: c.textTertiary),
-        ),
-      );
+      return _ClearSearchButton(onTap: () {
+        controller.clear();
+        onChanged?.call('');
+      });
     }
     // The slot opens as the arrow scales in (closed while the field is
     // empty, so the words have the room they have at rest); its whole
@@ -559,15 +542,10 @@ class KuteSearchFieldLine extends StatelessWidget {
                 scale: hasText ? 1 : 0,
                 duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
-                child: Container(
-                  width: sendSize,
-                  height: sendSize,
-                  decoration: BoxDecoration(
-                    color: context.ctaFill,
-                    shape: BoxShape.circle,
-                  ),
+                child: SizedBox.square(
+                  dimension: sendSize,
                   child: Icon(Icons.arrow_upward_rounded,
-                      size: 16, color: context.ctaOnColor),
+                      size: 20, color: c.textPrimary),
                 ),
               ),
             ),

@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/wallet_backup_provider.dart';
+import 'package:kute/providers/advisor_provider.dart' show aiEnabledProvider;
 import 'package:kute/screens/home/home_wallet_switcher.dart';
 import 'package:kute/screens/shared/kute_success_overlay.dart';
 import 'package:kute/services/passkey_service.dart';
@@ -30,12 +31,13 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester, WalletConfig? pending,
-      {bool dark = false, Set<String> pendingLabels = const {}}) async {
+      {bool dark = false, bool inline = false, Set<String> pendingLabels = const {}}) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(overrides: [
+      aiEnabledProvider.overrideWith((_) async => false),
       pendingSpendingWalletBackupProvider.overrideWithValue(pending),
       passkeyPendingLabelsProvider.overrideWithValue(pendingLabels),
       passkeyLabelBackupRunnerProvider.overrideWithValue(
@@ -52,7 +54,7 @@ void main() {
               body: Column(children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: const SecurityActionCard(),
+                  child: SecurityActionCard(inline: inline),
                 ),
               ]))),
       GoRoute(
@@ -115,6 +117,16 @@ void main() {
     expect(find.text('route:backup_wallet w1'), findsOneWidget);
 
     await pump(tester, wallet);
+    await tester.tap(find.text('Back up your wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('route:backup_wallet w1'), findsOneWidget);
+  });
+
+  testWidgets('Home reminder opens the pending wallet with no duplicate banner', (tester) async {
+    await pump(tester, wallet, dark: true, inline: true);
+    expect(find.text('Back up your wallet'), findsOneWidget);
+    expect(find.text('In case you lose your phone'), findsNothing);
+    expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
     await tester.tap(find.text('Back up your wallet'));
     await tester.pumpAndSettle();
     expect(find.text('route:backup_wallet w1'), findsOneWidget);

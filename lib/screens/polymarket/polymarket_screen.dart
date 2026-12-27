@@ -2410,15 +2410,6 @@ class _MoreCryptoMarketsCard extends StatelessWidget {
         color: c.surface,
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2903,15 +2894,6 @@ class _FiveMinTile extends ConsumerWidget {
           color: c.surface,
           borderRadius: BorderRadius.circular(18.r),
           border: Border.all(color: c.borderSubtle, width: 0.5),
-          boxShadow: context.isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
         ),
         child: body,
       ),
@@ -3173,15 +3155,6 @@ class HeroEventCardState extends ConsumerState<HeroEventCard> {
           color: c.surface,
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(color: c.borderSubtle, width: 0.5),
-          boxShadow: context.isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
@@ -3427,14 +3400,3 @@ class _HeroSparklinePainter extends CustomPainter {
   bool shouldRepaint(covariant _HeroSparklinePainter old) =>
       old.data != data || old.color != color;
 }
-
-// EOF
-
-/// Up / Down button for the 5-min crypto banner. Replaces the earlier
-/// flat ElevatedButton with a richer two-line layout: an icon disc on
-/// the left (white-on-color stamp of the direction arrow), the label
-/// and big percentage stacked on the right. Subtle outer border + a
-/// faint inner shadow on light mode give the button physical depth
-/// rather than the previous "flat-color brick" look.
-// The Up/Down badge CTA now renders via the shared MarketPairButton
-// (disc icon + glow + rolling percentage line).

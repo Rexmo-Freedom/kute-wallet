@@ -1,11 +1,4 @@
-// The search sheet's composer hint is never cut (founder, 2 November 2026:
-// "Search investments or manage wit…" was): "Search or Manage with AI",
-// "Search investments or Manage with AI" and "Search predictions or manage
-// with AI", and the search-only hints, sit whole on the composer line on a
-// 375 pt phone in every shipped language, in Inter, at the composer's real
-// width (the sheet's gutters around it). A hint longer than the line
-// shrinks to fit it (never below 12 px at the default text size; a larger
-// system text size shrinks it rather than cutting it).
+// Scoped hints stay on one line on a 375 pt phone at both text scales.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -39,9 +32,9 @@ void main() {
       for (final locale in AppLocalizations.supportedLocales) {
         final l10n = l10nForLanguage(locale.languageCode);
         final hints = [
-          (l10n.searchOrManageAi, true),
-          (l10n.searchInvestmentsOrManageAi, true),
-          (l10n.searchPredictionsOrManageAi, true),
+          (l10n.searchYourWallet, true),
+          (l10n.searchInvestmentsHint, true),
+          (l10n.searchPredictionsHint, true),
           (l10n.searchMarketsHint, false),
           (l10n.searchYourWallet, false),
         ];

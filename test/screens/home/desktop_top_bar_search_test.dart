@@ -1,5 +1,5 @@
 // The web's top bar on the home tabs (founder, 27 November 2026): one row
-// at every width, never a search row under it. As the window narrows the
+// at desktop widths, never a search row under it. As the window narrows the
 // actions lose their words, then the field shrinks to its narrowest, then
 // it is one icon button after the balance; nothing overlaps. The compact
 // balance has a short fixed mask when hidden. (The web is forced with
@@ -88,7 +88,8 @@ void main() {
         .descendant(
             of: bar,
             matching: find.byKey(const ValueKey('kute-top-bar-actions')))
-        .hitTestable()
+        // An even number of icons leaves a gap at the exact centre.
+        .hitTestable(at: const Alignment(-0.9, 0))
         .first);
     expect(s.top, greaterThanOrEqualTo(barRect.top));
     expect(s.bottom, lessThanOrEqualTo(barRect.bottom));
@@ -125,14 +126,27 @@ void main() {
     await unmountInvestments(tester);
   });
 
-  for (final width in [640.0, 840.0]) {
+  for (final width in [600.0, 640.0, 840.0, 899.0]) {
+    testWidgets('$width wide: tablet navigation replaces desktop search',
+        (tester) async {
+      await pump(tester, Size(width, 900));
+      expect(bar, findsNothing);
+      expect(field, findsNothing);
+      expect(button, findsNothing);
+      expect(tester.takeException(), isNull);
+      await unmountInvestments(tester);
+    });
+  }
+
+  for (final width in [900.0, 940.0]) {
     testWidgets('$width wide: the search is an icon button in the row',
         (tester) async {
       await pump(tester, Size(width, 800));
       expect(kuteTopBarMode.value, KuteTopBarMode.button);
       expect(field, findsNothing);
       expect(find.descendant(of: bar, matching: button), findsOneWidget);
-      expect(tester.getSize(button), const Size(38, 38));
+      expect(tester.getSize(button), const Size(44, 44));
+      expect(tester.widget<Material>(button).color, Colors.transparent);
       expectOneCleanRow(tester, button);
       // Never a search row under the bar.
       expect(find.byKey(const ValueKey('kute-top-search-field')),

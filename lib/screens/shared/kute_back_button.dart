@@ -1,40 +1,12 @@
-// lib/screens/shared/kute_back_button.dart
+// Shared Back and Close controls. A thin chevron or X sits directly on
+// the page, with a rounded highlight on press. Coloured sheets keep
+// their contrast treatment. Scanner, swap and other explicit accessory
+// buttons retain their own filled shapes.
 //
-// The app-wide back/close affordances, ONE fintech chassis (founder, 4
-// November 2026: "back buttons better also, and X buttons across the app
-// are not very fintech-like"), after Revolut, Cash App and Apple Wallet:
-//
-//  • a 40 circle ([kKuteNavButtonSize], scaled by width) in a soft tint of
-//    the ink (textPrimary at 6% in light, 10% in dark; no hairline), so it
-//    reads on the page, a sheet or a card alike;
-//  • a crisp thin glyph drawn, not a font icon ([KuteNavGlyphPainter]): a
-//    rounded chevron or X, a 2 px stroke with round caps, in textPrimary;
-//  • a 44 touch target at least ([kKuteNavHitSize]) around the circle;
-//  • the press: the circle sinks to 92% and its tint deepens while held,
-//    and springs back on [KuteMotion.press]; none of it under Reduce
-//    Motion. A selection click on the tap.
-//
-// The widgets:
-//
-//  • [KuteBackButton]       — the chevron for AppBar `leading` and screen
-//                             headers (router pop, [fallbackRoute] when
-//                             there is nothing to pop).
-//  • [KuteCloseButton]      — the X for sheet and full-screen-modal headers.
-//  • [KuteCircleBackButton] — the chevron for "back a step" inside
-//                             multi-step sheets (`Navigator.maybePop`).
-//  • [KuteBareCloseButton]  — the X centred for an AppBar `leading` slot.
-//  • [KuteCircleButton]     — the same chassis holding a glyph of its own.
-//  • [KuteCirclePillButton] — the same chassis as a pill, an icon and a
-//                             word (the Financial hub's Settings).
-//
-// Every screen uses one of these so navigation affordances look identical
-// everywhere (no Material `arrow_back`, bare `arrow_back_ios`, hand-rolled
-// X containers or IconButton ripples).
-//
-// Default behaviour pops the current route (falling back to [fallbackRoute]
-// when there's nothing to pop). Screens that need a custom action pass
-// [onPressed] (full override) or [onBack] (an async step to run before the
-// pop, e.g. restoring the previously-active wallet).
+// The face is 40 design units with a minimum 44 logical pixel tap target.
+// The press animation respects Reduce Motion. Every tap gives one
+// selection click. KuteBackButton uses the router's history or its
+// fallback route, while sheet controls ask their navigator to pop.
 
 import 'dart:math' as math;
 
@@ -47,20 +19,21 @@ import 'package:go_router/go_router.dart';
 import 'package:kute/platform/kute_wide_frames.dart' show KuteDialogCloseMark;
 import 'package:kute/screens/shared/side_tint_palette.dart';
 import 'package:kute/theme/app_theme.dart';
+import 'package:kute/theme/kute_bar_surface.dart';
 import 'package:kute/theme/kute_motion.dart';
 
-/// The diameter of every navigation circle, in design units (pre-`.w`).
+/// The width and height of a navigation control, in design units (pre-`.w`).
 const double kKuteNavButtonSize = 40;
 
-/// The least touch target around a navigation circle, in logical pixels.
+/// The least touch target around a navigation control, in logical pixels.
 const double kKuteNavHitSize = 44;
 
-/// The scale a navigation circle sinks to while held: deeper than a row's
+/// The scale a navigation control sinks to while held: deeper than a row's
 /// [KuteMotion.pressScale], as a small control needs to read the press.
 const double kKuteNavPressScale = 0.92;
 
 /// How far a navigation target beside a title starts above the title's
-/// top, so the circle sits centred on the title's first line: half of what
+/// top, so the glyph sits centred on the title's first line: half of what
 /// the [kKuteNavHitSize] target is taller than that line ([fontSize] at
 /// line [height], under the person's text scale); 0 for a taller line.
 double kuteNavTitleLift(BuildContext context, double fontSize,
@@ -71,27 +44,23 @@ double kuteNavTitleLift(BuildContext context, double fontSize,
                 MediaQuery.textScalerOf(context).scale(fontSize) * height) /
             2);
 
-/// The circle's tint at rest: the ink at 6% in light mode, 10% in dark.
-/// On a side-tinted sheet it is the sheet's 10% step ([SheetTint.pane]),
-/// so the circle on a light sheet in dark ink stands off it as quietly as
-/// the white one on green.
+/// The light highlight for a pressed navigation glyph. Filled accessory
+/// buttons and coloured sheets also use this tint at rest.
 Color kuteNavFill(BuildContext context) =>
     SheetTint.maybeOf(context)?.pane(0.10) ??
-    context.colors.textPrimary
-        .withValues(alpha: context.isDark ? 0.10 : 0.06);
+    context.colors.textPrimary.withValues(alpha: context.isDark ? 0.10 : 0.06);
 
-/// The circle's tint while held.
+/// The stronger press tint for a button with a filled background.
 Color kuteNavPressedFill(BuildContext context) =>
     SheetTint.maybeOf(context)?.pane(0.18) ??
-    context.colors.textPrimary
-        .withValues(alpha: context.isDark ? 0.18 : 0.12);
+    context.colors.textPrimary.withValues(alpha: context.isDark ? 0.18 : 0.12);
 
-/// The glyph a navigation circle draws.
+/// The glyph a navigation control draws.
 enum KuteNavGlyph { back, close }
 
 /// The thin, rounded navigation glyphs: a chevron pointing left (its
 /// weight nudged a hair left of centre so it sits optically centred) or
-/// an X, a stroke of 5% of the box (2 px in the 40 circle), round caps
+/// an X, a stroke of 5% of the box (2 px in the 40 box), round caps
 /// and joins.
 class KuteNavGlyphPainter extends CustomPainter {
   const KuteNavGlyphPainter(this.glyph, this.color);
@@ -170,7 +139,7 @@ class KuteBackButton extends StatelessWidget {
     this.color,
   });
 
-  // No haptic here: the circle chassis ticks on tap already.
+  // No haptic here: the control ticks on tap already.
   Future<void> _handle(BuildContext context) async {
     // A second back while the previous pop is still animating asks the
     // navigator to tear down a route that is already going, which can
@@ -209,7 +178,7 @@ class KuteBackButton extends StatelessWidget {
 }
 
 /// Close for AppBar `leading` slots that swap between back and close
-/// (e.g. confirm-send's stepper at step 0) — the same circled X as
+/// (e.g. confirm-send's stepper at step 0) — the same X as
 /// [KuteCloseButton], centered for the leading slot so the swap with
 /// [KuteBackButton] doesn't change chrome.
 class KuteBareCloseButton extends StatelessWidget {
@@ -225,11 +194,8 @@ class KuteBareCloseButton extends StatelessWidget {
   }
 }
 
-/// The one chassis every navigation affordance shares (see the file
-/// header): the tinted circle (or pill, [pill]) of [size] holding [glyph]
-/// or [child], inside a touch target of at least [kKuteNavHitSize], with
-/// the press and the selection click. Its tap runs [onPressed], else
-/// `Navigator.maybePop`. [enabled] false: faded, no press, no tap.
+/// The shared tap target, press animation and selection click. Plain
+/// navigation uses [glyph]. Accessory buttons supply their own [child].
 class _KuteNavChassis extends StatefulWidget {
   const _KuteNavChassis({
     this.glyph,
@@ -250,7 +216,7 @@ class _KuteNavChassis extends StatefulWidget {
   /// pill's icon and word).
   final Widget? child;
 
-  /// The circle's diameter (the pill's height) in design units.
+  /// The face size (the pill's height) in design units.
   final double size;
   final Color? glyphColor;
   final VoidCallback? onPressed;
@@ -292,11 +258,17 @@ class _KuteNavChassisState extends State<_KuteNavChassis> {
     final down = _down && live;
     final d = widget.size.w;
     final own = widget.fill;
-    final fill = own == null
-        ? (down ? kuteNavPressedFill(context) : kuteNavFill(context))
-        : (down
-            ? Color.alphaBlend(Colors.white.withValues(alpha: 0.12), own)
-            : own);
+    final glyph = widget.glyph;
+    final Color fill;
+    if (own != null) {
+      fill = down
+          ? Color.alphaBlend(Colors.white.withValues(alpha: 0.12), own)
+          : own;
+    } else if (glyph != null && SheetTint.maybeOf(context) == null) {
+      fill = down ? kuteNavFill(context) : Colors.transparent;
+    } else {
+      fill = down ? kuteNavPressedFill(context) : kuteNavFill(context);
+    }
     final border = widget.borderColor;
     final side = border == null
         ? BorderSide.none
@@ -304,7 +276,6 @@ class _KuteNavChassisState extends State<_KuteNavChassis> {
     final duration = reduce
         ? Duration.zero
         : (down ? KuteMotion.pressInDuration : KuteMotion.pressDuration);
-    final glyph = widget.glyph;
     Widget face = AnimatedContainer(
       duration: duration,
       curve: Curves.easeOut,
@@ -314,15 +285,18 @@ class _KuteNavChassisState extends State<_KuteNavChassis> {
       height: d,
       decoration: ShapeDecoration(
         color: fill,
-        shape: widget.pill
-            ? StadiumBorder(side: side)
-            : CircleBorder(side: side),
+        shape: glyph != null
+            ? RoundedRectangleBorder(
+                borderRadius: KuteBarSurface.radius, side: side)
+            : widget.pill
+                ? StadiumBorder(side: side)
+                : CircleBorder(side: side),
       ),
       child: widget.child ??
           CustomPaint(
             size: Size.square(d),
-            painter: KuteNavGlyphPainter(
-                glyph!, widget.glyphColor ?? c.textPrimary),
+            painter:
+                KuteNavGlyphPainter(glyph!, widget.glyphColor ?? c.textPrimary),
           ),
     );
     face = AnimatedScale(
@@ -331,7 +305,7 @@ class _KuteNavChassisState extends State<_KuteNavChassis> {
       curve: down ? Curves.easeOut : KuteMotion.press,
       child: face,
     );
-    // The box it lays out in: the 44 the circles always took, scaled by
+    // The box it lays out in: the same 44 design units, scaled by
     // width like the rest of the layout (so no header moves); the touch
     // target reaches at least 44 logical px past it on a narrow phone.
     final box = math.max(kKuteNavHitSize, widget.size).w;
@@ -476,8 +450,7 @@ class KuteCloseButton extends StatelessWidget {
   /// (besides the haptic tick).
   final VoidCallback? onPressed;
 
-  /// Circle diameter in logical px (pre-`.w`); the canonical
-  /// [kKuteNavButtonSize]. Every header uses it.
+  /// Face size in design units before width scaling.
   final double size;
 
   final bool enabled;
@@ -505,7 +478,7 @@ class KuteCloseButton extends StatelessWidget {
   }
 }
 
-/// The circled "back a step" affordance for multi-step sheet headers —
+/// The "back a step" affordance for multi-step sheet headers —
 /// same chassis as [KuteCloseButton] but with the chevron. Default
 /// behaviour is `Navigator.maybePop`; step-based sheets pass [onPressed]
 /// to walk their own state machine back instead.
@@ -514,8 +487,7 @@ class KuteCircleBackButton extends StatelessWidget {
   /// (besides the haptic tick).
   final VoidCallback? onPressed;
 
-  /// Circle diameter in logical px (pre-`.w`); the canonical
-  /// [kKuteNavButtonSize]. Every header uses it.
+  /// Face size in design units before width scaling.
   final double size;
 
   const KuteCircleBackButton(
@@ -559,8 +531,7 @@ class _RenderMinHitArea extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final dx = math.max(0.0, (extent - size.width) / 2);
     final dy = math.max(0.0, (extent - size.height) / 2);
-    final area = Rect.fromLTRB(
-        -dx, -dy, size.width + dx, size.height + dy);
+    final area = Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy);
     if (!area.contains(position)) return false;
     // A point in the margin is handed to the child at its nearest edge.
     final inside = Offset(

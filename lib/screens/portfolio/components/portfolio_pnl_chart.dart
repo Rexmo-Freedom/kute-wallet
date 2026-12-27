@@ -344,8 +344,7 @@ class _PortfolioPnlChartState extends ConsumerState<PortfolioPnlChart> {
                 padding: EdgeInsets.only(top: 14.h),
                 child: PortfolioSectionEmpty(
                     key: const ValueKey('statistics-pnl-no-history'),
-                    title: l10n.pnlNoHistoryTitle,
-                    tagline: PortfolioSectionTagline.pnl),
+                    title: l10n.pnlNoHistoryTitle),
               )
             : Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.h),

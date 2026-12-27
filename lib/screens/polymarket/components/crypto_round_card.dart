@@ -314,15 +314,6 @@ class CompactCryptoCard extends StatelessWidget {
         color: c.surface,
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -589,13 +580,7 @@ class CryptoRoundCountdownPill extends StatelessWidget {
   }
 }
 
-/// One side of the compact card: a 44 px button
-/// ([CompactCryptoCard.pillHeight]) with squared 14 px corners
-/// ([radius]), the side then its chance on one line, in the market page's
-/// solid Yes / No fill: the market colour with its faint top highlight,
-/// the label in the colour that reads on it (white) and, in light mode,
-/// the same quiet glow ([marketPairDecoration]; founder, 2 November 2026:
-/// "put them back at the darker colours").
+/// A solid side and chance button, matching the market page's Yes / No pair.
 class CompactSidePill extends StatelessWidget {
   const CompactSidePill({
     super.key,
@@ -658,8 +643,7 @@ class CompactSidePill extends StatelessWidget {
           child: Container(
           height: height ?? CompactCryptoCard.pillHeight,
           decoration: marketPairDecoration(color,
-              borderRadius: BorderRadius.circular(radius.r),
-              glow: !context.isDark && enabled),
+              borderRadius: BorderRadius.circular(radius.r)),
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: 10.w),
           child: FittedBox(
@@ -840,15 +824,6 @@ class CryptoRoundHeroCard extends StatelessWidget {
         color: c.surface,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

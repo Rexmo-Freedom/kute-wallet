@@ -4,7 +4,7 @@
 // you lose your phone" row ([SecurityActionCard], home_wallet_switcher.dart),
 // drawn here so another notice (the web's "get the app",
 // get_app_notice.dart) is the same card and not a lookalike. One compact
-// neutral row in the app's card chrome: Sal in his circle, a title and one
+// neutral row in the app's card chrome: Sal, a title and one
 // line, then the filled action pill(s), and optionally a close control.
 
 import 'package:flutter/material.dart';
@@ -65,26 +65,13 @@ class KuteNoticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final close = onClose;
-    final sal = Container(
-      width: 36.sp,
-      height: 36.sp,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.surfaceLight,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
-      // Sal in the circle (founder, 31 October 2026): surprised
-      // once as the card appears, then held on that last frame;
-      // the shield until the sheets exist.
-      child: ClipOval(
-        child: SalSprite(
-          clip: 'surprise',
-          loop: false,
-          size: 36.sp,
-          fallback: Icon(Icons.shield_outlined,
-              color: c.textSecondary, size: 18.sp),
-        ),
+    final sal = SalSprite(
+      clip: 'surprise',
+      loop: false,
+      size: 36.sp,
+      fallback: SizedBox.square(
+        dimension: 36.sp,
+        child: Icon(Icons.shield_outlined, color: c.textSecondary, size: 18.sp),
       ),
     );
     final texts = Expanded(

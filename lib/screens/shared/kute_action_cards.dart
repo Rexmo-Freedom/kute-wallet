@@ -8,7 +8,7 @@
 // bordered cards beside its soft tiles: "dofferent cards than this"): the
 // soft card the Goals squares, the Dollars position squares and the
 // activity squares wear ([PremiumGroupContainer.decorationOf]: the card
-// surface, radius 20, the soft shadow under it, no visible border), on a
+// surface with a thin edge and no shadow), on a
 // screen and on a sheet alike, light and dark; 16 padding; a large
 // visual at the top left (a logo, Sal, an icon), the
 // title (16, w600), the lines under it (13, textSecondary) and,

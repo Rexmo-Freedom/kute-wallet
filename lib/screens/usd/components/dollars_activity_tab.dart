@@ -222,10 +222,8 @@
 // heading sits 12 inside that edge, as the Bitcoin home's "Latest" and
 // "Earlier" do.
 //
-// The bar on this tab is "See full portfolio and activity", which pushes
-// the Portfolio screen (usd_account_screen.dart), so there is no See all
-// here, and the Overview pill always reads Overview (founder, 5 November
-// 2026: "it's on the bottom button").
+// Portfolio sections are linked inline. The wallet stays on Overview
+// regardless of which positions arrive after the initial load.
 //
 // Analytics: nothing new. A square's tap sends the Portfolio row's own
 // `open_investments_position_tapped`. A card on its way or not placed
@@ -251,10 +249,7 @@ import 'package:kute/platform/kute_wide_frames.dart'
         kuteDeskNavGap,
         kuteDeskNavMinWidth,
         kuteDeskNavWidthFor,
-        kuteWindowIsExpanded,
         kuteWindowWidth;
-import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
-    show KuteTopBarActions;
 import 'package:kute/providers/hyperliquid_trading_provider.dart'
     show hyperliquidDisplayTradingProvider;
 import 'package:kute/providers/open_pnl_history_provider.dart'
@@ -293,7 +288,6 @@ import 'package:kute/screens/portfolio/open_investments_screen.dart'
         portfolioVenueLists;
 import 'package:kute/screens/portfolio/portfolio_filters.dart'
     show portfolioVenuesProvider;
-import 'package:kute/screens/shared/no_activity_state.dart';
 import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/charts/kute_chart_format.dart'
     show kuteChangeSign, kuteSignedPercent;
@@ -323,9 +317,9 @@ import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
 import 'package:kute/screens/usd/usd_account_screen.dart'
     show
         UsdAccountActionBar,
-        dollarsOverviewEmptyProvider,
-        dollarsOverviewHoldsProvider,
+        kUsdSurfaceSource,
         openInvestmentsPortfolio;
+import 'package:kute/services/tracking_service.dart';
 import 'package:kute/theme/app_theme.dart';
 
 /// The open positions drawn as squares, at most.
@@ -663,7 +657,7 @@ bool dollarsOverviewSplits(double window) {
 /// same cards on the pane's grid (market_groups.dart, marketSquaresPerRow),
 /// up to four in one row when four fit at a phone square's width, else two
 /// by two as on a phone, the Open profits card across the grid under them;
-/// nothing open, the phone's Sal centred in the pane close under the pills.
+/// nothing open, the section links stay close under the pills.
 class DollarsActivityTab extends ConsumerStatefulWidget {
   const DollarsActivityTab(
       {super.key,
@@ -686,8 +680,7 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
   /// positions" under the page's own position.
   final Set<String> exclude;
 
-  /// The empty state's "Start investing" (the Dollars page's Overview).
-  /// A market page that lists the positions under its chart leaves it out.
+  /// Market details set this to false to suppress wallet shortcuts.
   final bool startInvesting;
 
   final bool inPane;
@@ -719,13 +712,6 @@ class DollarsActivityTab extends ConsumerStatefulWidget {
 class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
   /// What [DollarsActivityTab.onHeld] was last told.
   bool? _toldHeld;
-  bool? _toldEmpty;
-
-  /// What [dollarsOverviewHoldsProvider] was last told (null is an answer
-  /// of its own: not known yet), and whether it was told at all.
-  bool? _toldHolds;
-  bool _toldHoldsOnce = false;
-
   /// Rebuilds the tab when the next hold ends ([dollarsNextHoldEnd]).
   Timer? _holdTimer;
   DateTime? _holdTimerAt;
@@ -763,9 +749,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
     const physics =
         AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
     if (empty != null) {
-      // Nothing open: the phone's Sal centred in the pane, close under the
-      // pills (never floating in the middle of an empty pane), still
-      // pulling to refresh.
+      // Keep direct links and pull-to-refresh available without holdings.
       return CustomScrollView(
         key: const ValueKey('dollars-activity-list'),
         physics: physics,
@@ -848,6 +832,7 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
                   const PortfolioDeskCardsSkeleton(
                       key: ValueKey('dollars-activity-loading')),
                 if (waiting != null) waiting,
+                const DollarsPortfolioLinks(),
               ],
             ),
           ),
@@ -1060,47 +1045,6 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           onSeeAll: () =>
               openInvestmentsPortfolio(context, PortfolioSection.charts),
         );
-    // The Overview page's own copy tells the bar (dollarsOverviewEmpty).
-    if (widget.startInvesting && !widget.inPane && _toldEmpty != !held) {
-      _toldEmpty = !held;
-      final empty = !held;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ref.read(dollarsOverviewEmptyProvider.notifier).state = empty;
-        }
-      });
-    }
-    // ...and where the page opens (dollarsOverviewHolds): "nothing open"
-    // only once every venue's first full read has landed, so a slow
-    // positions read never sends someone who holds bets to Investing. A
-    // venue that cannot be read (a locked session, a failed start) stays
-    // unknown, and the page stays on Overview.
-    if (widget.startInvesting && !widget.inPane) {
-      final bool? holds;
-      if (squares.isNotEmpty || waiting) {
-        holds = true;
-      } else {
-        final predictionsKnown = !venues.predictions ||
-            ref.watch(polymarketTradingProvider.select((s) {
-              final state = s.valueOrNull;
-              return state != null && state.balanceKnown && !state.refreshing;
-            }));
-        final investingKnown = !venues.trading ||
-            ref.watch(hyperliquidDisplayTradingProvider
-                .select((s) => s.hasValue && !s.isLoading));
-        holds = !loading && predictionsKnown && investingKnown ? false : null;
-      }
-      if (_toldHolds != holds || !_toldHoldsOnce) {
-        _toldHolds = holds;
-        _toldHoldsOnce = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            ref.read(dollarsOverviewHoldsProvider.notifier).state = holds;
-          }
-        });
-      }
-    }
-
     final blocks = <Widget>[
       if (squares.isNotEmpty || loading)
         _Heading(l10n.accountOpenPositions,
@@ -1121,47 +1065,19 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
             key: ValueKey('dollars-activity-loading')),
       if (waiting) waitingSection(desk: false),
       const DollarsPnlStrip(switchable: true),
+      if (held && widget.startInvesting) const DollarsPortfolioLinks(),
     ];
-    // Nothing open: Sal (see the file header).
+    // A compact line replaces the second full-screen empty state. Portfolio
+    // remains the only detailed view for positions, profits and history.
     final empty = held
         ? null
         : Padding(
             key: const ValueKey('dollars-activity-empty'),
-            padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NoActivityState(
-                  scene: SalIdleScene.positions,
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  title: l10n.portfolioNoOpenPositions,
-                  cycles: 3,
-                  salSize: 140,
-                  titleSize: 22,
-                  titleWeight: FontWeight.w600,
-                  subtitleSize: 15,
-                  subtitleColor: context.colors.textSecondary,
-                ),
-                // With nothing open the page leads to Investing (founder,
-                // 26 and 27 November 2026): on a phone the bar is "Start
-                // investing" (UsdAccountActionBar.barContext); on a
-                // laptop, whose bar is the search, the top bar's pill,
-                // centred, content width.
-                if (widget.startInvesting &&
-                    kuteWindowIsExpanded(context)) ...[
-                  SizedBox(height: 16.h),
-                  Center(
-                    child: KuteTopBarActions(
-                      key: const ValueKey('dollars-start-investing-wide'),
-                      actions: [
-                        UsdAccountActionBar.startInvestingAction(context)
-                      ],
-                      source: UsdAccountActionBar.startInvestingSource,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+            child: widget.startInvesting && !widget.inPane
+                ? const DollarsPortfolioLinks(empty: true)
+                : Text(l10n.portfolioNoOpenPositions,
+                    style: TextStyle(color: context.colors.textSecondary)),
           );
 
     if (widget.wide) {
@@ -1235,6 +1151,56 @@ class _DollarsActivityTabState extends ConsumerState<DollarsActivityTab> {
           child: SizedBox(height: 24.h + kuteDockScrollClearance(context)),
         ),
       ],
+    );
+  }
+}
+
+/// Shortcuts to the existing Portfolio detail sections. Keep taps local to
+/// their row so the action under a finger never changes with venue data.
+class DollarsPortfolioLinks extends StatelessWidget {
+  const DollarsPortfolioLinks({super.key, this.empty = false});
+
+  final bool empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l10n = context.l10n;
+    Widget link(PortfolioSection section, IconData icon, String label) {
+      return ListTile(
+        key: ValueKey('dollars-portfolio-${section.key}'),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
+        leading: Icon(icon, size: 20, color: c.textSecondary),
+        minLeadingWidth: 20,
+        title: Text(label,
+            style: TextStyle(
+                fontWeight: FontWeight.w500, fontSize: 16.sp, color: c.textPrimary)),
+        subtitle: empty && section == PortfolioSection.balances
+            ? Text(l10n.portfolioNoOpenPositions,
+                style: TextStyle(fontSize: 13.sp, color: c.textSecondary))
+            : null,
+        trailing: Icon(Icons.chevron_right_rounded, size: 18, color: c.textTertiary),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          TrackingService.quickAction(UsdAccountActionBar.portfolioActionId,
+              source: kUsdSurfaceSource);
+          openInvestmentsPortfolio(context, section);
+        },
+      );
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          link(PortfolioSection.balances, Icons.pie_chart_outline_rounded,
+              l10n.portfolioSectionBalances),
+          link(PortfolioSection.charts, Icons.show_chart_rounded,
+              l10n.portfolioSectionPnlCharts),
+          link(PortfolioSection.activity, Icons.history_rounded, l10n.activity),
+        ],
+      ),
     );
   }
 }
