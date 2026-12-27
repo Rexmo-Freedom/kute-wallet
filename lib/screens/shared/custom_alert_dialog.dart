@@ -119,7 +119,7 @@ class _KuteAlertAsSheet extends InheritedWidget {
 }
 
 /// An alert's surface: on a phone the transparent [Dialog] with [child]
-/// in a card ([decoration], the app card when null, [padding] inside);
+/// on a neutral surface ([decoration] can override it, [padding] inside);
 /// opened as a sheet from MEDIUM up ([showKuteAlert]) the sheet's own
 /// surface with [child] in the same padding, at the sheet's width.
 class KuteAlertShell extends StatelessWidget {
@@ -173,7 +173,13 @@ class KuteAlertShell extends StatelessWidget {
       insetPadding: insetPadding,
       child: Container(
         padding: pad,
-        decoration: decoration ?? AppDecorations.card(context),
+        decoration: decoration ??
+            BoxDecoration(
+              color: context.colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border:
+                  Border.all(color: context.colors.borderSubtle, width: 0.5),
+            ),
         child: child,
       ),
     );
@@ -220,46 +226,46 @@ class CustomAlertDialog extends StatelessWidget {
       for (final a in actions)
         if (!_isEmptySpacer(a)) a,
     ];
-    // Solid card, same material as every other card surface (no glass
-    // blur, no translucent fill): 16 radius, hairline only in dark. From
-    // MEDIUM up a sheet's surface instead (KuteAlertShell).
     return KuteAlertShell(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: c.textPrimary,
-              fontSize: 22.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              height: 1.1,
+      child: SingleChildScrollView(
+        primary: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: c.textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.5,
+                height: 1.22,
+              ),
             ),
-          ),
-          SizedBox(height: 10.h),
-          Text(
-            content,
-            style: TextStyle(
-              color: c.textSecondary,
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w500,
-              height: 1.4,
+            SizedBox(height: 10.h),
+            Text(
+              content,
+              style: TextStyle(
+                color: c.textSecondary,
+                fontSize: 15,
+                fontWeight: FontWeight.w400,
+                height: 1.4,
+              ),
             ),
-          ),
-          SizedBox(height: 24.h),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (int i = 0; i < rows.length; i++) ...[
-                rows[i],
-                if (i < rows.length - 1) SizedBox(height: 12.h),
+            SizedBox(height: 24.h),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int i = 0; i < rows.length; i++) ...[
+                  rows[i],
+                  if (i < rows.length - 1) SizedBox(height: 12.h),
+                ],
               ],
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -29,8 +29,9 @@ import 'package:money2/money2.dart';
 import '../helpers/kute_bar_test_support.dart';
 
 class _Settings extends StateNotifier<Settings> implements SettingsModel {
-  _Settings()
+  _Settings(int privacy)
       : super(Settings(
+          balancePrivacy: privacy,
           currency: 'USD',
           language: 'en',
           btcFormat: 'sats',
@@ -201,12 +202,13 @@ void main() {
 
   Future<void> open(WidgetTester tester, SparkUnclaimedDeposit tx,
       {Widget Function(BuildContext context, WidgetRef ref)? body,
+      int privacy = 0,
       bool tapOpen = true}) async {
     tester.view.physicalSize = const Size(1290, 2796);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     container = ProviderContainer(overrides: [
-      settingsProvider.overrideWith((ref) => _Settings()),
+      settingsProvider.overrideWith((ref) => _Settings(privacy)),
       conversionToFiatProvider.overrideWith((ref, amount) => '\$0.25'),
       selectedCurrencyProvider.overrideWith((ref, currency) =>
           Money.fromIntWithCurrency(6000000, AppCurrencies.usd)),
@@ -562,6 +564,23 @@ void main() {
     await settle(tester);
     expect(find.text(l10n.depositStatusWaitingFee), findsOneWidget);
   });
+
+  for (final privacy in [1, 2]) {
+    testWidgets('Waiting deposit follows transaction privacy level $privacy',
+        (tester) async {
+      final deposit = info(sats: 11900000, claimError: feeAboveCeiling());
+      await open(tester, rowFor(deposit),
+          tapOpen: false,
+          privacy: privacy,
+          body: (_, __) => const DepositWaitingLine());
+      final amount = container.read(conversionProvider(11900000));
+      expect(find.text(l10n.depositHomeWaiting(amount)),
+          privacy == 1 ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.depositHomeWaiting('••••')),
+          privacy == 2 ? findsOneWidget : findsNothing);
+      expect(approvals, isEmpty);
+    });
+  }
 
   testWidgets('Home shows nothing while a deposit is only confirming',
       (tester) async {

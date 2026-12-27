@@ -6,7 +6,6 @@ import 'package:kute/screens/shared/kute_dialog.dart' show showKuteDialog;
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_back_button.dart'
     show KuteCloseButton, kKuteNavButtonSize, kuteNavTitleLift;
-import 'package:kute/screens/shared/kute_motion.dart' show KutePressable;
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_motion.dart';
 import 'package:flutter/material.dart';
@@ -304,8 +303,8 @@ class _AppBottomSheetContainerState extends State<AppBottomSheetContainer> {
       top: true,
       bottom: !keyboardOpen,
       child: Padding(
-        padding: EdgeInsets.only(
-            bottom: keyboardOpen && !followKeyboard ? 0 : 16.h),
+        padding:
+            EdgeInsets.only(bottom: keyboardOpen && !followKeyboard ? 0 : 16.h),
         child: child,
       ),
     );
@@ -336,7 +335,6 @@ class _AppBottomSheetContainerState extends State<AppBottomSheetContainer> {
 }
 
 /// Standard bottom sheet header with drag handle, title, and subtitle.
-/// Follows the Ledger picker design pattern.
 ///
 /// [icon], [iconColor] and [svgAsset] are accepted for API compatibility
 /// but never rendered (the sheet context already implies the icon); new
@@ -381,16 +379,23 @@ class AppBottomSheetHeader extends StatelessWidget {
     this.titleIsHeader = false,
   });
 
+  // Keep the first line and the inner step's controls aligned, even
+  // when the user scales the text or the title wraps onto several lines.
+  static const double titleSize = 24;
+  static const double compactTitleSize = 22;
+  static const double lineHeight = 1.22;
+
+  static double titleLift(BuildContext context, {bool compact = false}) =>
+      kuteNavTitleLift(context, compact ? compactTitleSize : titleSize,
+          height: lineHeight);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final top = !showDragHandle && !handleAbove ? 4.h : (compact ? 12.h : 20.h);
-    // The close in the trailing slot sits centred on the title's first
-    // line, not on the top of the title: the row starts higher by the
-    // difference and the title keeps its place.
-    final lift = compact || trailing == null
+    final lift = trailing == null
         ? 0.0
-        : math.min(top, kuteNavTitleLift(context, 28.sp, height: 1.05));
+        : math.min(top, titleLift(context, compact: compact));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -401,18 +406,11 @@ class AppBottomSheetHeader extends StatelessWidget {
             child: AppDecorations.dragHandle(context),
           ),
 
-        // Header content — same hero hierarchy as the rest of the
-        // new design language (receive, send, bank-transfer, etc.).
-        // Big 28sp w800 title + 15sp tertiary subtitle, no inline
-        // icon (the sheet context already implies it) but we keep
-        // the trailing slot for scan-spinner / refresh buttons that
-        // some sheets attach.
         Padding(
-          padding: EdgeInsets.fromLTRB(
-              20.w, top - lift, 20.w, compact ? 12.h : 18.h),
+          padding:
+              EdgeInsets.fromLTRB(20.w, top - lift, 20.w, compact ? 8.h : 14.h),
           child: Row(
-            crossAxisAlignment:
-                compact ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Padding(
@@ -427,10 +425,10 @@ class AppBottomSheetHeader extends StatelessWidget {
                           title,
                           style: TextStyle(
                             color: c.textPrimary,
-                            fontSize: compact ? 22.sp : 28.sp,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
-                            height: 1.05,
+                            fontSize: compact ? compactTitleSize : titleSize,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.45,
+                            height: lineHeight,
                           ),
                         ),
                       ),
@@ -439,11 +437,10 @@ class AppBottomSheetHeader extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: TextStyle(
-                            color: c.textTertiary,
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: -0.1,
-                            height: 1.35,
+                            color: c.textSecondary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w400,
+                            height: 1.4,
                           ),
                         ),
                       ],
@@ -466,7 +463,7 @@ class AppBottomSheetHeader extends StatelessWidget {
 /// The close X in a sheet header's trailing slot: the app's one
 /// [KuteCloseButton] (kute_back_button.dart), in the same top-right slot,
 /// with the selection click every close shares. [onPressed] defaults to
-/// popping the sheet; [size] is the circle's, the canonical one unless a
+/// popping the sheet; [size] is the control size unless a
 /// header asks for the compact X (receive_surface.dart, SheetTitleHeader).
 class AppBottomSheetCloseButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -541,11 +538,8 @@ class AppBottomSheetTextButton extends StatelessWidget {
   }
 }
 
-/// Selectable list tile for bottom sheets (like language picker, fee picker).
-///
-/// Selection is the monochrome CTA: `ctaFill` ground with `ctaOnColor`
-/// content (never the orange accent). Unselected rows are neutral
-/// surfaceLight tiles with a 0.5 hairline.
+/// A label, optional detail and a single check on the shared sheet
+/// surface. Reserve filled treatments for primary actions.
 class AppBottomSheetListTile extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -575,103 +569,72 @@ class AppBottomSheetListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final onColor = context.ctaOnColor;
-    final titleColor = isSelected ? onColor : c.textPrimary;
-    final subtitleColor =
-        isSelected ? onColor.withValues(alpha: 0.72) : c.textTertiary;
-    final glyphColor = isSelected ? onColor : c.textSecondary;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-      // The app's press: 0.98 while held, back on the press spring.
-      child: KutePressable(
-        enabled: onTap != null,
-        child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-          decoration: BoxDecoration(
-            color: isSelected ? context.ctaFill : c.surfaceLight,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            // Transparent (not null) when selected so the row keeps the
-            // same box size in both states.
-            border: Border.all(
-              color: isSelected ? Colors.transparent : c.borderSubtle,
-              width: 0.5,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      enabled: onTap != null,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.w),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            hoverColor: c.textPrimary.withValues(alpha: .05),
+            highlightColor: c.textPrimary.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10),
+              child: Row(
+                children: [
+                  if (leading != null || icon != null) ...[
+                    leading ??
+                        Icon(icon,
+                            size: 22, color: iconColor ?? c.textSecondary),
+                    const SizedBox(width: 14),
+                  ],
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 16,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                            height: 1.32,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            subtitle!,
+                            style: TextStyle(
+                              color: c.textSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  if (isSelected)
+                    Icon(Icons.check_rounded, color: c.textPrimary, size: 22)
+                  else
+                    trailing ??
+                        Icon(Icons.chevron_right_rounded,
+                            color: c.textTertiary, size: 20),
+                ],
+              ),
             ),
           ),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                leading!,
-                SizedBox(width: 14.w),
-              ] else if (icon != null) ...[
-                // Neutral 44 icon tile; on the selected (ctaFill) row it
-                // becomes an outlined plate in the on-color, no tint fill.
-                Container(
-                  width: 44.sp,
-                  height: 44.sp,
-                  decoration: BoxDecoration(
-                    color: isSelected ? Colors.transparent : c.surface,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: isSelected
-                          ? onColor.withValues(alpha: 0.3)
-                          : c.borderSubtle,
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: glyphColor,
-                    size: 20.sp,
-                  ),
-                ),
-                SizedBox(width: 14.w),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: titleColor,
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      SizedBox(height: 3.h),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: subtitleColor,
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              SizedBox(width: 8.w),
-              if (trailing != null && !isSelected)
-                trailing!
-              else
-              Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.chevron_right_rounded,
-                color: isSelected ? onColor : c.textTertiary,
-                size: isSelected ? 22.sp : 20.sp,
-              ),
-            ],
-          ),
         ),
-      ),
       ),
     );
   }

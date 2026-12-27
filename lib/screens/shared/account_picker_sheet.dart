@@ -19,7 +19,11 @@
 // never has to relearn the layout.
 
 import 'package:kute/screens/shared/app_bottom_sheet.dart'
-    show KuteSheetBarFit, showKuteModalSheet;
+    show
+        AppBottomSheetHeader,
+        AppBottomSheetListTile,
+        KuteSheetBarFit,
+        showKuteModalSheet;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,33 +76,30 @@ class AccountPickerSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final accounts =
-        ref.watch(accountsListProvider).where(filter).toList();
+    final accounts = ref.watch(accountsListProvider).where(filter).toList();
 
     // Group by type for clarity. Order mirrors the home pager
     // (Spending → Hardware → Watch-only → Tracked → Signer).
     final spending = accounts
-        .where(
-            (a) => a is BtcSpendingAccount || a is UsdcSpendingAccount)
+        .where((a) => a is BtcSpendingAccount || a is UsdcSpendingAccount)
         .toList();
     final hardware = accounts
-        .where((a) =>
-            a is BtcColdAccount && a.kind == ColdAccountKind.hardware)
+        .where((a) => a is BtcColdAccount && a.kind == ColdAccountKind.hardware)
         .toList();
     final watchOnly = accounts
-        .where((a) =>
-            a is BtcColdAccount && a.kind == ColdAccountKind.watchOnly)
+        .where(
+            (a) => a is BtcColdAccount && a.kind == ColdAccountKind.watchOnly)
         .toList();
     final tracked = accounts
-        .where((a) =>
-            a is BtcColdAccount && a.kind == ColdAccountKind.tracked)
+        .where((a) => a is BtcColdAccount && a.kind == ColdAccountKind.tracked)
         .toList();
     final signer = accounts
-        .where((a) =>
-            a is BtcColdAccount && a.kind == ColdAccountKind.signer)
+        .where((a) => a is BtcColdAccount && a.kind == ColdAccountKind.signer)
         .toList();
 
-    final software = accounts.where((a) => a is BtcColdAccount && a.kind == ColdAccountKind.software).toList();
+    final software = accounts
+        .where((a) => a is BtcColdAccount && a.kind == ColdAccountKind.software)
+        .toList();
     final sections = <_Section>[
       if (spending.isNotEmpty) _Section(context.l10n.spending, spending),
       if (hardware.isNotEmpty)
@@ -115,36 +116,14 @@ class AccountPickerSheet extends ConsumerWidget {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-      ),
+      decoration: AppDecorations.bottomSheet(context),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(height: 10.h),
-            // The app's handle: nothing to drag in a laptop's side panel,
-            // where it draws only its room (kute_dialog.dart).
-            AppDecorations.dragHandle(context),
-            SizedBox(height: 16.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(height: 16.h),
+            AppBottomSheetHeader(
+                title: title, compact: true, titleIsHeader: true),
             if (sections.isEmpty)
               Padding(
                 padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 32.h),
@@ -160,7 +139,7 @@ class AccountPickerSheet extends ConsumerWidget {
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
-                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
+                  padding: EdgeInsets.only(bottom: 24.h),
                   itemCount: sections.length,
                   itemBuilder: (_, i) => _SectionView(
                     section: sections[i],
@@ -203,37 +182,22 @@ class _SectionView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(4.w, 14.h, 4.w, 8.h),
+          padding: EdgeInsets.fromLTRB(20.w, 12, 20.w, 4),
           child: Text(
-            section.title.toUpperCase(),
+            section.title,
             style: TextStyle(
-              color: c.textTertiary,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              color: c.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: c.surfaceLight,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: c.borderSubtle, width: 0.5),
+        for (final account in section.items)
+          _AccountRow(
+            account: account,
+            selected: account.id == selectedId,
+            onTap: () => onPick(account),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (int i = 0; i < section.items.length; i++) ...[
-                if (i > 0) Divider(height: 1, color: c.borderSubtle),
-                _AccountRow(
-                  account: section.items[i],
-                  selected: section.items[i].id == selectedId,
-                  onTap: () => onPick(section.items[i]),
-                ),
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -294,63 +258,13 @@ class _AccountRow extends StatelessWidget {
         height: 28.sp,
       );
     }
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 36.sp,
-                height: 36.sp,
-                child: Center(child: leadingIcon),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      account.name,
-                      style: TextStyle(
-                        color: c.textPrimary,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      account.subtitle,
-                      style: TextStyle(
-                        color: c.textSecondary,
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected)
-                Icon(
-                  Icons.check_circle_rounded,
-                  color: account.accent,
-                  size: 22.sp,
-                )
-              else
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: c.textTertiary,
-                  size: 20.sp,
-                ),
-            ],
-          ),
-        ),
-      ),
+    return AppBottomSheetListTile(
+      leading:
+          SizedBox.square(dimension: 32, child: Center(child: leadingIcon)),
+      title: account.name,
+      subtitle: account.subtitle,
+      isSelected: selected,
+      onTap: onTap,
     );
   }
 }

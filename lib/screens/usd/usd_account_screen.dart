@@ -63,6 +63,7 @@ import 'package:kute/screens/shared/kute_pill_tabs.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/shared/stale_shimmer.dart';
 import 'package:kute/screens/shared/wallet_actions.dart';
+import 'package:kute/screens/usd/components/market_toolbar.dart';
 import 'package:kute/screens/usd/components/dollars_activity_tab.dart'
     show DollarsActivityTab, dollarsOverviewSplits;
 import 'package:kute/screens/usd/components/dollars_overview_desk.dart'
@@ -366,7 +367,9 @@ class _UsdAccountScreenState extends ConsumerState<UsdAccountScreen> {
       return widget.overview!;
     }
     return Container(
-      decoration: AppDecorations.screenGradient(context),
+      decoration: widget.overview == null
+          ? AppDecorations.screenGradient(context)
+          : BoxDecoration(color: context.colors.background),
       // Only a venue shows a search pill. Money actions stay by the balance.
       child: KuteDockHost(
         frostBand: false,
@@ -641,7 +644,8 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
       );
     }
 
-    final compactExtent = kInvestmentsCompactBarHeight.h;
+    final workspace = widget.onSelect != null && ref.watch(walletOverviewEnabled);
+    final compactExtent = workspace ? 54.0 : kInvestmentsCompactBarHeight.h;
     final expandedExtent = math.max(
         _expandedExtent > 0 ? _expandedExtent : _kExpandedHeaderEstimate.h,
         compactExtent);
@@ -713,12 +717,18 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
                           : null,
                     )
                   : null,
-              pills: KutePillTabs(
-                items: [for (final tab in tabs) item(tab)],
-                selectedIndex: tabs.indexOf(selected),
-                onTap: (i) => _pick(tabs[i]),
-                size: kutePillSwitchSize,
-              ),
+              pills: workspace
+                  ? MarketTabs(
+                      labels: [for (final tab in tabs) item(tab).label],
+                      selectedIndex: tabs.indexOf(selected),
+                      onTap: (i) => _pick(tabs[i]),
+                    )
+                  : KutePillTabs(
+                      items: [for (final tab in tabs) item(tab)],
+                      selectedIndex: tabs.indexOf(selected),
+                      onTap: (i) => _pick(tabs[i]),
+                      size: kutePillSwitchSize,
+                    ),
               chips: selected == InvestmentsTab.investing ||
                       selected == InvestmentsTab.predictions
                   ? InvestmentsCategoryChips(tab: selected)
@@ -778,6 +788,7 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
                     return SliverPersistentHeader(
                       pinned: true,
                       delegate: _InvestmentsHeaderDelegate(
+                        workspace: workspace,
                         items: [for (final tab in tabs) item(tab)],
                         selectedIndex: tabs.indexOf(selected),
                         onTap: (i) => _pick(tabs[i]),
@@ -787,7 +798,9 @@ class _InvestmentsBodyState extends ConsumerState<InvestmentsBody> {
                         expandedExtent: expandedExtent,
                         compactExtent: compactExtent,
                         topRoom: kShellTopBarSpacing.h * room,
-                        background: Theme.of(context).scaffoldBackgroundColor,
+                        background: workspace
+                            ? c.background
+                            : Theme.of(context).scaffoldBackgroundColor,
                       ),
                     );
                   },
@@ -1119,6 +1132,7 @@ class _InvestmentsPositionsColumn extends StatelessWidget {
 /// ([onExpandedHeight]) so the sliver's extent follows the hero's lines.
 class _InvestmentsHeaderDelegate extends SliverPersistentHeaderDelegate {
   _InvestmentsHeaderDelegate({
+    required this.workspace,
     required this.items,
     required this.selectedIndex,
     required this.onTap,
@@ -1131,6 +1145,7 @@ class _InvestmentsHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.background,
   });
 
+  final bool workspace;
   final List<KutePillItem> items;
   final int selectedIndex;
   final ValueChanged<int> onTap;
@@ -1188,45 +1203,64 @@ class _InvestmentsHeaderDelegate extends SliverPersistentHeaderDelegate {
                         surface: 'dollars',
                         padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
                       ),
-                      // The total scales down towards the compact line's
-                      // corner as it leaves.
-                      Transform.scale(
-                        scale: 1 - 0.6 * t,
-                        alignment: Alignment.topLeft,
-                        // The balance and the lines under it open the
-                        // Portfolio, as the Overview's bar does (see the
-                        // file header, 13 November 2026).
-                        child: InvestmentBalanceHeader(
-                          product: InvestmentsProduct.trading,
-                          oneBalance: true,
-                          showOpenPnl: true,
-                          onTap: () =>
-                              UsdAccountActionBar.openPortfolioFromBalance(
-                                  context),
+                      if (workspace) ...[
+                        MarketHeading(
+                          figure: figure,
+                          category: items[selectedIndex].detail,
+                          onPortfolio: () =>
+                              UsdAccountActionBar.openPortfolioFromBalance(context),
+                          onCategory: () => onTap(selectedIndex),
                         ),
-                      ),
-                      // Match the horizontal inset used on Bitcoin.
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16, 8.h, 16, 0),
-                        child: const UsdAccountActionRow(),
-                      ),
-                      // ONE strip, exactly the home strip (founder, 31
-                      // October 2026): two equal halves across the width,
-                      // the picked half the white pill carrying its
-                      // category ("Investing · Trending ⌄", a plain
-                      // chevron); its tap opens the pick, the other's
-                      // switches.
-                      // More air around it (founder, 1 November 2026):
-                      // 18 under the action row, 14 over the big cards.
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(12.w, 18.h, 12.w, 14.h),
-                        child: KutePillTabs(
-                          items: items,
-                          selectedIndex: selectedIndex,
-                          onTap: onTap,
-                          size: kutePillSwitchSize,
+                        const _InFlightLines(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                          child: MarketTabs(
+                            labels: [for (final item in items) item.label],
+                            selectedIndex: selectedIndex,
+                            onTap: onTap,
+                          ),
                         ),
-                      ),
+                      ] else ...[
+                        // The total scales down towards the compact line's
+                        // corner as it leaves.
+                        Transform.scale(
+                          scale: 1 - 0.6 * t,
+                          alignment: Alignment.topLeft,
+                          // The balance and the lines under it open the
+                          // Portfolio, as the Overview's bar does (see the
+                          // file header, 13 November 2026).
+                          child: InvestmentBalanceHeader(
+                            product: InvestmentsProduct.trading,
+                            oneBalance: true,
+                            showOpenPnl: true,
+                            onTap: () =>
+                                UsdAccountActionBar.openPortfolioFromBalance(
+                                    context),
+                          ),
+                        ),
+                        // Match the horizontal inset used on Bitcoin.
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16, 8.h, 16, 0),
+                          child: const UsdAccountActionRow(),
+                        ),
+                        // ONE strip, exactly the home strip (founder, 31
+                        // October 2026): two equal halves across the width,
+                        // the picked half the white pill carrying its
+                        // category ("Investing · Trending ⌄", a plain
+                        // chevron); its tap opens the pick, the other's
+                        // switches.
+                        // More air around it (founder, 1 November 2026):
+                        // 18 under the action row, 14 over the big cards.
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(12.w, 18.h, 12.w, 14.h),
+                          child: KutePillTabs(
+                            items: items,
+                            selectedIndex: selectedIndex,
+                            onTap: onTap,
+                            size: kutePillSwitchSize,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -1250,13 +1284,20 @@ class _InvestmentsHeaderDelegate extends SliverPersistentHeaderDelegate {
             excluding: expandedOn,
             child: Opacity(
               opacity: t,
-              child: _InvestmentsCompactBar(
-                items: items,
-                selectedIndex: selectedIndex,
-                onTap: onTap,
-                onExpand: onExpand,
-                figure: figure,
-              ),
+              child: workspace
+                  ? MarketTabs(
+                      labels: [for (final item in items) item.label],
+                      selectedIndex: selectedIndex,
+                      onTap: onTap,
+                      onExpand: onExpand,
+                    )
+                  : _InvestmentsCompactBar(
+                      items: items,
+                      selectedIndex: selectedIndex,
+                      onTap: onTap,
+                      onExpand: onExpand,
+                      figure: figure,
+                    ),
             ),
           ),
         ),
@@ -1278,6 +1319,7 @@ class _InvestmentsHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_InvestmentsHeaderDelegate old) =>
+      old.workspace != workspace ||
       old.selectedIndex != selectedIndex ||
       old.expandedExtent != expandedExtent ||
       old.compactExtent != compactExtent ||

@@ -482,7 +482,11 @@ class DepositWaitingLine extends ConsumerWidget {
     }));
     if (waiting == null) return const SizedBox.shrink();
     final c = context.colors;
-    final amount = ref.watch(conversionProvider(waiting.amount.toInt()));
+    final visible =
+        ref.watch(settingsProvider.select((s) => s.transactionValuesVisible));
+    final amount = visible
+        ? ref.watch(conversionProvider(waiting.amount.toInt()))
+        : '••••';
     return Semantics(
       button: true,
       child: InkWell(

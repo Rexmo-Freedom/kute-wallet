@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart';
+import 'package:kute/screens/home/wallet_composer.dart';
 import 'package:kute/screens/home/wallet_overview.dart';
 import 'package:kute/screens/home/wallet_task.dart';
 import 'package:kute/screens/shared/all_activity.dart';
@@ -45,9 +46,39 @@ void main() {
       }
     }
   });
+  test('Whole read-only questions keep their scope and reject trailing orders',
+      () {
+    const examples = <String, (WalletTask, WalletAsset?)>{
+      'How much do I have available?': (WalletTask.available, null),
+      'Quanto tenho disponível?': (WalletTask.available, null),
+      'Where is my money?': (WalletTask.balance, null),
+      'Onde está o meu dinheiro?': (WalletTask.balance, null),
+      'How much bitcoin do I have?': (WalletTask.balance, WalletAsset.bitcoin),
+      'Quanto tenho em bitcoin?': (WalletTask.balance, WalletAsset.bitcoin),
+      'Show me my dollar balance': (WalletTask.balance, WalletAsset.dollars),
+      'Mostra-me o meu saldo em dólares': (
+        WalletTask.balance,
+        WalletAsset.dollars
+      ),
+      'Show me my Bitcoin chart': (WalletTask.chart, WalletAsset.bitcoin),
+      'Mostra-me o gráfico de Bitcoin': (WalletTask.chart, WalletAsset.bitcoin),
+      'Show my recent activity': (WalletTask.activity, null),
+      'Mostra a minha atividade recente': (WalletTask.activity, null),
+    };
+    for (final language in ['pt', 'en']) {
+      final words = WalletVocabulary(l10nForLanguage(language));
+      examples.forEach((question, answer) {
+        final request = words.match(question).request;
+        expect((request?.task, request?.asset), answer, reason: question);
+        expect(request?.dollars, isNull);
+        expect(words.match('$question and send it all').request, isNull);
+      });
+    }
+  });
   test('Exact requests retain asset and direction and reject ambiguous amounts',
       () {
     final words = WalletVocabulary(l10nForLanguage('en'));
+    expect(words.match('check a balance').request?.task, WalletTask.balance);
     expect(words.match('I want to receive bitcoin').request?.asset,
         WalletAsset.bitcoin);
     expect(words.match('Quero enviar dólares').request?.asset,
@@ -95,6 +126,11 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(opened, isEmpty);
+    expect(find.byKey(const ValueKey('wallet-question')), findsOneWidget);
+    await tester.enterText(field, r'move $25 to bitcoin');
+    await tester.pump();
+    await tapAndPump(tester, find.byKey(const ValueKey('wallet-task-submit')));
+    expect(opened, isEmpty);
     await tapAndPump(tester, find.text('Dollars → Bitcoin'));
     expect(opened.single.route.from, MoneyMovementAccount.dollars);
     expect(opened.single.route.to, MoneyMovementAccount.bitcoin);
@@ -105,11 +141,11 @@ void main() {
   testWidgets('A task can start from either the whole wallet or one balance',
       (tester) async {
     await showHome(tester);
-    await tapAndPump(tester, find.text('Get paid'));
-    expect(find.byType(WalletBalances), findsOneWidget);
+    await tapAndPump(tester, find.byKey(const ValueKey('wallet-task-receive')));
+    expect(find.byKey(const ValueKey('wallet-task-panel')), findsOneWidget);
     expect(find.byKey(const ValueKey('wallet-open-dollars')), findsOneWidget);
     expect(find.byKey(const ValueKey('wallet-open-bitcoin')), findsOneWidget);
-    await tapAndPump(tester, find.byTooltip('Close'));
+    await tapAndPump(tester, find.byKey(const ValueKey('wallet-task-clear')));
     await tapAndPump(tester, find.byKey(const ValueKey('account-tab-bitcoin')));
     await tester.enterText(field, 'activity');
     await tester.pump();
@@ -151,8 +187,10 @@ void main() {
       'Empty wallets lead with receiving. No action is guessed on bad input',
       (tester) async {
     await showHome(tester, empty: true);
-    expect(tester.getTopLeft(find.text('Get paid')).dy,
-        lessThan(tester.getTopLeft(find.text('Pay someone')).dy));
+    final tasks =
+        tester.widget<WalletSuggestions>(find.byType(WalletSuggestions)).tasks;
+    expect(tasks.first, WalletTask.receive);
+    expect(tasks, contains(WalletTask.pay));
     expect(find.text('No activity yet'), findsNothing);
     await tester.enterText(field, r'send $25 to Alex');
     await tester.pump();

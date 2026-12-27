@@ -41,7 +41,7 @@ import 'package:kute/screens/shared/app_bottom_sheet.dart'
         AppBottomSheetContainer,
         AppBottomSheetHeader;
 import 'package:kute/screens/shared/kute_back_button.dart'
-    show kKuteNavHitSize, kuteNavTitleLift;
+    show kKuteNavHitSize;
 import 'package:kute/theme/app_theme.dart';
 
 /// How tall the receive sheet stands, as a share of the screen.
@@ -199,18 +199,9 @@ const double kSheetTitleCloseSize = 32;
 /// step is the whole sheet start their content at the same height.
 double get sheetStepContentTop => 4.h + 1;
 
-/// THE FIRST STEP'S HEADER (founder, 7 November 2026, twice, of the Send
-/// and Receive sheets' headers, a big round X on the left over a small
-/// centred "Send": "here the send buttons and such as i said it is strange
-/// the size"). The first step of both Sends (the Who step) and of both
-/// Receives wears the What sheet's own heading (AppBottomSheetHeader,
-/// send_what_step.dart): the drag handle, the title big on the left (28,
-/// w800), and the close X at its top right, iOS-sheet style: the app's
-/// round X ([AppBottomSheetCloseButton]) at the compact
-/// [kSheetTitleCloseSize], its circle's right edge on the content's right
-/// edge, centred on the title's first line; then the content,
-/// [sheetStepContentTop] under it. [handleAbove]: the sheet's frame drew
-/// the handle (the send sheet, send_sheet.dart), in the same place.
+/// Shared Send and Receive heading. The compact close control sits on
+/// the first line at the right edge. [handleAbove] tells the heading that
+/// the surrounding frame has already drawn the handle.
 ///
 /// [SheetTitleHeader.inner] is an inner step of the same sheet (the
 /// Bitcoin Send's Amount and Review): the inner steps' own header, [leading]
@@ -279,7 +270,7 @@ class SheetTitleHeader extends StatelessWidget {
     // (when it draws one), then its title's top less the lift that centres
     // a 44 target on the title's first line, centred as the close is.
     final top = 20.h;
-    final lift = math.min(top, kuteNavTitleLift(context, 28.sp, height: 1.05));
+    final lift = math.min(top, AppBottomSheetHeader.titleLift(context));
     final handle = handleAbove ? 0.0 : 12.h + 4.h;
     return Stack(
       children: [

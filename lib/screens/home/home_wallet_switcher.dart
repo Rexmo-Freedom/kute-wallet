@@ -109,25 +109,17 @@ class _SecurityActionCardState extends ConsumerState<SecurityActionCard> {
         : context.l10n.backUpBannerTitle;
     if (widget.inline) {
       final c = context.colors;
-      return TextButton(
+      return IconButton(
+        key: const ValueKey('wallet-backup'),
+        tooltip: title,
         onPressed: _busy ? null : backUp,
-        style: TextButton.styleFrom(
-          foregroundColor: c.textSecondary,
-          minimumSize: const Size(44, 44),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (_busy)
-            const SizedBox.square(dimension: 16,
+        icon: _busy
+            ? const SizedBox.square(dimension: 16,
                 child: CircularProgressIndicator(strokeWidth: 2))
-          else
-            Icon(Icons.shield_outlined, size: 17, color: c.warning),
-          const SizedBox(width: 7),
-          Flexible(child: Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
-          const SizedBox(width: 3),
-          Icon(Icons.chevron_right_rounded, size: 17, color: c.textSecondary),
-        ]),
+            : Badge(
+                backgroundColor: c.warning,
+                child: Icon(Icons.shield_outlined,
+                    size: 21, color: c.textPrimary)),
       );
     }
     return KuteNoticeCard(

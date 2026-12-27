@@ -284,7 +284,7 @@ class HlToolFlyoutSheet extends StatelessWidget {
                             child: HlGlyph(
                               hlGlyphForTool(tool),
                               color: tool == armed
-                                  ? context.ctaOnColor
+                                  ? c.textPrimary
                                   : c.textSecondary,
                             ),
                           ),

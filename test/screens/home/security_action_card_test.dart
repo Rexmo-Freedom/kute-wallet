@@ -124,10 +124,10 @@ void main() {
 
   testWidgets('Home reminder opens the pending wallet with no duplicate banner', (tester) async {
     await pump(tester, wallet, dark: true, inline: true);
-    expect(find.text('Back up your wallet'), findsOneWidget);
+    expect(find.byTooltip('Back up your wallet'), findsOneWidget);
     expect(find.text('In case you lose your phone'), findsNothing);
     expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
-    await tester.tap(find.text('Back up your wallet'));
+    await tester.tap(find.byTooltip('Back up your wallet'));
     await tester.pumpAndSettle();
     expect(find.text('route:backup_wallet w1'), findsOneWidget);
   });

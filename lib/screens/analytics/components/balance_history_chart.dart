@@ -279,24 +279,45 @@ class _BalanceHistoryChartState extends ConsumerState<BalanceHistoryChart> {
       ],
     );
 
+    // When the account already shows a large balance, keep the chart's
+    // value and scrub feedback on one quiet line, without a second hero.
+    final compact = BalanceChartPlotHeight.compactOf(context);
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        RollingNumberText(
-          key: const ValueKey('balance-chart-headline'),
-          text: amount(headline),
-          duration: Duration(milliseconds: scrubbing ? 120 : 350),
-          dimColor: c.textTertiary,
-          style: TextStyle(
-            color: c.textPrimary,
-            fontSize: 22.sp,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
-            height: 1.0,
+        if (compact)
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  amount(headline),
+                  key: const ValueKey('balance-chart-headline'),
+                  style: quiet.copyWith(color: c.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: line),
+            ],
+          )
+        else ...[
+          RollingNumberText(
+            key: const ValueKey('balance-chart-headline'),
+            text: amount(headline),
+            duration: Duration(milliseconds: scrubbing ? 120 : 350),
+            dimColor: c.textTertiary,
+            style: TextStyle(
+              color: c.textPrimary,
+              fontSize: 22.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+              height: 1.0,
+            ),
           ),
-        ),
-        if (hasHistory) ...[SizedBox(height: 6.h), line],
+          if (hasHistory) ...[SizedBox(height: 6.h), line],
+        ],
         if (!hasHistory)
           Padding(
             padding: EdgeInsets.only(top: 4.h),
@@ -385,12 +406,22 @@ class BalanceChartPlotHeight extends InheritedWidget {
       {super.key,
       required this.height,
       this.scale = false,
+      this.compactHeader = false,
       required super.child});
 
   final double height;
 
   /// The laptop's scale is asked for.
   final bool scale;
+
+  /// Use a small readout when the host already presents the balance.
+  final bool compactHeader;
+
+  static bool compactOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<BalanceChartPlotHeight>()
+          ?.compactHeader ??
+      false;
 
   /// Whether a host over [context] asked for the laptop's scale.
   static bool scaleOf(BuildContext context) =>
@@ -408,5 +439,7 @@ class BalanceChartPlotHeight extends InheritedWidget {
 
   @override
   bool updateShouldNotify(BalanceChartPlotHeight oldWidget) =>
-      height != oldWidget.height || scale != oldWidget.scale;
+      height != oldWidget.height ||
+      scale != oldWidget.scale ||
+      compactHeader != oldWidget.compactHeader;
 }

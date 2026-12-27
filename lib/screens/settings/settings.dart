@@ -2242,9 +2242,7 @@ class DenominationChangeModalBottomSheet extends StatelessWidget {
                   : Text(
                       '₿',
                       style: TextStyle(
-                        color: settings.btcFormat == key
-                            ? context.ctaOnColor
-                            : c.textPrimary,
+                        color: c.textPrimary,
                         fontSize: 26.sp,
                         fontWeight: FontWeight.w700,
                         height: 1.0,

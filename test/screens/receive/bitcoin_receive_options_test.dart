@@ -235,7 +235,8 @@ void expectSheetTitleHeader(WidgetTester tester, String title, Finder content) {
   expect(header, findsOneWidget);
   final text = find.descendant(of: header, matching: find.text(title));
   expect(text, findsOneWidget);
-  expect(tester.widget<Text>(text).style!.fontWeight, FontWeight.w800);
+  expect(tester.widget<Text>(text).style!.fontWeight, FontWeight.w600);
+  expect(tester.widget<Text>(text).style!.fontSize, 24);
   final close = find.byKey(SheetTitleHeader.closeKey);
   expect(close, findsOneWidget);
   final x = find.descendant(of: close, matching: find.byType(KuteCloseButton));

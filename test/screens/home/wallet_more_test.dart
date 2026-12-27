@@ -10,6 +10,7 @@ import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/shell_wallet_provider.dart';
 import 'package:kute/screens/home/shell_venue_tabs.dart';
 import 'package:kute/screens/home/wallet_more.dart';
+import 'package:kute/screens/home/wallet_task.dart' show WalletAsset;
 import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart' show InvestmentsTab;
@@ -29,6 +30,8 @@ Future<void> _open(
   WidgetTester tester, {
   Size size = const Size(402, 874),
   bool watchOnly = false,
+  List<String>? drawer,
+  bool pinned = false,
   Set<String> allowed = const {},
 }) async {
   tester.view.physicalSize = size;
@@ -39,11 +42,33 @@ Future<void> _open(
     GoRoute(
       path: '/',
       builder: (_, __) => Scaffold(
-        body: Consumer(
-            builder: (context, ref, _) => TextButton(
-                  onPressed: () => showWalletMore(context, ref),
-                  child: const Text('Open'),
-                )),
+        body: Consumer(builder: (context, ref, _) {
+          if (pinned) {
+            return SizedBox(
+                width: 262,
+                child: WalletSidebar(
+                    asset: WalletAsset.dollars,
+                    onHome: () => drawer!.add('home'),
+                    onClose: () => drawer!.add('close'),
+                    onActivity: () => drawer!.add('activity'),
+                    onScan: () => drawer!.add('scan'),
+                    onPortfolio: () => drawer!.add('portfolio'),
+                    onBitcoin: () => drawer!.add('bitcoin'),
+                    onDollars: () => drawer!.add('dollars')));
+          }
+          return TextButton(
+            onPressed: () => drawer == null
+                ? showWalletMore(context, ref)
+                : showWalletSidebar(context, ref,
+                    onHome: () => drawer.add('home'),
+                    onActivity: () => drawer.add('activity'),
+                    onScan: () => drawer.add('scan'),
+                    onPortfolio: () => drawer.add('portfolio'),
+                    onBitcoin: () => drawer.add('bitcoin'),
+                    onDollars: () => drawer.add('dollars')),
+            child: const Text('Open'),
+          );
+        }),
       ),
     ),
     for (final name in ['settings', 'affiliate'])
@@ -100,11 +125,88 @@ Future<void> _open(
     ),
   ));
   await tester.pumpAndSettle();
+  if (pinned) return;
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
 }
 
+Finder _sidebar(String name) => find.byKey(ValueKey('wallet-sidebar-$name'));
+
 void main() {
+  testWidgets('Narrow drawer dismisses before the wallet handles the action',
+      (tester) async {
+    final taps = <String>[];
+    await _open(tester,
+        size: const Size(320, 568),
+        drawer: taps,
+        allowed: {'hyperliquid.browse'});
+    expect(_sidebar('investing'), findsOneWidget);
+    expect(_sidebar('predictions'), findsNothing);
+    await tester.ensureVisible(_sidebar('dollars'));
+    await tester.tap(_sidebar('dollars'));
+    await tester.pumpAndSettle();
+    expect(taps, ['dollars']);
+    expect(_sidebar('home'), findsNothing);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(_sidebar('close'));
+    await tester.pumpAndSettle();
+    expect(_sidebar('home'), findsNothing);
+    expect(taps, ['dollars']);
+  });
+  testWidgets(
+      'Fixed sidebar uses callbacks without dismissing or pushing another wallet',
+      (tester) async {
+    final taps = <String>[];
+    await _open(tester,
+        size: const Size(1366, 800), drawer: taps, pinned: true);
+    expect(_sidebar('predictions'), findsNothing);
+    expect(_sidebar('investing'), findsNothing);
+    for (final id in [
+      'home',
+      'activity',
+      'scan',
+      'bitcoin',
+      'dollars',
+      'portfolio',
+      'close'
+    ]) {
+      await tester.tap(_sidebar(id));
+      await tester.pumpAndSettle();
+    }
+    expect(taps, [
+      'home',
+      'activity',
+      'scan',
+      'bitcoin',
+      'dollars',
+      'portfolio',
+      'close'
+    ]);
+    expect(_sidebar('home'), findsOneWidget);
+    expect(_sidebar('settings').hitTestable(), findsOneWidget);
+  });
+  testWidgets(
+      'Mobile navigation cannot link a watch-only wallet to markets or dollars',
+      (tester) async {
+    await _open(tester,
+        watchOnly: true,
+        drawer: [],
+        allowed: {'hyperliquid.browse', 'polymarket.browse'});
+    for (final name in [
+      'bitcoin',
+      'dollars',
+      'portfolio',
+      'investing',
+      'predictions'
+    ]) {
+      expect(_sidebar(name), findsNothing);
+    }
+    await tester.tap(_sidebar('settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened settings'), findsOneWidget);
+  });
+
   testWidgets('Unavailable funding, referrals and markets leave no dead ends',
       (tester) async {
     await _open(tester);

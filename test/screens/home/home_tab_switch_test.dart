@@ -16,6 +16,7 @@ import 'package:kute/screens/home/components/kute_top_nav_bar.dart';
 import 'package:kute/screens/home/home.dart';
 import 'package:kute/screens/home/wallet_more.dart';
 import 'package:kute/screens/home/wallet_overview.dart';
+import 'package:kute/screens/home/wallet_task.dart' show WalletTask;
 import 'package:kute/screens/shared/service_tab_strip.dart';
 import 'package:kute/screens/shared/all_activity.dart';
 import 'package:kute/screens/shared/wallet_actions.dart';
@@ -74,20 +75,23 @@ void main() {
         await pumpTopSwitchShell(tester, home: const Home(), dollars: _account);
     await _settle(tester);
     final frame = tester.element(find.byType(WalletFrame));
-    final balance = tester.getRect(find.byType(WalletBalances));
-    for (final (label, scope) in [
-      ('Bitcoin', ActivityScope.bitcoin),
-      ('Dollars', ActivityScope.investments)
+    for (final (target, scope) in [
+      (_btcTab, ActivityScope.bitcoin),
+      (_usdTab, ActivityScope.investments)
     ]) {
-      final target = find.descendant(
-          of: find.byType(WalletBalances), matching: find.text(label));
       await tester.tap(target);
       await _settle(tester);
       expect(find.byType(KuteTopNavBar), findsNothing);
       expect(_switch, findsNothing);
       expect(_page, findsNothing);
       expect(tester.element(find.byType(WalletFrame)), same(frame));
-      expect(tester.getRect(find.byType(WalletBalances)), balance);
+      expect(find.byType(WalletBalances), findsNothing);
+      expect(
+          tester
+              .widget<WalletTaskPanel>(find.byType(WalletTaskPanel))
+              .request
+              .task,
+          WalletTask.balance);
       expect(
           tester
               .widget<AllActivityPreview>(find.byType(AllActivityPreview))
@@ -97,15 +101,13 @@ void main() {
       expect(find.byTooltip('Scan'), findsOneWidget);
       expect(find.byTooltip('More'), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.toString(), '/home');
-      await tester.tap(target);
+      await tester.tap(find.byKey(const ValueKey('wallet-new-task')));
       await _settle(tester);
       expect(find.byType(WalletActions), findsNothing);
+      expect(_btcTab, findsOneWidget);
+      expect(_usdTab, findsOneWidget);
       expect(find.text('Get paid'), findsOneWidget);
-      expect(
-          tester
-              .widget<AllActivityPreview>(find.byType(AllActivityPreview))
-              .scope,
-          ActivityScope.all);
+      expect(find.byType(AllActivityPreview), findsNothing);
     }
     expect(events.where((e) => e.$1 == 'shell_tab_changed'), isEmpty);
     expect(tester.takeException(), isNull);
@@ -198,8 +200,11 @@ void main() {
     expect(router.routeInformationProvider.value.uri.toString(),
         '/usd?tab=activity');
     expect(_switch, findsNothing);
-    expect(_usdTab, findsOneWidget);
-    expect(_btcTab, findsOneWidget);
+    expect(_page, findsOneWidget);
+    final answer = tester.widget<WalletTaskPanel>(find.byType(WalletTaskPanel));
+    expect(answer.request.asset, WalletAsset.dollars);
+    expect(answer.request.task, WalletTask.balance);
+    expect(find.byType(WalletBalances), findsNothing);
   });
 
   for (final (size, locale, scale) in [

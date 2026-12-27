@@ -116,6 +116,9 @@ class WalletVocabulary {
       "what's available",
       'what can i spend',
       'how much is available',
+      'how much do i have available',
+      'quanto tenho disponível',
+      'quanto dinheiro tenho disponível',
       'disponível',
       'quanto posso gastar'
     ]);
@@ -125,6 +128,11 @@ class WalletVocabulary {
       'activity',
       'history',
       'recent activity',
+      'show my recent activity',
+      'show me my recent activity',
+      'atividade recente',
+      'mostra a minha atividade recente',
+      'mostra-me a minha atividade recente',
       'transactions',
       'payments',
       'last payment',
@@ -136,9 +144,16 @@ class WalletVocabulary {
     add(WalletTask.balance, [
       'balance',
       'balances',
+      'check a balance',
+      'check my balance',
+      'check balance',
       'my balance',
       'show my balance',
       'how much do i have',
+      'where is my money',
+      "where's my money",
+      'onde está o meu dinheiro',
+      'onde está meu dinheiro',
       'saldo',
       'saldos',
       'quanto tenho'
@@ -150,6 +165,41 @@ class WalletVocabulary {
       final names = asset == btc
           ? [t.bitcoin, 'bitcoin', 'btc', 'sats']
           : [t.usdAccountTab, 'dollars', 'usd', 'dólares'];
+      // Natural questions are complete, read-only phrases. Keep these
+      // aliases separate from any request that can open a money flow.
+      final unit = asset == btc ? 'bitcoin' : 'dollar';
+      final ptUnit = asset == btc ? 'bitcoin' : 'dólares';
+      add(
+          WalletTask.balance,
+          [
+            if (asset == btc) ...[
+              'how much bitcoin do i have',
+              'how much btc do i have',
+              'quanto bitcoin tenho',
+              'quantos bitcoins tenho',
+            ] else ...[
+              'how many dollars do i have',
+              'quantos dólares tenho',
+            ],
+            'show my $unit balance',
+            'show me my $unit balance',
+            'quanto tenho em $ptUnit',
+            'saldo em $ptUnit',
+            'qual é o meu saldo em $ptUnit',
+            'mostra o meu saldo em $ptUnit',
+            'mostra-me o meu saldo em $ptUnit',
+          ],
+          asset);
+      add(
+          WalletTask.chart,
+          [
+            'show me my $unit chart',
+            'show my $unit chart',
+            'mostra o gráfico de $ptUnit',
+            'mostra-me o gráfico de $ptUnit',
+            'mostra-me o meu gráfico de $ptUnit',
+          ],
+          asset);
       final send = t.send,
           receive = t.receive,
           activity = t.activity,

@@ -298,7 +298,7 @@ void main() {
     final close = find.byType(KuteCloseButton);
     expect(close, findsOneWidget);
     final title = tester.getRect(find.text('Rules and resolution'));
-    final lineCentre = title.top + 28 * 1.05 / 2;
+    final lineCentre = title.top + 24 * 1.22 / 2;
     expect(tester.getCenter(close).dy, closeTo(lineCentre, 1.5));
     expect(tester.takeException(), isNull);
   });

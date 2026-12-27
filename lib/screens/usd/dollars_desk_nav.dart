@@ -17,11 +17,7 @@
 //   * under the open category its subcategories, indented, shown for that
 //     category only so the list stays readable.
 //
-// The picked item wears the picked pill's surface and words
-// ([KutePill.chrome]); the picked items above it (the open section, the
-// open category) wear the picked words alone, so the path reads at a
-// glance with one surface on it, never three boxes nested; the others are
-// the chips' quiet words. The column
+// A single quiet tint marks the current leaf. The column
 // scrolls on its own when Predictions' list is taller than the window
 // (the picked item brought into view), and stays put while the browse
 // scrolls. Narrower windows (900 to [kuteDeskNavMinWidth]) keep the pills
@@ -39,7 +35,7 @@ import 'package:flutter/material.dart';
 import 'package:kute/screens/shared/kute_motion.dart'
     show KutePressable, kuteReduceMotion;
 import 'package:kute/screens/shared/kute_pill_tabs.dart'
-    show KutePill, KutePillSize;
+    show KutePillSize;
 import 'package:kute/screens/usd/dollars_desk_nav_icons.dart';
 import 'package:kute/theme/app_theme.dart';
 import 'package:kute/theme/kute_motion.dart';
@@ -258,32 +254,29 @@ class _DollarsDeskNavItemState extends State<DollarsDeskNavItem> {
     final selected = widget.selected;
     final reduce = kuteReduceMotion(context);
     final duration = reduce ? Duration.zero : KuteMotion.chipDuration;
-    // The pill's own words (kute_pill_tabs.dart): bold primary picked,
-    // the quiet tertiary otherwise, the secondary under the pointer.
     final style = DefaultTextStyle.of(context).style.merge(TextStyle(
-          fontSize: size.font,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected
-              ? c.textPrimary
-              : _hover
-                  ? c.textSecondary
-                  : c.textTertiary,
-          letterSpacing: 0.1,
-          height: 1.2,
+          fontSize: widget.level == 0 ? 15 : 14,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          color: selected || _hover ? c.textPrimary : c.textSecondary,
+          height: 1.25,
         ));
     final trailing = widget.trailing;
     final leading = widget.leading;
     final row = AnimatedContainer(
       duration: duration,
       curve: reduce ? Curves.linear : KuteMotion.chip,
-      constraints: BoxConstraints(minHeight: widget.level == 0 ? 40 : 36),
+      constraints: BoxConstraints(minHeight: widget.level == 0 ? 44 : 38),
       padding: EdgeInsets.only(
         left: size.hPad +
             (widget.level == 2 ? DollarsDeskNavItem.subIndent : 0),
         right: 8,
       ),
-      decoration:
-          KutePill.chrome(context, selected: selected && !widget.ancestor),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(9),
+        color: c.textPrimary.withValues(
+          alpha: selected && !widget.ancestor ? .07 : (_hover ? .035 : 0),
+        ),
+      ),
       child: Row(
         children: [
           if (leading != null) ...[
