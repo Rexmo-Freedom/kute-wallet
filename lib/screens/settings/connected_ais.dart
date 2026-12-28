@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import 'package:kute/screens/scanner/scanner_sheet.dart';
 import 'package:kute/screens/settings/chatgpt_plan_sheet.dart';
 import 'package:kute/screens/settings/connector_setup.dart';
 import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_inbox.dart';
 import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/services/connector/wallet_snapshot.dart';
@@ -23,11 +23,11 @@ class ConnectedAIs extends ConsumerStatefulWidget {
   const ConnectedAIs({super.key, this.pair, this.review});
   final String? pair;
   final String? review;
-  static bool _visible = false;
+  static final showing = ValueNotifier<bool>(false);
   static Future<void> open(BuildContext context,
       {String? pair, String? review}) async {
-    if (_visible) return;
-    _visible = true;
+    if (showing.value) return;
+    showing.value = true;
     try {
       await showModalBottomSheet<void>(
           context: context,
@@ -38,7 +38,8 @@ class ConnectedAIs extends ConsumerStatefulWidget {
           showDragHandle: true,
           builder: (_) => ConnectedAIs(pair: pair, review: review));
     } finally {
-      _visible = false;
+      showing.value = false;
+      FirebaseService.inboxWake.value++;
       if (context.mounted) {
         ProviderScope.containerOf(context, listen: false)
             .invalidate(connectorInviteProvider);
@@ -70,7 +71,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   Timer? _clock;
   bool get _active =>
       mounted && _wallet != null && connectorOwner(_container) == _wallet;
-  bool get _mobile => !kIsWeb && FirebaseService.pushAvailable;
+  bool get _supportsPush => FirebaseService.inboxPushAvailable;
 
   @override
   void initState() {
@@ -90,6 +91,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       }
     }
     FirebaseService.reviewSignal.addListener(_onReview);
+    FirebaseService.inboxWake.addListener(_inboxChanged);
     _clock = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!mounted) return;
       setState(() {});
@@ -117,8 +119,15 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   void dispose() {
     _clock?.cancel();
     FirebaseService.reviewSignal.removeListener(_onReview);
+    FirebaseService.inboxWake.removeListener(_inboxChanged);
     _code.dispose();
     super.dispose();
+  }
+
+  void _inboxChanged() {
+    if (_active && !_busy && _request == null && _code.text.isEmpty) {
+      unawaited(_run(_reload));
+    }
   }
 
   void _onReview() {
@@ -178,7 +187,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   Future<void> _reload() async {
     final reply = await _api.connections();
     final rows = (reply['connections'] as List).cast<Map<String, dynamic>>();
-    _canNotify = reply['notifications'] == true && _mobile;
+    _canNotify = reply['notifications'] == true;
     _grants = rows.map((row) {
       final copy = Map<String, dynamic>.of(row);
       if (!isDemoOrder(reply['demo']) ||
@@ -187,6 +196,11 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       }
       return copy;
     }).toList();
+    // Requests first even when several assistants are linked.
+    bool pending(Map<String, dynamic> g) =>
+        (g['viewId'] != null && _live(g['viewUntil'])) ||
+        (g['review'] != null && _live(g['reviewUntil']));
+    _grants = [..._grants.where(pending), ..._grants.where((g) => !pending(g))];
   }
 
   String get _pair => _code.text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
@@ -315,6 +329,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       await api.refresh(id, snapshot);
     } else {
       await api.approve(id, _pair, snapshot, token, durationSeconds: _duration);
+      FirebaseService.inboxWake.value++;
     }
     if (!_active) return;
     if (_liveUpdates) {
@@ -335,7 +350,8 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       return;
     }
     await _api.device(id, token);
-    _message = 'Notifications are enabled for this connection.';
+    await _reload();
+    _message = 'Notifications are enabled on this device.';
   }
 
   bool _live(Object? at) =>
@@ -426,10 +442,12 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
       if ((demo || _permissions.contains('views:send')) &&
           !updating &&
           row['notifications'] == true &&
-          _mobile)
+          _supportsPush)
         SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Notify this device'),
+            title: const Text('Notify me on this device'),
+            subtitle:
+                const Text('Show a private alert when a request is ready.'),
             value: _notify,
             onChanged: _busy ? null : (v) => setState(() => _notify = v)),
       SwitchListTile.adaptive(
@@ -590,6 +608,10 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
     final permissions = parsePermissions(g['scope']);
     final canSendPage =
         permissions?.contains('views:send') == true && g['pending'] == false;
+    final canReceiveDemo = permissions?.contains('drafts:create') == true &&
+        g['pending'] == false &&
+        g['reviewUntil'] == null;
+    final canReceive = canSendPage || canReceiveDemo;
     final page = canSendPage && g['viewId'] is String && _live(g['viewUntil'])
         ? _pages[g['viewName']]
         : null;
@@ -638,10 +660,31 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                   _busy ? null : () => _run(() => _takeView(g, open: false)),
               child: const Text('Dismiss page')),
         ]),
-      ] else if (canSendPage && _canNotify)
-        TextButton(
-            onPressed: _busy ? null : () => _run(() => _notifyHere(id)),
-            child: const Text('Notify this device for pages')),
+      ] else if (g['missedView'] == true)
+        const Text(
+            'A page expired while you were away. Ask your assistant to send it again.'),
+      if (canReceive && _canNotify)
+        Wrap(children: [
+          if (_supportsPush)
+            TextButton(
+                onPressed: _busy ? null : () => _run(() => _notifyHere(id)),
+                child: Text(g['pushEnabled'] == true
+                    ? 'Use this device for alerts'
+                    : 'Notify me on this device')),
+          if (g['pushEnabled'] == true)
+            TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                          await _api.device(id, '');
+                          await _reload();
+                          _message = 'Alerts for this connection are off.';
+                        }),
+                child: const Text('Turn off alerts')),
+        ]),
+      if (canReceive && g['pushEnabled'] == true)
+        const Text(
+            'Alerts go to the last device you selected. Your inbox is available on all devices.'),
       if (draft) ...[
         const SizedBox(height: 14),
         const Text('Demo order · Hyperliquid spot',
@@ -659,13 +702,7 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                       await _reload();
                     }),
             child: const Text('Dismiss demo')),
-      ] else if (!canSendPage &&
-          permissions?.contains('drafts:create') == true &&
-          _canNotify &&
-          g['reviewUntil'] == null)
-        TextButton(
-            onPressed: _busy ? null : () => _run(() => _notifyHere(id)),
-            child: const Text('Notify this device for the demo')),
+      ],
       Wrap(alignment: WrapAlignment.spaceBetween, children: [
         if (permissions != null && g['pending'] != true)
           TextButton(
@@ -717,6 +754,15 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
   @override
   Widget build(BuildContext context) {
     ref.watch(connectorUpdatesProvider);
+    // Only the unlocked wallet shell starts the background watcher. A
+    // standalone pairing sheet should just inspect the user's pairing link.
+    if (_container.exists(connectorInboxProvider)) {
+      ref.listen(connectorInboxProvider, (previous, current) {
+        if (previous != null && previous.join(',') != current.join(',')) {
+          _inboxChanged();
+        }
+      });
+    }
     ref.watch(appVisibleProvider);
     ref.listen(appVisibleProvider, (previous, visible) {
       if (visible &&
@@ -793,6 +839,11 @@ class _ConnectedAIsState extends ConsumerState<ConnectedAIs> {
                   else if (preview != null)
                     const Text('Show balances to share your Dollars.')
                   else ...[
+                    if (_grants.any((g) =>
+                        (g['viewId'] != null && _live(g['viewUntil'])) ||
+                        (g['review'] != null && _live(g['reviewUntil']))))
+                      Text('Inbox',
+                          style: Theme.of(context).textTheme.titleMedium),
                     for (final g in _grants.where((g) => _live(g['expiresAt'])))
                       ..._connection(g),
                     if (_grants.any((g) => _live(g['expiresAt'])))

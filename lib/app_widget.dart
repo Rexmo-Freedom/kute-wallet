@@ -8,6 +8,7 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/settings/connector_inbox_alert.dart';
 import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/screens/recovery/restore_secrets_screen.dart'
     show restoreSecretsReturnProvider;
@@ -286,6 +287,12 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     if (connectorEnabled) {
       _pendingPair = takeKutePair();
       _pendingReview = takeKuteReview();
+      if (takeKuteInbox()) FirebaseService.reviewSignal.value = true;
+      listenKuteInbox((open) {
+        if (!mounted) return;
+        FirebaseService.inboxWake.value++;
+        if (open) _requestInbox();
+      });
       FirebaseService.reviewSignal.addListener(_openReviewAfterUnlock);
       _router.routerDelegate.addListener(_openReviewAfterUnlock);
     }
@@ -736,6 +743,23 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       _pendingReview != null ||
       FirebaseService.reviewSignal.value;
 
+  // A deliberate tap may open the inbox over a pushed wallet page. External
+  // signals wait for a safe route and never interrupt an existing flow.
+  void _openInboxFromTap() {
+    final navigator = AppRouter.rootNavigatorKey.currentState;
+    if (mounted &&
+        navigator != null &&
+        ref.read(sessionUnlockedProvider) &&
+        ref.read(appVisibleProvider)) {
+      unawaited(ConnectedAIs.open(navigator.context));
+    }
+  }
+
+  void _requestInbox() {
+    FirebaseService.reviewSignal.value = true;
+    _openReviewAfterUnlock();
+  }
+
   void _openReviewAfterUnlock() {
     if (!connectorEnabled || !mounted || !_hasConnectorRequest) {
       return;
@@ -748,7 +772,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       }
       final path = _router.routerDelegate.currentConfiguration.uri.path;
       final navigator = AppRouter.rootNavigatorKey.currentState;
-      if (!AppRouter.isShellPath(path) ||
+      if ((!AppRouter.isShellPath(path) && path != '/settings') ||
           navigator == null ||
           navigator.canPop()) {
         return;
@@ -794,6 +818,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       _shortcuts?.detach();
     }
     if (connectorEnabled) {
+      listenKuteInbox(null);
       FirebaseService.reviewSignal.removeListener(_openReviewAfterUnlock);
       _router.routerDelegate.removeListener(_openReviewAfterUnlock);
     }
@@ -930,6 +955,8 @@ class _AppWidgetState extends ConsumerState<AppWidget>
                           // their results said by Sal
                           // (standing_orders_shell.dart). Draws nothing.
                           const StandingOrdersShell(),
+                          if (connectorEnabled)
+                            ConnectorInboxAlert(openInbox: _openInboxFromTap),
                           // In-place app lock: covers the live navigation
                           // stack when the background gap exceeded the
                           // auto-lock grace; unlocking dismisses it in

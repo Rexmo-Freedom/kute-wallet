@@ -44,3 +44,31 @@ for(const attempt of [open(review,'http:'),open(review,'https:',true),open(revie
 }
 assert.equal(open('#/usd').path,undefined);
 console.log('One-time pairing and review links verified');
+const inbox = open('#/ai-inbox');
+assert.equal(inbox.path, '/#/home');
+assert.equal(inbox.window.takeKuteInbox(), true);
+assert.equal(inbox.window.takeKuteInbox, undefined);
+for (const attempt of [open('#/ai-inbox?view=send'), open('#/ai-inbox','http:'), open('#/ai-inbox','https:',true)]) {
+  assert.equal(attempt.window.takeKuteInbox, undefined);
+  assert.equal(attempt.path,'/#/home');
+}
+const listeners = {};
+const controller = {};
+const addEventListener = (name,callback) => {listeners[name]=callback};
+const signals = [];
+const window = {addEventListener};
+window.top = window.self = window;
+vm.runInNewContext(source, {
+  window, location:{hash:'#/home', protocol:'https:'},
+  navigator:{serviceWorker:{controller,addEventListener}},
+});
+listeners.message({source:{},data:{type:'kute-inbox-open'}});
+assert.equal(window.takeKuteInbox,undefined);
+listeners.message({source:controller,data:{type:'kute-inbox-open'}});
+assert.equal(window.takeKuteInbox(),true);
+window.kuteInboxWake = open => signals.push(open);
+listeners.online();
+listeners.message({source:controller,data:{type:'kute-inbox-refresh'}});
+listeners.message({source:controller,data:{type:'kute-inbox-open'}});
+assert.deepEqual(signals,[false,false,true]);
+console.log('Trusted inbox links and reconnect signals verified');

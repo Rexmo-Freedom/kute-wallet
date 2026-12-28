@@ -1,4 +1,5 @@
 import 'package:kute/notifications/push_permission.dart';
+import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:kute/platform/platform_caps.dart';
@@ -30,6 +31,8 @@ class FirebaseService {
 
   // Untrusted push data is a wake-up signal only. Fetch details after unlock.
   static final reviewSignal = ValueNotifier<bool>(false);
+  static final inboxWake = ValueNotifier<int>(0);
+  static bool get inboxPushAvailable => kIsWeb ? webInboxPushAvailable : pushAvailable;
 
   static void _review(RemoteMessage message) {
     if (message.data['type'] == 'mcp_demo_review' ||
@@ -41,7 +44,8 @@ class FirebaseService {
   // A token goes to the current, short-lived grant only after an explicit
   // user action in Connected AIs. Never cache a wallet bearer here.
   static Future<String?> reviewDeviceToken() async {
-    if (kIsWeb || !pushAvailable) return null;
+    if (kIsWeb) return webInboxToken();
+    if (!pushAvailable) return null;
     try {
       final status =
           await PushPermission.request(surface: PushPermission.settingsSurface);
@@ -60,7 +64,9 @@ class FirebaseService {
     if (_listenersAttached) return;
     _listenersAttached = true;
     FirebaseMessaging.onMessage.listen((message) {
-      _review(message);
+      if (message.data['type'] == 'mcp_demo_review' || message.data['type'] == 'mcp_wallet_view') {
+        inboxWake.value++;
+      }
       TrackingService.pushNotificationReceived(
           notificationType: _notificationType(message));
     });

@@ -74,9 +74,48 @@ setup. It does not indicate a completed connection or directory listing.
 
 Only Dollars is selected initially. Share additional fields explicitly.
 Where supported, choose **Send pages to Kute** to receive a single-use page
-in **Connected AIs**. Open or dismiss it within five minutes. Mobile alerts
-require Firebase and separate consent. ChatGPT remains read-only. No
-assistant can prefill, approve, sign or execute a financial transaction.
+in **Connected AIs**. Open or dismiss it within five minutes, or sooner if
+the connection expires. ChatGPT remains read-only. No assistant can prefill,
+approve, sign or execute a financial transaction.
+
+### Inbox and optional Web Push
+
+An unlocked, visible spending wallet checks the inbox. It shows a small
+alert and a count in Settings. **Open** displays Connected AIs. Opening a
+specific page there consumes that request across devices. Reopening the
+wallet after an outage retrieves any requests that are still valid. An
+expired, unclaimed page displays a reminder to ask again while the connection
+is active. The wallet never needs a push token to use the inbox.
+
+On a supported device with Firebase configured, choose **Notify me on this
+device** during consent or on an active connection. Only the last selected
+device gets system alerts for that connection. **Turn off alerts** clears
+that destination. For iPhone or iPad web push, install the web app on the
+Home Screen and opt in there. A notification opens the inbox after unlock.
+It carries no wallet, page or transaction information.
+
+For a web release with notifications, run the following from the wallet
+root with Node 22 or later. Supply the Firebase web app's public API key
+through `KUTE_FIREBASE_WEB_API_KEY` or use a Firebase CLI session with read
+access to the Kute web app in `rexmo-eca90`. Never use a service account
+or a private Web Push key in the wallet build.
+
+```sh
+npm ci --prefix tool/web_push --ignore-scripts
+fvm flutter build web --release --dart-define=KUTE_MCP=true
+fvm dart run tool/web_hl_logos.dart
+node tool/web_push/build.mjs build/web
+fvm dart run tool/web_pwa_stamp.dart build/web
+```
+
+The bundle step uses the public VAPID certificate, adds the two Firebase
+registration origins to the page policy and uses the existing Kute service
+worker. If the host also sends a CSP header, allow those same origins in
+its `connect-src`. Skip the bundle step for inbox-only builds. Always stamp
+last and serve over HTTPS. Verify the service worker and opt-in logic locally
+with `node test/platform/connector_pair.cjs` and
+`node test/platform/connector_push.cjs`. Use a consenting test device and
+staging backend to check delivery before release.
 
 ### Optional ChatGPT questions on local desktop
 

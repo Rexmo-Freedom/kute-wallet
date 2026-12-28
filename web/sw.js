@@ -50,7 +50,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const SHELL = new RegExp(
   '^(flutter_bootstrap\\.js|flutter\\.js|main\\.dart\\.(js|mjs|wasm)' +
     '|main\\.dart\\.js_\\d+\\.part\\.js|manifest\\.json|favicon\\.png' +
-    '|splash\\.js|breez_boot\\.js|bdk_boot\\.js|frame_guard\\.js|connector_pair\\.js|install\\.js' +
+    '|kute_push\\.js|splash\\.js|breez_boot\\.js|bdk_boot\\.js|frame_guard\\.js|connector_pair\\.js|install\\.js' +
     '|canvaskit/[\\w/.-]+\\.(js|wasm)' +
     '|breez_sdk_spark/[\\w/.-]+\\.(js|wasm)|bdk_wallet_web/[\\w.-]+\\.(js|wasm)' +
     // The scanner's QR reader for browsers without a QR BarcodeDetector
@@ -267,3 +267,50 @@ async function cacheFirst(request, key) {
   }
   return response;
 }
+
+// FCM data-only signals. No wallet data, credentials or destination URLs in
+// notifications. Do not fetch with wallet credentials while the app is closed.
+self.addEventListener('push', event => {
+  if (KILL || !event.data) return;
+  let data;
+  try { data = event.data.json().data; } catch (_) { return; }
+  if (!data || !['mcp_wallet_view','mcp_demo_review'].includes(data.type)) return;
+  const until = Number(data.expires);
+  if (!Number.isSafeInteger(until) || until <= Date.now()) return;
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({type:'window'});
+    // Safari requires a visible notification for every valid push. Keep it
+    // quiet for the foreground tab and update the inbox without navigating.
+    let visible = false;
+    for (const tab of tabs) {
+      if (tab.visibilityState === 'visible' && tab.focused) {
+        visible = true;
+        tab.postMessage({type:'kute-inbox-refresh'});
+      }
+    }
+    if (until > Date.now()) {
+      await self.registration.showNotification('Kute', {
+        body:'A request is ready in Kute.',
+        tag:'kute-inbox', silent:visible, data:{inbox:true,until},
+      });
+    }
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  const notification=event.notification;
+  if (notification.tag !== 'kute-inbox' || !notification.data?.inbox) return;
+  notification.close();
+  if (KILL || !(notification.data.until > Date.now())) return;
+  event.waitUntil((async()=>{
+    const tabs=await self.clients.matchAll({type:'window'});
+    for(const tab of tabs) {
+      if (new URL(tab.url).origin !== SCOPE.origin) continue;
+      try {
+        await tab.focus();
+        tab.postMessage({type:'kute-inbox-open'});
+        return;
+      } catch (_) { /* this tab closed */ }
+    }
+    await self.clients.openWindow(new URL('#/ai-inbox',SCOPE).href);
+  })());
+});

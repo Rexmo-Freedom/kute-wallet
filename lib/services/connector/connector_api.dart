@@ -54,6 +54,8 @@ class ConnectorApi {
       return SharedHttpClient.post(uri,
           headers: {...auth, 'Content-Type': 'application/json'},
           body: jsonEncode(fields),
+          // The inbox watcher schedules its own retries. Recheck the wallet
+          // and session before each attempt, including after an outage.
           kind: HttpCallKind.userAction,
           timeout: const Duration(seconds: 12));
     });
@@ -65,6 +67,8 @@ class ConnectorApi {
         : jsonDecode(result.body) as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> inbox(List<String>? known) =>
+      _post('inbox', {if (known != null) 'known': known});
   Future<Map<String, dynamic>> inspect(String pair) =>
       _post('inspect', {'pair': pair});
   Future<Map<String, dynamic>> connections() => _post('connections');

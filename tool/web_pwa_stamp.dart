@@ -98,6 +98,8 @@ void main(List<String> args) {
       'manifest.json',
       'favicon.png',
       'splash.js',
+      'connector_pair.js',
+      'kute_push.js',
       'ios_haptics.js',
       'frame_guard.js',
       'install.js',

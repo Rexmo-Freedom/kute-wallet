@@ -17,3 +17,32 @@ String? takeKuteReview() {
       ? ref
       : null;
 }
+
+bool takeKuteInbox() =>
+    globalContext.has('takeKuteInbox') &&
+    globalContext.callMethod<JSBoolean>('takeKuteInbox'.toJS).toDart;
+
+void listenKuteInbox(void Function(bool)? onWake) {
+  if (onWake == null) {
+    globalContext.delete('kuteInboxWake'.toJS);
+    return;
+  }
+  globalContext.setProperty(
+      'kuteInboxWake'.toJS, ((JSBoolean open) => onWake(open.toDart)).toJS);
+}
+
+bool get webInboxPushAvailable => globalContext.has('kuteRequestPush');
+
+Future<String?> webInboxToken() async {
+  if (!webInboxPushAvailable) return null;
+  try {
+    final token = await globalContext
+        .callMethod<JSPromise<JSString?>>('kuteRequestPush'.toJS)
+        .toDart
+        .timeout(const Duration(seconds: 24));
+    final value = token?.toDart;
+    return value != null && value.isNotEmpty ? 'web:$value' : null;
+  } catch (_) {
+    return null;
+  }
+}

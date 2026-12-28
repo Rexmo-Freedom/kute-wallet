@@ -43,6 +43,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:kute/notifications/push_permission.dart';
 import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/services/connector/connector_inbox.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:kute/models/hyperliquid_market.dart' show HlFill;
@@ -253,6 +254,9 @@ class _SettingsState extends ConsumerState<Settings> {
     final inMaster = master != null;
     final wide = !inMaster && kuteIsExpanded(context);
 
+    final inboxCount = connectorEnabled
+        ? ref.watch(connectorInboxProvider.select((ids) => ids.length))
+        : 0;
     final security = _section(context, context.l10n.security, [
       if (showBiometrics)
         KeyedSubtree(
@@ -264,6 +268,7 @@ class _SettingsState extends ConsumerState<Settings> {
       if (connectorEnabled)
         _SettingsRow(
           title: 'Connected AIs',
+          trailing: inboxCount > 0 ? Badge.count(count: inboxCount) : null,
           icon: Icons.link_rounded,
           onTap: () => ConnectedAIs.open(context),
         ),
