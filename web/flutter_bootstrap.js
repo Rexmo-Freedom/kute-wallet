@@ -50,14 +50,24 @@
     : null;
   if (STAMPED) window.kuteWebBuild = BUILD;
 
+  // The issuer can hand off a request once. Let the service worker switch
+  // before requesting it and defer any later splash update to the next start.
+  const pairing = typeof window.kuteStartPair === "function";
+  const buildOf = (worker) =>
+    worker ? new URL(worker.scriptURL).searchParams.get("v") : null;
+  const localPreview = location.origin === "http://localhost:5173";
   let booted = false;
   const boot = () => {
     if (booted) return;
     booted = true;
+    if (pairing) window.kuteStartPair();
     if (STAMPED) console.info("Kute web build " + BUILD);
-    if (STAMPED && !(sw && sw.controller)) {
-      // No worker in front: the HTTP cache may still hold another build's
-      // main.dart.js under the same name. This build's own URL instead.
+    // If a local worker switch stalls, the old worker still serves its own
+    // main.dart.js. A versioned URL bypasses its cache on this fallback.
+    // Keep an up-to-date worker in the loop so offline launches still work.
+    const controllerBuild = buildOf(sw && sw.controller);
+    if (STAMPED && (!(sw && sw.controller) ||
+        (localPreview && controllerBuild !== BUILD))) {
       for (const build of _flutter.buildConfig.builds || []) {
         for (const key of ["mainJsPath", "mainWasmPath", "jsSupportRuntimePath"]) {
           if (build[key]) build[key] += "?v=" + BUILD;
@@ -109,8 +119,6 @@
     return;
   }
 
-  const buildOf = (worker) =>
-    worker ? new URL(worker.scriptURL).searchParams.get("v") : null;
   const registering = sw.register("sw.js?v=" + BUILD, {
     scope: "./",
     updateViaCache: "none",
@@ -167,7 +175,9 @@
       if (!reloadOnce()) boot();
     }
   }, boot);
-  setTimeout(boot, 30000);
+  // Local preview tabs can hold a previous worker open during development.
+  // Keep the full update window for hosted wallets and one-shot pairing.
+  setTimeout(boot, localPreview && !pairing ? 3500 : 30000);
 
   // Which build the network serves now: the BUILD in a fresh copy of this
   // file (through sw.js, network first). Null offline or unstamped.
@@ -196,7 +206,7 @@
       }
       const fresh = Date.now() - STARTED < 10000 &&
         document.getElementById("splash");
-      if (fresh && reloadOnce()) return;
+      if (fresh && !pairing && reloadOnce()) return;
       sw.register("sw.js?v=" + latest, {
         scope: "./",
         updateViaCache: "none",

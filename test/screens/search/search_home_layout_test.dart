@@ -3,17 +3,16 @@
 // the handle (Sal at 32, the text at 18 sp, the hint in textSecondary and
 // never cut, a hairline in the border colour under it, no box, the send
 // arrow only with text) and the content scrolling under it. No
-// filter row anywhere: the scope chip ("All ⌄") at the line's end only
-// with a query, opening the scope menu. Blocks flat on the sheet: 13 sp
+// filters before or after entering a query. Blocks flat on the sheet: 13 sp
 // w600 titles 12 over 56 px rows 14 apart, 28 between blocks, nothing
 // drawn between rows; "Moving now" a two-column grid of six flat rows;
 // "Trending predictions" one-line rows with the chance gauge and the chance
 // in 16 w600; "Recent" rows; no Investing block until there are results,
 // whose Investing rows carry the 48 by 20 sparkline. Over the blocks, the
-// Connect your own AI card (founder, 2 November 2026), gone with a query;
+// Connect your AI row, gone with a query;
 // the home with it is written as a PNG, in Inter, when asked, and so is
 // the home opened on Investing and on Predictions on a 375 pt phone (the
-// venue hints whole on the line):
+// wallet-wide hint whole on the line):
 //
 //   SEARCH_FRAMES=<dir> flutter test test/screens/search/search_home_layout_test.dart
 
@@ -362,26 +361,14 @@ void main() {
   });
 
   testWidgets(
-      'typing: the send arrow and the scope chip appear; the chip opens the '
-      'scope menu, a pick narrows the results and renames the chip',
+      'typing shows the send arrow and all results without a scope menu',
       (tester) async {
     await _open(tester);
     final container = ProviderScope.containerOf(
         tester.element(find.byType(UnifiedSearchSurface)));
     await _type(tester, 'tesla');
     expect(tester.widget<AnimatedScale>(_sendScale).scale, 1);
-    expect(_chip, findsOneWidget);
-    expect(
-        tester
-            .widget<Text>(find.descendant(of: _chip, matching: find.byType(Text)))
-            .data,
-        'All');
-    // The chip sits on the composer line, at its right.
-    final composer = tester.getRect(find.byType(KuteSearchComposer));
-    final chip = tester.getRect(_chip);
-    expect(chip.top, greaterThan(composer.top));
-    expect(chip.bottom, lessThan(composer.bottom));
-    expect(chip.right, greaterThan(composer.right - 80));
+    expect(_chip, findsNothing);
     // The results: Predictions and Investing (flat, the Investing row with
     // its 48 by 20 sparkline), no Investing block before this.
     expect(find.text('Tesla to deliver 2M cars in 2026?'), findsOneWidget);
@@ -393,27 +380,8 @@ void main() {
     expect(spark.height, 20);
     expect(spark.closes.length, greaterThanOrEqualTo(2));
     expect(_hairlines, findsNothing);
-    // The menu: the four scopes, All checked.
-    await tester.tap(_chip);
-    await tester.pumpAndSettle();
-    final tiles =
-        tester.widgetList<AppBottomSheetListTile>(find.byType(AppBottomSheetListTile));
-    expect([for (final t in tiles) t.title],
-        ['All', 'Predictions', 'Investing', 'Transactions']);
-    expect([for (final t in tiles) t.isSelected], [true, false, false, false]);
-    await tester.tap(find.descendant(
-        of: find.byType(AppBottomSheetListTile),
-        matching: find.text('Predictions')));
-    await tester.pumpAndSettle();
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.predictions);
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
     expect(find.byType(AppBottomSheetListTile), findsNothing);
-    expect(
-        tester
-            .widget<Text>(find.descendant(of: _chip, matching: find.byType(Text)))
-            .data,
-        'Predictions');
-    expect(find.byType(SearchInvestingRow), findsNothing);
     await _close(tester);
   });
 
@@ -513,16 +481,16 @@ void main() {
     (
       SearchCategory.perpetuals,
       'investing',
-      'Search investments or Manage with AI'
+      'Search or Manage with AI'
     ),
     (
       SearchCategory.predictions,
       'predictions',
-      'Search predictions or Manage with AI'
+      'Search or Manage with AI'
     ),
   ]) {
     testWidgets(
-        'on a 375 pt phone opened on $name: the venue hint whole on the '
+        'on a 375 pt phone opened on $name: the wallet hint whole on the '
         'composer line, the arrow slot closed', (tester) async {
       final frames = Platform.environment['SEARCH_FRAMES'];
       await tester.runAsync(() async {
@@ -574,7 +542,7 @@ void main() {
   }
 
   testWidgets(
-      'Connect your own AI: one short band first under the composer, the '
+      'Connect your AI: one short band first under the composer, the '
       'four marks, gone once there is a query; a tap opens Connected AIs',
       (tester) async {
     final events = <(String, Map<String, Object>?)>[];
@@ -609,37 +577,28 @@ void main() {
             .writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
-    // One short band: the title with the marks at its end, the line under
-    // them across the band.
     final band = tester.getRect(card);
     final marks =
         tester.getRect(find.byKey(const ValueKey('search-home-connect-ai-logos')));
-    final title = tester.getRect(find.text('Connect your own AI'));
-    final line = tester
-        .getRect(find.text('Choose what to share with your assistant'));
+    final title = tester.getRect(find.text('Connect your AI'));
+    expect(band.height, 48);
     expect(marks.height, 28);
     expect(marks.left, greaterThan(title.right));
-    // 12 padding inside the 1 px hairline.
-    expect(marks.right, moreOrLessEquals(band.right - 13, epsilon: 0.5));
-    expect(line.top, greaterThan(marks.bottom));
-    expect(line.left, moreOrLessEquals(band.left + 13, epsilon: 0.5));
-    // It hugs them: no air at its foot beyond the padding.
-    expect(marks.top, moreOrLessEquals(band.top + 13, epsilon: 0.5));
-    expect(band.bottom - line.bottom, moreOrLessEquals(13, epsilon: 0.5));
-    expect(find.text('Connect your own AI'), findsOneWidget);
-    expect(find.text('Choose what to share with your assistant'),
-        findsOneWidget);
-    // Claude, ChatGPT, Gemini and Grok, in that order.
+    expect(marks.center.dy, band.center.dy);
+    expect(find.text('Choose what to share with your assistant'), findsNothing);
+    // Show only the assistants enabled for this build, in display order.
     final logos = tester.widgetList<SvgPicture>(find.descendant(
         of: find.byKey(const ValueKey('search-home-connect-ai-logos')),
         matching: find.byType(SvgPicture)));
-    expect(logos.length, 4);
+    expect(logos.length, kConnectOwnAiLogos.length);
+    final enabled = const String.fromEnvironment('KUTE_MCP_ASSISTANTS',
+       defaultValue: 'claude,chatgpt,gemini,grok').toLowerCase().split(',').map((v)=>v.trim()).toSet();
     expect(kConnectOwnAiLogos, [
       'lib/assets/ai/claude.svg',
       'lib/assets/ai/chatgpt.svg',
       'lib/assets/ai/gemini.svg',
       'lib/assets/ai/grok.svg',
-    ]);
+    ].where((path) => enabled.contains(path.split('/').last.split('.').first)).toList());
     // Full width, under the composer, over the first block, on screen.
     final rect = tester.getRect(card);
     final composer = tester.getRect(find.byType(KuteSearchComposer));
@@ -657,7 +616,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(card, findsOneWidget);
     // The tap: the same connection sheet as Settings, counted as a search tap.
-    await tester.tap(find.text('Connect your own AI'));
+    await tester.tap(find.text('Connect your AI'));
     await tester.pumpAndSettle();
     expect(find.byType(ConnectedAIs), findsOneWidget);
     expect(

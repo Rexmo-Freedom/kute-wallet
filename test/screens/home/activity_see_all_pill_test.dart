@@ -57,6 +57,7 @@ void main() {
                 surface: 'home',
                 activityAndBalanceOnly: true,
                 activityChild: const Text('the rows'),
+                activityFooter: const Text('backup link'),
                 valuationChild: const Text('the chart'),
                 onSeeAllActivity: () => opened++,
               ),
@@ -69,6 +70,8 @@ void main() {
 
     // Activity is the landing pill: it names what a second tap does.
     expect(find.text('the rows'), findsOneWidget);
+    expect(tester.getRect(find.text('backup link')).top,
+        closeTo(tester.getRect(find.text('the rows')).bottom, 0.01));
     expect(find.text('See all'), findsOneWidget);
     expect(find.text('Activity'), findsNothing);
     expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
@@ -93,6 +96,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(find.text('the chart'), findsOneWidget);
+    expect(find.text('backup link'), findsNothing);
     expect(find.text('Activity'), findsOneWidget);
     expect(find.text('See all'), findsNothing);
     expect(find.byIcon(Icons.receipt_long_rounded), findsOneWidget);
@@ -143,6 +147,7 @@ void main() {
                     surface: 'home',
                     activityAndBalanceOnly: true,
                     activityChild: const Text('the rows'),
+                    activityFooter: const Text('backup link'),
                     valuationChild: const Text('the chart'),
                     onSeeAllActivity: () {},
                     selectActivityRequest: request,
@@ -161,6 +166,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(find.text('the chart'), findsOneWidget);
+    expect(find.text('backup link'), findsNothing);
 
     await tester.pumpWidget(app('/home?tab=activity'));
     await tester.pump(const Duration(milliseconds: 500));

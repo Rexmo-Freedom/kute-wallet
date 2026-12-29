@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:breez_sdk_spark_flutter/breez_sdk_spark.dart' as spark;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kute/models/balance_history.dart';
@@ -128,6 +130,7 @@ ProviderContainer _container(
     {int privacy = 0,
     String active = _wallet,
     bool unlocked = true,
+    Stream<spark.GetInfoResponse>? readings,
     BalanceHistory? history}) {
   final c = ProviderContainer(overrides: [
     settingsProvider.overrideWith((_) => SettingsModel(Settings(
@@ -148,7 +151,10 @@ ProviderContainer _container(
           ],
         ))),
     oneBalanceProvider.overrideWithValue(_funds),
-    walletBalanceCacheProvider.overrideWith((_) => _Balances()),
+    if (readings == null)
+      walletBalanceCacheProvider.overrideWith((_) => _Balances())
+    else
+      sparkWalletInfoFeedProvider.overrideWithValue(readings),
     walletTransactionCacheProvider.overrideWith((_) => _Transactions()),
     breezSDKProvider.overrideWith((_) async => _Spark()),
     hyperliquidAccountProvider.overrideWith(_Account.new),
@@ -285,6 +291,65 @@ void main() {
           'hyperliquidPnlCents': null,
           'truncated': false
         });
+  });
+
+  test('Dollars reads the same spending balance without opening Bitcoin',
+      () async {
+    final c = _container();
+    await c.read(breezSDKProvider.future);
+    expect(c.exists(walletBalanceCacheProvider), isFalse);
+    expect(currentDollars(c, _wallet)!.sections, isEmpty);
+    expect(c.exists(walletBalanceCacheProvider), isFalse);
+    Object? bitcoin() =>
+        currentDollars(c, _wallet, scope: 'balances:read bitcoin:read')!
+            .sections['bitcoin'];
+    expect(bitcoin(), {'balanceSats': 125000});
+    expect(c.exists(balanceNotifierProvider), isFalse);
+    final hero = c.read(balanceNotifierProvider);
+    expect(bitcoin(),
+        {'balanceSats': hero.onChainBtcBalance + hero.sparkBitcoinbalance});
+    c.read(viewedWalletIdProvider.notifier).state = 'other';
+    expect(bitcoin(), isNull);
+  });
+
+  test(
+      'unknown stays private until a wallet-scoped SDK reading, including zero',
+      () async {
+    final feed = StreamController<spark.GetInfoResponse>.broadcast(sync: true);
+    addTearDown(feed.close);
+    final c = _container(readings: feed.stream);
+    const scope = 'balances:read bitcoin:read';
+    Object? bitcoin() =>
+        currentDollars(c, _wallet, scope: scope)!.sections['bitcoin'];
+    final sub =
+        c.listen(connectorVenueReadsProvider((_wallet, scope)), (_, __) {});
+    expect(feed.hasListener, isTrue);
+    expect(c.exists(breezSDKProvider), isFalse);
+    expect(bitcoin(), isNull);
+    await c.read(breezSDKProvider.future);
+    final cache = c.read(walletBalanceCacheProvider.notifier);
+    cache.updateSparkBitcoinbalance('other', 9999);
+    expect(bitcoin(), isNull, reason: 'SDK connection alone is not a reading');
+    void report(int sats) => feed.add(spark.GetInfoResponse(
+        recoverableFundsSats: BigInt.zero,
+        identityPubkey: 'private-id',
+        balanceSats: BigInt.from(sats),
+        tokenBalances: {}));
+    report(0);
+    expect(bitcoin(), {'balanceSats': 0});
+    report(500);
+    expect(bitcoin(), {'balanceSats': 500});
+    cache.updateSparkBitcoinbalance(_wallet, 0);
+    expect(bitcoin(), {'balanceSats': 500},
+        reason: 'ignore stale poll after credit');
+    report(0);
+    expect(bitcoin(), {'balanceSats': 0});
+    cache.deleteWallet(_wallet);
+    expect(bitcoin(), isNull);
+    cache.updateSparkBitcoinbalance(_wallet, 0);
+    expect(bitcoin(), {'balanceSats': 0},
+        reason: 'first poll can also confirm zero');
+    sub.close();
   });
 
   test('Dollars distinguish known zero, unknown venues and invalid balances',

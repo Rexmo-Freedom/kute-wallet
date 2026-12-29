@@ -20,7 +20,10 @@ class SecurityActionCard extends ConsumerStatefulWidget {
   /// their own wallet so no reminder can reveal another wallet's words.
   final String? walletId;
 
-  const SecurityActionCard({super.key, this.walletId});
+  /// Receive keeps its blocking notice. Passive reminders are an Activity link.
+  final bool inline;
+  const SecurityActionCard({super.key, this.walletId}) : inline = false;
+  const SecurityActionCard.inline({super.key, this.walletId}) : inline = true;
 
   @override
   ConsumerState<SecurityActionCard> createState() =>
@@ -93,22 +96,40 @@ class _SecurityActionCardState extends ConsumerState<SecurityActionCard> {
       TrackingService.backupPromptShownOnce(
           surface: surface, walletKey: target.id);
     }
-    // One compact neutral row: the whole row is the tap target and the
-    // filled "Back up" button is its single visible action. The loss
-    // warning lives on the backup screen this opens. The card itself is
-    // the shared notice card (kute_notice_card.dart).
+    void openBackup() {
+      if (passkeyLabel) {
+        _finishPasskeyBackup(target, surface);
+        return;
+      }
+      TrackingService.backupPromptTapped(surface: surface);
+      context.push('/backup_wallet', extra: target.id);
+    }
+
+    final title = passkeyLabel
+        ? context.l10n.passkeyFinishBackupTitle
+        : context.l10n.backUpBannerTitle;
+    if (widget.inline) {
+      return Center(
+        child: TextButton(
+          key: const ValueKey('activity-backup-link'),
+          onPressed: _busy ? null : openBackup,
+          style: TextButton.styleFrom(
+            foregroundColor: context.colors.textSecondary,
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+          child: Text(
+            _busy ? context.l10n.passkeyBackupSyncing : title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(decoration: TextDecoration.underline),
+          ),
+        ),
+      );
+    }
     return KuteNoticeCard(
-      onTap: () {
-        if (passkeyLabel) {
-          _finishPasskeyBackup(target, surface);
-          return;
-        }
-        TrackingService.backupPromptTapped(surface: surface);
-        context.push('/backup_wallet', extra: target.id);
-      },
-      title: passkeyLabel
-          ? context.l10n.passkeyFinishBackupTitle
-          : context.l10n.backUpBannerTitle,
+      onTap: openBackup,
+      title: title,
       subtitle: passkeyLabel
           ? context.l10n.passkeyFinishBackupSubtitle
           : context.l10n.backUpBannerSubtitle,

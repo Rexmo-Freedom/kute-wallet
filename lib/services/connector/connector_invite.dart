@@ -22,7 +22,6 @@ DateTime? connectedUntil(Iterable<Map<String, dynamic>> grants, DateTime now) {
 
 final connectorInviteProvider = FutureProvider.autoDispose<bool>((ref) async {
   if (!connectorEnabled ||
-      ConnectorApi.publicEndpoint == null ||
       !ref.watch(sessionUnlockedProvider) ||
       !ref.watch(appVisibleProvider)) {
     return false;
@@ -33,6 +32,9 @@ final connectorInviteProvider = FutureProvider.autoDispose<bool>((ref) async {
   final container = ref.container;
   final owner = connectorOwner(container);
   if (owner == null || (viewed != null && viewed != owner)) return false;
+
+  // Local builds can explain how to connect without attempting a request.
+  if (ConnectorApi.publicEndpoint == null) return true;
 
   var disposed = false;
   Timer? timer;
@@ -48,7 +50,10 @@ final connectorInviteProvider = FutureProvider.autoDispose<bool>((ref) async {
     final now = DateTime.now();
     final until = connectedUntil(grants, now);
     if (until != null) {
-      timer = Timer(until.difference(now), ref.invalidateSelf);
+      // A 30-day delay exceeds the maximum browser timer interval.
+      final left = until.difference(now);
+      const maximum = Duration(days: 20);
+      timer = Timer(left > maximum ? maximum : left, ref.invalidateSelf);
       return false;
     }
     // The browser may finish pairing after the sheet is closed.

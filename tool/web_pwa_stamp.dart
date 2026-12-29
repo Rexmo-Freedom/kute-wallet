@@ -109,6 +109,11 @@ void main(List<String> args) {
       'assets/lib/assets/sal/kute_dog_face.png',
       'assets/lib/assets/sal/kute_dog_body.png',
       'assets/lib/assets/sal/kute_dog_search.png',
+      // The search shortcut and the connection sheet share these small marks.
+      'assets/lib/assets/ai/chatgpt.svg',
+      'assets/lib/assets/ai/claude.svg',
+      'assets/lib/assets/ai/gemini.svg',
+      'assets/lib/assets/ai/grok.svg',
       'assets/FontManifest.json',
       'assets/AssetManifest.bin.json',
       'assets/AssetManifest.bin',

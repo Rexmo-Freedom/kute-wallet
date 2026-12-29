@@ -168,6 +168,9 @@ void main() {
     }
     final card = find.byKey(const ValueKey('crypto-round-compact'));
     expect(card, findsOneWidget);
+    final surface = tester.widget<Container>(card).decoration! as BoxDecoration;
+    expect(surface.boxShadow, isNull);
+    expect(surface.border, isNull);
     final h = tester.getSize(card).height;
     expect(h, inInclusiveRange(200, 225));
     expect(find.byKey(const ValueKey('crypto-round-strip')), findsNothing);

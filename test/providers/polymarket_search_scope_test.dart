@@ -1,6 +1,4 @@
-// The search sheet's venue search: scoped to the picked topic's Gamma tag
-// under the Predictions scope (`events_tag=<slug>`), to nothing under All;
-// paged, "Show more" reading the page after.
+// Free-text searches are unscoped. Tagged feeds remain available to browse.
 
 import 'dart:convert';
 
@@ -45,7 +43,7 @@ void main() {
 
   setUp(() async {
     AffiliateService.debugSessionToken = 'test-session';
-    policy = runtimePolicyFixture();
+    policy = runtimePolicyFixture(also: {'polymarket.browse'});
     expect(await policy.refresh(), isTrue);
   });
   tearDown(() {
@@ -61,23 +59,13 @@ void main() {
     return c;
   }
 
-  test('the query carries the topic\'s tag under Predictions only', () {
+  test('wallet search never applies a topic filter', () {
     final c = container();
     c.read(searchQueryProvider.notifier).state = ' trump ';
-    expect(c.read(polySearchQueryProvider), (query: 'trump', tag: null));
-    c.read(searchPredictionsTopicProvider.notifier).state = PolyPill.sports;
-    // Under All a topic does not scope.
-    expect(c.read(polySearchQueryProvider).tag, isNull);
-    c.read(selectedSearchCategoryProvider.notifier).state =
-        SearchCategory.predictions;
-    expect(c.read(polySearchQueryProvider), (query: 'trump', tag: 'sports'));
-    // The tag is the Gamma slug (Culture is `pop-culture`).
-    c.read(searchPredictionsTopicProvider.notifier).state = PolyPill.culture;
-    expect(c.read(polySearchQueryProvider).tag, 'pop-culture');
-    c.read(searchPredictionsTopicProvider.notifier).state = PolyPill.art;
-    expect(c.read(polySearchQueryProvider).tag, 'art');
-    c.read(searchPredictionsTopicProvider.notifier).state = null;
-    expect(c.read(polySearchQueryProvider).tag, isNull);
+    for (final category in [SearchCategory.all, SearchCategory.predictions]) {
+      c.read(selectedSearchCategoryProvider.notifier).state = category;
+      expect(c.read(polySearchQueryProvider), (query: 'trump', tag: null));
+    }
   });
 
   test('the feed reads the first page scoped, then the next on Show more',
@@ -130,7 +118,7 @@ void main() {
         }));
   });
 
-  test('paging shows under the Predictions scope with a query only', () async {
+  test('paging is available for all eligible Prediction results', () async {
     await http.runWithClient(() async {
       final c = container();
       expect(c.read(searchPredictionsPagingProvider),
@@ -151,6 +139,9 @@ void main() {
           (hasMore: true, loadingMore: false));
       c.read(selectedSearchCategoryProvider.notifier).state =
           SearchCategory.all;
+      expect(c.read(searchPredictionsPagingProvider).hasMore, isTrue);
+      c.read(selectedSearchCategoryProvider.notifier).state =
+          SearchCategory.transactions;
       expect(c.read(searchPredictionsPagingProvider).hasMore, isFalse);
       sub.close();
     }, () => MockClient((request) async => http.Response(

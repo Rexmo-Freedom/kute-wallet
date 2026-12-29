@@ -1,4 +1,6 @@
 import 'package:kute/helpers/root_navigator.dart';
+import 'package:kute/screens/analytics/exposure_preview.dart';
+import 'package:kute/services/exposure_example.dart';
 import 'package:kute/screens/bank/bank_screen.dart';
 import 'package:kute/screens/usd/usd_account_screen.dart';
 import 'package:kute/screens/creation/add_wallet.dart';
@@ -130,10 +132,11 @@ class AppRouter {
     required KuteWideMode wide,
     Duration duration = KuteMotion.settleDuration,
     bool masterDetail = false,
+    LocalKey? pageKey,
   }) {
     child = KutePageFrame(mode: wide, child: child);
     return CustomTransitionPage<void>(
-      key: masterDetail ? kuteSettingsDetailPageKey : state.pageKey,
+      key: masterDetail ? kuteSettingsDetailPageKey : pageKey ?? state.pageKey,
       // Carry the GoRoute's name onto the page so NavigatorObservers
       // (SyncRouteObserver / PostHog) see it — without this every
       // route.settings.name was null and the route-gated background
@@ -342,8 +345,26 @@ class AppRouter {
     var lastGood = initialRoute;
     // The web's first landing in the shell this start ([webLandingRedirect]).
     final landed = ValueNotifier<bool>(false);
+    // Keep an example in this router only, across the usual PIN gate. It
+    // never goes through the market-share, payment or order routes.
+    ExposureExample? pendingExample;
     return (context, state) {
       final uri = state.uri;
+      if (uri.path == ExposureExample.path) {
+        final example = ExposureExample.parse(uri);
+        final locked = sessionLocked();
+        pendingExample = locked ? example : null;
+        if (locked) return '/splash';
+        return example == null ? '/home' : null;
+      }
+      if (pendingExample != null && !sessionLocked() && _inShell(uri.path)) {
+        final example = pendingExample!;
+        pendingExample = null;
+        if (!uri.hasScheme && !uri.hasQuery &&
+            (uri.path == '/home' || uri.path == '/usd')) {
+          return example.location;
+        }
+      }
       final rootReferral = rootReferralRedirect(uri, locked: sessionLocked());
       if (rootReferral != null) return rootReferral;
       if (ShareTarget.isShareLocation(uri)) {
@@ -573,6 +594,25 @@ class AppRouter {
           hasPinMaterial: hasPinMaterial,
           restoringSecrets: restoringSecrets),
       routes: [
+        GoRoute(
+          path: ExposureExample.path,
+          name: 'exposure_example',
+          pageBuilder: (context, state) {
+            final example = ExposureExample.parse(state.uri)!;
+            return _buildFadeScalePage(
+              state: state,
+              // Replacing an example must also dismiss its pageless slip.
+              pageKey: ValueKey(example.location),
+              // Keep the chart in one column. The desktop's normal two-pane
+              // market would mount a second, actionable ticket behind it.
+              wide: KuteWideMode.column,
+              child: ExposurePreview(
+                example: example,
+                onClose: () => context.go('/usd?tab=investing'),
+              ),
+            );
+          },
+        ),
         GoRoute(
           path: '/splash',
           name: 'splash',

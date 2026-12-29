@@ -23,6 +23,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show BoxParentData;
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/widgets.dart';
 import 'package:kute/platform/kute_layout.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -407,7 +408,7 @@ Widget kutePanelTransition(Animation<double> curved, Widget child) =>
 // content down to the window's bottom less [kutePanelMargin] (or to just
 // above the on-screen keyboard). The page behind it is NOT dimmed: the
 // panel keeps apart from it with the sheet's surface, the app's hairline
-// and the floating card's shadow ([kuteAttachedPanelDecoration]). Only
+// and the dropdown's shadow ([kuteAttachedPanelDecoration]). Only
 // the search panel is one (unified_search_screen.dart); THE PANEL above
 // is untouched.
 
@@ -472,13 +473,31 @@ const double kuteAttachedFieldMinWidth = 240;
   return (field: field, panel: Rect.fromLTWH(left, top, width, tallest));
 }
 
-/// An attached panel's surface: the panel's own ([kutePanelDecoration]),
-/// with the app's hairline round it and the floating card's shadow under
-/// it (AppDecorations.fintechCard) in place of the dim.
+/// The search dropdown floats over an undimmed page. Keep its shadow
+/// local to this overlay so inline content stays flat.
 BoxDecoration kuteAttachedPanelDecoration(BuildContext context) =>
     kutePanelDecoration(context).copyWith(
       border: Border.all(color: context.colors.border),
-      boxShadow: AppDecorations.fintechCard(context).boxShadow,
+      boxShadow: context.isDark
+          ? [
+              BoxShadow(
+                color: context.colors.cardShadow,
+                blurRadius: 20,
+                offset: const Offset(0, 4),
+              ),
+            ]
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
     );
 
 /// Whether the WINDOW (the view, never a pane's narrowed MediaQuery) is

@@ -11,6 +11,7 @@ import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/currency_conversions.dart';
 import 'package:kute/models/polymarket_model.dart';
 import 'package:kute/models/settings_model.dart';
+import 'package:kute/models/transactions_model.dart';
 import 'package:kute/providers/advisor_provider.dart';
 import 'package:kute/providers/currency_conversions_provider.dart';
 import 'package:kute/providers/polymarket_browse_provider.dart';
@@ -21,8 +22,6 @@ import 'package:kute/providers/trade_notifications_provider.dart';
 import 'package:kute/providers/transactions_provider.dart';
 import 'package:kute/providers/unified_search_provider.dart';
 import 'package:kute/screens/search/components/search_rows.dart';
-import 'package:kute/screens/shared/app_bottom_sheet.dart'
-    show AppBottomSheetListTile;
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
@@ -64,6 +63,26 @@ Settings _settings() => Settings(
 class _EmptyCache extends WalletTransactionCacheNotifier {
   _EmptyCache() {
     state = {};
+  }
+}
+
+class _LongHistory extends WalletTransactionCacheNotifier {
+  _LongHistory() {
+    state = {
+      'spending': Transaction(
+        bitcoinTransactions: [
+          for (var i = 0; i < 28; i++)
+            BitcoinTransaction.fromCache(
+                id: 'bitcoin-tx-$i',
+                timestamp: DateTime(2026, 1, i + 1),
+                isConfirmed: true,
+                receivedSats: 1000 + i,
+                sentSats: 0),
+        ],
+        sparkTransactions: [],
+        sparkUnclaimedDeposits: [],
+      ),
+    };
   }
 }
 
@@ -114,22 +133,40 @@ final _market = GlobalMarketSearchResult(
   ),
 );
 
-List<Override> _overrides() => [
+List<Override> _overrides({bool many = false}) => [
       settingsProvider.overrideWith((_) => SettingsModel(_settings())),
-      walletTransactionCacheProvider.overrideWith((_) => _EmptyCache()),
+      walletTransactionCacheProvider
+          .overrideWith((_) => many ? _LongHistory() : _EmptyCache()),
       polymarketActivePositionsProvider.overrideWith((_) => const []),
       polymarketClaimablePositionsProvider.overrideWith((_) => const []),
-      polymarketResolvedPositionsProvider
-          .overrideWith((_) => const [_upOrDown20, _upOrDown19]),
+      polymarketResolvedPositionsProvider.overrideWith((_) => [
+            _upOrDown20,
+            _upOrDown19,
+            if (many)
+              for (var i = 0; i < 5; i++)
+                PolymarketPosition(
+                  marketId: 'position-$i',
+                  marketQuestion: 'Bitcoin in week $i?',
+                  outcome: 'Up',
+                  size: 2,
+                  avgPrice: 0.3,
+                  currentPrice: 0,
+                  pnl: -0.6,
+                  pnlPercent: -100,
+                  isResolved: true,
+                  won: false,
+                ),
+          ]),
     ];
 
-Future<ProviderContainer> _open(WidgetTester tester, String query) async {
+Future<ProviderContainer> _open(WidgetTester tester, String query,
+    {bool many = false}) async {
   tester.view.physicalSize = const Size(430, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      ..._overrides(),
+      ..._overrides(many: many),
       currencyProvider.overrideWith((_) => _Currency()),
       aiEnabledProvider.overrideWith((_) async => true),
       sportsLiveProvider.overrideWith(_Sports.new),
@@ -190,22 +227,6 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 6));
 }
 
-Future<void> _pickTab(WidgetTester tester, String label) async {
-  // The scope chip at the end of the composer line opens the scope menu;
-  // the scope is one of its rows.
-  await tester.tap(find.byKey(const ValueKey('search-scope-chip')));
-  for (var i = 0; i < 24; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-  await tester.tap(find.descendant(
-      of: find.byType(AppBottomSheetListTile), matching: find.text(label)));
-  await tester.pump();
-  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  for (var i = 0; i < 24; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-}
-
 /// A past bet, drawn with the Portfolio's position card.
 Finder _bet(String s) => find
     .byWidgetPredicate((w) => w is SearchPositionRow && w.position.marketQuestion.contains(s));
@@ -250,24 +271,41 @@ void main() {
     });
   });
 
-  testWidgets(
-      '"bitcoin": Predictions shows only markets, Transactions the past bets',
+  testWidgets('history pages expand in place and reset with a new query',
+      (tester) async {
+    final container = await _open(tester, 'bitcoin', many: true);
+    final more = find.byKey(const ValueKey('search-show-more-history'));
+    expect(find.byType(SearchPositionRow), findsNWidgets(5));
+    expect(find.text('Received'), findsNWidgets(25));
+    expect(more, findsOneWidget);
+    await tester.ensureVisible(more);
+    await _settle(tester);
+    await tester.tap(more);
+    await _settle(tester);
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
+    // The top group may now be scrolled off screen; its results are intact.
+    expect(container.read(globalMarketResultsProvider).requireValue, [_market]);
+    expect(find.byType(SearchPositionRow), findsNWidgets(7));
+    expect(find.text('Received'), findsNWidgets(28));
+    expect(more, findsNothing);
+    await tester.enterText(find.byType(TextField), 'bitco');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await _settle(tester);
+    expect(find.byType(SearchPositionRow), findsNWidgets(5));
+    expect(find.text('Received'), findsNWidgets(25));
+    expect(more, findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('bitcoin finds markets and past bets without a filter',
       (tester) async {
     final container = await _open(tester, 'bitcoin');
-
-    await _pickTab(tester, 'Predictions');
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.predictions);
+    expect(find.byKey(const ValueKey('search-scope-chip')), findsNothing);
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
     expect(_marketCard(_marketTitle), findsWidgets);
-    expect(_bet('Up or Down - October 20'), findsNothing);
-    expect(_bet('Up or Down - October 19'), findsNothing);
-
-    await _pickTab(tester, 'Transactions');
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.transactions);
     expect(_bet('Up or Down - October 20'), findsWidgets);
     expect(_bet('Up or Down - October 19'), findsWidgets);
-    expect(_marketCard(_marketTitle), findsNothing);
     await _close(tester);
   });
 

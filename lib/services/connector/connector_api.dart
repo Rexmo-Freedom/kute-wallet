@@ -8,6 +8,11 @@ import 'package:kute/services/wallet_identity_service.dart';
 
 const connectorEnabled = bool.fromEnvironment('KUTE_MCP');
 
+/// Safe to display. Never forward a response body, token or pairing code.
+class ConnectorFailure extends StateError {
+  ConnectorFailure(super.message);
+}
+
 class ConnectorApi {
   ConnectorApi(this.stillUnlocked);
   final bool Function() stillUnlocked;
@@ -38,18 +43,28 @@ class ConnectorApi {
       throw StateError('Unavailable');
     }
     final uri = base.resolve('/api/v1/connector/$route');
-    final identity = WalletIdentityService.pubkey;
+    var identity = WalletIdentityService.pubkey;
+    if (identity == null &&
+        (dotenv.env['BREEZ_API_KEY'] ?? '').trim().isEmpty) {
+      throw ConnectorFailure(
+          'Wallet setup is incomplete. This build needs a Breez SDK key.');
+    }
     bool sameWallet() =>
         stillUnlocked() &&
-        identity != null &&
-        identity.isNotEmpty &&
+        (identity?.isNotEmpty ?? false) &&
         identity == WalletIdentityService.pubkey &&
         identity == AffiliateService.sessionIdentity &&
         AffiliateService.affiliateId != null;
     final result = await AffiliateService.sendWithSession('connector', (auth) {
+      // A cold start may establish the wallet identity during session mint.
+      // Pin it once. A subsequent re-auth must still match the original.
+      identity ??= WalletIdentityService.pubkey;
+      if (identity == null) {
+        throw ConnectorFailure('Wallet is still starting. Try again shortly.');
+      }
       if (!sameWallet() ||
           auth['Authorization'] != 'Bearer ${AffiliateService.sessionToken}') {
-        throw StateError('Wallet changed');
+        throw ConnectorFailure('Wallet session changed. Reopen your wallet.');
       }
       return SharedHttpClient.post(uri,
           headers: {...auth, 'Content-Type': 'application/json'},
@@ -59,8 +74,19 @@ class ConnectorApi {
           kind: HttpCallKind.userAction,
           timeout: const Duration(seconds: 12));
     });
-    if (!sameWallet() || result.statusCode < 200 || result.statusCode >= 300) {
-      throw StateError('Unavailable');
+    if (!sameWallet()) throw StateError('Wallet changed');
+    final status = result.statusCode;
+    if (status < 200 || status >= 300) {
+      throw ConnectorFailure(switch (status) {
+        401 => 'Wallet sign-in expired. Unlock your wallet again.',
+        403 => 'This wallet can’t access assistant connections.',
+        404 when route == 'inspect' =>
+          'Code invalid or expired. Connect again in your assistant.',
+        404 => 'Assistant connections aren’t enabled on this server.',
+        429 => 'Too many attempts. Try again in a minute.',
+        >= 500 => 'Kute’s server is temporarily unavailable.',
+        _ => 'Kute couldn’t complete that request.',
+      });
     }
     return result.statusCode == 204
         ? <String, dynamic>{}
@@ -72,6 +98,17 @@ class ConnectorApi {
   Future<Map<String, dynamic>> inspect(String pair) =>
       _post('inspect', {'pair': pair});
   Future<Map<String, dynamic>> connections() => _post('connections');
+
+  /// A wake-up carries only previously registered grant IDs. It cannot
+  /// request other sections, identify a new account or authorize a grant.
+  Future<Set<String>> waitRefresh(Set<String> ids) async {
+    if (ids.isEmpty || ids.length > 16) return {};
+    final result = await _post('wait-refresh', {'ids': ids.toList()});
+    final signals = result['ids'];
+    if (signals is! List || signals.length > 16) return {};
+    return signals.whereType<String>().where(ids.contains).toSet();
+  }
+
   Future<Map<String, dynamic>> openReview(String reference) =>
       _post('review', {'reference': reference});
   Future<void> approve(

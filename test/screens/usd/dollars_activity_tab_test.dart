@@ -226,7 +226,7 @@ void main() {
     final venueBar =
         kuteBarTop(_container(tester).read(kuteBarContextProvider));
     expect(venueBar!.isPrimary, isFalse);
-    expect(venueBar.label, 'Search investments or Manage with AI');
+    expect(venueBar.label, 'Search or Manage with AI');
     expect(tester.takeException(), isNull);
     await unmountInvestments(tester);
   });

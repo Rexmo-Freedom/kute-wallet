@@ -18997,7 +18997,7 @@ abstract class AppLocalizations {
   /// Title of the search shortcut to connect an assistant before any active grant.
   ///
   /// In en, this message translates to:
-  /// **'Connect your own AI'**
+  /// **'Connect your AI'**
   String get connectOwnAiTitle;
 
   /// The user chooses which wallet data an assistant can read.

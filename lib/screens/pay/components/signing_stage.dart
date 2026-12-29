@@ -132,11 +132,7 @@ class SigningSummaryCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(18.w, 16.h, 18.w, 16.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context, radius: 18.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

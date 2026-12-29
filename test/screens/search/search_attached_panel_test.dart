@@ -349,12 +349,8 @@ void main() {
         findsOneWidget);
     expect(find.descendant(of: _typed, matching: _words), findsNothing);
     expect(_twoColumns, findsOneWidget);
-    // The scope chip and the send arrow have joined, inside the field.
-    final chip = tester.getRect(find.byKey(const ValueKey('search-scope-chip')));
-    expect(chip.left, greaterThan(rest.left));
-    expect(chip.right, lessThan(rest.right));
-    expect(chip.top, greaterThanOrEqualTo(rest.top));
-    expect(chip.bottom, lessThanOrEqualTo(rest.bottom));
+    // The send arrow fits without a scope selector.
+    expect(find.byKey(const ValueKey('search-scope-chip')), findsNothing);
     expect(find.descendant(of: _typed, matching: _sal), findsOneWidget);
 
     // Escape closes it; the bar's field is as it was.

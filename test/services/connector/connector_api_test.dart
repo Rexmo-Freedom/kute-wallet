@@ -166,6 +166,33 @@ void main() {
       expect(calls, isEmpty);
     });
 
+    test(
+        'missing SDK config and no identity fail locally before a server request',
+        () async {
+      WalletIdentityService.debugBind(pubkey: null);
+      await run(() async {
+        await expectLater(
+            api.connections(),
+            throwsA(isA<ConnectorFailure>().having(
+                (e) => e.message, 'reason', contains('Breez SDK key'))));
+      });
+      expect(calls, isEmpty);
+    });
+
+    test('only inspect treats a 404 as an invalid code', () async {
+      await run(() async {
+        await expectLater(
+            api.connections(),
+            throwsA(isA<ConnectorFailure>().having(
+                (e) => e.message, 'reason', contains('aren’t enabled'))));
+        await expectLater(
+            api.inspect('ABCDEFGHIJKL'),
+            throwsA(isA<ConnectorFailure>()
+                .having((e) => e.message, 'reason', contains('Code invalid'))));
+      }, status: 404);
+      expect(calls, hasLength(2));
+    });
+
     test('blocks stale wallet identity before sending any data', () async {
       await run(() async {
         WalletIdentityService.debugBind(pubkey: 'different');

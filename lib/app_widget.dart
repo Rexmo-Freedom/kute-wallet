@@ -7,7 +7,9 @@ import 'package:kute/providers/active_shell_tab_provider.dart'
 import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/notifications/firebase.dart';
 import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_updates.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/settings/connector_prompt.dart';
 import 'package:kute/screens/settings/connector_inbox_alert.dart';
 import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/screens/recovery/restore_secrets_screen.dart'
@@ -238,7 +240,6 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       if (next && prev != true) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _shareLinksWhenBack('unlock');
-          _openReviewAfterUnlock();
           _tryShortcut();
         });
       }
@@ -273,6 +274,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         syncRouteObserver,
         PosthogObserver(),
         _BreadcrumbObserver(),
+        if (connectorEnabled) _connectorPrompt,
       ],
     );
     // A shared market link (services/share_targets.dart): its market opens
@@ -285,7 +287,8 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       _tryShortcut();
     }
     if (connectorEnabled) {
-      _pendingPair = takeKutePair();
+      listenKutePair(_receivePair);
+      _receivePair();
       _pendingReview = takeKuteReview();
       if (takeKuteInbox()) FirebaseService.reviewSignal.value = true;
       listenKuteInbox((open) {
@@ -294,10 +297,17 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         if (open) _requestInbox();
       });
       FirebaseService.reviewSignal.addListener(_openReviewAfterUnlock);
+      ConnectedAIs.showing.addListener(_openReviewAfterUnlock);
+      ref.listenManual<bool>(appVisibleProvider, (_, visible) {
+        if (visible) _openReviewAfterUnlock();
+      });
       _router.routerDelegate.addListener(_openReviewAfterUnlock);
     }
     ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
-      if (next) _openParkedShareTarget();
+      if (next) {
+        _openParkedShareTarget();
+        _openReviewAfterUnlock();
+      }
     });
     // The web's one-time sheets, once an unlocked session is on the tabs:
     // an Apple browser's storage warning for a 12-word wallet
@@ -760,31 +770,43 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _openReviewAfterUnlock();
   }
 
-  void _openReviewAfterUnlock() {
-    if (!connectorEnabled || !mounted || !_hasConnectorRequest) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          !_hasConnectorRequest ||
-          !ref.read(sessionUnlockedProvider)) {
-        return;
-      }
+  void _receivePair() {
+    if (!mounted || _pendingPair != null) return;
+    _pendingPair = takeKutePair(ConnectorApi.publicEndpoint);
+    if (_pendingPair == null) return;
+    // The initial handoff can arrive during initState. Keep the provider
+    // write out of build and the actual code out of the PIN screen.
+    scheduleMicrotask(() {
+      if (!mounted || _pendingPair == null) return;
+      ref.read(connectorPairPendingProvider.notifier).state = true;
+      _openReviewAfterUnlock();
+    });
+  }
+
+  late final _connectorPrompt = ConnectorPrompt(
+    pending: () => mounted && _hasConnectorRequest,
+    ready: () {
       final path = _router.routerDelegate.currentConfiguration.uri.path;
-      final navigator = AppRouter.rootNavigatorKey.currentState;
-      if ((!AppRouter.isShellPath(path) && path != '/settings') ||
-          navigator == null ||
-          navigator.canPop()) {
-        return;
-      }
-      FirebaseService.reviewSignal.value = false;
+      return (AppRouter.isShellPath(path) || path == '/settings') &&
+          ref.read(sessionUnlockedProvider) &&
+          ref.read(appVisibleProvider) &&
+          !ConnectedAIs.showing.value;
+    },
+    open: (context) {
       final pair = _pendingPair;
       final review = _pendingReview;
       _pendingPair = null;
       _pendingReview = null;
-      unawaited(ConnectedAIs.open(navigator.context, pair: pair, review: review));
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+      if (pair != null) {
+        ref.read(connectorPairPendingProvider.notifier).state = false;
+      }
+      FirebaseService.reviewSignal.value = false;
+      unawaited(ConnectedAIs.open(context, pair: pair, review: review));
+    },
+  );
+
+  void _openReviewAfterUnlock() {
+    if (connectorEnabled) _connectorPrompt.schedule();
   }
 
   void _onShareLinksStoreChanged() {
@@ -818,8 +840,10 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       _shortcuts?.detach();
     }
     if (connectorEnabled) {
+      listenKutePair(null);
       listenKuteInbox(null);
       FirebaseService.reviewSignal.removeListener(_openReviewAfterUnlock);
+      ConnectedAIs.showing.removeListener(_openReviewAfterUnlock);
       _router.routerDelegate.removeListener(_openReviewAfterUnlock);
     }
     _router.routerDelegate.removeListener(_offerWebSheets);
@@ -838,6 +862,8 @@ class _AppWidgetState extends ConsumerState<AppWidget>
 
   @override
   Widget build(BuildContext context) {
+    // Resume only local, previously approved automatic reads after unlock.
+    if (connectorEnabled) ref.watch(connectorUpdatesProvider.notifier);
     final language = ref.watch(settingsProvider).language;
     final themeMode = ref.watch(settingsProvider).themeMode;
 

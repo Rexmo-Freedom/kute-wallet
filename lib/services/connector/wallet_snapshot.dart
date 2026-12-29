@@ -152,7 +152,7 @@ DollarsSnapshot? currentDollars(ProviderContainer c, String walletId,
       canonical, {for (final s in sections) s.name: local![s.name]});
 }
 
-/// Keep the same account-validated, read-only chart sources as Portfolio
+/// Keep the same account-validated, read-only sources as Bitcoin and Portfolio
 /// alive only during a foreground preview or an opted-in update session.
 /// The trusted venue readers resolve their own accounts inside the wallet.
 final connectorVenueReadsProvider =
@@ -171,6 +171,11 @@ final connectorVenueReadsProvider =
       pickSpendingWallet(settings)?.id != owner ||
       (viewed != null && viewed != owner)) {
     return false;
+  }
+  if (permissions.contains('bitcoin:read')) {
+    // Subscribe to the hero's wallet-info feed even on the Dollars tab.
+    // This cache listens to SDK events without starting an SDK connection.
+    ref.watch(walletBalanceCacheProvider.select((cache) => cache[owner]));
   }
   final history = permissions.contains('history:read');
   final positions = permissions.contains('positions:read');
@@ -218,19 +223,21 @@ Map<String, Object?>? localWalletSnapshot(
   }
   if (sections.contains(SnapshotSection.bitcoin)) {
     final sdk = c.exists(breezSDKProvider) ? c.read(breezSDKProvider) : null;
-    final balance = c.exists(walletBalanceCacheProvider)
+    final viewed = c.read(viewedWalletIdProvider);
+    // Like the Bitcoin hero, use the spending wallet's displayed sats
+    // (including send holds). The active notifier substitutes an empty
+    // balance when its slot is absent, so read the slot directly instead.
+    final balance = (viewed == null || viewed == walletId) &&
+            sdk != null &&
+            sdk.hasValue &&
+            !sdk.isLoading &&
+            !sdk.hasError
         ? c.read(walletBalanceCacheProvider)[walletId]
         : null;
     final sats = balance == null
         ? null
         : balance.onChainBtcBalance + balance.sparkBitcoinbalance;
-    out['bitcoin'] = sdk != null &&
-            sdk.hasValue &&
-            !sdk.isLoading &&
-            !sdk.hasError &&
-            sats != null &&
-            sats >= 0 &&
-            sats <= _maxExact
+    out['bitcoin'] = sats != null && sats >= 0 && sats <= _maxExact
         ? {'balanceSats': sats}
         : null;
   }

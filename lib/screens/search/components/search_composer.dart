@@ -5,15 +5,14 @@
 // tried: "I liked the previous one better ... same design, just make it look
 // better"): one plain LINE pinned at the TOP of the search sheet, under the
 // drag handle. Sal's `search` clip at 32 on the left, centred on the text, the
-// text at 18 sp, the hint ("Search or Manage with AI", narrowed to the venue)
+// text at 18 sp, the hint ("Search or Manage with AI")
 // in textSecondary so it reads as something to tap, a hairline in the border
 // colour under the whole line, and the circular send arrow at the right that
 // scales in only once there is text. The hint is never cut: the arrow's slot
 // is closed while the line is empty, and a hint longer than the line (the
 // venue hints in the longer languages) shrinks to fit it
 // ([KuteSearchComposer.fittedHintStyle]). A tap anywhere on the line focuses
-// it. The sheet's content scrolls under it. [scope] (the "All ⌄" chip while
-// there is a query) sits before the arrow. The floating pill MORPHS into this
+// it. The sheet's content scrolls under it. The floating pill morphs into this
 // line (search_morph.dart): its fill and hairline fade to the bare line as it
 // travels, so the two read as one object. With Sal off (the AI kill switch) it
 // is a plain search field with a clear ✕.
@@ -58,7 +57,6 @@ class KuteSearchComposer extends StatelessWidget {
     this.aiEnabled = true,
     this.hint,
     this.sendLabel,
-    this.scope,
     this.trailing,
     this.recipientEntry = false,
     this.autofocus = false,
@@ -75,8 +73,6 @@ class KuteSearchComposer extends StatelessWidget {
   final String? hint;
   final String? sendLabel;
 
-  /// The scope chip at the right of the line ("All ⌄"), only with a query.
-  final Widget? scope;
 
   /// In the send arrow's place at the right of the line, when given.
   final Widget? trailing;
@@ -232,10 +228,6 @@ class KuteSearchComposer extends StatelessWidget {
               ),
             ),
           ),
-          if (scope != null) ...[
-            SizedBox(width: 8.w),
-            scope!,
-          ],
           // Only the button follows the text: typing never rebuilds the
           // sheet around the composer.
           trailing ??
@@ -336,7 +328,6 @@ class KuteSearchFieldLine extends StatelessWidget {
     this.autofocus = false,
     this.aiEnabled = true,
     this.sendLabel,
-    this.scope,
   });
 
   final String label;
@@ -364,8 +355,6 @@ class KuteSearchFieldLine extends StatelessWidget {
   final bool aiEnabled;
   final String? sendLabel;
 
-  /// The scope chip ("All ⌄") before the send arrow, only with a query.
-  final Widget? scope;
 
   /// The search icon's inset, its size and the gap to the words.
   static const double iconInset = 14;
@@ -428,7 +417,6 @@ class KuteSearchFieldLine extends StatelessWidget {
             child: controller == null ? words : _input(context, words),
           ),
           if (controller != null) ...[
-            if (scope != null) ...[const SizedBox(width: 8), scope!],
             // Only the arrow follows the text: typing never rebuilds the
             // panel around the field.
             ValueListenableBuilder<TextEditingValue>(

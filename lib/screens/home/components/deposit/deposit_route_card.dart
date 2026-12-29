@@ -127,11 +127,7 @@ class MoveRouteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context),
       child: to == null
           ? _MoveRouteRow(label: context.l10n.from, endpoint: from!)
           : from == null

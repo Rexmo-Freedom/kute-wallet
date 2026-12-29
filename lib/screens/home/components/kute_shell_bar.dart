@@ -364,6 +364,9 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // [_searchCovered]). The route observer's count and the stack both
     // move when one is pushed or popped, so the bar rebuilds then.
     final covered = _searchCovered();
+    // The animation flag lasts until Search closes. A second sheet (for
+    // example, Connect your AI) covers Search and must use its own controls.
+    final morphed = _morphed && !covered;
     final stackTop = _top(ref.watch(kuteBarContextProvider), covered: covered);
     final over = KuteBarRouteObserver.over.value > 0;
     // The stack's top while its route is current; else the default: over
@@ -377,7 +380,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // holds its place as before ([_morphed]).
     final sheet = KuteBarRouteObserver.sheetOnTop();
     final bareSheet = sheet != null &&
-        !_morphed &&
+        !morphed &&
         !(stackTop != null && stackTop.current && stackTop.route == sheet);
     final KuteBarContext? top = bareSheet
         ? null
@@ -396,7 +399,6 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // Only while the sheet is on top: covered, the bar is the covering
     // page's; back on top, it holds what it showed when it became the
     // composer, so the way back lands on it.
-    final morphed = _morphed && !covered;
     if (morphed && _heldLast != null) {
       _last = _heldLast;
       _lift = _heldLift;
@@ -417,9 +419,10 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
         KuteFormFactor.expanded;
     // A split screen's form draws its page's primary in place
     // (KuteInPlaceBar, kute_dialog.dart): no bar while it is on top.
-    final desktopQuiet = expanded &&
-        (kuteDialogsOpen.value > 0 ||
-            kuteInPlaceRoutes.value.any(KuteBarRouteObserver.onTop));
+    // A centred dialog can also be presented on a portrait tablet.
+    final dialogOpen = kuteDialogsOpen.value > 0;
+    final hideForPanel = dialogOpen ||
+        (expanded && kuteInPlaceRoutes.value.any(KuteBarRouteObserver.onTop));
     // EXPANDED web, a home tab whose pane draws the search field at its
     // top (KuteBarPane.top, KuteTopSearchField): the search pill stays
     // away (founder, 26 November 2026, on a laptop: "put it on the top on
@@ -445,7 +448,7 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
     // The keys' search where no field in the top bar answers them.
     _webSearch = webDefault && !topSearch ? top : null;
     final show = top != null &&
-        !desktopQuiet &&
+        !hideForPanel &&
         !webDefault &&
         !(topSearch && !morphed && top.kind == KuteBarKind.search) &&
         (morphed || rides || (!top.hidden && !top.inHeader && !keyboard));
@@ -540,12 +543,14 @@ class _KuteShellBarState extends ConsumerState<KuteShellBar>
                   ),
                 ),
     );
-    // Travelling, or the sheet it became is up: in place, transparent,
-    // taking no taps; back at once when the travel has landed.
-    final Widget bar = morphed
-        ? IgnorePointer(
-            key: const ValueKey('kute-bar-morphed'),
-            child: Opacity(opacity: 0, child: switcher))
+    // Keep the search source mounted for the return animation. When a
+    // second sheet without its own bar covers it, don't flash the pill as
+    // it slides out or let the underlying control take focus.
+    final Widget bar = morphed || (sheet != null && !show) || dialogOpen
+        ? ExcludeFocus(
+            child: IgnorePointer(
+                key: morphed ? const ValueKey('kute-bar-morphed') : null,
+                child: Opacity(opacity: 0, child: switcher)))
         : switcher;
     // A phone's width from MEDIUM up, centred in the window
     // (kute_layout.dart): never stretched across a tablet or a desktop.

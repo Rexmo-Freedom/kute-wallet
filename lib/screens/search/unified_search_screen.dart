@@ -14,22 +14,10 @@
 // are a 13 sp w600 title 12 over 56 px rows 14 apart, 28 between blocks;
 // titles 16 w500, figures 16 w600 (search_rows.dart). Two variants:
 //
-//   * HOME (the bar on the Bitcoin or Dollars home): while nothing is
-//     typed, first the CONNECT YOUR OWN AI card (founder, 2 November 2026:
-//     the wallet run by the person's own Claude, ChatGPT or Grok; the
-//     big action card with the three marks, not live yet: it opens the
-//     Unavailable sheet; gone once anything is typed), then at most three
-//     blocks: "Recent" (the last things opened from
-//     search, with Clear; only when there are any), "Moving now" (six of
-//     the day's biggest liquid moves in a two-column grid of flat rows;
-//     "See all ›" to Investing's Trending), "Trending predictions" (three
-//     one-line rows with the chance gauge). Typing cross-fades (150 ms)
-//     to the results, Predictions, Investing (with sparklines),
-//     Transactions, three per group under All with a "See all" row, and
-//     puts the SCOPE CHIP ("All ⌄") at the end of the composer line: it
-//     opens a short menu of the four scopes (All · Predictions ·
-//     Investing · Transactions) in the app's own sheet. Nothing found is
-//     Sal's sad face over one line.
+//   * HOME: Connect your AI when unpaired, Recent, Moving now and Trending
+//     predictions. Typing searches all eligible sources together. Results
+//     always stay grouped as Predictions, Investing, Transactions.
+//     More results load in the same list without changing the query.
 //   * SEND MODE (founder, 7 November 2026: the send-a-pick sheet "should
 //     be basically the same" as this one; [showKuteSearch] with a
 //     [SendPickSession], send_pick_market_sheet.dart): Send's "A
@@ -40,7 +28,7 @@
 //     at the top right): "Pick a gift for Anna", "Pick a gift" with no
 //     contact ([sendPickSheetTitle]), the body on that heading's edge (20,
 //     not the plain sheet's 16). Then the composer with Sal reading
-//     "Search predictions and investments", no Connect your own AI card,
+//     "Search predictions and investments", no Connect your AI row,
 //     the same Recent, Moving now (no "See all": it
 //     would leave the send) and Trending predictions, and the same
 //     results, markets only (Predictions and Investing, no
@@ -103,13 +91,12 @@
 //     search icon, words and Sal's face, to the pixel) is laid exactly
 //     over the bar's, with the caret in it: the placeholder stays where
 //     it was until the first letter, which is written in its place.
-//     Nothing travels, no second field appears. The scope chip ("All ⌄")
-//     and the send arrow join before Sal's face once there is a query.
+//     Only the send arrow joins Sal's face once there is a query.
 //     The icon button opens into such a field at its own spot, over its
 //     neighbours in the bar: the bar's own background covers them on
 //     that stretch of its row ([_AttachedSearchFrame.clear]).
 //   * THE PANEL HANGS UNDER IT, at once on focus, before anything is
-//     typed: Connect your own AI, Recent, Moving now, Trending
+//     typed: Connect your AI, Recent, Moving now, Trending
 //     predictions, then the results, on the field's left edge (the
 //     field's own width when that is wide enough for the two result
 //     columns; its right edge when the left would pass the window),
@@ -208,9 +195,7 @@ import 'package:kute/theme/kute_motion.dart';
 import 'package:kute/screens/search/search_result_order.dart';
 import 'package:kute/screens/search/search_category_match.dart';
 import 'package:kute/screens/polymarket/components/poly_browse_bar.dart'
-    show PolyAutoScrollRow, polyPillLabel;
-import 'package:kute/screens/shared/kute_pill_tabs.dart'
-    show KutePill, kutePillRowHeight;
+    show polyPillLabel;
 import 'package:kute/screens/polymarket/components/live_token_scope.dart';
 import 'package:kute/screens/polymarket/components/poly_sport_icon.dart';
 import 'package:kute/models/hyperliquid_market.dart'
@@ -337,13 +322,8 @@ class KuteSearchAnchor {
 
 /// Opens the unified search surface as a scroll-controlled bottom sheet
 /// using the app's shared sheet chrome. The query is reset on open so a
-/// fresh open starts empty; the category is seeded to [initialCategory]
-/// (default [SearchCategory.all]) so callers can pre-select a section —
-/// e.g. the Predictions screen passes [SearchCategory.predictions].
-///
-/// Home, Investing and Predictions combine search with Sal: typing filters
-/// results in the initial category and submitting starts a general conversation.
-/// [searchHint] lets a venue describe its initial market context in the field.
+/// fresh open starts empty. Home and venue searches cover all sources.
+/// [initialCategory] is only binding for restricted account pickers.
 ///
 /// [source] is the categorical screen the search was opened from
 /// ('home' | 'predictions' | 'portfolio' | 'wallet_detail' | 'trading'),
@@ -355,14 +335,8 @@ Future<void> showKuteSearch(
   // straight into the typeahead surface — no mascot / AI intro.
   // Submitting can still ask Sal a general question.
   bool searchFirst = false,
-  // Domain-scoped open (user decision: the pool screens search ONLY their
-  // own markets): the category is fixed, the filter chips are hidden, and
-  // only that category's result leg renders.
+  // Reserved for account-specific market pickers such as Ledger.
   bool lockCategory = false,
-  // Pool-scoped set: when non-null, the scope menu offers THESE scopes
-  // (even under lockCategory) so a scoped sheet can offer e.g.
-  // Custom filters without exposing the global categories.
-  List<(SearchCategory, String)>? scopedTabs,
   String source = 'unknown',
   String? walletId,
   // Ledger account market search (Predictions / Investing tabs): only the
@@ -372,7 +346,7 @@ Future<void> showKuteSearch(
   String? ledgerWalletId,
   String? searchHint,
   // The bar's context (kute_bar_context.dart): its recommended rows and
-  // prompts on top of the sheet, the composer scoped to its venue.
+  // prompts on top of the sheet, the composer searches all eligible sources.
   KuteBarContext? barContext,
   // A question sent to Sal the moment the sheet has slid in (an
   // informational screen's "What is this?" bar): the answer streams in
@@ -473,8 +447,6 @@ Future<void> showKuteSearch(
             attached: attach != null,
             initialCategory: effectiveCategory,
             searchFirst: searchFirst || ledgerMarkets,
-            lockCategory: walletId != null || ledgerMarkets || lockCategory,
-            scopedTabs: walletId == null && !ledgerMarkets ? scopedTabs : null,
             walletId: walletId,
             searchHint: searchHint,
             barContext: barContext,
@@ -868,8 +840,13 @@ SearchCategory beginKuteSearchSession(
   // Only the public market legs, whatever the category (send mode).
   bool marketsOnly = false,
 }) {
-  final effectiveCategory =
-      walletId == null ? initialCategory : SearchCategory.transactions;
+  // Venue navigation and prior searches never limit an ordinary search.
+  // Account-specific history and Ledger pickers keep their wallet boundary.
+  final effectiveCategory = walletId != null
+      ? SearchCategory.transactions
+      : ledgerWalletId != null || lockCategory
+          ? initialCategory
+          : SearchCategory.all;
   marketsOnly = marketsOnly ||
       ledgerWalletId != null ||
       walletId == null &&
@@ -885,7 +862,6 @@ SearchCategory beginKuteSearchSession(
   container.read(searchMarketsOnlyProvider.notifier).state = marketsOnly;
   container.read(selectedSearchCategoryProvider.notifier).state =
       effectiveCategory;
-  container.read(searchPredictionsTopicProvider.notifier).state = null;
   container.read(advisorSessionProvider.notifier).clear();
   _searchStats = _SearchSessionStats();
   return effectiveCategory;
@@ -943,7 +919,7 @@ String searchManageAiHint(BuildContext context, SearchCategory category) {
   };
 }
 
-/// The unified search surface itself: category tabs, live results and the
+/// The unified search surface itself: live grouped results and the
 /// one composer that searches while you type and asks Sal on send.
 ///
 /// [showKuteSearch] hosts it as a modal sheet with its own chrome. With
@@ -954,8 +930,6 @@ String searchManageAiHint(BuildContext context, SearchCategory category) {
 class UnifiedSearchSurface extends ConsumerStatefulWidget {
   final SearchCategory initialCategory;
   final bool searchFirst;
-  final bool lockCategory;
-  final List<(SearchCategory, String)>? scopedTabs;
   final String? walletId;
   final String? searchHint;
   final bool embedded;
@@ -987,8 +961,6 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
     super.key,
     this.initialCategory = SearchCategory.all,
     this.searchFirst = false,
-    this.lockCategory = false,
-    this.scopedTabs,
     this.walletId,
     this.searchHint,
     this.embedded = false,
@@ -1006,6 +978,8 @@ class UnifiedSearchSurface extends ConsumerStatefulWidget {
 }
 
 class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
+  static const _investmentPageSize = 6;
+  int _visibleInvestments = _investmentPageSize;
   int _queryGeneration = 0;
   Timer? _queryDebounce;
   // `search_results_settled`: fires once per distinct settled query +
@@ -1020,9 +994,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
   bool _resultsLoading = false;
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
-  // Whether the field holds text: flipped from the composer's onChanged so
-  // the scope chip comes and goes on the first and the last keystroke, not
-  // only once a query is published.
+  // Show the draft state immediately, before the query debounce.
   bool _draft = false;
   @override
   void initState() {
@@ -1052,13 +1024,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
 
   Timer? _initialQuestion;
 
-  /// A sheet opened from the bar on a screen with its own action rows
-  /// (kute_bar_context.dart): the market page's preview card and rows take
-  /// the top, the filter pills (search scoping) stay out, and the sheet
-  /// fits its content while nothing is typed.
-  bool get _contextScreen =>
-      widget.barContext != null && widget.barContext!.hasRecommendations;
-
   @override
   void dispose() {
     _initialQuestion?.cancel();
@@ -1072,6 +1037,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
   // Keep editing immediate, but coalesce privacy checks and local matching.
   // Remote providers cancel their own delayed/in-flight work on query change.
   void _onChanged(String value) {
+    _visibleInvestments = _investmentPageSize;
     final generation = ++_queryGeneration;
     _queryDebounce?.cancel();
     ref.read(searchQueryProvider.notifier).state = '';
@@ -1234,54 +1200,45 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     // surface degrades to search-only: no chat, no send-to-Sal.
     final aiEnabled = ref.watch(aiEnabledProvider).valueOrNull ?? true;
 
-    // Visibility per category filter.
+    // Only account-specific searches and send permissions restrict results.
     final showTx = send == null &&
         (category == SearchCategory.all ||
             category == SearchCategory.transactions);
     final showPredictions = (category == SearchCategory.all ||
             category == SearchCategory.predictions) &&
         (sendVenues?.predictions ?? true);
-    // Hyperliquid markets (perps + stock tokens) show under All and the
-    // dedicated Perpetuals filter.
     final showPerpetuals = (category == SearchCategory.all ||
             category == SearchCategory.perpetuals) &&
         (sendVenues?.investing ?? true);
     // A query that names a category ("soccer", "nfl", "art") leads the
     // Predictions group with that category, a row that opens the browse on
-    // it (search_category_match.dart). The leagues are known under the
-    // Predictions scope, where their list is read for the topic row. Every
-    // category, whatever the policy refuses here (founder, 12 November
-    // 2026): a refused category's bet slip opens shut.
-    final categoryHit = showPredictions && query.isNotEmpty
+    // it (search_category_match.dart). The venue enforces trading policy.
+    final categoryHit = showPredictions &&
+            query.isNotEmpty &&
+            ref.watch(runtimeCapabilitiesProvider).allows('polymarket.browse')
         ? polySearchCategoryHit(
             query,
             context.l10n,
             pills: PolyPill.values,
-            leagues: category == SearchCategory.predictions
-                ? ref.watch(polySportsLeaguesProvider)
-                : const [],
+            leagues: ref.watch(polySportsLeaguesProvider),
           )
         : null;
-    // "Show more" under the Predictions scope: the next venue page.
+    // More predictions stay in this group without hiding other matches.
     final paging = ref.watch(searchPredictionsPagingProvider);
     // The person's own positions are history and sit with Transactions;
     // Predictions and Investing list markets only.
     final txSection = showTx &&
         (local.transactions.isNotEmpty || local.ownedPositions.isNotEmpty);
     final predictionSection = showPredictions &&
-        (globalResults.isNotEmpty || globalLoading || categoryHit != null);
+        (globalResults.isNotEmpty ||
+            globalLoading ||
+            categoryHit != null ||
+            paging.hasMore);
     final perpetualsSection =
         showPerpetuals && (hlResults.isNotEmpty || hlLoading);
 
     final hasAnyResult = txSection || predictionSection || perpetualsSection;
 
-    // Result rows grouped by type: Investing, Predictions and Transactions,
-    // nothing else. Under the "All" scope all three can appear at once, so
-    // each group is a block (its 13 sp title over its rows) and shows its
-    // first [kSearchSectionCap] with a "See all" that switches the scope
-    // to it. Under a single scope only one group shows, whole and
-    // unlabelled (the scope chip already names it).
-    //
     // Within Investing the market the person named leads (exact ticker or
     // name, then prefixes, then the rest); within Predictions the markets
     // about the query lead (its title, a game's team), the ones listing it
@@ -1302,21 +1259,26 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     final investing = _ResultGroup(
       key: 'investing',
       label: context.l10n.trading,
-      filter: SearchCategory.perpetuals,
       loading: hlLoading,
       rows: [
-        for (final r in rankedHl)
+        for (final r in rankedHl.take(_visibleInvestments))
           (int p) => _HlMarketRow(
               key: ValueKey('hl-${r.kind.name}-${r.wireCoin}'),
               result: r,
               position: p),
       ],
+      more: rankedHl.length > _visibleInvestments
+          ? _ShowMoreRow(
+              key: const ValueKey('search-show-more-investing'),
+              onTap: () => setState(
+                  () => _visibleInvestments += _investmentPageSize),
+            )
+          : null,
     );
     final predictions = _ResultGroup(
       key: 'predictions',
       label: context.l10n.predictions,
-      filter: SearchCategory.predictions,
-      loading: globalLoading,
+      loading: globalLoading || paging.loadingMore,
       rows: [
         if (categoryHit != null)
           (int p) => _CategoryHitRow(
@@ -1330,9 +1292,8 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
               position: p),
       ],
       more: paging.hasMore && !paging.loadingMore
-          ? _SeeAllRow(
+          ? _ShowMoreRow(
               key: const ValueKey('search-show-more'),
-              label: context.l10n.searchShowMore,
               onTap: () => ref
                   .read(polySearchFeedProvider(ref.read(polySearchQueryProvider)).notifier)
                   .loadMore(),
@@ -1346,7 +1307,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
     final transactions = _ResultGroup(
       key: 'transactions',
       label: context.l10n.transactions,
-      filter: SearchCategory.transactions,
       rows: [
         // The person's own prediction positions first, then the rest.
         for (final r in local.ownedPositions)
@@ -1355,6 +1315,12 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
           (int p) => _TransactionRow(
               result: r, position: p, showWallet: showWalletTags),
       ],
+      more: local.hasMore && !localAsync.isLoading
+          ? _ShowMoreRow(
+              key: const ValueKey('search-show-more-history'),
+              onTap: () => ref.read(searchHistoryPagesProvider.notifier).state++,
+            )
+          : null,
     );
     // Under All: Predictions, then Investing, then Transactions, always
     // (founder, 2026-10-27); a group with nothing to show is left out.
@@ -1364,7 +1330,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       if (txSection) transactions,
     ];
     // `pos` numbers the result rows in display order (analytics position
-    // on tap); skeletons and "See all" take no number.
+    // on tap); skeletons and paging controls take no number.
     var pos = 0;
     final labelGroups = category == SearchCategory.all;
     final resultChildren = <Widget>[];
@@ -1379,9 +1345,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
         (_AttachedSearchFrame.maybeOf(context)?.twoColumns ?? true);
     final columns = <List<Widget>>[];
     for (final (gi, g) in groups.indexed) {
-      final capped = labelGroups && g.rows.length > kSearchSectionCap;
-      final shown = capped ? g.rows.take(kSearchSectionCap) : g.rows;
-      final rows = [for (final build in shown) build(pos++)];
+      final rows = [for (final build in g.rows) build(pos++)];
       final waiting = rows.isEmpty && g.loading;
       final paired = sideBySide && gi < 2;
       final blockChildren = paired ? <Widget>[] : resultChildren;
@@ -1406,15 +1370,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
             : SearchRowList(
                 children: [
                   ...rows,
-                  if (capped)
-                    _SeeAllRow(onTap: () {
-                      TrackingService.searchCategoryChanged(g.filter.name,
-                          source: 'see_all');
-                      ref.read(selectedSearchCategoryProvider.notifier).state =
-                          g.filter;
-                    })
-                  else if (!labelGroups && g.more != null)
-                    g.more!,
+                  if (g.more != null) g.more!,
                 ],
               ),
       ));
@@ -1463,8 +1419,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       ref.watch(hyperliquidAllMarketsProvider);
     }
 
-    final typing = query.isNotEmpty || hasDraft;
-
     // Active chat returns above. The remaining content is deterministic
     // search. [bodyKey] names the state the body is in: the home, the
     // results, nothing found, a draft; a change cross-fades over 150 ms.
@@ -1499,7 +1453,7 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       bodyKey = 'draft';
     } else {
       // The search home: Recent, Moving now and the trending predictions,
-      // scoped by the pills (search_rows.dart). On a context screen it is
+      // (search_rows.dart). On a context screen it is
       // the screen's preview card and its action rows, sized to them.
       body = _SearchHome(
         category: category,
@@ -1514,35 +1468,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       );
       bodyKey = 'home';
     }
-    // The scope chip ("All ⌄") at the end of the composer line, only once
-    // there is a query: it narrows the results through a short menu
-    // (_showScopeMenu). The empty home has none (founder, 31 October
-    // 2026: "still too dense"); a context screen never has one (its rows
-    // are not a search). A pool-scoped sheet offers its OWN set even
-    // under lockCategory.
-    final scopes = sendVenues != null
-        // Send mode: the market scopes it offers, never Transactions.
-        ? [
-            (SearchCategory.all, context.l10n.searchFilterAll),
-            if (sendVenues.predictions)
-              (SearchCategory.predictions, context.l10n.predictions),
-            if (sendVenues.investing)
-              (SearchCategory.perpetuals, context.l10n.trading),
-          ]
-        : widget.scopedTabs ??
-            (!widget.lockCategory && !_contextScreen
-                ? _ScopeChip.standardScopes(context)
-                : null);
-    final Widget? scope = typing && scopes != null
-        ? _ScopeChip(selected: category, scopes: scopes)
-        : null;
-    // Under the Predictions scope the topics row (All, Politics, Sports …
-    // Art) narrows the venue search to one category, the same pills as
-    // the Predictions browse.
-    final topics = scope != null && category == SearchCategory.predictions
-        ? const _PredictionTopicsRow()
-        : null;
-
     final sendLabel = send != null
         ? context.l10n.searchAction
         : context.l10n.salSendQuestion;
@@ -1569,7 +1494,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
             onSubmit: _submit,
             aiEnabled: aiEnabled,
             sendLabel: sendLabel,
-            scope: scope,
           )
         // The composer line, pinned at the top under the handle: searches
         // while typing, asks Sal on send; the content scrolls under it.
@@ -1593,7 +1517,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
                 aiEnabled: aiEnabled,
                 // Send mode's arrow searches (Sal answers nothing there).
                 sendLabel: sendLabel,
-                scope: scope,
                 // With Sal available the field names both jobs, the words
                 // the pill wears; search-only keeps the scoped hint. Send
                 // mode says what the search is for.
@@ -1614,7 +1537,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       context,
       composer: composer,
       children: [
-        if (topics != null) topics,
         _bodySlot(
           AnimatedSwitcher(
             duration: kuteMotion(context, const Duration(milliseconds: 150)),
@@ -1879,120 +1801,6 @@ class _UnifiedSearchSurfaceState extends ConsumerState<UnifiedSearchSurface> {
       child: content,
     ));
   }
-}
-
-/// The scope chip at the end of the composer line while a query is typed:
-/// the selected scope's name and a ⌄ ("All ⌄"), 13 w500 on a small
-/// surfaceLight pill. Tapped, it opens a short menu of the scopes (All ·
-/// Predictions · Investing · Transactions) in the app's own sheet
-/// ([_showScopeMenu]); picking one writes [selectedSearchCategoryProvider],
-/// which the sheet's `showTx` / `showPredictions` / `showPerpetuals`
-/// visibility already reads to narrow the result groups.
-class _ScopeChip extends StatelessWidget {
-  const _ScopeChip({required this.selected, required this.scopes});
-
-  final SearchCategory selected;
-
-  /// The scopes on offer; a pool-scoped sheet passes its own set.
-  final List<(SearchCategory, String)> scopes;
-
-  static const chipKey = ValueKey('search-scope-chip');
-
-  /// The global set, in All's section order: Predictions, Investing,
-  /// Transactions. The Hyperliquid leg keeps its `perpetuals` category key
-  /// (analytics stay stable) but reads Investing.
-  static List<(SearchCategory, String)> standardScopes(BuildContext context) =>
-      [
-        (SearchCategory.all, context.l10n.searchFilterAll),
-        (SearchCategory.predictions, context.l10n.predictions),
-        (SearchCategory.perpetuals, context.l10n.trading),
-        (SearchCategory.transactions, context.l10n.transactions),
-      ];
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final label = scopes.where((s) => s.$1 == selected).firstOrNull?.$2 ??
-        scopes.first.$2;
-    return Semantics(
-      button: true,
-      label: label,
-      child: KutePressable(
-        child: GestureDetector(
-          key: chipKey,
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            // ignore: discarded_futures
-            _showScopeMenu(context, scopes: scopes, selected: selected);
-          },
-          child: Container(
-            height: 28,
-            padding: EdgeInsets.only(left: 10.w, right: 6.w),
-            decoration: BoxDecoration(
-              color: c.surfaceLight,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: c.textPrimary,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                Icon(Icons.expand_more_rounded,
-                    size: 16, color: c.textSecondary),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The scope menu: the app's sheet (the unit picker's chrome) with one row
-/// per scope, the selected one checked; picking one closes it and narrows
-/// the results. The same `search_category_changed` event as the old pills.
-Future<void> _showScopeMenu(
-  BuildContext context, {
-  required List<(SearchCategory, String)> scopes,
-  required SearchCategory selected,
-}) {
-  final container = ProviderScope.containerOf(context, listen: false);
-  return showAppBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) => AppBottomSheetContainer(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppBottomSheetHeader(title: sheetContext.l10n.searchScopeTitle),
-          SizedBox(height: 8.h),
-          for (final (category, label) in scopes)
-            AppBottomSheetListTile(
-              title: label,
-              isSelected: category == selected,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Navigator.of(sheetContext).pop();
-                if (category != selected) {
-                  TrackingService.searchCategoryChanged(category.name);
-                }
-                container.read(selectedSearchCategoryProvider.notifier).state =
-                    category;
-              },
-            ),
-          SizedBox(height: 16.h),
-        ],
-      ),
-    ),
-  );
 }
 
 /// A Bitcoin/hardware wallet keeps the search history within its account.
@@ -2321,64 +2129,6 @@ class _CategoryHitRow extends ConsumerWidget {
   }
 }
 
-/// The Predictions topics under the composer while the Predictions scope
-/// is on: All, then the categories as the browse's own pills (Politics,
-/// Sports, Crypto … Art, every one whatever the policy refuses), one row that scrolls
-/// sideways and keeps the picked one in view ([PolyAutoScrollRow]).
-/// Picking one scopes the venue search to that category
-/// ([searchPredictionsTopicProvider]) and says so to PostHog as the scope
-/// chip does, the category's slug and never the words typed.
-class _PredictionTopicsRow extends ConsumerWidget {
-  const _PredictionTopicsRow();
-
-  static const rowKey = ValueKey('search-prediction-topics');
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final picked = ref.watch(searchPredictionsTopicProvider);
-    final topics = [
-      for (final p in PolyPill.values)
-        if (p.isTopic) p,
-    ];
-    void pick(PolyPill? topic) {
-      if (topic == picked) return;
-      HapticFeedback.selectionClick();
-      TrackingService.searchCategoryChanged(
-          topic?.key ?? SearchCategory.predictions.name,
-          source: 'topic');
-      ref.read(searchPredictionsTopicProvider.notifier).state = topic;
-    }
-
-    final index = picked == null ? 0 : topics.indexOf(picked) + 1;
-    return Padding(
-      key: rowKey,
-      padding: EdgeInsets.only(top: 4.h),
-      child: PolyAutoScrollRow(
-        height: kutePillRowHeight(),
-        padding: kSearchSheetGutter,
-        itemCount: topics.length + 1,
-        selectedIndex: index,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return KutePill(
-              label: l10n.polySubAll,
-              selected: picked == null,
-              onTap: () => pick(null),
-            );
-          }
-          final topic = topics[i - 1];
-          return KutePill(
-            label: polyPillLabel(l10n, topic),
-            selected: topic == picked,
-            onTap: () => pick(topic),
-          );
-        },
-      ),
-    );
-  }
-}
-
 /// An Investing market from [globalHyperliquidResultsProvider], in the
 /// sheet's row ([SearchInvestingRow]): the logo, the name over its ticker,
 /// the price over the day's change. Tapping re-resolves the full
@@ -2508,24 +2258,21 @@ SportsMatchUpdate? _liveUpdateFor(
         slug: e.slug, gameId: e.gameId, metadataGameId: e.metadataGameId);
 
 /// One result group: its rows (each built with its analytics position),
-/// the filter its "See all" switches to, and whether its remote leg is
+/// and whether its remote leg is
 /// still loading (skeleton rows hold its place then).
 class _ResultGroup {
   final String key;
   final String label;
-  final SearchCategory filter;
   final List<Widget Function(int position)> rows;
   final bool loading;
 
-  /// A row after the group's rows when it is shown whole under its own
-  /// scope ("Show more"); null for none.
+  /// Load the next page in place.
   final Widget? more;
 
   const _ResultGroup({
     required this.key,
     required this.label,
     required this.rows,
-    required this.filter,
     this.loading = false,
     this.more,
   });
@@ -2571,18 +2318,15 @@ class _GroupSkeleton extends StatelessWidget {
   }
 }
 
-/// "See all" as a group's last row when it is capped at
-/// [kSearchSectionCap]: switches the scope to that group. With a [label]
-/// the same row reads otherwise ("Show more": the next venue page).
-class _SeeAllRow extends StatelessWidget {
+/// Load the next page without changing other groups.
+class _ShowMoreRow extends StatelessWidget {
   final VoidCallback onTap;
-  final String? label;
-  const _SeeAllRow({super.key, required this.onTap, this.label});
+  const _ShowMoreRow({super.key, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final text = label ?? context.l10n.seeAll;
+    final text = context.l10n.searchShowMore;
     return Semantics(
       button: true,
       label: text,
@@ -2623,8 +2367,7 @@ final _hlLogoRevisionProvider = Provider.autoDispose<int>((ref) {
   return revision.value;
 });
 
-/// The search home (founder, 31 October 2026; flat): the Connect your own
-/// AI card ([_ConnectOwnAiCard]; founder, 2 November 2026), then at most
+/// The search home: the optional Connect your AI row, then at most
 /// three blocks on the sheet's surface, 28 apart, each a 13 sp w600 title
 /// 12 over its rows (search_rows.dart), rising in 20 ms apart
 /// (KuteStaggerIn):
@@ -2659,9 +2402,8 @@ class _SearchHome extends ConsumerWidget {
 
   final SearchCategory category;
 
-  /// Send mode's venues (see the file header): no Connect your own AI
-  /// card, no "See all" out of the send, and only the venues whose browse
-  /// is open; null: the ordinary home.
+  /// Send mode offers only eligible venues, without a setup shortcut or
+  /// links out of the send flow. Null selects the ordinary search home.
   final ({bool predictions, bool investing})? sendVenues;
 
   /// A recent query tapped: back into the field, searched again.
@@ -2768,11 +2510,12 @@ class _SearchHome extends ConsumerWidget {
       shrinkWrap: panel,
       children: [
         // Under the composer, before anything else; the home (and so the
-        // card) gives way to the results as soon as there is a query.
+        // shortcut) gives way to the results as soon as there is a query.
         // Never in send mode.
         if (send == null &&
+            category == SearchCategory.all &&
             ref.watch(connectorInviteProvider).asData?.value == true) ...[
-          const KuteStaggerIn(index: 0, child: _ConnectOwnAiCard()),
+          const KuteStaggerIn(index: 0, child: _ConnectMcpRow()),
           gap,
         ],
         ValueListenableBuilder<List<SearchRecentEntry>>(
@@ -2908,12 +2651,12 @@ class _SearchHome extends ConsumerWidget {
 
 /// Use the same marks as the assistant chooser (Simple Icons and Lobe Icons).
 final kConnectOwnAiLogos = [
-  for (final host in ConnectorHost.values) host.logo,
+  for (final host in ConnectorHost.available) host.logo,
 ];
 
 /// The existing shortcut in Sal search. Management stays in Settings.
-class _ConnectOwnAiCard extends ConsumerWidget {
-  const _ConnectOwnAiCard();
+class _ConnectMcpRow extends ConsumerWidget {
+  const _ConnectMcpRow();
 
   static const double _disc = 28;
 
@@ -2927,7 +2670,7 @@ class _ConnectOwnAiCard extends ConsumerWidget {
     final count = kConnectOwnAiLogos.length;
     final logos = SizedBox(
       key: const ValueKey('search-home-connect-ai-logos'),
-      width: _disc + _step * (count - 1),
+      width: count == 0 ? 0 : _disc + _step * (count - 1),
       height: _disc,
       child: Stack(
         children: [
@@ -2952,38 +2695,20 @@ class _ConnectOwnAiCard extends ConsumerWidget {
         ],
       ),
     );
-    final band = Container(
-      padding: const EdgeInsets.all(12),
-      decoration: KuteActionCard.surfaceOf(context)
-          .copyWith(borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.connectOwnAiTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      KuteActionCard.titleStyle(c).copyWith(fontSize: 15.sp),
-                ),
-              ),
-              const SizedBox(width: 12),
-              logos,
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            l10n.connectOwnAiSubtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: KuteActionCard.subtitleStyle(c),
-          ),
-        ],
-      ),
+    final band = SizedBox(
+      height: 48,
+      child: Row(children: [
+        Expanded(
+          child: Text(l10n.connectOwnAiTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SearchListRow.titleStyle(context)),
+        ),
+        const SizedBox(width: 8),
+        logos,
+        const SizedBox(width: 4),
+        Icon(Icons.chevron_right_rounded, size: 20, color: c.textSecondary),
+      ]),
     );
     return Semantics(
       key: const ValueKey('search-home-connect-ai'),

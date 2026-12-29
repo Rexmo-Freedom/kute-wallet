@@ -267,7 +267,9 @@ class _SettingsState extends ConsumerState<Settings> {
       const _NotificationsRow(),
       if (connectorEnabled)
         _SettingsRow(
-          title: 'Connected AIs',
+          title: Localizations.localeOf(context).languageCode == 'pt'
+              ? 'Assistentes ligados'
+              : 'Connected assistants',
           trailing: inboxCount > 0 ? Badge.count(count: inboxCount) : null,
           icon: Icons.link_rounded,
           onTap: () => ConnectedAIs.open(context),

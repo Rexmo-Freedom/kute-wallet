@@ -1,7 +1,13 @@
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-String? takeKutePair() {
+String? takeKutePair([Uri? endpoint]) {
+  if (Uri.base.scheme != 'https' &&
+      (Uri.base.origin != 'http://localhost:5173' ||
+          endpoint?.toString() !=
+              'https://kute-staging-backend-ams-zykl3.ondigitalocean.app/mcp')) {
+    return null;
+  }
   if (!globalContext.has('takeKutePair')) return null;
   final code = globalContext.callMethod<JSString?>('takeKutePair'.toJS)?.toDart;
   return code != null && RegExp(r'^[A-Z2-7]{12}$').hasMatch(code) ? code : null;
@@ -46,3 +52,17 @@ Future<String?> webInboxToken() async {
     return null;
   }
 }
+
+void listenKutePair(void Function()? onReady) {
+  if (onReady == null) {
+    globalContext.delete('kutePairReady'.toJS);
+    return;
+  }
+  globalContext.setProperty('kutePairReady'.toJS, onReady.toJS);
+}
+
+bool finishKutePair(String pair) =>
+    globalContext.has('kutePairApproved') &&
+    globalContext
+        .callMethod<JSBoolean>('kutePairApproved'.toJS, pair.toJS)
+        .toDart;

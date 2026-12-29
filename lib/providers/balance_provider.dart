@@ -578,6 +578,11 @@ class WalletBalanceCacheNotifier
     // the pre-send SDK figure is "no change", not an increase.
     final currentSdk = _sparkSdkSats[walletId] ?? current.sparkBitcoinbalance;
     if (currentSdk == sats) {
+      // The first real zero is distinct from an absent reading. Preserve
+      // that distinction for consumers that cannot show a placeholder.
+      if (sats == 0 && !state.containsKey(walletId)) {
+        _put(walletId, current);
+      }
       _refreshSparkShown(walletId);
       return;
     }

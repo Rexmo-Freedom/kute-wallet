@@ -1,11 +1,4 @@
-// Canonical card surface for the 2027 design system. One consistent radius,
-// surface fill, and restrained depth (a hairline edge in light mode, no heavy
-// shadow) so every card across the app reads as the same material instead of
-// each screen rolling its own container.
-//
-// Pass [onTap] to make it interactive — it gets a subtle press-scale + haptic
-// (honouring Reduce Motion). Reduce Motion is read in build(), never initState.
-
+// Flat card with optional press feedback.
 import 'package:kute/theme/kute_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,8 +17,7 @@ class AppCard extends StatefulWidget {
   /// Corner radius; defaults to the card baseline (18).
   final double? radius;
 
-  /// When false, the hairline border is dropped (e.g. cards already sitting
-  /// on a distinct background).
+  /// Opt into an outline if a state needs extra emphasis.
   final bool bordered;
 
   const AppCard({
@@ -35,7 +27,7 @@ class AppCard extends StatefulWidget {
     this.onTap,
     this.color,
     this.radius,
-    this.bordered = true,
+    this.bordered = false,
   });
 
   @override
@@ -47,31 +39,16 @@ class _AppCardState extends State<AppCard> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final r = widget.radius ?? 18.r;
 
     final Widget card = Container(
       padding: widget.padding,
-      decoration: BoxDecoration(
-        color: widget.color ?? c.surface,
-        borderRadius: BorderRadius.circular(r),
-        border: widget.bordered
-            ? Border.all(
-                color: isLight ? c.border.withValues(alpha: 0.6) : c.borderSubtle,
-                width: 0.5,
-              )
-            : null,
-        boxShadow: isLight
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
+      decoration: AppDecorations.card(
+        context,
+        color: widget.color,
+        radius: r,
+        borderColor: widget.bordered ? context.colors.borderSubtle : null,
       ),
       child: widget.child,
     );

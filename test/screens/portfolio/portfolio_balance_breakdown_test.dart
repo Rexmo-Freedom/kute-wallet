@@ -1730,11 +1730,12 @@ void main() {
               closeTo(8 * 1000 / 932, 0.5));
           for (var i = 0; i < rows; i++) {
             final card = cards.at(i);
-            // The app's one soft card.
+            // These positions share the flat wallet surface.
             final deco = tester.widget<Container>(card).decoration
                 as BoxDecoration;
             expect(deco.borderRadius, BorderRadius.circular(20 * 375 / 430));
-            expect(deco.boxShadow, isNotEmpty);
+            expect(deco.boxShadow, isNull);
+            expect(deco.border, isNull);
             expect(deco.color, AppColorsExtension.light().surface);
             final cardRect = tester.getRect(card);
             Rect inCard(String key) => tester.getRect(find

@@ -11,6 +11,7 @@ import 'package:kute/l10n/l10n.dart';
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/login/open_pin.dart';
+import 'package:kute/screens/settings/connector_prompt.dart';
 import 'package:kute/screens/recovery/storage_unavailable_screen.dart';
 import 'package:kute/services/secure/flutter_secret_store.dart';
 import 'package:kute/services/secure/secret_error_class.dart';
@@ -151,6 +152,19 @@ void main() {
   }
 
   bool wiped() => keychain.mutations.any((m) => m.op.startsWith('delete'));
+
+  testWidgets('only a pending assistant request explains the unlock',
+      (tester) async {
+    final container = await pumpOpenPin(tester);
+    final hint = find.text('Unlock to connect an assistant');
+    expect(hint, findsNothing);
+    container.read(connectorPairPendingProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(hint, findsOneWidget);
+    container.read(connectorPairPendingProvider.notifier).state = false;
+    await tester.pumpAndSettle();
+    expect(hint, findsNothing);
+  });
 
   testWidgets('a PIN without any PIN material never counts or wipes',
       (tester) async {

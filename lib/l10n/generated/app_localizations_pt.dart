@@ -11197,7 +11197,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get searchOrManageAi => 'Pesquisar ou gerir com IA';
 
   @override
-  String get connectOwnAiTitle => 'Ligue a sua própria IA';
+  String get connectOwnAiTitle => 'Ligar a sua IA';
 
   @override
   String get connectOwnAiSubtitle =>

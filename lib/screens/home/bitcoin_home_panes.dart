@@ -19,9 +19,9 @@
 //       - LEFT, the one scroll, the floating bar centred under it
 //         ([KuteBarPane]): no pill on a laptop (founder, 25 November
 //         2026, of the Activity chip: "no need on desktop"; it opened
-//         nothing there); the backup banner, slim, at the top of its
-//         list; then the full Bitcoin activity (what "See all" opens on
-//         a phone, loading more as it scrolls): its day cards in masonry
+//         nothing there). The full Bitcoin activity (what "See all" opens
+//         on a phone) loads as it scrolls. A small backup link follows the
+//         list when needed. Its day cards are in masonry
 //         columns as the Activity page lays them ([ActivityDayColumns],
 //         [bitcoinActivityColumns]: each day whole, Today first, the
 //         cards [kBitcoinCardMin] to [kBitcoinCardMax] wide), one
@@ -299,14 +299,17 @@ Widget bitcoinPaneScrollWatch(WidgetRef ref, Widget child) =>
 /// the left, the goals on the right once there is a history.
 class BitcoinHomeDesktop extends ConsumerWidget {
   const BitcoinHomeDesktop(
-      {super.key, required this.onRefresh, this.banners = const []});
+      {super.key,
+      required this.onRefresh,
+      this.banners = const [],
+      this.activityFooter});
 
   /// The home's pull-to-refresh ("update everything").
   final RefreshCallback onRefresh;
 
-  /// The home's banners (the backup reminder, the seed notice), at the
-  /// top of the left pane's list.
+  /// Start-of-list notices, separate from the optional activity footer.
   final List<Widget> banners;
+  final Widget? activityFooter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -326,6 +329,7 @@ class BitcoinHomeDesktop extends ConsumerWidget {
           if (!isSavings) const PendingShareLinksCard(),
         ],
         empty: emptyState,
+        activityFooter: activityFooter,
         list: (controller, columns) => history.waking
             ? const SliverToBoxAdapter(child: SkeletonRowList(count: 3))
             : isSavings
@@ -407,6 +411,7 @@ class BitcoinActivityPane extends ConsumerStatefulWidget {
     required this.list,
     required this.empty,
     this.banners = const [],
+    this.activityFooter,
   });
 
   final RefreshCallback onRefresh;
@@ -417,6 +422,7 @@ class BitcoinActivityPane extends ConsumerStatefulWidget {
   final Widget Function(ScrollController controller, bool columns) list;
   final bool empty;
   final List<Widget> banners;
+  final Widget? activityFooter;
 
   @override
   ConsumerState<BitcoinActivityPane> createState() =>
@@ -490,6 +496,8 @@ class _BitcoinActivityPaneState extends ConsumerState<BitcoinActivityPane> {
                   ]),
                 );
               }),
+            if (widget.activityFooter != null)
+              SliverToBoxAdapter(child: widget.activityFooter!),
             bitcoinPaneEnd(context),
           ],
         ),

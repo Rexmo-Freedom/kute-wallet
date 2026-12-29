@@ -56,32 +56,63 @@ fvm flutter run -d chrome --dart-define=KUTE_MCP=true
 fvm flutter test --no-pub --dart-define=KUTE_MCP=true test/screens/settings/connected_ais_test.dart test/screens/settings/connector_setup_test.dart
 ```
 
-Unlock the spending wallet and open **Search → Connect your own AI**.
-Claude opens with the public URL filled in. For ChatGPT, Gemini or Grok, paste
-the copied URL into the custom server form if your account supports it.
-Select OAuth, check the permissions in Kute and finish in the browser.
-On a phone, scan or enter the code from the computer. Keep pairing codes
-out of chat. This flow never requests a personal AI API key.
+Set `--dart-define=KUTE_MCP_ASSISTANTS=chatgpt,claude` for the
+two-client staging issuer. Other builds default to all four providers.
+Use the same list as the issuer’s registered callbacks. A configured
+wallet needs its own Breez SDK key in the local, ignored `.env` file.
+A key in the backend’s hosting environment cannot initialize the web SDK.
 
-The shortcut disappears once the assistant finishes authorization.
-**Settings → Connected AIs** stays available to review or disconnect access.
+Unlock the spending wallet and open **Search → Connect your AI**. Selecting
+**Claude** opens a prefilled form. Selecting **ChatGPT** shows the setup
+steps in English or Portuguese. Choose **Copy URL and open ChatGPT** to
+copy the public connector URL and open Plugins.
 
-The four buttons use provider-specific paths under the configured backend,
-`/mcp/claude`, `/mcp/chatgpt`, `/mcp/gemini` and `/mcp/grok`. The generic
-`/mcp` remains under **Connect by URL**. See the [server configuration](https://github.com/Rexmo-Freedom/backend/blob/mcp-connection/internal/connector/README.md#connect-from-the-four-wallet-buttons)
-for callback registration and per-host permissions. An enabled button starts
-setup. It does not indicate a completed connection or directory listing.
+1. In the top right of Plugins, choose **Add → Add custom MCP server**.
+2. Set **Name** to **Kute Staging** for staging. Paste the copied URL into
+   **Server URL** and select **OAuth** under **Authentication**.
+3. If you agree with the warning, check the box and choose **Create as a
+   plugin**. Install and connect the plugin.
 
-Only Dollars is selected initially. Share additional fields explicitly.
+Choosing **Connect** in the assistant starts OAuth. On staging, select
+**Open Kute** and unlock the local wallet. Choose permissions and approve
+in Kute. The browser finishes automatically. If the wallet tab is blocked,
+select **Show pairing code** and enter it under **Help** in the wallet
+within five minutes. Only this fallback requires manual continuation.
+Keep the code out of chat. The search shortcut hides after authorization. Use
+**Settings → Connected assistants** to disconnect.
+
+Each assistant uses its own path under the configured backend, such as
+`/mcp/chatgpt` and `/mcp/claude`. Find the manual URL under **Help** for
+ChatGPT or **Enter a code → Where’s my code?** for Claude.
+See the [server configuration](https://github.com/Rexmo-Freedom/backend/blob/mcp-connection/internal/connector/README.md#connect-from-the-four-wallet-buttons)
+for callback registration and per-host permissions.
+
+For a read-only request offering 30 days, **Connect your AI** starts with
+all requested reads selected. **Choose what to share** lets you narrow
+access or turn off automatic updates before approving. Existing grants
+keep their original permissions and expiry. Reconnect for a new term.
+Shorter and mixed-permission requests start with Dollars only.
+
+Automatic updates publish at approval, then check every 30 seconds in the
+visible, unlocked spending wallet. A question about shared wallet data can
+also request a refresh. The wallet verifies the grant again before sending
+the current figures. If it cannot respond in 2.5 seconds, the assistant gets
+the last shared snapshot and its timestamp. A new snapshot reflects the
+wallet's local readings, which can lag the venues. Monthly approvals also
+pick up changes on a five-second throttle and resume on this device after unlock. Locking,
+switching wallets, hiding balances or closing Kute pauses updates. The
+assistant can still read the last shared figures until access expires or
+is revoked. Check the timestamp before treating a figure as current.
+
 Where supported, choose **Send pages to Kute** to receive a single-use page
-in **Connected AIs**. Open or dismiss it within five minutes, or sooner if
+in **Connected assistants**. Open or dismiss it within five minutes, or sooner if
 the connection expires. ChatGPT remains read-only. No assistant can prefill,
 approve, sign or execute a financial transaction.
 
 ### Inbox and optional Web Push
 
 An unlocked, visible spending wallet checks the inbox. It shows a small
-alert and a count in Settings. **Open** displays Connected AIs. Opening a
+alert and a count in Settings. **Open** displays Connected assistants. Opening a
 specific page there consumes that request across devices. Reopening the
 wallet after an outage retrieves any requests that are still valid. An
 expired, unclaimed page displays a reminder to ask again while the connection

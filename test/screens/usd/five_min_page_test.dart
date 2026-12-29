@@ -248,6 +248,12 @@ void main() {
       await pumpPredictionsPage(tester, world,
           size: const Size(320, 1700), textScale: 1.5, dark: dark);
       expect(find.byKey(roundCardKey), findsOneWidget);
+      for (final key in [roundCardKey, _rows]) {
+        final box = tester.widget<Container>(find.byKey(key));
+        final surface = box.decoration! as BoxDecoration;
+        expect(surface.boxShadow, isNull);
+        expect(surface.border, isNull);
+      }
       expect(card.lineOverButtons(tester),
           'Next · Starts in 02:16 · No prices yet');
       expect(card.buttonEnabled(tester, card.upPill), isFalse);

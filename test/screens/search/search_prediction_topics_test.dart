@@ -1,7 +1,5 @@
-// The search sheet under the Predictions scope: the topics row (All,
-// Politics, Sports … Art) narrows the venue search to one category and
-// says so to PostHog by slug; a query that names a category leads the
-// results with that category; "Show more" reads the next venue page.
+// Free text always searches across topics. A category match remains an
+// optional browse result. "Show more" loads the next page in place.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +22,6 @@ import 'package:kute/services/runtime_capabilities_service.dart';
 import 'package:kute/screens/polymarket/components/poly_sport_icon.dart';
 import 'package:kute/screens/search/components/search_rows.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
-import 'package:kute/screens/shared/kute_pill_tabs.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -87,6 +84,13 @@ class _Feed extends PolySearchFeed {
   PolySearchState build(PolySearchQuery arg) {
     if (arg.query.isEmpty) return const PolySearchState();
     queries.add(arg);
+    if (arg.query == 'late') {
+      return const PolySearchState(hasMore: true, pages: 1);
+    }
+    if (arg.query == 'many') {
+      return PolySearchState(
+          events: [for (var i = 0; i < 251; i++) _poly('many $i')], pages: 6);
+    }
     return PolySearchState(
       events: [_poly('${arg.query} one'), _poly('${arg.query} two')],
       hasMore: true,
@@ -97,7 +101,10 @@ class _Feed extends PolySearchFeed {
   @override
   Future<void> loadMore() async {
     more++;
-    state = state.copyWith(hasMore: false, pages: 2);
+    state = state.copyWith(
+        events: [...state.events, _poly('next match')],
+        hasMore: false,
+        pages: 2);
   }
 }
 
@@ -183,15 +190,6 @@ Future<void> _close(WidgetTester tester) async {
 
 final _topics = find.byKey(const ValueKey('search-prediction-topics'));
 
-List<String> _topicLabels(WidgetTester tester) => [
-      for (final p in tester.widgetList<KutePill>(
-          find.descendant(of: _topics, matching: find.byType(KutePill))))
-        p.label,
-    ];
-
-Finder _topic(String label) => find.descendant(
-    of: _topics, matching: find.widgetWithText(KutePill, label));
-
 List<String> _rowTitles(WidgetTester tester) => [
       for (final r
           in tester.widgetList<SearchListRow>(find.byType(SearchListRow)))
@@ -213,45 +211,39 @@ void main() {
   });
   tearDown(() => TrackingService.debugTrackObserver = null);
 
-  testWidgets(
-      'the topics row: All first, then the site\'s topics; a pick scopes '
-      'the venue search by tag slug and is reported by slug', (tester) async {
+  testWidgets('a Predictions entry searches everything with no topic menu',
+      (tester) async {
     final container = await _open(tester, 'madrid');
-    expect(_topics, findsOneWidget);
-    expect(_topicLabels(tester), [
-      'All', 'Politics', 'Sports', 'Crypto', 'Esports', 'Finance',
-      'Geopolitics', 'Tech', 'Elections', 'Culture', 'Economy', 'Weather',
-      'Mentions', 'Art', //
-    ]);
-    expect(tester.widget<KutePill>(_topic('All')).selected, isTrue);
+    expect(_topics, findsNothing);
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
     expect(_Feed.queries.last, (query: 'madrid', tag: null));
     expect(_rowTitles(tester), ['madrid one', 'madrid two']);
+    expect(events.where((e) => e.$1 == 'search_category_changed'), isEmpty);
+    await _close(tester);
+  });
 
-    await tester.ensureVisible(_topic('Sports'));
-    await tester.tap(_topic('Sports'));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await _settle(tester);
-    expect(container.read(searchPredictionsTopicProvider), PolyPill.sports);
-    expect(tester.widget<KutePill>(_topic('Sports')).selected, isTrue);
-    expect(tester.widget<KutePill>(_topic('All')).selected, isFalse);
-    // The venue search ran again, scoped to Sports' tag.
-    expect(_Feed.queries.last, (query: 'madrid', tag: 'sports'));
-    expect(events.where((e) => e.$1 == 'search_category_changed').last.$2,
-        {'category': 'sports', 'source': 'topic'});
-    // Nothing typed ever leaves the device.
-    for (final (_, params) in events) {
-      expect('${params ?? {}}', isNot(contains('madrid')));
-    }
+  test('all pages returned by the venue remain available', () {
+    final policy = InvestmentsTestPolicy(kEarnOff, browsePredictions: true);
+    final container = ProviderContainer(overrides: [
+      runtimeCapabilitiesProvider.overrideWithValue(policy),
+      sportsLiveProvider.overrideWith(_Sports.new),
+      polySearchFeedProvider.overrideWith(_Feed.new),
+    ]);
+    addTearDown(container.dispose);
+    container.read(searchQueryProvider.notifier).state = 'many';
+    expect(container.read(globalMarketResultsProvider).requireValue,
+        hasLength(251));
+  });
 
-    // Back to All: everything again.
-    await tester.ensureVisible(_topic('All'));
-    await tester.tap(_topic('All'));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  testWidgets('a filtered first page does not hide the next page',
+      (tester) async {
+    await _open(tester, 'late');
+    final more = find.byKey(const ValueKey('search-show-more'));
+    expect(more, findsOneWidget);
+    await tester.tap(more);
     await _settle(tester);
-    expect(container.read(searchPredictionsTopicProvider), isNull);
-    expect(_Feed.queries.last, (query: 'madrid', tag: null));
-    expect(events.where((e) => e.$1 == 'search_category_changed').last.$2,
-        {'category': 'predictions', 'source': 'topic'});
+    expect(_rowTitles(tester), ['next match']);
+    expect(more, findsNothing);
     await _close(tester);
   });
 

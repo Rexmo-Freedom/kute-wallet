@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -15,6 +17,9 @@ import 'package:kute/providers/auth_provider.dart';
 import 'package:kute/providers/one_balance_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/settings/connector_prompt.dart';
+import 'package:kute/screens/shared/app_bottom_sheet.dart';
+import 'package:kute/screens/shared/kute_dialog.dart';
 import 'package:kute/services/connector/connector_api.dart';
 import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/services/one_balance/one_balance_state.dart';
@@ -28,8 +33,12 @@ import '../../helpers/runtime_policy_fixture.dart';
 void main() {
   final session =
       '${base64Url.encode(utf8.encode('wallet|1|2000000000'))}.fixture';
-  setUp(() => WalletIdentityService.debugBind(pubkey: 'wallet'));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    WalletIdentityService.debugBind(pubkey: 'wallet');
+  });
   tearDown(() => WalletIdentityService.debugBind(pubkey: null));
+  final dollars = StateProvider<double>((_) => 82);
   ProviderContainer setupWallet() {
     dotenv.loadFromString(envString: 'BACKEND=https://backend.test');
     RuntimeCapabilitiesService.debugInstance = runtimePolicyFixture();
@@ -53,8 +62,8 @@ void main() {
           balancePrivacy: 0,
           activeWalletId: 'w',
           wallets: [model.WalletConfig(id: 'w', name: 'Private')]))),
-      oneBalanceProvider.overrideWithValue(const OneBalanceState(
-          dollarsUsd: 82,
+      oneBalanceProvider.overrideWith((ref) => OneBalanceState(
+          dollarsUsd: ref.watch(dollars),
           investedUsd: 18,
           investingKnown: true,
           predictionsKnown: true))
@@ -64,6 +73,95 @@ void main() {
         SessionAuth(method: UnlockMethod.pin, unlockedAt: DateTime.now());
 
     return container;
+  }
+
+  for (final narrow in [false, true]) {
+    testWidgets('one monthly approval, narrow = $narrow', (tester) async {
+      final c = setupWallet();
+      const scope = 'balances:read markets:read bitcoin:read activity:read';
+      final calls = <String>[];
+      final shared = <Map>[];
+      await withFakeNetwork(() async {
+        await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: ThemeData(extensions: [AppColorsExtension.light()]),
+            home: const Scaffold(body: ConnectedAIs(pair: 'ABCDEFGHJKLM')),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(calls, ['inspect']);
+        expect(find.text('Connect ChatGPT?'), findsOneWidget);
+        expect(find.text('Read-only for 30 days'), findsOneWidget);
+        expect(find.text('Automatic updates'), findsNothing);
+        expect(find.textContaining('Bitcoin balance'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        if (narrow) {
+          await tester.tap(find.text('Choose what to share'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(
+              find.widgetWithText(SwitchListTile, 'Recent activity'));
+          await tester
+              .tap(find.widgetWithText(SwitchListTile, 'Recent activity'));
+          await tester.pumpAndSettle();
+        }
+        final button = find.text('Connect for 30 days');
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        // The user approved automatic updates. A price change during review
+        // should publish the current value without another approval prompt.
+        c.read(dollars.notifier).state = 90;
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(calls, ['inspect', 'approve', 'connections']);
+        expect(shared.single['scope'],
+            narrow ? 'balances:read markets:read bitcoin:read' : scope);
+        expect(shared.single['durationSeconds'], 2592000);
+        expect(shared.single['snapshot']['dollars']['totalCents'], 10800);
+        expect((shared.single['snapshot'] as Map).containsKey('activity'),
+            !narrow);
+        expect(c.read(connectorUpdatesProvider), {'g'});
+        expect(find.text('Disconnect'), findsNothing);
+        expect(find.text('ChatGPT'), findsOneWidget);
+        expect(find.textContaining('Live updates'), findsOneWidget);
+        c.read(appLockedProvider.notifier).state = true;
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+          () => MockClient((req) async {
+                final endpoint = req.url.pathSegments.last;
+                calls.add(endpoint);
+                const base = {'id': 'g', 'client': 'ChatGPT'};
+                if (endpoint == 'inspect') {
+                  return http.Response(
+                      jsonEncode({
+                        ...base,
+                        'durationOptions': [900, 86400, 2592000],
+                        'scope': scope
+                      }),
+                      200);
+                }
+                if (endpoint == 'approve') {
+                  shared.add(jsonDecode(req.body) as Map);
+                  return http.Response('', 204);
+                }
+                return http.Response(
+                    jsonEncode({
+                      'connections': [
+                        {
+                          ...base,
+                          'pending': false,
+                          'scope': shared.single['scope'],
+                          'expiresAt': DateTime.now()
+                              .toUtc()
+                              .add(const Duration(days: 30))
+                              .toIso8601String()
+                        }
+                      ]
+                    }),
+                    200);
+              }));
+    });
   }
 
   test('only completed, unexpired grants count, through the last expiry', () {
@@ -87,6 +185,90 @@ void main() {
           },
         ], now),
         later);
+  });
+
+  for (final (size, dark, compact) in const [
+    (Size(390, 844), false, true),
+    (Size(320, 568), true, true),
+    (Size(768, 1024), true, false),
+    (Size(1280, 800), false, false),
+  ]) {
+    testWidgets('Connect your AI uses wallet chrome at ${size.width} px',
+        (tester) async {
+      final container = setupWallet();
+      dotenv.loadFromString(envString: 'BACKEND=');
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final palette =
+          dark ? AppColorsExtension.dark() : AppColorsExtension.light();
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(
+            brightness: dark ? Brightness.dark : Brightness.light,
+            extensions: [palette],
+          ),
+          home: Builder(builder: (context) {
+            ScreenUtil.init(context, designSize: size);
+            return Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => ConnectedAIs.open(context),
+                  child: const Text('Open'),
+                ),
+              ),
+            );
+          }),
+        ),
+      ));
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(ConnectedAIs.showing.value, isTrue);
+      if (compact) {
+        final sheet = tester.widget<AppBottomSheetContainer>(
+            find.byType(AppBottomSheetContainer));
+        expect(sheet.color, palette.background);
+        expect(find.byType(KuteDialogCard), findsNothing);
+      } else {
+        final panel =
+            tester.widget<KuteDialogCard>(find.byType(KuteDialogCard));
+        expect(panel.centred, isTrue);
+        expect(panel.color, palette.background);
+        expect(find.byType(AppBottomSheetContainer), findsNothing);
+      }
+      expect(find.byType(AppBottomSheetCloseButton), findsOneWidget);
+      expect(find.textContaining('Pairing is unavailable'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(AppBottomSheetCloseButton));
+      await tester.pumpAndSettle();
+      expect(ConnectedAIs.showing.value, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('offline setup shows unavailable pairing without a code field',
+      (tester) async {
+    final container = setupWallet();
+    dotenv.loadFromString(envString: 'BACKEND=');
+    expect(
+        await container.read(connectorInviteProvider.future), connectorEnabled);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: ThemeData(extensions: [AppColorsExtension.light()]),
+            home: const Scaffold(body: ConnectedAIs()))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pairing is unavailable'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('Refresh connections'), findsNothing);
+    container.read(appLockedProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pairing is unavailable'), findsNothing);
+    expect(await container.read(connectorInviteProvider.future), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('search invite tracks the server, foreground, expiry and lock',
@@ -159,7 +341,199 @@ void main() {
             }));
   });
 
-  testWidgets('local ChatGPT is separate from remote setup and closes on lock',
+  testWidgets(
+      'connector survives a browser switch and keeps the code field accessible',
+      (tester) async {
+    final c = setupWallet();
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs()))));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byTooltip('Refresh connections'), findsNothing);
+      await tester.tap(find.text('ChatGPT'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy URL and open ChatGPT'));
+      await tester.pumpAndSettle();
+      c.read(appVisibleProvider.notifier).state = false;
+      await tester.pumpAndSettle();
+      c.read(appVisibleProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Add custom MCP server'), findsOneWidget);
+      expect(find.textContaining('Show pairing code'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.text('Help'));
+      await tester.pumpAndSettle();
+      c.read(appVisibleProvider.notifier).state = false;
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      c.read(appVisibleProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'ABCD EFGH JKLM');
+      await tester.tap(find.text('Review access'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Code invalid or expired'), findsOneWidget);
+      await tester.tap(find.byTooltip('Choose assistant'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Code invalid or expired'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((req) async => req.url.path.endsWith('/inspect')
+            ? http.Response('private', 404)
+            : http.Response('{"connections":[]}', 200)));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  for (final blocked in [false, true]) {
+    testWidgets('PIN to Dollars opens exactly one consent, covered=$blocked',
+        (tester) async {
+      final c = setupWallet();
+      c.read(appLockedProvider.notifier).state = true;
+      final calls = <String>[];
+      var pending = true;
+      final key = GlobalKey<NavigatorState>();
+      late final GoRouter router;
+      final prompt = ConnectorPrompt(
+        pending: () => pending,
+        ready: () =>
+            router.routerDelegate.currentConfiguration.uri.path == '/usd' &&
+            c.read(sessionUnlockedProvider) &&
+            c.read(appVisibleProvider) &&
+            !ConnectedAIs.showing.value,
+        open: (context) {
+          pending = false;
+          ConnectedAIs.open(context, pair: 'ABCD2345EFGH');
+        },
+      );
+      router = GoRouter(
+        navigatorKey: key,
+        initialLocation: '/open_pin',
+        observers: [prompt],
+        routes: [
+          for (final path in ['/open_pin', '/usd'])
+            GoRoute(
+              path: path,
+              pageBuilder: (context, state) {
+                ScreenUtil.init(context, designSize: const Size(800, 600));
+                return NoTransitionPage(
+                    key: state.pageKey, child: Scaffold(body: Text(path)));
+              },
+            ),
+        ],
+      );
+      addTearDown(router.dispose);
+      router.routerDelegate.addListener(prompt.schedule);
+      await withFakeNetwork(() async {
+        await tester.pumpWidget(UncontrolledProviderScope(
+            container: c,
+            child: MaterialApp.router(
+                theme: ThemeData(extensions: [AppColorsExtension.light()]),
+                routerConfig: router)));
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+        if (blocked) c.read(appVisibleProvider.notifier).state = false;
+        c.read(appLockedProvider.notifier).state = false;
+        prompt.schedule();
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+        router.go('/usd');
+        await tester.pumpAndSettle();
+        if (blocked) {
+          expect(calls, isEmpty);
+          showDialog<void>(
+            context: key.currentContext!,
+            builder: (_) => const AlertDialog(title: Text('Startup dialog')),
+          );
+          c.read(appVisibleProvider.notifier).state = true;
+          prompt.schedule();
+          await tester.pumpAndSettle();
+          expect(find.text('Startup dialog'), findsOneWidget);
+          expect(calls, isEmpty);
+          expect(pending, isTrue);
+          // No router location change or second unlock to trigger another try.
+          key.currentState!.pop();
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Connect ChatGPT?'), findsOneWidget);
+        expect(calls, ['inspect']);
+        expect(pending, isFalse);
+        key.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('/usd'), findsOneWidget);
+        expect(find.byType(ConnectedAIs), findsNothing);
+        expect(calls, ['inspect']);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+          () => MockClient((req) async {
+                calls.add(req.url.pathSegments.last);
+                expect(jsonDecode(req.body), {'pair': 'ABCD2345EFGH'});
+                return http.Response(
+                    '{"client":"ChatGPT","scope":"balances:read","id":"abc"}',
+                    200);
+              }));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  testWidgets(
+      'a new wallet tab inspects the incoming pair and waits for approval',
+      (tester) async {
+    const pair = 'ABCD2345EFGH';
+    final c = setupWallet();
+    final calls = <String>[];
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs(pair: pair)))));
+      await tester.pumpAndSettle();
+      expect(calls, ['inspect']);
+      expect(find.text('Connect ChatGPT?'), findsOneWidget);
+      expect(find.text('Share Dollars'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining(pair), findsNothing);
+      c.read(appLockedProvider.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Connect ChatGPT?'), findsNothing);
+      expect(find.text('Share Dollars'), findsNothing);
+      expect(calls, ['inspect']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((req) async {
+              calls.add(req.url.pathSegments.last);
+              expect(jsonDecode(req.body), {'pair': pair});
+              return http.Response(
+                  '{"client":"ChatGPT","scope":"balances:read","id":"abc"}',
+                  200);
+            }));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('a malformed incoming pair never reaches inspection',
+      (tester) async {
+    final c = setupWallet();
+    final calls = <String>[];
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: const Scaffold(body: ConnectedAIs(pair: 'invalid')))));
+      await tester.pumpAndSettle();
+      expect(calls, ['connections']);
+      expect(find.text('Share Dollars'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((req) async {
+              calls.add(req.url.pathSegments.last);
+              return http.Response('{"connections":[]}', 200);
+            }));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('a code from another assistant cannot open the selected review',
       (tester) async {
     final c = setupWallet();
     final calls = <String>[];
@@ -170,8 +544,54 @@ void main() {
               theme: ThemeData(extensions: [AppColorsExtension.light()]),
               home: const Scaffold(body: ConnectedAIs()))));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('ChatGPT'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy URL and open ChatGPT'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Help'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'ABCD EFGH JKLM');
+      await tester.tap(find.text('Review access'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('different assistant'), findsOneWidget);
+      expect(find.text('Connect Claude?'), findsNothing);
+      expect(calls, ['connections', 'inspect']);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+        () => MockClient((req) async {
+              final action = req.url.pathSegments.last;
+              calls.add(action);
+              return action == 'inspect'
+                  ? http.Response(
+                      '{"client":"Claude","scope":"balances:read","id":"abc"}',
+                      200)
+                  : http.Response('{"connections":[]}', 200);
+            }));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('local ChatGPT is separate from remote setup and closes on lock',
+      (tester) async {
+    final c = setupWallet();
+    final calls = <String>[];
+    await withFakeNetwork(() async {
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+              theme: ThemeData(extensions: [AppColorsExtension.light()]),
+              home: Builder(builder: (context) {
+                ScreenUtil.init(context,
+                    designSize: MediaQuery.sizeOf(context));
+                return Scaffold(
+                  body: TextButton(
+                    onPressed: () => ConnectedAIs.open(context),
+                    child: const Text('Open connections'),
+                  ),
+                );
+              }))));
+      await tester.tap(find.text('Open connections'));
+      await tester.pumpAndSettle();
       final local = find.text('Ask ChatGPT inside Kute');
-      expect(find.text('Connect with ChatGPT'), findsOneWidget);
+      expect(find.text('ChatGPT'), findsOneWidget);
       if (const bool.fromEnvironment('KUTE_CHATGPT_PLAN')) {
         expect(local, findsOneWidget);
         await tester.tap(local);
@@ -182,10 +602,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Continue with ChatGPT'), findsNothing);
         expect(find.text('Return to your unlocked wallet.'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
       } else {
         expect(local, findsNothing);
       }
       expect(calls, ['connections']);
+      await tester.tap(find.byType(AppBottomSheetCloseButton));
+      await tester.pumpAndSettle();
+      expect(ConnectedAIs.showing.value, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
     },
         () => MockClient((request) async {
@@ -202,10 +627,13 @@ void main() {
       final router = GoRouter(routes: [
         GoRoute(
             path: '/',
-            builder: (ctx, _) => Scaffold(
-                body: TextButton(
-                    onPressed: () => ConnectedAIs.open(ctx),
-                    child: const Text('Inbox')))),
+            builder: (ctx, _) {
+              ScreenUtil.init(ctx, designSize: MediaQuery.sizeOf(ctx));
+              return Scaffold(
+                  body: TextButton(
+                      onPressed: () => ConnectedAIs.open(ctx),
+                      child: const Text('Inbox')));
+            }),
         GoRoute(
             path: '/usd',
             builder: (_, state) => Scaffold(body: Text('Wallet ${state.uri}'))),
@@ -302,16 +730,14 @@ void main() {
               theme: ThemeData(extensions: [AppColorsExtension.light()]),
               home: const Scaffold(body: ConnectedAIs()))));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Open Kute on the web'), findsOneWidget);
+      expect(find.textContaining('On a computer'), findsOneWidget);
       expect(find.textContaining('Connect with '), findsNothing);
       expect(find.byTooltip('Copy connector URL'), findsNothing);
       await tester.enterText(find.byType(TextField), 'ABCD EFGH JKLM');
-      await tester.tap(find.text('Connect by URL'));
+      await tester.tap(find.text('Where’s my code?'));
       await tester.pumpAndSettle();
       expect(find.textContaining('choose OAuth'), findsOneWidget);
-      expect(find.textContaining('within 5 minutes'), findsOneWidget);
-      expect(find.textContaining('15 minutes'), findsOneWidget);
-      expect(find.textContaining('Disconnect'), findsOneWidget);
+      expect(find.textContaining('Keep the code out of chat'), findsOneWidget);
       await tester.tap(find.byTooltip('Copy connector URL'));
       await tester.pumpAndSettle();
       expect(copied, ['https://backend.test/mcp']);
@@ -319,7 +745,7 @@ void main() {
       expect(calls, ['connections']);
       container.read(appLockedProvider.notifier).state = true;
       await tester.pumpAndSettle();
-      expect(find.text('Connect by URL'), findsNothing);
+      expect(find.text('Where’s my code?'), findsNothing);
       expect(find.byTooltip('Copy connector URL'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -359,7 +785,7 @@ void main() {
       await tester.tap(find.text('Review access'));
       await tester.pumpAndSettle();
       expect(calls, ['connections', 'inspect']);
-      expect(find.text('Connect by URL'), findsNothing);
+      expect(find.text('Where’s my code?'), findsNothing);
       expect(find.text('Connect Example?'), findsOneWidget);
       expect(find.text(r'$82.00'), findsOneWidget);
       expect(find.text(r'$18.00'), findsOneWidget);
@@ -371,7 +797,7 @@ void main() {
       await tester.tap(find.text('Share and allow demo'));
       await tester.pumpAndSettle();
       expect(connected, isTrue);
-      expect(find.text('Connect by URL'), findsNothing);
+      expect(find.text('Where’s my code?'), findsNothing);
       expect(find.text('Connect another assistant'), findsOneWidget);
       expect(find.text('Review access'), findsNothing);
       expect(find.byType(TextField), findsNothing);
@@ -379,6 +805,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Review access'), findsOneWidget);
       await tester.tap(find.text('Connect another assistant'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disconnect'), findsNothing);
+      await tester.tap(find.text('Example'));
       await tester.pumpAndSettle();
       expect(find.text('Disconnect'), findsOneWidget);
       expect(find.textContaining('Last shared'), findsNothing);
@@ -394,13 +823,21 @@ void main() {
       expect(find.textContaining('Last shared'), findsNothing);
       container.read(appLockedProvider.notifier).state = false;
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Dismiss demo'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dismiss demo'));
       await tester.pumpAndSettle();
       expect(find.text('0.5 DEMO_MARKET'), findsNothing);
+      if (find.text('Disconnect').evaluate().isEmpty) {
+        await tester.tap(find.text('Example'));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.text('Disconnect'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Disconnect'));
       await tester.pumpAndSettle();
       expect(connected, isFalse);
-      expect(find.text('Connect by URL'), findsOneWidget);
+      expect(find.text('Where’s my code?'), findsOneWidget);
       expect(calls, [
         'connections',
         'inspect',

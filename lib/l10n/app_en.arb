@@ -7505,7 +7505,7 @@
   "@searchOrManageAi": {
     "description": "The floating bar's default label (over the tabs, pushed pages, the Portfolio, a send review), the tooltip and screen-reader label of the dock's square search button, and the placeholder of the search sheet's field. One line on a 375 pt phone."
   },
-  "connectOwnAiTitle": "Connect your own AI",
+  "connectOwnAiTitle": "Connect your AI",
   "@connectOwnAiTitle": {
     "description": "Title of the search shortcut to connect an assistant before any active grant."
   },

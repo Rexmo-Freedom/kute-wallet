@@ -20,7 +20,7 @@
 // non-alphanumerics stripped) before matching, a curated ALIAS map resolves
 // short forms / natural names ("snp"→S&P/SPY, "tesla"→TSLA, "gold"→GLD), and
 // a subsequence pass tolerates minor typos. Ranked exact-symbol → alias →
-// prefix → substring → subsequence → 24h notional volume desc, capped at 8.
+// prefix → substring → subsequence → 24h notional volume desc.
 //
 // ONE RESULT PER UNDERLYING (founder, 7 November 2026, "nv" listing Nvidia
 // twice and its two tokens: "why on search there are many things the
@@ -153,9 +153,6 @@ class HlMarketSearchResult {
       );
 }
 
-/// Cap on how many hits either leg returns.
-const int _kHlSearchCap = 8;
-
 /// Debounced, remote-first Hyperliquid market search. Empty query → empty
 /// list (no request). Mirrors `polymarketSearchProvider`'s debounce +
 /// autoDispose.family shape.
@@ -211,7 +208,7 @@ Future<List<HlMarketSearchResult>> _fallbackResults(
 /// The Investing search over [all] (the whole browse universe, whatever
 /// the policy refuses: founder, 12 November 2026): FUZZY, alias-aware, ranked exact → alias → prefix →
 /// substring → subsequence → volume desc, ONE RESULT PER UNDERLYING (see
-/// the file header), at most [_kHlSearchCap]. Yields every 64 markets and
+/// the file header). The UI pages these hits. Yields every 64 markets and
 /// stops, empty, once [isDisposed] says the query was superseded.
 Future<List<HlMarketSearchResult>> hlSearchMarkets(
     List<HlMarket> all, String q,
@@ -295,7 +292,7 @@ Future<List<HlMarketSearchResult>> hlSearchMarkets(
     });
 
   return [
-    for (final e in ranked.take(_kHlSearchCap))
+    for (final e in ranked)
       if (groups[e.key] case final g?)
         HlMarketSearchResult.of(
           e.value.$1,
@@ -321,7 +318,7 @@ final Expando<Map<String, HlListingGroup>> _hlSearchGroups =
 /// names alike so punctuation / short forms line up (mirrors the backend's
 /// normalizeToken).
 String _normalizeToken(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    s.toLowerCase().replaceAll('á', 'a').replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// Resolve the curated alias map for a query into the SET of NORMALIZED
 /// target symbols it should surface. Checks the whole normalized query
@@ -396,6 +393,8 @@ const Map<String, List<String>> _kHlSearchAliases = {
   // Commodities.
   'gold': ['GLD', 'XAUT0', 'PAXG'],
   'silver': ['SLV'],
+  'naturalgas': ['NATGAS'],
+  'gasnatural': ['NATGAS'],
   // Crypto majors (natural names → tickers).
   'bitcoin': ['BTC'],
   'ether': ['ETH'],
@@ -444,6 +443,7 @@ const Map<String, String> _kHlSymbolNames = {
   'WIF': 'dogwifhat',
   'BONK': 'Bonk',
   // Tokenized equities / commodity proxies (kHlStockSymbols).
+  'NATGAS': 'Natural gas',
   'AAPL': 'Apple',
   'AMD': 'AMD',
   'AMZN': 'Amazon',

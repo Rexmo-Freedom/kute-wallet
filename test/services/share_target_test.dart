@@ -46,6 +46,15 @@ void main() {
       expect(p.referral, isNull);
     });
 
+    test('the assistant market link carries only the exact contract', () {
+      final link = Uri.parse('http://localhost:5173/#/s/i/xyz%3ANATGAS');
+      final p = ShareTarget.parseLocation(Uri.parse(link.fragment))!;
+      expect(p.target.investing, isTrue);
+      expect(p.target.slug, 'xyz:NATGAS');
+      expect(p.target.outcome, isNull);
+      expect(p.referral, isNull);
+    });
+
     test('refuses wrong venues, shapes and extra segments', () {
       for (final bad in [
         '/s/x/slug',

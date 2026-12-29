@@ -8829,12 +8829,7 @@ class _SwapConfirmationPageState extends State<_SwapConfirmationPage> {
                             Container(
                               padding: EdgeInsets.symmetric(
                                   horizontal: 16.w, vertical: 4.h),
-                              decoration: BoxDecoration(
-                                color: c.surface,
-                                borderRadius: BorderRadius.circular(16.r),
-                                border: Border.all(
-                                    color: c.borderSubtle, width: 0.5),
-                              ),
+                              decoration: AppDecorations.card(context),
                               child: Column(
                                 children: [
                                   _detailRow(c,
@@ -8859,12 +8854,7 @@ class _SwapConfirmationPageState extends State<_SwapConfirmationPage> {
                                 width: double.infinity,
                                 padding:
                                     EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
-                                decoration: BoxDecoration(
-                                  color: c.surface,
-                                  borderRadius: BorderRadius.circular(16.r),
-                                  border: Border.all(
-                                      color: c.borderSubtle, width: 0.5),
-                                ),
+                                decoration: AppDecorations.card(context),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [

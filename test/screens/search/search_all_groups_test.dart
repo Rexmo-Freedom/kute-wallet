@@ -1,10 +1,7 @@
 // What All searches: transactions, Predictions and Investing at once, and
 // nothing else. No balances, no Send/Receive shortcuts, no Settings rows,
 // even for a query like "bitcoin" that used to surface all three. The
-// groups always read Predictions, Investing, Transactions, and the scope
-// menu (the "All ⌄" chip on the composer line) reads All, Predictions,
-// Investing, Transactions; each group shows three with a "See all" that
-// switches to its scope; a scope narrows to one group.
+// groups always read Predictions, Investing, Transactions, without filtering.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,8 +24,6 @@ import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/trade_notifications_provider.dart';
 import 'package:kute/providers/unified_search_provider.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
-import 'package:kute/screens/shared/app_bottom_sheet.dart'
-    show AppBottomSheetListTile;
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
 import 'package:kute/services/tracking_service.dart';
@@ -190,38 +185,7 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 6));
 }
 
-/// The scope chip at the end of the composer line, its label, and the
-/// scope menu it opens (one AppBottomSheetListTile per scope).
 final Finder _scopeChip = find.byKey(const ValueKey('search-scope-chip'));
-
-String _chipLabel(WidgetTester tester) => tester
-    .widget<Text>(find.descendant(of: _scopeChip, matching: find.byType(Text)))
-    .data!;
-
-Future<void> _openScopeMenu(WidgetTester tester) async {
-  await tester.tap(_scopeChip);
-  for (var i = 0; i < 24; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-}
-
-List<String> _menuLabels(WidgetTester tester) => [
-      for (final t in tester
-          .widgetList<AppBottomSheetListTile>(find.byType(AppBottomSheetListTile)))
-        t.title,
-    ];
-
-/// Opens the scope menu and picks [label]; the menu closes on its own.
-Future<void> _pickScope(WidgetTester tester, String label) async {
-  if (_menuLabels(tester).isEmpty) await _openScopeMenu(tester);
-  await tester.tap(find.descendant(
-      of: find.byType(AppBottomSheetListTile), matching: find.text(label)));
-  await tester.pump();
-  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  for (var i = 0; i < 24; i++) {
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-}
 
 /// The group headers on screen, top to bottom.
 List<String> _headers(WidgetTester tester) {
@@ -256,13 +220,7 @@ void main() {
       (tester) async {
     await _open(tester, 'bitcoin');
     expect(_headers(tester), ['predictions', 'investing', 'transactions']);
-    // The scope menu reads in the same order as the groups; the chip on
-    // the composer line wears the selected scope.
-    expect(_chipLabel(tester), 'All');
-    await _openScopeMenu(tester);
-    expect(_menuLabels(tester),
-        ['All', 'Predictions', 'Investing', 'Transactions']);
-    await _pickScope(tester, 'All');
+    expect(_scopeChip, findsNothing);
     for (final gone in [
       'Balances',
       'Spending balance',
@@ -273,9 +231,8 @@ void main() {
     ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    // Every group is capped at three with its own "See all".
-    expect(find.text('See all'), findsNWidgets(3));
-    expect(_txRows(tester), 3);
+    expect(find.text('See all'), findsNothing);
+    expect(_txRows(tester), 6);
     // One wallet: its tag would only repeat on every row.
     expect(find.text('Spending'), findsNothing);
     await _close(tester);
@@ -310,50 +267,15 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('the Predictions group\'s See all switches to Predictions',
+  testWidgets('all five markets and six receipts are shown together',
       (tester) async {
     final container = await _open(tester, 'bitcoin');
-    await tester.tap(find.text('See all').first);
-    await _settle(tester);
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.predictions);
-    // The same event as a pill tap, told apart by its source.
-    expect(
-        events.where((e) => e.$1 == 'search_category_changed').single.$2,
-        {'category': 'predictions', 'source': 'see_all'});
-    expect(_headers(tester), isEmpty);
-    expect(_txRows(tester), 0);
-    // All five markets, whole.
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
+    expect(events.where((e) => e.$1 == 'search_category_changed'), isEmpty);
     for (final t in ['A', 'B', 'C', 'D', 'E']) {
       expect(find.text('Bitcoin above $t?'), findsOneWidget, reason: t);
     }
-    await _close(tester);
-  });
-
-  testWidgets('See all and the scope menu narrow to one group, unlabelled',
-      (tester) async {
-    final container = await _open(tester, 'bitcoin');
-    // The Transactions group's See all (the last one on screen).
-    await tester.ensureVisible(find.text('See all').last);
-    await _settle(tester);
-    await tester.tap(find.text('See all').last);
-    await _settle(tester);
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.transactions);
-    expect(_headers(tester), isEmpty);
-    expect(find.text('See all'), findsNothing);
     expect(_txRows(tester), 6);
-
-    // Back to All, then Predictions, both through the scope menu.
-    await _pickScope(tester, 'All');
-    expect(_headers(tester), hasLength(3));
-    expect(_chipLabel(tester), 'All');
-    await _pickScope(tester, 'Predictions');
-    expect(_chipLabel(tester), 'Predictions');
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.predictions);
-    expect(_headers(tester), isEmpty);
-    expect(_txRows(tester), 0);
     await _close(tester);
   });
 }
