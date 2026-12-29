@@ -11109,11 +11109,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchOrManageAi => 'Search or Manage with AI';
 
   @override
-  String get connectOwnAiTitle => 'Connect your own AI';
+  String get connectOwnAiTitle => 'Connect your AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Let Claude, ChatGPT or Grok manage your wallet';
+  String get connectOwnAiSubtitle => 'Choose what to share with your assistant';
 
   @override
   String get financialHubAndSettings => 'Financial hub and settings';

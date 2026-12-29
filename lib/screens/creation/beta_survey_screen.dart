@@ -4,7 +4,6 @@ import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
@@ -102,11 +101,7 @@ class _BetaSurveyScreenState extends ConsumerState<BetaSurveyScreen> {
                   child: SalSprite(
                     clip: 'idle',
                     size: 48.sp,
-                    fallback: SvgPicture.asset(
-                      kuteDogAsset(context),
-                      width: 48.sp,
-                      height: 48.sp,
-                    ),
+                    fallback: SalStill.face(size: 48.sp),
                   ),
                 ),
                 SizedBox(height: 24.h),

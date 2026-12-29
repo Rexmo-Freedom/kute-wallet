@@ -1,0 +1,13 @@
+{
+  "name": "kute-web-push",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@firebase/app": "0.16.8",
+    "@firebase/messaging": "0.13.4",
+    "esbuild": "0.28.2"
+  }
+}

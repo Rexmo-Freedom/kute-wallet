@@ -11212,8 +11212,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get connectOwnAiTitle => 'Conectează-ți propriul AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Lasă Claude, ChatGPT sau Grok să-ți gestioneze portofelul';
+  String get connectOwnAiSubtitle => 'Alege ce să partajezi cu asistentul tău';
 
   @override
   String get financialHubAndSettings => 'Centru financiar și setări';

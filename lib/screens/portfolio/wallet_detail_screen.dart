@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:kute/screens/shared/kute_blur.dart';
 import 'package:kute/screens/shared/wallet_icon.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -38,7 +37,6 @@ import 'package:kute/providers/wallet_scoped_bitcoin_config_provider.dart'
     show pickSpendingWallet;
 import 'package:kute/providers/wallet_scope_provider.dart';
 import 'package:kute/screens/home/components/kute_dock_host.dart';
-import 'package:kute/screens/home/home_wallet_switcher.dart';
 import 'package:kute/providers/wallet_backup_provider.dart';
 import 'package:kute/screens/ledger/ledger_account_action_bar.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
@@ -175,7 +173,6 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final settings = ref.watch(settingsProvider);
-    final pendingLabels = ref.watch(passkeyPendingLabelsProvider);
     final wallet = settings.wallets.cast<WalletConfig?>().firstWhere(
           (w) => w?.id == widget.walletId,
           orElse: () => null,
@@ -236,7 +233,7 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
     // body (shell_wallet_screen.dart, centred like the Bitcoin home: the
     // balance and its actions at phone width, the charts and the activity
     // side by side under them), the back button and the name on the
-    // page's left gutter, the dock and the backup card at phone width.
+    // page's left gutter and the dock at phone width.
     final wide = kuteIsExpanded(context);
     final side = kuteWidePadding(context);
     Widget phone(Widget child) => wide
@@ -321,11 +318,6 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
                       ],
                     ),
                   ),
-                  if (needsWalletBackup(wallet, pendingLabels: pendingLabels))
-                    phone(Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-                      child: SecurityActionCard(walletId: wallet.id),
-                    )),
                   Expanded(
                     child: isLedgerAccount
                         ? LedgerAccountBody(
@@ -742,12 +734,10 @@ class _WalletLogo extends StatelessWidget {
       width: 30.sp,
       height: 30.sp,
       child: svg != null
-          ? SvgPicture.asset(
-              svg,
-              fit: BoxFit.contain,
-              colorFilter: mono
-                  ? ColorFilter.mode(c.textPrimary, BlendMode.srcIn)
-                  : null,
+          ? BrandMark(
+              asset: svg,
+              size: 30.sp,
+              tint: mono ? c.textPrimary : null,
             )
           : Icon(visual.icon, color: visual.color, size: 26.sp),
     );

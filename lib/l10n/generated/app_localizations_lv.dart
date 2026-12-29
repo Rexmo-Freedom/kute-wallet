@@ -11126,8 +11126,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get connectOwnAiTitle => 'Pievieno savu MI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Ļauj Claude, ChatGPT vai Grok pārvaldīt tavu maciņu';
+  String get connectOwnAiSubtitle => 'Izvēlies, ko kopīgot ar savu asistentu';
 
   @override
   String get financialHubAndSettings => 'Finanšu centrs un iestatījumi';

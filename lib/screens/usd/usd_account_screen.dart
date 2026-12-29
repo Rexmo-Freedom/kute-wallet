@@ -1843,31 +1843,17 @@ class UsdAccountActionBar extends ConsumerWidget {
       from: MoneyMovementAccount.bitcoin,
       entrySource: kUsdHomeSwapSource));
 
-  /// What the square searches for [tab]: a venue's own markets, results
-  /// first and under the venue's own source, or, from Positions, everything
-  /// (All: Predictions, Investing, then Transactions) under the Investments
-  /// source. Positions used to open this account's activity alone, which
-  /// read as past transactions rather than search (founder, 2026-10-27).
+  /// Keep the entry point for analytics only. Every tab searches the wallet.
   static ({SearchCategory category, String source}) searchTarget(
           InvestmentsTab tab) =>
-      switch (tab) {
-        InvestmentsTab.activity => (
-            category: SearchCategory.all,
-            source: kUsdSurfaceSource
-          ),
-        InvestmentsTab.investing => (
-            category: SearchCategory.perpetuals,
-            source: 'trading'
-          ),
-        InvestmentsTab.predictions => (
-            category: SearchCategory.predictions,
-            source: 'predictions'
-          ),
-        InvestmentsTab.positions => (
-            category: SearchCategory.all,
-            source: kUsdSurfaceSource
-          ),
-      };
+      (
+        category: SearchCategory.all,
+        source: switch (tab) {
+          InvestmentsTab.investing => 'trading',
+          InvestmentsTab.predictions => 'predictions',
+          InvestmentsTab.activity || InvestmentsTab.positions => kUsdSurfaceSource,
+        },
+      );
 
   static void search(BuildContext context, WidgetRef ref) {
     final tab = ref.read(investmentsTabProvider);
@@ -1876,11 +1862,6 @@ class UsdAccountActionBar extends ConsumerWidget {
       context,
       initialCategory: target.category,
       searchFirst: true,
-      searchHint: switch (tab) {
-        InvestmentsTab.predictions => context.l10n.searchPredictionsHint,
-        InvestmentsTab.investing => context.l10n.searchInvestmentsHint,
-        InvestmentsTab.activity || InvestmentsTab.positions => null,
-      },
       source: target.source,
     );
   }
@@ -1908,8 +1889,7 @@ class UsdAccountActionBar extends ConsumerWidget {
 
   /// The bar over [tab] (see the file header): on Overview the primary
   /// "See full portfolio and activity", pushing the Portfolio screen; on a
-  /// venue pill the search pill scoped to that venue ("Search predictions
-  /// or Manage with AI").
+  /// venue pill the same wallet-wide search.
   ///
   /// With nothing open on the Overview ([overviewEmpty]) the primary is
   /// "Start investing" instead, landing on the Investing pill and sending
@@ -1952,19 +1932,8 @@ class UsdAccountActionBar extends ConsumerWidget {
       );
     }
     return KuteBarContext(
-      label: switch (tab) {
-        InvestmentsTab.predictions => l10n.searchPredictionsOrManageAi,
-        InvestmentsTab.investing => l10n.searchInvestmentsOrManageAi,
-        InvestmentsTab.activity ||
-        InvestmentsTab.positions =>
-          l10n.searchOrManageAi,
-      },
+      label: l10n.searchOrManageAi,
       category: target.category,
-      searchHint: switch (tab) {
-        InvestmentsTab.predictions => l10n.searchPredictionsHint,
-        InvestmentsTab.investing => l10n.searchInvestmentsHint,
-        InvestmentsTab.activity || InvestmentsTab.positions => null,
-      },
       source: target.source,
     );
   }

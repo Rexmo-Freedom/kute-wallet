@@ -2406,20 +2406,7 @@ class _MoreCryptoMarketsCard extends StatelessWidget {
     return Container(
       key: const ValueKey('crypto-more-rounds'),
       padding: EdgeInsets.fromLTRB(14.w, 4.h, 14.w, 4.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+      decoration: PremiumGroupContainer.decorationOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2859,11 +2846,7 @@ class _FiveMinTile extends ConsumerWidget {
           : Container(
               height: wide ? 92.h : null,
               padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(18.r),
-                border: Border.all(color: c.borderSubtle, width: 0.5),
-              ),
+              decoration: PremiumGroupContainer.decorationOf(context),
               child: body,
             );
       return KuteSkeleton(
@@ -2899,20 +2882,7 @@ class _FiveMinTile extends ConsumerWidget {
       child: Container(
         height: wide ? 92.h : null,
         padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(18.r),
-          border: Border.all(color: c.borderSubtle, width: 0.5),
-          boxShadow: context.isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
+        decoration: PremiumGroupContainer.decorationOf(context),
         child: body,
       ),
     );
@@ -3169,20 +3139,7 @@ class HeroEventCardState extends ConsumerState<HeroEventCard> {
         widget.onTap();
       },
       child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: c.borderSubtle, width: 0.5),
-          boxShadow: context.isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
+        decoration: PremiumGroupContainer.decorationOf(context),
         child: Padding(
           padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
           child: Column(

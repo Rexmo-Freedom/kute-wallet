@@ -11194,8 +11194,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get connectOwnAiTitle => 'Połącz własne AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Pozwól Claude, ChatGPT lub Grokowi zarządzać twoim portfelem';
+  String get connectOwnAiSubtitle => 'Wybierz, co udostępnić asystentowi';
 
   @override
   String get financialHubAndSettings => 'Centrum finansowe i ustawienia';

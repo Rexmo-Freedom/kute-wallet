@@ -24,6 +24,7 @@ import 'package:kute/providers/polymarket_sports_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/trade_notifications_provider.dart';
 import 'package:kute/providers/unified_search_provider.dart';
+import 'package:kute/screens/search/components/search_rows.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
@@ -182,6 +183,18 @@ Future<void> _close(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('natural gas finds the contract and never aliases the GAS token',
+      () async {
+    final catalog = [
+      _perp('xyz', 'NATGAS', volume: 240, category: 'commodities'),
+      _spot('GAS', '@100', volume: 10000),
+    ];
+    for (final query in ['Natural gas', 'NATGAS', 'gás natural', 'gas natural']) {
+      final hits = await hlSearchMarkets(catalog, query);
+      expect(_wires(hits), ['xyz:NATGAS']);
+      expect(hits.single.name, 'Natural gas');
+    }
+  });
   // The query guard reads its word list once, for real.
   setUpAll(() async => expect(await AdvisorInputGuard.isSafe('nvdax'), isTrue));
   setUp(() {
@@ -261,6 +274,34 @@ void main() {
       TrackingService.debugTrackObserver = (e, p) => events.add((e, p));
     });
     tearDown(() => TrackingService.debugTrackObserver = null);
+
+    testWidgets('Investing pages expose matches beyond both old cutoffs',
+        (tester) async {
+      final results = await hlSearchMarkets([
+        for (var i = 1; i <= 14; i++)
+          _perp('xyz', 'TEST$i', volume: 1000.0 + i),
+      ], 'test');
+      expect(results, hasLength(14));
+      await _open(tester, 'test', results);
+      final more = find.byKey(const ValueKey('search-show-more-investing'));
+      expect(find.byType(SearchInvestingRow), findsNWidgets(6));
+      for (final total in [12, 14]) {
+        await tester.ensureVisible(more);
+        await _settle(tester);
+        await tester.tap(more);
+        await _settle(tester);
+        expect(find.byType(SearchInvestingRow), findsNWidgets(total));
+        expect(find.byKey(const ValueKey('header-investing')), findsOneWidget);
+      }
+      expect(more, findsNothing);
+      await tester.enterText(find.byType(TextField), 'tes');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await _settle(tester);
+      expect(find.byType(SearchInvestingRow), findsNWidgets(6));
+      expect(more, findsOneWidget);
+      await _close(tester);
+    });
 
     testWidgets(
         'one Nvidia row and "3 more ways to trade NVDA"; tapped, the '

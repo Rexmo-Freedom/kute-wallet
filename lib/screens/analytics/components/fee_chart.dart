@@ -10,6 +10,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/screens/shared/wallet_icon.dart' show BrandMark;
 import 'package:intl/intl.dart';
 
@@ -56,7 +57,7 @@ const Map<FeeKind, IconData> _kKindIcons = {
 const Map<FeeKind, String> _kKindSvgAsset = {
   FeeKind.btcOnchain: 'lib/assets/bitcoin-icon.svg',
   FeeKind.polymarketTaker: 'lib/assets/polymarket-logo.svg',
-  FeeKind.kuteAffiliate: 'lib/assets/kute_dog.svg',
+  FeeKind.kuteAffiliate: kuteDogLightAsset,
   // Provider brand SVGs — Uniswap and WalletConnect are pulled from
   // their official GitHub brand-asset repos, Orchestra is stylised
   // in-house. The retired providers' marks stay for fee history

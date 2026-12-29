@@ -1,18 +1,14 @@
-import 'dart:convert';
 import 'package:kute/notifications/push_permission.dart';
+import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/services/tracking_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:kute/services/secure_storage.dart';
-import 'package:kute/services/http/shared_http_client.dart';
 import 'package:kute/platform/platform_caps.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-
+import 'package:flutter/foundation.dart' show kIsWeb, ValueNotifier;
 
 class FirebaseService {
-  static final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  static const _storage = secureStorage;
+  static final FirebaseMessaging _firebaseMessaging =
+      FirebaseMessaging.instance;
 
   /// Push can be used here: the platform has `firebase_messaging`, and on
   /// web a Firebase app exists (web boots without one until web options
@@ -23,7 +19,6 @@ class FirebaseService {
 
   static Future<void> initialize() async {
     if (!pushAvailable) return;
-    await getAndRefreshFCMToken();
     _attachMessageListeners();
   }
 
@@ -34,16 +29,49 @@ class FirebaseService {
   /// PII (recipient names, addresses).
   static bool _listenersAttached = false;
 
+  // Untrusted push data is a wake-up signal only. Fetch details after unlock.
+  static final reviewSignal = ValueNotifier<bool>(false);
+  static final inboxWake = ValueNotifier<int>(0);
+  static bool get inboxPushAvailable => kIsWeb ? webInboxPushAvailable : pushAvailable;
+
+  static void _review(RemoteMessage message) {
+    if (message.data['type'] == 'mcp_demo_review' ||
+        message.data['type'] == 'mcp_wallet_view') {
+      reviewSignal.value = true;
+    }
+  }
+
+  // A token goes to the current, short-lived grant only after an explicit
+  // user action in Connected AIs. Never cache a wallet bearer here.
+  static Future<String?> reviewDeviceToken() async {
+    if (kIsWeb) return webInboxToken();
+    if (!pushAvailable) return null;
+    try {
+      final status =
+          await PushPermission.request(surface: PushPermission.settingsSurface);
+      if (!status.isEnabled) return null;
+      return await _firebaseMessaging
+          .getToken()
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return null;
+    }
+  }
+
   static void _attachMessageListeners() {
     // Attach once per process: a second attach would double every
     // received/opened event (and re-read the same initial message).
     if (_listenersAttached) return;
     _listenersAttached = true;
     FirebaseMessaging.onMessage.listen((message) {
+      if (message.data['type'] == 'mcp_demo_review' || message.data['type'] == 'mcp_wallet_view') {
+        inboxWake.value++;
+      }
       TrackingService.pushNotificationReceived(
           notificationType: _notificationType(message));
     });
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _review(message);
       TrackingService.pushNotificationOpened(
           notificationType: _notificationType(message));
     });
@@ -51,6 +79,7 @@ class FirebaseService {
     // onMessageOpenedApp only fires for warm/cold app-to-foreground.
     FirebaseMessaging.instance.getInitialMessage().then((message) {
       if (message == null) return;
+      _review(message);
       TrackingService.pushNotificationOpened(
           notificationType: _notificationType(message));
     }).catchError((_) {});
@@ -84,66 +113,6 @@ class FirebaseService {
     await PushPermission.request(surface: surface);
   }
 
-  static Future<void> storeTokenOnbackend() async {
-    try {
-      String? jwt = await _storage.read(key: 'backendJwt');
-      if (jwt == null || jwt.isEmpty) return;
-
-      String? token = await _firebaseMessaging.getToken();
-
-      if (token != null && token.isNotEmpty) {
-        await sendTokenToBackend(jwt, token);
-        await storeFCMToken(token);
-      }
-    } catch (_) {
-      // intentionally empty
-    }
-  }
-
-  static Future<void> getAndRefreshFCMToken() async {
-    try {
-      String? jwt = await _storage.read(key: 'backendJwt');
-      if (jwt == null || jwt.isEmpty) return;
-
-      _firebaseMessaging.onTokenRefresh.listen((newToken) async {
-        if (jwt.isNotEmpty) {
-          await sendTokenToBackend(jwt, newToken);
-          await storeFCMToken(newToken);
-        }
-      });
-    } catch (_) {
-      // intentionally empty
-    }
-  }
-
-  static Future<void> storeFCMToken(String token) async {
-    await _storage.write(key: 'fcmToken', value: token);
-  }
-
-  static Future<void> sendTokenToBackend(String jwt, String token) async {
-    try {
-      // Storing the token is idempotent, so the background-read policy
-      // (retries with backoff) is safe; it also bounds a call that
-      // previously had no timeout at all.
-      await SharedHttpClient.post(
-        Uri.parse('${dotenv.env['BACKEND']!}/users/store_fcm_token'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $jwt',
-        },
-        body: jsonEncode({
-          'user': {
-            'fcm_token': token,
-          }
-        }),
-        kind: HttpCallKind.backgroundRead,
-        timeout: const Duration(seconds: 15),
-      );
-    } catch (_) {
-      // intentionally empty
-    }
-  }
-
   /// Subscribes to the app's FCM topics. Returns false (never throws)
   /// when the subscribe did not go through, so the caller can retry
   /// later instead of recording a subscription that never happened.
@@ -158,5 +127,4 @@ class FirebaseService {
     TrackingService.notificationSubscribed(type: 'errors');
     return true;
   }
-
 }

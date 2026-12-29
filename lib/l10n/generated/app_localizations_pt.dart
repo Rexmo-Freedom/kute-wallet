@@ -11197,11 +11197,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get searchOrManageAi => 'Pesquisar ou gerir com IA';
 
   @override
-  String get connectOwnAiTitle => 'Ligue a sua própria IA';
+  String get connectOwnAiTitle => 'Ligar a sua IA';
 
   @override
   String get connectOwnAiSubtitle =>
-      'Deixe o Claude, o ChatGPT ou o Grok gerir a sua carteira';
+      'Escolha o que partilhar com o seu assistente';
 
   @override
   String get financialHubAndSettings => 'Centro financeiro e definições';

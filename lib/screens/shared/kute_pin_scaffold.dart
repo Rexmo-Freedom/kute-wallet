@@ -29,6 +29,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/platform/kute_wide_frames.dart'
     show KuteDialogScope, kuteBarBottomRoomFor, kuteWindowWidth;
 import 'package:kute/screens/shared/kute_bar_context.dart'
@@ -208,7 +209,7 @@ class KutePinScaffold extends StatelessWidget {
                 clip: salMood,
                 size: 44,
                 loop: salMood == 'sad' ? false : null,
-                fallback: const SizedBox.shrink(),
+                fallback: const SalStill.face(size: 44),
               ),
               const SizedBox(width: 10),
               const KuteWordmark(size: 30),
@@ -315,7 +316,7 @@ class KutePinScaffold extends StatelessWidget {
                     size: 44,
                     // The sad face plays once; the others loop.
                     loop: salMood == 'sad' ? false : null,
-                    fallback: const SizedBox.shrink(),
+                    fallback: const SalStill.face(size: 44),
                   ),
                   const SizedBox(width: 10),
                   const KuteWordmark(size: 30),

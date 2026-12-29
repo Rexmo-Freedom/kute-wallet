@@ -11,6 +11,7 @@
 // back when they close.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,8 +27,12 @@ import 'package:kute/screens/home/components/kute_bottom_action_bar.dart'
 import 'package:kute/screens/home/components/kute_shell_bar.dart';
 import 'package:kute/screens/search/components/search_morph.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
+import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/shared/app_bottom_sheet.dart';
 import 'package:kute/screens/shared/kute_bar_context.dart';
+import 'package:kute/screens/shared/kute_dialog.dart';
 import 'package:kute/screens/shared/open_once.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/theme/app_theme.dart';
 
 class _Sports extends SportsLiveNotifier {
@@ -37,7 +42,8 @@ class _Sports extends SportsLiveNotifier {
   void connect() {}
 }
 
-Future<void> _pump(WidgetTester tester, {bool reduce = false}) async {
+Future<void> _pump(WidgetTester tester,
+    {bool reduce = false, bool offerConnection = false}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -46,6 +52,7 @@ Future<void> _pump(WidgetTester tester, {bool reduce = false}) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       aiEnabledProvider.overrideWith((_) async => true),
+      connectorInviteProvider.overrideWith((_) async => offerConnection),
       sportsLiveProvider.overrideWith(_Sports.new),
       unifiedSearchResultsProvider
           .overrideWith((_) async => UnifiedSearchResults.empty),
@@ -128,6 +135,90 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     KuteBarRouteObserver.reset();
     OpenOnce.reset();
+  });
+
+  testWidgets('Connect your AI opens over Search and gives the pill back on exit',
+      (tester) async {
+    await _pump(tester, offerConnection: true);
+    final pill = find.byType(KuteSalPill);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('search-home-connect-ai')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConnectedAIs), findsOneWidget);
+    expect(_barUp(tester), isFalse);
+    expect(pill.hitTestable(), findsNothing);
+    _nav().pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(UnifiedSearchSurface), findsOneWidget);
+    expect(_morphed, findsOneWidget);
+    _nav().pop();
+    await tester.pumpAndSettle();
+    expect(pill.hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final reduce in [false, true]) {
+    testWidgets('a second sheet over search never exposes the floating bar '
+        '(reduce motion: $reduce)', (tester) async {
+      await _pump(tester, reduce: reduce);
+      final pill = find.byType(KuteSalPill);
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(find.byType(UnifiedSearchSurface), findsOneWidget);
+
+      // The Connect your AI shortcut opens a root sheet with its own controls.
+      showAppBottomSheet<void>(
+        context: _nav().context,
+        builder: (_) => const SizedBox(height: 560, child: Text('Connected AIs')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Connected AIs'), findsOneWidget);
+      expect(_barUp(tester), isFalse);
+      expect(pill.hitTestable(), findsNothing);
+      // The composer's field uses the same label as the floating control.
+      expect(
+          find.descendant(
+              of: pill,
+              matching: find.bySemanticsLabel('Search or Manage with AI')),
+          findsNothing);
+
+      _nav().pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(UnifiedSearchSurface), findsOneWidget);
+      expect(pill.hitTestable(), findsNothing);
+      _nav().pop();
+      await tester.pumpAndSettle();
+      expect(pill.hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a centred wallet dialog hides the bar on a portrait tablet',
+      (tester) async {
+    await _pump(tester);
+    tester.view.physicalSize = const Size(768, 1024);
+    await tester.pumpAndSettle();
+    expect(_barUp(tester), isTrue);
+    showKuteDialog<void>(
+      context: _nav().context,
+      centred: true,
+      builder: (_) => const Text('Connected AIs'),
+    );
+    await tester.pumpAndSettle();
+    expect(_barUp(tester), isFalse);
+    expect(find.byType(KuteSalPill).hitTestable(), findsNothing);
+    expect(find.bySemanticsLabel('Search or Manage with AI'), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(UnifiedSearchSurface), findsNothing);
+    _nav().pop();
+    await tester.pumpAndSettle();
+    expect(_barUp(tester), isTrue);
   });
 
   testWidgets(

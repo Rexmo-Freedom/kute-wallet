@@ -5,9 +5,18 @@ import 'package:kute/screens/shared/kute_bar_context.dart' show kuteBarScroll;
 import 'package:kute/providers/active_shell_tab_provider.dart'
     show ActiveNavTab, activeShellTabProvider;
 import 'package:kute/providers/auth_provider.dart';
+import 'package:kute/notifications/firebase.dart';
+import 'package:kute/services/connector/connector_api.dart';
+import 'package:kute/services/connector/connector_updates.dart';
+import 'package:kute/screens/settings/connected_ais.dart';
+import 'package:kute/screens/settings/connector_prompt.dart';
+import 'package:kute/screens/settings/connector_inbox_alert.dart';
+import 'package:kute/platform/connector_pair.dart';
 import 'package:kute/screens/recovery/restore_secrets_screen.dart'
     show restoreSecretsReturnProvider;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:kute/platform/wallet_shortcuts.dart';
 import 'package:kute/services/secure/web_vault/web_vault.dart';
 import 'package:kute/providers/current_route_provider.dart';
 import 'package:kute/providers/polymarket_trading_provider.dart'
@@ -231,6 +240,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
       if (next && prev != true) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _shareLinksWhenBack('unlock');
+          _tryShortcut();
         });
       }
     });
@@ -264,14 +274,40 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         syncRouteObserver,
         PosthogObserver(),
         _BreadcrumbObserver(),
+        if (connectorEnabled) _connectorPrompt,
       ],
     );
     // A shared market link (services/share_targets.dart): its market opens
     // over the tab shell once a wallet is unlocked and the router is in the
     // shell (after the PIN, after onboarding, or right away).
     _router.routerDelegate.addListener(_openParkedShareTarget);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      _shortcuts = WalletShortcuts(_tryShortcut)..attach();
+      _router.routerDelegate.addListener(_tryShortcut);
+      _tryShortcut();
+    }
+    if (connectorEnabled) {
+      listenKutePair(_receivePair);
+      _receivePair();
+      _pendingReview = takeKuteReview();
+      if (takeKuteInbox()) FirebaseService.reviewSignal.value = true;
+      listenKuteInbox((open) {
+        if (!mounted) return;
+        FirebaseService.inboxWake.value++;
+        if (open) _requestInbox();
+      });
+      FirebaseService.reviewSignal.addListener(_openReviewAfterUnlock);
+      ConnectedAIs.showing.addListener(_openReviewAfterUnlock);
+      ref.listenManual<bool>(appVisibleProvider, (_, visible) {
+        if (visible) _openReviewAfterUnlock();
+      });
+      _router.routerDelegate.addListener(_openReviewAfterUnlock);
+    }
     ref.listenManual<bool>(sessionUnlockedProvider, (prev, next) {
-      if (next) _openParkedShareTarget();
+      if (next) {
+        _openParkedShareTarget();
+        _openReviewAfterUnlock();
+      }
     });
     // The web's one-time sheets, once an unlocked session is on the tabs:
     // an Apple browser's storage warning for a 12-word wallet
@@ -412,6 +448,7 @@ class _AppWidgetState extends ConsumerState<AppWidget>
         applyShellTabLivePolicy(ref, ref.read(activeShellTabProvider));
         resumeShellLiveSockets(ref);
         _handleAppResume();
+        _tryShortcut();
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
@@ -689,6 +726,89 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     });
   }
 
+  WalletShortcuts? _shortcuts;
+
+  void _tryShortcut() {
+    final shortcuts = _shortcuts;
+    if (shortcuts == null || !mounted) return;
+    bool canOpen() =>
+        mounted &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+        ref.read(sessionUnlockedProvider) &&
+        ref.read(appVisibleProvider) &&
+        AppRouter.isShellPath(
+            _router.routerDelegate.currentConfiguration.uri.path) &&
+        AppRouter.rootNavigatorKey.currentState?.canPop() == false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(shortcuts.take(canOpen, _router.go));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  String? _pendingPair;
+  String? _pendingReview;
+
+  bool get _hasConnectorRequest =>
+      _pendingPair != null ||
+      _pendingReview != null ||
+      FirebaseService.reviewSignal.value;
+
+  // A deliberate tap may open the inbox over a pushed wallet page. External
+  // signals wait for a safe route and never interrupt an existing flow.
+  void _openInboxFromTap() {
+    final navigator = AppRouter.rootNavigatorKey.currentState;
+    if (mounted &&
+        navigator != null &&
+        ref.read(sessionUnlockedProvider) &&
+        ref.read(appVisibleProvider)) {
+      unawaited(ConnectedAIs.open(navigator.context));
+    }
+  }
+
+  void _requestInbox() {
+    FirebaseService.reviewSignal.value = true;
+    _openReviewAfterUnlock();
+  }
+
+  void _receivePair() {
+    if (!mounted || _pendingPair != null) return;
+    _pendingPair = takeKutePair(ConnectorApi.publicEndpoint);
+    if (_pendingPair == null) return;
+    // The initial handoff can arrive during initState. Keep the provider
+    // write out of build and the actual code out of the PIN screen.
+    scheduleMicrotask(() {
+      if (!mounted || _pendingPair == null) return;
+      ref.read(connectorPairPendingProvider.notifier).state = true;
+      _openReviewAfterUnlock();
+    });
+  }
+
+  late final _connectorPrompt = ConnectorPrompt(
+    pending: () => mounted && _hasConnectorRequest,
+    ready: () {
+      final path = _router.routerDelegate.currentConfiguration.uri.path;
+      return (AppRouter.isShellPath(path) || path == '/settings') &&
+          ref.read(sessionUnlockedProvider) &&
+          ref.read(appVisibleProvider) &&
+          !ConnectedAIs.showing.value;
+    },
+    open: (context) {
+      final pair = _pendingPair;
+      final review = _pendingReview;
+      _pendingPair = null;
+      _pendingReview = null;
+      if (pair != null) {
+        ref.read(connectorPairPendingProvider.notifier).state = false;
+      }
+      FirebaseService.reviewSignal.value = false;
+      unawaited(ConnectedAIs.open(context, pair: pair, review: review));
+    },
+  );
+
+  void _openReviewAfterUnlock() {
+    if (connectorEnabled) _connectorPrompt.schedule();
+  }
+
   void _onShareLinksStoreChanged() {
     _openParkedShareTarget();
     if (!mounted || ShareLinksStore.parkedClaimId == null) return;
@@ -715,6 +835,17 @@ class _AppWidgetState extends ConsumerState<AppWidget>
     _capabilities?.removeListener(_onCapabilitiesChanged);
     ShareLinksStore.revision.removeListener(_onShareLinksStoreChanged);
     _router.routerDelegate.removeListener(_openParkedShareTarget);
+    if (_shortcuts != null) {
+      _router.routerDelegate.removeListener(_tryShortcut);
+      _shortcuts?.detach();
+    }
+    if (connectorEnabled) {
+      listenKutePair(null);
+      listenKuteInbox(null);
+      FirebaseService.reviewSignal.removeListener(_openReviewAfterUnlock);
+      ConnectedAIs.showing.removeListener(_openReviewAfterUnlock);
+      _router.routerDelegate.removeListener(_openReviewAfterUnlock);
+    }
     _router.routerDelegate.removeListener(_offerWebSheets);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -731,6 +862,8 @@ class _AppWidgetState extends ConsumerState<AppWidget>
 
   @override
   Widget build(BuildContext context) {
+    // Resume only local, previously approved automatic reads after unlock.
+    if (connectorEnabled) ref.watch(connectorUpdatesProvider.notifier);
     final language = ref.watch(settingsProvider).language;
     final themeMode = ref.watch(settingsProvider).themeMode;
 
@@ -848,6 +981,8 @@ class _AppWidgetState extends ConsumerState<AppWidget>
                           // their results said by Sal
                           // (standing_orders_shell.dart). Draws nothing.
                           const StandingOrdersShell(),
+                          if (connectorEnabled)
+                            ConnectorInboxAlert(openInbox: _openInboxFromTap),
                           // In-place app lock: covers the live navigation
                           // stack when the background gap exceeded the
                           // auto-lock grace; unlocking dismisses it in

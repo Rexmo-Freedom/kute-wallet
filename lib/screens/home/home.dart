@@ -38,7 +38,6 @@ import 'package:kute/helpers/formatters/currency_formatter.dart';
 import 'package:kute/providers/nav_bar_visibility_provider.dart';
 import 'package:kute/screens/polymarket/components/claim_placed_overlay.dart';
 import 'package:kute/providers/settings_provider.dart';
-import 'package:kute/providers/wallet_backup_provider.dart';
 import 'package:kute/models/transactions_model.dart';
 import 'package:kute/providers/transactions_provider.dart';
 import 'package:kute/services/background_sync_service.dart';
@@ -430,21 +429,14 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
   /// its actions are the desktop top bar's, so the page is the activity
   /// (its pull the home's) with the home's banners at its top, and the
   /// goals beside it.
-  Widget _panes({required bool needsBackup}) => BitcoinHomeDesktop(
+  Widget _panes() => BitcoinHomeDesktop(
         onRefresh: _handleRefresh,
-        banners: [
-          const SeedUnavailableBanner(),
-          if (needsBackup)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: SecurityActionCard(),
-            )
-          else
-            // Web only: the "get the app" notice, where the backup
-            // reminder stands; that one wins (get_app_notice.dart).
-            const GetAppNotice(
-                surface: 'bitcoin', padding: EdgeInsets.only(bottom: 12)),
+        banners: const [
+          SeedUnavailableBanner(),
+          GetAppNotice(
+              surface: 'bitcoin', padding: EdgeInsets.only(bottom: 12)),
         ],
+        activityFooter: const SecurityActionCard.inline(),
       );
 
   @override
@@ -493,8 +485,6 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
       return Scaffold(backgroundColor: c.background);
     }
 
-    final bool needsBackup =
-        ref.watch(pendingSpendingWalletBackupProvider) != null;
     final bool isEuropeanUser = country != null &&
         ['AT', 'BE', 'DE', 'ES', 'FR', 'IT', 'NL', 'PT'].contains(country);
 
@@ -512,22 +502,13 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
     final hero = <Widget>[
       const SliverToBoxAdapter(child: SeedUnavailableBanner()),
 
-      if (needsBackup)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-            child: const SecurityActionCard(),
-          ),
-        )
-      else
-        // Web only: the "get the app" notice, where the backup reminder
-        // stands; that one wins (get_app_notice.dart).
-        SliverToBoxAdapter(
-          child: GetAppNotice(
-            surface: 'bitcoin',
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-          ),
+      // GetAppNotice suppresses itself while a backup is pending.
+      SliverToBoxAdapter(
+        child: GetAppNotice(
+          surface: 'bitcoin',
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
         ),
+      ),
 
       SliverToBoxAdapter(
         child: _EntranceTransition(
@@ -581,7 +562,7 @@ class _HomeState extends ConsumerState<Home> with TickerProviderStateMixin {
               body: SafeArea(
                 bottom: false,
                 child: widget.panes
-                    ? _panes(needsBackup: needsBackup)
+                    ? _panes()
                     : NotificationListener<ScrollMetricsNotification>(
                         onNotification: _onScrollMetrics,
                         child: KuteRefreshIndicator(
@@ -918,6 +899,7 @@ class _ActivitySection extends ConsumerWidget {
               // The Bitcoin home's See all: its bitcoin, in full.
               onSeeAllActivity: () => showActivityHistory(context,
                   source: 'home', scope: ActivityScope.bitcoin),
+              activityFooter: const SecurityActionCard.inline(),
               activityChild: breezWaking
                   ? const _ActivitySkeleton()
                   // The spending wallet's Activity is its bitcoin: sends,

@@ -1270,11 +1270,7 @@ class _MarketDetailSheetState extends ConsumerState<MarketDetailSheet>
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context),
       child: Row(
         children: [
           Expanded(

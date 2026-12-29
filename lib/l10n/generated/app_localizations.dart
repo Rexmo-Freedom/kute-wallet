@@ -18994,16 +18994,16 @@ abstract class AppLocalizations {
   /// **'Search or Manage with AI'**
   String get searchOrManageAi;
 
-  /// Title of the big card on the search sheet's home: connect the wallet to the person's own AI assistant (not live yet; opens the Unavailable sheet).
+  /// Title of the search shortcut to connect an assistant before any active grant.
   ///
   /// In en, this message translates to:
-  /// **'Connect your own AI'**
+  /// **'Connect your AI'**
   String get connectOwnAiTitle;
 
-  /// Line under Connect your own AI on the search sheet's home. Claude, ChatGPT and Grok are product names, never translated.
+  /// The user chooses which wallet data an assistant can read.
   ///
   /// In en, this message translates to:
-  /// **'Let Claude, ChatGPT or Grok manage your wallet'**
+  /// **'Choose what to share with your assistant'**
   String get connectOwnAiSubtitle;
 
   /// Screen-reader label of the top bar's right-hand button, whose glyph is a settings gear with a + in its centre. It opens the Financial hub: the accounts, Add account, Notifications in its header and a labelled Settings row last.

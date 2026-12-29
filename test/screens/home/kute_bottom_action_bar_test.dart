@@ -17,6 +17,7 @@ import 'package:kute/models/settings_model.dart';
 import 'package:kute/providers/advisor_provider.dart';
 import 'package:kute/models/hyperliquid_market.dart' show HlMarket;
 import 'package:kute/providers/hyperliquid_markets_provider.dart';
+import 'package:kute/providers/polymarket_browse_provider.dart';
 import 'package:kute/providers/polymarket_sports_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/providers/trade_notifications_provider.dart';
@@ -69,6 +70,12 @@ Settings _settings({List<WalletConfig> extra = const []}) => Settings(
       activeWalletId: 'spending',
     );
 
+// The venue dock now opens the unified home, including trending predictions.
+class _Trending extends PolyFeedNotifier {
+  @override
+  PolyFeedState build(PolyFeedQuery arg) => const PolyFeedState(done: true);
+}
+
 /// [routes] mounts the dock under a real router (at `/`) beside them, so
 /// a test can see where a dock action navigates.
 Future<ProviderContainer> _pump(WidgetTester tester, Widget dock,
@@ -91,6 +98,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, Widget dock,
     globalMarketResultsProvider.overrideWith((_) => const AsyncValue.data([])),
     globalHyperliquidResultsProvider
         .overrideWith((_) => const AsyncValue.data([])),
+    polyBrowseFeedProvider.overrideWith(_Trending.new),
     hyperliquidAllMarketsProvider.overrideWith((_) => []),
     // The Sal sheet's venue surfaces read the perp markets; the real
     // provider's reference fetch retries on a timer that would outlive
@@ -759,7 +767,7 @@ void main() {
 
   testWidgets(
       'the Home dock draws no pill; a venue dock with verbs keeps its '
-      'search square, opening the results-first sheet on its venue',
+      'search square, opening the results-first sheet across the wallet',
       (tester) async {
     // The Home pill is the shell bar's (kute_shell_bar_test.dart).
     await _pump(tester, const HomeDock());
@@ -775,10 +783,10 @@ void main() {
     final investing = tester
         .widget<UnifiedSearchSurface>(find.byType(UnifiedSearchSurface));
     expect(investing.searchFirst, isTrue);
-    expect(investing.initialCategory, SearchCategory.perpetuals);
+    expect(investing.initialCategory, SearchCategory.all);
     expect(
         tester.widget<TextField>(find.byType(TextField)).decoration!.hintText,
-        'Search investments or Manage with AI');
+        'Search or Manage with AI');
     expect(tester.takeException(), isNull);
   });
 }

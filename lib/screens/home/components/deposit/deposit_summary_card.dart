@@ -21,14 +21,9 @@ class MoveSummaryCard extends StatelessWidget {
     if (children.isEmpty) {
       return const SizedBox.shrink();
     }
-    final c = context.colors;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

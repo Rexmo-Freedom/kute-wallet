@@ -956,7 +956,7 @@ void main() {
       hyperliquidExactMarketProvider.overrideWith((ref, key) => moving),
     ];
     final row = find.byKey(const ValueKey('sal-why-moving-row'));
-    // About: the option card beside Advanced chart.
+    // About follows Advanced chart.
     final aboutRow = find.ancestor(
         of: find.text('About Bitcoin'),
         matching: find.byKey(const ValueKey('hl-about')));
@@ -1030,17 +1030,15 @@ void main() {
       expect(protect, findsOneWidget);
       expect(find.text('Liquidation'), findsOneWidget);
       expect(find.byKey(const ValueKey('hl-position-risk-line')), findsNothing);
-      // An isolated position on its own market: "Add margin" is an option
-      // card of its own, beside "Protect it" (no chip beside the price),
-      // the two as tall as each other.
+      // Both actions use the full row, even with large text.
       final add = find.byKey(const ValueKey('hl-add-margin'));
       expect(add, findsOneWidget);
       expect(find.descendant(of: add, matching: find.text('Add margin')),
           findsOneWidget);
-      expect(tester.getRect(add).top, tester.getRect(protect).top);
-      expect(tester.getRect(add).right,
-          lessThan(tester.getRect(protect).left));
-      expect(tester.getRect(add).height, tester.getRect(protect).height);
+      expect(tester.getRect(add).bottom,
+          lessThan(tester.getRect(protect).top));
+      expect(tester.getRect(add).left, tester.getRect(protect).left);
+      expect(tester.getRect(add).right, tester.getRect(protect).right);
       expect(find.descendant(of: protect, matching: find.text('Stop loss')),
           findsOneWidget);
       expect(find.byType(KuteDogGlance), findsNothing);
@@ -1070,12 +1068,14 @@ void main() {
       final tile = find.byKey(const ValueKey('hl-position-margin'));
       expect(tester.getRect(find.byType(HlCandleChart)).bottom,
           lessThanOrEqualTo(tester.getRect(actions).top));
-      expect(tester.getRect(add).top, tester.getRect(protect).top);
+      expect(tester.getRect(add).bottom,
+          lessThan(tester.getRect(protect).top));
       expect(tester.getRect(actions).bottom,
           lessThan(tester.getRect(tile).top));
       expect(tester.getRect(tile).bottom,
           lessThan(tester.getRect(options).top));
-      expect(tester.getRect(advanced).top, tester.getRect(details).top);
+      expect(tester.getRect(advanced).bottom,
+          lessThan(tester.getRect(details).top));
       expect(tester.takeException(), isNull);
     });
 

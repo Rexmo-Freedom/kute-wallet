@@ -2,9 +2,7 @@
 // layouts for one to four cards (as tall as their content, no floor; the
 // lone card or an odd last one full width and compact, the visual at its
 // left and a chevron at its right), a disabled card's badge, and the
-// smaller option cards under a market's or a position's chart, never one
-// alone in half the width: the lone card and an odd last one alike one
-// compact full-width row, as tall as a list row, with no preview.
+// full-width flat market and position options.
 
 import 'dart:math' as math;
 
@@ -393,173 +391,119 @@ void main() {
           onTap: onTap ?? () {},
         );
 
-    testWidgets('smaller than the sheets\' cards: two side by side, at least '
-        '112 tall, the icon at the top left, the value on one line',
-        (tester) async {
+    testWidgets(
+        'a single option aligns to the content and is a flat, '
+        'accessible action', (tester) async {
+      const title = 'Rules and resolution';
+      const date = 'Ends Apr 1, 2027';
       await _pump(tester, [
-        option('Add margin', sub: 'Further from liquidation'),
-        option('Protect it',
-            sub: 'Stop loss, a value far too long for one line of the card'),
-      ]);
-      final a = _r(tester, 'Add margin');
-      final b = _r(tester, 'Protect it');
-      expect(a.top, b.top);
-      expect(a.height, b.height);
-      expect(a.height, greaterThanOrEqualTo(kKuteOptionCardMinHeight));
-      expect(b.left - a.right, moreOrLessEquals(12));
-      final card = tester.widget<KuteActionCard>(
-          find.byKey(const ValueKey('card-Add margin')));
-      expect(card.compact, isTrue);
-      final icon = tester.getRect(find.descendant(
-          of: find.byKey(const ValueKey('card-Add margin')),
-          matching: find.byIcon(Icons.shield_outlined)));
-      // Inside the padding and the 1 px hairline.
-      expect(icon.left - a.left, moreOrLessEquals(kKuteOptionCardPadding + 1));
-      expect(icon.top, lessThan(a.top + kKuteOptionCardPadding + 3));
-      // The title over its value, both at the top: the titles of a row sit
-      // level.
-      final titleA = tester.getRect(find.text('Add margin'));
-      final titleB = tester.getRect(find.text('Protect it'));
-      expect(titleA.top, titleB.top);
-      expect(titleA.top, greaterThan(icon.bottom));
-      final value = tester.widget<Text>(find.textContaining('Stop loss'));
-      expect(value.maxLines, 1);
-      expect(tester.takeException(), isNull);
-    });
-
-    KuteActionCard rulesCard() => KuteActionCard.option(
-          key: const ValueKey('card-Rules and resolution'),
-          icon: Icons.gavel_rounded,
-          title: 'Rules and resolution',
-          subtitle: 'Ends Apr 1, 2027',
-          onTap: () {},
-        );
-    Finder chevronIn(String title) => find.descendant(
-        of: find.byKey(ValueKey('card-$title')),
-        matching: find.byIcon(Icons.chevron_right_rounded));
-
-    /// [title]'s card is one compact full-width row (founder, 7 November
-    /// 2026, the lone rules card: "way too much"): the icon at its left
-    /// at the squares' size, the title over its value beside it, the
-    /// chevron at its right, all level with the card's middle; as tall as
-    /// a list row.
-    void expectRow(WidgetTester tester, String title, String value,
-        IconData iconData) {
-      final card = _r(tester, title);
-      expect(card.left, moreOrLessEquals(20));
-      expect(card.width, moreOrLessEquals(390));
-      final icon = tester.getRect(find.descendant(
-          of: find.byKey(ValueKey('card-$title')),
-          matching: find.byIcon(iconData)));
-      final text = tester.getRect(find.text(title));
-      final line = tester.getRect(find.text(value));
-      final chevron = tester.getRect(chevronIn(title));
-      expect(icon.width, kKuteOptionCardIconSize);
-      expect(icon.left - card.left,
-          moreOrLessEquals(kKuteOptionCardPadding + 1));
-      expect(icon.center.dy, moreOrLessEquals(card.center.dy, epsilon: 1));
-      expect(text.left, greaterThan(icon.right));
-      expect(line.left, moreOrLessEquals(text.left));
-      expect(line.top, greaterThanOrEqualTo(text.bottom));
-      expect(tester.widget<Text>(find.text(title)).style!.fontSize, 15);
-      expect(tester.widget<Text>(find.text(value)).maxLines, 1);
-      expect(card.right - chevron.right,
-          moreOrLessEquals(kKuteOptionCardPadding + 1));
-      expect(chevron.center.dy, moreOrLessEquals(card.center.dy, epsilon: 1));
-      expect(text.right, lessThanOrEqualTo(chevron.left));
-      // The title over its value and the padding, nothing more: a list
-      // row's height (the real page's is checked with Inter loaded, in
-      // market_send_cards_test.dart), far under a square's floor.
-      expect(card.height,
-          moreOrLessEquals(
-              line.bottom - text.top + 2 * (kKuteOptionCardPadding + 1),
-              epsilon: 1));
-      expect(card.height, lessThan(kKuteOptionCardMinHeight));
-    }
-
-    testWidgets('a lone option card is one compact full-width row: the '
-        'icon at its left, the title over its date, a chevron; no preview',
-        (tester) async {
-      await _pump(tester, [rulesCard()]);
-      expectRow(tester, 'Rules and resolution', 'Ends Apr 1, 2027',
-          Icons.gavel_rounded);
-      expect(
-          tester.getSemantics(find.byKey(
-              const ValueKey('card-Rules and resolution'))),
-          matchesSemantics(
-              label: 'Rules and resolution, Ends Apr 1, 2027',
-              isButton: true));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a position\'s lone action is the same row; two are still '
-        'squares side by side', (tester) async {
-      await _pump(tester, [option('Protect it', sub: 'Sell at your price')]);
-      expectRow(
-          tester, 'Protect it', 'Sell at your price', Icons.shield_outlined);
-      await _pump(tester, [option('Add margin'), option('Protect it')]);
-      expect(_r(tester, 'Add margin').top, _r(tester, 'Protect it').top);
-      expect(chevronOf('Protect it'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('three: two squares over one full-width row, at the '
-        'squares\' sizes, with a chevron; a square has none', (tester) async {
-      await _pump(tester, [
-        option('View market', sub: 'Chart and odds'),
-        option('Details', sub: 'Shares and price paid'),
         KuteActionCard.option(
-          key: const ValueKey('card-Closing conditions'),
+          key: const ValueKey('card-$title'),
           icon: Icons.gavel_rounded,
-          title: 'Closing conditions',
-          subtitle: 'How it resolves',
+          title: title,
+          subtitle: date,
           onTap: () {},
         ),
       ]);
-      final a = _r(tester, 'View market');
-      final b = _r(tester, 'Details');
-      final c = _r(tester, 'Closing conditions');
-      expect(a.top, b.top);
-      expect(a.height, b.height);
-      expect(a.width, moreOrLessEquals((390 - 12) / 2));
-      expect(c.top - a.bottom, moreOrLessEquals(12));
-      expect(chevronIn('View market'), findsNothing);
-      expect(chevronIn('Details'), findsNothing);
-      expectRow(tester, 'Closing conditions', 'How it resolves',
-          Icons.gavel_rounded);
-      // The squares' sizes: one family under the chart.
-      expect(tester.widget<Text>(find.text('Closing conditions')).style,
-          tester.widget<Text>(find.text('View market')).style);
-      expect(c.height, lessThan(a.height));
-      expect(tester.takeException(), isNull);
+      final row = find.byKey(const ValueKey('card-$title'));
+      final rect = tester.getRect(row);
+      final icon = tester.getRect(find.byIcon(Icons.gavel_rounded));
+      final text = tester.getRect(find.text(title));
+      final line = tester.getRect(find.text(date));
+      final chevron = tester.getRect(chevronOf(title));
+      expect(rect.left, 20);
+      expect(rect.width, 390);
+      expect(icon.width, kKuteOptionCardIconSize);
+      expect(icon.center.dx, rect.left + kKuteOptionCardVisualSlot / 2);
+      expect(icon.center.dy, closeTo(rect.center.dy, 1));
+      expect(text.left, icon.right + kKuteOptionCardRowGap + 1);
+      expect(line.left, text.left);
+      expect(line.top, greaterThan(text.bottom));
+      expect(chevron.right, rect.right);
+      expect(chevron.center.dy, closeTo(rect.center.dy, 1));
+      expect(text.right, lessThan(chevron.left));
+      expect(rect.height,
+          closeTo(line.bottom - text.top + 2 * kKuteOptionCardPadding, 1));
+      expect(find.byType(Divider), findsNothing);
+      expect(find.descendant(of: row, matching: find.byType(DecoratedBox)),
+          findsNothing);
+      final surface = tester.widget<Material>(
+          find.descendant(of: row, matching: find.byType(Material)));
+      expect(surface.type, MaterialType.transparency);
+      expect(surface.elevation, 0);
+      expect(
+          tester.getSemantics(row),
+          matchesSemantics(
+              label: '$title, $date',
+              isButton: true,
+              isEnabled: true,
+              hasEnabledState: true,
+              hasTapAction: true));
     });
 
-    testWidgets('four: a 2 x 2 grid of squares; five: the same over one '
-        'full-width card', (tester) async {
-      const titles = ['Add margin', 'Protect it', 'Advanced chart', 'Details'];
-      await _pump(tester, [for (final t in titles) option(t, sub: 'A line')]);
-      for (final t in titles) {
-        expect(_r(tester, t).width, moreOrLessEquals((390 - 12) / 2));
-        expect(chevronIn(t), findsNothing);
-      }
-      expect(_r(tester, 'Advanced chart').top,
-          greaterThan(_r(tester, 'Add margin').bottom));
+    for (final count in [2, 3, 4, 5]) {
+      testWidgets('$count options stack with inset separators', (tester) async {
+        final titles = [
+          'Add margin',
+          'Protect it',
+          'Advanced chart',
+          'Details',
+          'Closing conditions'
+        ].take(count).toList();
+        await _pump(tester, [
+          for (final title in titles) option(title, sub: 'Subtitle'),
+        ]);
+        expect(find.byType(Divider), findsNWidgets(count - 1));
+        for (final (i, title) in titles.indexed) {
+          final row = _r(tester, title);
+          final label = tester.getRect(find.text(title));
+          expect(row.left, 20);
+          expect(row.width, 390);
+          expect(row.height, inInclusiveRange(kMinInteractiveDimension, 72));
+          expect(label.left,
+              row.left + kKuteOptionCardVisualSlot + kKuteOptionCardRowGap);
+          expect(chevronOf(title), findsOneWidget);
+          if (i == 0) continue;
+          final divider =
+              tester.widget<Divider>(find.byType(Divider).at(i - 1));
+          expect(divider.indent, label.left - row.left);
+          expect(row.top - _r(tester, titles[i - 1]).bottom, closeTo(1, 0.1));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('long values wrap, and a disabled option offers no tap',
+        (tester) async {
+      const long =
+          'This translated description has more than enough text to wrap across several lines.';
       await _pump(tester, [
-        for (final t in titles) option(t, sub: 'A line'),
-        rulesCard(),
+        option('Protect it', sub: long),
+        KuteActionCard.option(
+          key: const ValueKey('card-Margin'),
+          icon: Icons.shield_outlined,
+          title: 'Margin',
+          onTap: null,
+        ),
       ]);
-      final last = _r(tester, 'Rules and resolution');
-      expect(last.width, moreOrLessEquals(390));
-      expect(last.top - _r(tester, 'Details').bottom, moreOrLessEquals(12));
-      expect(chevronIn('Rules and resolution'), findsOneWidget);
+      expect(tester.widget<Text>(find.text(long)).maxLines, isNull);
+      expect(_r(tester, 'Protect it').height,
+          greaterThan(_r(tester, 'Margin').height));
+      expect(_r(tester, 'Margin').height,
+          greaterThanOrEqualTo(kMinInteractiveDimension));
+      expect(chevronOf('Margin'), findsNothing);
+      expect(
+          tester.getSemantics(find.byKey(const ValueKey('card-Margin'))),
+          matchesSemantics(
+              label: 'Margin', isButton: true, hasEnabledState: true));
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('a tap runs the option with the rows\' selection click',
         (tester) async {
       final haptics = <String?>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform, (call) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'HapticFeedback.vibrate') {
           haptics.add(call.arguments as String?);
         }

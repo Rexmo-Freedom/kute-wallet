@@ -1,5 +1,5 @@
 // How results sit on the search sheet: flat rows, the named market first,
-// three per group under All with a "See all" that switches the scope, and
+// all matches together, and
 // skeleton rows holding a group's place while its markets load.
 
 import 'package:flutter/material.dart';
@@ -112,23 +112,16 @@ void main() {
     OpenOnce.reset();
   });
 
-  testWidgets('the named market leads, three per group with See all',
+  testWidgets('the named market leads and all six matches appear',
       (tester) async {
     final container = await _open(tester, hl: AsyncValue.data(_hits));
     final cards = tester
         .widgetList<SearchInvestingRow>(find.byType(SearchInvestingRow));
-    // Investing's own card, the exact ticker first, three under All.
+    // Investing's own card, the exact ticker first.
     expect([for (final c in cards) c.result.coin],
-        ['BTC', 'BTCDOM', 'WBTC']);
+        ['BTC', 'BTCDOM', 'WBTC', 'UBTC', 'XBTC', 'TBTC']);
     expect(find.byKey(const ValueKey('header-investing')), findsOneWidget);
-    expect(find.text('See all'), findsOneWidget);
-
-    await tester.tap(find.text('See all'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.perpetuals);
+    expect(container.read(selectedSearchCategoryProvider), SearchCategory.all);
     expect(find.byType(SearchInvestingRow), findsNWidgets(6));
     expect(find.text('See all'), findsNothing);
     await _close(tester);

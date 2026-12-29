@@ -28,7 +28,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kute/screens/shared/kute_dog_rig.dart';
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/helpers/passkey_account_name.dart';
 import 'package:kute/providers/settings_provider.dart';
@@ -292,12 +292,11 @@ class _StartState extends ConsumerState<Start> with TickerProviderStateMixin {
                           height: 220.w,
                           child: Center(
                             // The 3D Sal idling (he breathes, wags, blinks
-                            // and glances around); the rig until the
-                            // sheets exist.
+                            // and glances around) with a static first frame.
                             child: SalSprite(
                               clip: 'body_idle',
                               size: 160.w,
-                              fallback: KuteDogIdle(size: 160.w),
+                              fallback: SalStill.body(size: 160.w),
                             ),
                           ),
                         ),
@@ -580,7 +579,7 @@ class _StartBrandSideState extends State<StartBrandSide>
                           child: SalSprite(
                             clip: 'body_idle',
                             size: 160 * scale,
-                            fallback: KuteDogIdle(size: 160 * scale),
+                            fallback: SalStill.body(size: 160 * scale),
                           ),
                         ),
                       ),

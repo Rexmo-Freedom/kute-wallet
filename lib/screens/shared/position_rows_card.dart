@@ -7,8 +7,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:kute/screens/shared/kute_action_cards.dart'
-    show KuteActionCard;
 import 'package:kute/screens/shared/slip_form_body.dart' show SlipDensity;
 
 import 'package:kute/screens/shared/side_tint_palette.dart' show isSideTinted;
@@ -113,9 +111,7 @@ TextStyle positionRowValueStyle(AppColorsExtension c, {Color? color}) =>
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
-/// One figure of a position on its own tile (the app's one soft card, the
-/// option cards' beside it: [KuteActionCard.surfaceOf]): a quiet label,
-/// the figure large, and a quiet line under it. Two sit side by
+/// One position figure with its label and optional caption. Two sit side by
 /// side in [PositionStatTiles], on the Predictions and Investing position
 /// screens and the market sheets' "Your investment" cards.
 class PositionStatTile extends StatelessWidget {
@@ -181,15 +177,11 @@ class PositionStatTile extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(
           14.w, compact ? 8.h : 12.h, 14.w, compact ? 8.h : 12.h),
-      // On a side-tinted sheet (Sell, Close) the tile is the sheet's
-      // translucent ink, with no shadow to muddy the colour.
-      decoration: isSideTinted(c)
-          ? BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: c.borderSubtle, width: 0.5),
-            )
-          : KuteActionCard.surfaceOf(context),
+      // Side-tinted slips supply their own translucent surface colour.
+      decoration: AppDecorations.card(
+        context,
+        radius: isSideTinted(c) ? AppRadius.lg : AppRadius.xl,
+      ),
       child: body,
     );
   }

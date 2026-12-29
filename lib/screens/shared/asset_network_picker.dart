@@ -139,24 +139,17 @@ class PickerSearchField extends StatelessWidget {
   }
 }
 
-/// One rounded surface card wrapping the picker rows, with hairline
-/// dividers indented past the 44 icon — the add-wallet grouped-card
-/// chrome, so every grouped picker reads as the same surface.
+/// One flat group for the picker rows.
 class PickerGroupedList extends StatelessWidget {
   final List<Widget> children;
   const PickerGroupedList({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context, radius: AppRadius.xl),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20.r),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Column(
           children: [
             // No hairline between rows (user decision).

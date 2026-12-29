@@ -288,14 +288,9 @@ class UsdReviewPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context, radius: AppRadius.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -459,14 +454,9 @@ class UsdFlowCoinPickerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-      ),
+      decoration: AppDecorations.card(context),
       child: CoinMarksLine(
         label: label,
         groups: groups,

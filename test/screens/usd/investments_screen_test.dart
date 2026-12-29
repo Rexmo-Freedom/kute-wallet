@@ -585,14 +585,14 @@ void main() {
     expect(kInvestmentsCompactBarHeight, 6 + 20 + 6 + compact.height + 8);
   });
 
-  test('the search square follows the pill', () {
+  test('the search square only tracks the entry source', () {
     // Activity searches everything, as the Portfolio did.
     expect(UsdAccountActionBar.searchTarget(InvestmentsTab.activity),
         (category: SearchCategory.all, source: 'usd'));
     expect(UsdAccountActionBar.searchTarget(InvestmentsTab.investing),
-        (category: SearchCategory.perpetuals, source: 'trading'));
+        (category: SearchCategory.all, source: 'trading'));
     expect(UsdAccountActionBar.searchTarget(InvestmentsTab.predictions),
-        (category: SearchCategory.predictions, source: 'predictions'));
+        (category: SearchCategory.all, source: 'predictions'));
     // Portfolio (Positions) searches everything: All, never this
     // account's past transactions alone.
     expect(UsdAccountActionBar.searchTarget(InvestmentsTab.positions),
@@ -600,7 +600,7 @@ void main() {
   });
 
   testWidgets(
-      'the dock searches the pill on screen, the venue\'s own markets; the '
+      'the dock searches across the wallet; the '
       'Portfolio screen has no dock and declares its own bar, search and '
       'Sal under its own source', (tester) async {
     final events = recordEvents();
@@ -624,8 +624,7 @@ void main() {
     expect(kuteBarTop(container.read(kuteBarContextProvider))?.source,
         isNot('portfolio'));
 
-    // The page's dock: one search pill, scoped to the pill on screen (the
-    // Investing markets, results first, under the venue's own source).
+    // The venue names the source but never narrows results.
     await _tapPill(tester, l10n.trading);
     events.clear();
     final bar =
@@ -633,12 +632,12 @@ void main() {
     bar.onSearch!();
     await tester.pump();
     expect(container.read(selectedSearchCategoryProvider),
-        SearchCategory.perpetuals);
+        SearchCategory.all);
     // Not the wallet-scoped history.
     expect(container.read(searchWalletScopeProvider), isNull);
     expect(container.read(searchMarketsOnlyProvider), isNot(isNull));
     expect(events.where((e) => e.$1 == 'search_opened').single.$2,
-        {'source': 'trading', 'initial_category': 'perpetuals'});
+        {'source': 'trading', 'initial_category': 'all'});
     await unmountInvestments(tester);
   });
 

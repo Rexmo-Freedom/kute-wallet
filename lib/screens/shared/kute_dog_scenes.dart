@@ -33,6 +33,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'package:kute/helpers/accessibility.dart';
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/screens/shared/kute_dog_rig.dart';
 import 'package:kute/screens/shared/sal_sprite.dart' show SalClip, SalSpriteCache;
 
@@ -424,218 +425,26 @@ class _KuteDogConfirmationState extends State<KuteDogConfirmation>
 // Magnifier: Sal's face in the lens, his ears over the rim
 // ─────────────────────────────────────────────────────────────────────
 
-/// Sal's face filling the 12x12 lens (clipped to its circle), one char a
-/// cell: F fur, L muzzle, W sclera, K pupil, N nose (and the lash line of
-/// a shut eye), R bandana, S its shade. His skull runs edge to edge, eyes
-/// just above the centre line, the bandana across and his chest under it.
-/// His pupils keep the artwork's lean to his left, which is his look.
-const List<String> _kLensFace = [
-  'FFFFFFFFFFFF',
-  'FFFFFFFFFFFF',
-  'FFFFFFFFFFFF',
-  'FFFWWWFWWWFF',
-  'FFFWWKFWWKFF',
-  'FFFWWKFWWKFF',
-  'FFFLLNNLLFFF',
-  'RRRRRRRRRRRR',
-  'RSSSSSSSSSSR',
-  'FFFFLLLLFFFF',
-  'FFFFLLLLFFFF',
-  'FFFFLLLLFFFF',
-];
-
-/// One play: the glass scans slowly left, across and home with his eyes
-/// following it and an ear flicking, then he blinks and flicks it again.
 const int _kMagnifierMs = 2000;
 
-/// The scan (left, through the middle, right, home) takes this long.
-const double _kScanMs = 1400;
-
-/// The blink starts here.
-const double _kMagnifierBlinkAt = 1500;
-
-/// The glyph's proportions are set at this square, the dock's: there the
-/// lens cell is [_kLensCell] and the ring [_kLensRing] logical px, and the
-/// scan reaches [_kScanReach] either way. Other sizes scale with it.
-const double _kMagnifierRefSize = 46;
-const double _kLensCell = 5 / 3;
-const double _kLensRing = 2.34;
-const double _kScanReach = 2.0;
-
-/// The handle's round tip reaches this many outer radii from the lens
-/// centre, at 45° down and right.
-const double _kHandleReach = 2.2;
-
-/// The scan, -1 (left) .. 1 (right); 0 at rest.
-double _magnifierScan(double ms) =>
-    ms <= 0 || ms >= _kScanMs ? 0 : -math.sin(2 * math.pi * ms / _kScanMs);
-
-/// The face for one frame: pupils [look] cells to his left (0..2), eyes
-/// half shut past 0.35 of [blink] and shut (a lash line) past 0.7.
-List<String> _lensFace({required int look, required double blink}) {
-  if (look == 0 && blink < 0.35) return _kLensFace;
-  String eyes(String eye) => 'FFF${eye}F${eye}FF';
-  final open = switch (look) { 2 => 'KWW', 1 => 'WKW', _ => 'WWK' };
-  final rows = [..._kLensFace];
-  if (blink >= 0.7) {
-    rows[3] = eyes('FFF');
-    rows[4] = eyes('FFF');
-    rows[5] = eyes('NNN');
-  } else {
-    if (blink >= 0.35) rows[3] = eyes('FFF');
-    rows[4] = eyes(open);
-    rows[5] = eyes(open);
-  }
-  return rows;
-}
-
-Color? _lensColor(String c, KuteDogPalette p) => switch (c) {
-      'F' => p.fur,
-      'L' => p.furLight,
-      'W' => p.sclera,
-      'K' => p.pupil,
-      'N' => p.ink,
-      'R' => p.bandana,
-      'S' => p.bandanaShade,
-      _ => null,
-    };
-
 class _MagnifierPainter extends CustomPainter {
-  final SalClip? sprite;
-  final double ms;
-  final bool still;
-  final KuteDogPalette palette;
+  const _MagnifierPainter(this.sprite, this.frame);
 
-  /// Ring and handle: the theme's foreground, the colour the plain
-  /// magnifier icon wears, so the glass reads in light and dark alike.
-  final Color lens;
-  final double dpr;
-
-  const _MagnifierPainter({
-    required this.sprite,
-    required this.ms,
-    required this.still,
-    required this.palette,
-    required this.lens,
-    required this.dpr,
-  });
+  final SalClip sprite;
+  final int frame;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final clip = sprite;
-    if (clip != null) {
-      // Play the search sheet on the glyph's existing two-second clock.
-      final frame = still ? 0 : (ms * clip.frames / _kMagnifierMs).floor();
-      canvas.drawImageRect(clip.image, clip.cell(frame), Offset.zero & size,
-          Paint()..filterQuality = FilterQuality.medium);
-      return;
-    }
-
-    // Everything below is in device pixels, so every cell, the ring and
-    // the scan's steps land on whole device pixels at 1x, 2x and 3x.
-    canvas.save();
-    canvas.scale(1 / dpr);
-    final scale = size.shortestSide / _kMagnifierRefSize;
-    final u = math.max(1, (_kLensCell * scale * dpr).round()).toDouble();
-    final w = math.max(2, (_kLensRing * scale * dpr).round()).toDouble();
-    final inner = 6 * u;
-    final outer = inner + w;
-    final ringR = inner + w / 2;
-    final tip = _kHandleReach * outer;
-
-    final t = still ? 0.0 : ms;
-    final scan = _magnifierScan(t);
-    final look = scan < -0.75 ? 2 : (scan < -0.3 ? 1 : 0);
-    final blink = still ? 0.0 : kuteBlink(t, _kMagnifierBlinkAt);
-    // A flick of his tall ear as the scan sets off and after the blink,
-    // and his small ear perking as the glass swings right: a cell each.
-    final earDip = kutePulse(t, 380, 560) > 0.5 || kutePulse(t, 1780, 1940) > 0.5;
-    final earPerk = kutePulse(t, 980, 1180) > 0.5;
-
-    // The glyph (lens, handle and the ears above) centred in the square,
-    // then moved by the scan, all on whole device pixels.
-    final reach = tip / math.sqrt2;
-    final glyph = outer + reach;
-    final shift = (scan * _kScanReach * scale * dpr).roundToDouble();
-    final c = Offset(
-      ((size.width * dpr - glyph) / 2 + outer).roundToDouble() + shift,
-      ((size.height * dpr - glyph) / 2 + outer).roundToDouble() + u,
-    );
-    Offset rim(double deg) {
-      final a = deg * math.pi / 180;
-      return c + Offset(math.cos(a), math.sin(a)) * ringR;
-    }
-
-    Rect snapped(double l, double t, double r, double b) => Rect.fromLTRB(
-        l.roundToDouble(), t.roundToDouble(), r.roundToDouble(), b.roundToDouble());
-
-    // His ears behind the rim, so the ring cuts across their roots: the
-    // small square one at ten o'clock, the tall one at one o'clock.
-    final ears = Paint()
-      ..color = palette.furDark
-      ..isAntiAlias = false;
-    final l = rim(-138);
-    final lTop = l.dy - 2 * u - (earPerk ? u : 0);
-    canvas.drawRect(snapped(l.dx - 2 * u, lTop, l.dx + u, l.dy + u), ears);
-    final r = rim(-58);
-    final rTop = r.dy - 3.5 * u + (earDip ? u : 0);
-    canvas.drawRect(snapped(r.dx - u, rTop, r.dx + 1.5 * u, r.dy + 0.5 * u), ears);
-
-    // His face, clipped half a ring out so no hairline of the background
-    // shows between it and the ring.
-    canvas.save();
-    canvas.clipPath(Path()
-      ..addOval(Rect.fromCircle(center: c, radius: inner + w / 2)));
-    final rows = _lensFace(look: look, blink: blink);
-    final o = c - Offset(inner, inner);
-    for (var y = 0; y < rows.length; y++) {
-      final row = rows[y];
-      var x = 0;
-      while (x < row.length) {
-        final ch = row[x];
-        var end = x + 1;
-        while (end < row.length && row[end] == ch) {
-          end++;
-        }
-        final color = _lensColor(ch, palette);
-        if (color != null) {
-          canvas.drawRect(
-            Rect.fromLTWH(o.dx + x * u, o.dy + y * u, (end - x) * u, u),
-            Paint()
-              ..color = color
-              ..isAntiAlias = false,
-          );
-        }
-        x = end;
-      }
-    }
-    canvas.restore();
-
-    // The ring, and the handle down and right with a round tip.
-    final pen = Paint()
-      ..color = lens
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    canvas.drawCircle(c, ringR, pen);
-    const d = Offset(math.sqrt1_2, math.sqrt1_2);
-    canvas.drawLine(c + d * ringR, c + d * (tip - w / 2), pen);
-    canvas.restore();
+    canvas.drawImageRect(sprite.image, sprite.cell(frame), Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.medium);
   }
 
   @override
   bool shouldRepaint(covariant _MagnifierPainter old) =>
-      old.sprite != sprite ||
-      old.ms != ms ||
-      old.still != still ||
-      old.lens != lens ||
-      old.dpr != dpr ||
-      old.palette != palette;
+      old.sprite != sprite || old.frame != frame;
 }
 
-/// The dock's search glyph uses the same Blender clip as the search pill.
-/// The hand-drawn lens is a fallback if the sheet cannot be decoded.
+/// The dock and search pill use the same Blender clip and matching still.
 ///
 /// Motion is a short beat ([_kMagnifierMs]) on appearance and once
 /// every [interval]. Nothing ticks in between. It holds still while the
@@ -683,38 +492,24 @@ class _KuteDogMagnifierState extends _KuteDogBeatState<KuteDogMagnifier> {
     return FutureBuilder<SalClip?>(
       initialData: SalSpriteCache.ready('search', density),
       future: SalSpriteCache.clip('search', density),
-      builder: (context, snapshot) => _glyph(context, dpr, snapshot),
+      builder: (context, snapshot) => _glyph(snapshot.data),
     );
   }
 
-  Widget _glyph(BuildContext context, double dpr, AsyncSnapshot<SalClip?> sheet) {
-    final palette = KuteDogPalette.of(context);
-    final size = Size.square(widget.size);
+  Widget _glyph(SalClip? sheet) {
+    final fallback = SalStill.search(size: widget.size);
+    Widget frame(double progress) => sheet == null
+        ? fallback
+        : CustomPaint(
+            size: Size.square(widget.size),
+            painter: _MagnifierPainter(sheet, (progress * sheet.frames).floor()),
+          );
 
-    _MagnifierPainter? painter(double ms, bool still) {
-      // Avoid flashing the legacy lens while the Blender sheet loads.
-      if (!sheet.hasData && sheet.connectionState != ConnectionState.done) {
-        return null;
-      }
-      return _MagnifierPainter(
-        sprite: sheet.data,
-        ms: ms,
-        still: still,
-        palette: palette,
-        lens: widget.lensColor,
-        dpr: dpr,
-      );
-    }
-
-    if (still) return CustomPaint(size: size, painter: painter(0, true));
+    if (still) return frame(0);
     return RepaintBoundary(
       child: AnimatedBuilder(
         animation: controller,
-        builder: (context, _) => CustomPaint(
-          size: size,
-          painter: painter(
-              controller.value * _kMagnifierMs, !controller.isAnimating),
-        ),
+        builder: (context, _) => frame(controller.isAnimating ? controller.value : 0),
       ),
     );
   }

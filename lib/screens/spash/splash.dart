@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
@@ -467,7 +466,7 @@ class _SplashState extends ConsumerState<Splash>
                 child: SalSprite(
                   clip: _wag ? 'body_wag' : 'body_idle',
                   size: kSplashSalSize,
-                  fallback: const SizedBox.shrink(),
+                  fallback: const SalStill.body(size: kSplashSalSize),
                 ),
               ),
             ),
@@ -555,11 +554,7 @@ class _SplashState extends ConsumerState<Splash>
                             ),
                             child: Opacity(
                               opacity: _dogOpacity.value,
-                              child: SvgPicture.asset(
-                                kuteDogAsset(context),
-                                width: 40.sp,
-                                height: 40.sp,
-                              ),
+                              child: SalStill.face(size: 40.sp),
                             ),
                           );
                         },

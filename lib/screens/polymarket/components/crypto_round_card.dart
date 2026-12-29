@@ -28,6 +28,7 @@ import 'package:kute/providers/polymarket_provider.dart';
 import 'package:kute/screens/home/components/btc_predict_chart.dart';
 import 'package:kute/screens/polymarket/components/crypto_asset_logo.dart';
 import 'package:kute/screens/polymarket/components/price_format.dart';
+import 'package:kute/screens/shared/animations/premium_group_container.dart';
 import 'package:kute/screens/shared/kute_desk_market.dart'
     show kuteDeskButtonHeight;
 import 'package:kute/screens/shared/kute_skeleton.dart';
@@ -310,20 +311,7 @@ class CompactCryptoCard extends StatelessWidget {
     return Container(
       key: const ValueKey('crypto-round-compact'),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+      decoration: PremiumGroupContainer.decorationOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -836,20 +824,7 @@ class CryptoRoundHeroCard extends StatelessWidget {
       key: const ValueKey('crypto-round-full'),
       // The rows' 14 inset, so the coins' logos stand in one column.
       padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 14.h),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: c.borderSubtle, width: 0.5),
-        boxShadow: context.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+      decoration: PremiumGroupContainer.decorationOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

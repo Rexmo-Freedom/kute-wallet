@@ -1,7 +1,7 @@
 // lib/providers/unified_search_provider.dart
 //
 // Backing state for the unified "Search kute" surface. Searches three
-// sections at once, the ones the All filter shows:
+// sections at once:
 //
 //   1. TRANSACTIONS — the person's own history, local + synchronous.
 //      Iterates the per-wallet `walletTransactionCacheProvider` (keyed by
@@ -87,10 +87,12 @@ class GlobalMarketSearchResult extends SearchResult {
 class UnifiedSearchResults {
   final List<TransactionSearchResult> transactions;
   final List<OwnedPositionSearchResult> ownedPositions;
+  final bool hasMore;
 
   const UnifiedSearchResults({
     required this.transactions,
     required this.ownedPositions,
+    this.hasMore = false,
   });
 
   static const empty = UnifiedSearchResults(
@@ -115,11 +117,8 @@ final searchLedgerWalletIdProvider = StateProvider<String?>((ref) => null);
 /// Product search browses public markets; account holdings live in Portfolio.
 final searchMarketsOnlyProvider = StateProvider<bool>((ref) => false);
 
-/// The category-filter chip selected at the top of the search sheet.
-/// `all` shows every section grouped; the others narrow results to a
-/// single section. Held in a [StateProvider] so the chip row and the
-/// results list share one source of truth. [perpetuals] narrows to the
-/// Hyperliquid markets leg ([globalHyperliquidResultsProvider]).
+/// Ordinary searches use all sources. Account-specific search surfaces
+/// can limit results to their history or a Ledger venue.
 enum SearchCategory {
   all,
   transactions,
@@ -127,35 +126,23 @@ enum SearchCategory {
   perpetuals,
 }
 
-/// Currently-selected filter chip. Reset to [SearchCategory.all] each
-/// time the sheet opens (done in the sheet's initState alongside the
-/// query reset).
 final selectedSearchCategoryProvider =
     StateProvider<SearchCategory>((ref) => SearchCategory.all);
 
-/// The Predictions category the Predictions scope is narrowed to (the
-/// topic row under the composer: Politics, Sports … Art); null is All.
-/// Reset with the scope each time the sheet opens.
-final searchPredictionsTopicProvider = StateProvider<PolyPill?>((ref) => null);
-
-/// The venue search the sheet runs now: the query, scoped to the picked
-/// topic's Gamma tag under the Predictions scope (`events_tag`), to
-/// nothing under All.
+/// Free text always searches across topics, independent of the browse tab.
 final polySearchQueryProvider = Provider.autoDispose<PolySearchQuery>((ref) {
-  final query = ref.watch(searchQueryProvider).trim();
-  final scoped =
-      ref.watch(selectedSearchCategoryProvider) == SearchCategory.predictions;
-  final topic = scoped ? ref.watch(searchPredictionsTopicProvider) : null;
-  return (query: query, tag: topic?.tagSlugs.firstOrNull);
+  return (query: ref.watch(searchQueryProvider).trim(), tag: null);
 });
 
-/// Whether the Predictions results can grow ("Show more": Gamma has a
-/// page after the ones read) and whether a page is being read now. Only
-/// under the Predictions scope with a query; false otherwise.
+/// The next page stays inside the Predictions group.
 final searchPredictionsPagingProvider =
     Provider.autoDispose<({bool hasMore, bool loadingMore})>((ref) {
   const none = (hasMore: false, loadingMore: false);
-  if (ref.watch(selectedSearchCategoryProvider) != SearchCategory.predictions) {
+  final category = ref.watch(selectedSearchCategoryProvider);
+  if (category != SearchCategory.all && category != SearchCategory.predictions) {
+    return none;
+  }
+  if (!ref.watch(runtimeCapabilitiesProvider).allows('polymarket.browse')) {
     return none;
   }
   if (ref.watch(searchWalletScopeProvider) != null) return none;
@@ -165,17 +152,14 @@ final searchPredictionsPagingProvider =
   return (hasMore: feed.hasMore && !feed.loading, loadingMore: feed.loadingMore);
 });
 
-/// Per-subsection caps so a broad query ("a") can't dump hundreds of
-/// rows into one section.
-const int _kMaxTransactionResults = 25;
-const int _kMaxOwnedPositionResults = 5;
-/// Predictions under the All filter (the section shows four and "See all").
-const int kMaxGlobalMarketResults = 5;
-/// Predictions under the Predictions filter: the venue pages read so far
-/// (50 each, Gamma's cap; "Show more" reads the next), most traded first
-/// within each page; five pages at most.
-const int kMaxPredictionsFilterResults = 250;
-const int kMaxHyperliquidResults = 6;
+/// History and Investing expand in place. A fresh query resets the page.
+final searchHistoryPagesProvider = StateProvider.autoDispose<int>((ref) {
+  ref.watch(searchQueryProvider);
+  return 1;
+});
+
+const int _transactionPageSize = 25;
+const int _positionPageSize = 5;
 
 /// Short, user-facing label for a wallet, attached to each transaction
 /// result row so the user can tell which wallet a tx belongs to (search
@@ -315,6 +299,9 @@ final unifiedSearchResultsProvider = FutureProvider.autoDispose<UnifiedSearchRes
   // markets. A wallet-scoped search keeps to that wallet's transactions.
   final searchOwnedPositions = walletScope == null && searchTransactions;
   if (!searchTransactions) return UnifiedSearchResults.empty;
+  final pages = ref.watch(searchHistoryPagesProvider);
+  final txLimit = pages * _transactionPageSize;
+  final positionLimit = pages * _positionPageSize;
 
   // 1. TRANSACTIONS — iterate the per-wallet cache (keyed by walletId)
   // rather than the flattened merged feed so each matched row keeps its
@@ -345,46 +332,42 @@ final unifiedSearchResultsProvider = FutureProvider.autoDispose<UnifiedSearchRes
       entry.value.allTransactionsSorted,
       matches: (t) => !_isPendingSwap(t) && _searchableText(t).contains(query),
       isCancelled: () => disposed,
-      limit: _kMaxTransactionResults,
+      // Look one row ahead before offering another page.
+      limit: txLimit + 1,
     );
     if (disposed) return UnifiedSearchResults.empty;
     matched.addAll(rows.map((t) => (t, label)));
   }
   matched.sort((a, b) => b.$1.timestamp.compareTo(a.$1.timestamp));
-  final txResults = <TransactionSearchResult>[];
-  for (final (t, label) in matched) {
-    txResults.add(TransactionSearchResult(t, walletName: label));
-    if (txResults.length >= _kMaxTransactionResults) break;
-  }
+  final txResults = [
+    for (final (t, label) in matched.take(txLimit))
+      TransactionSearchResult(t, walletName: label),
+  ];
 
-  // 2a. OWNED POSITIONS — active + resolved + claimable, de-duped by
-  // conditionId (marketId). First occurrence wins, capped.
+  // Active + resolved + claimable, de-duped by conditionId (marketId).
   final owned = <OwnedPositionSearchResult>[];
   final seenConditionIds = <String>{};
   for (final p in positionSources) {
-    if (owned.length >= _kMaxOwnedPositionResults) break;
     if (!_positionSearchableText(p).contains(query)) continue;
     if (!seenConditionIds.add(p.marketId)) continue;
+    if (owned.length == positionLimit) break;
     owned.add(OwnedPositionSearchResult(p));
   }
 
   return UnifiedSearchResults(
     transactions: txResults,
     ownedPositions: owned,
+    hasMore: matched.length > txLimit || seenConditionIds.length > positionLimit,
   );
 });
 
 /// Remote global-market leg. Wraps the debounced, paged
-/// [polySearchFeedProvider] (the query, scoped to the picked topic under
-/// the Predictions scope; [polySearchQueryOf]) and projects the events
-/// into search results, de-duped by conditionId and capped at
-/// [kMaxGlobalMarketResults] under All, at [kMaxPredictionsFilterResults]
-/// under the Predictions filter.
+/// [polySearchFeedProvider] and projects the unfiltered query's events
+/// into search results, de-duped by conditionId.
 ///
 /// The markets ABOUT the query lead, then the ones that only list it among
 /// many outcomes, a game in play first within each
-/// ([rankPredictionResults], search_result_order.dart), BEFORE the cap, so
-/// Porto's own games are never cut for the Champions League winner. In
+/// ([rankPredictionResults], search_result_order.dart). In
 /// play is the live WS feed (keyed by slug, then `game:<gameId>`) or the
 /// event's own seeded in-play signal, where the UI tags it "LIVE".
 final globalMarketResultsProvider =
@@ -403,13 +386,9 @@ final globalMarketResultsProvider =
 
   final feed = ref.watch(polySearchFeedProvider(search));
   // While the venue answers, the markets the Predictions screen already
-  // holds in memory that match stand in, so results show at once (not
-  // under a topic: they are not scoped to it).
-  final events = feed.loading
-      ? (search.tag == null
-          ? _browsedMarketsMatching(ref, query)
-          : const <PolymarketEvent>[])
-      : feed.events;
+  // holds in memory that match stand in, so results show at once.
+  final events =
+      feed.loading ? _browsedMarketsMatching(ref, query) : feed.events;
   // Which of these markets are in play, as one value: only a game among
   // them starting or stopping re-sorts the list, not every score tick.
   final liveMask = ref.watch(sportsLiveProvider.select((live) => [
@@ -421,9 +400,7 @@ final globalMarketResultsProvider =
       if (liveMask[i] == '1') events[i],
   };
   List<GlobalMarketSearchResult> project(List<PolymarketEvent> events) {
-    // De-dup first (repeated conditionIds), then rank, then cap — so the
-    // cap is applied AFTER the markets about the query (and live games)
-    // are pulled to the top, never before.
+    // De-duplicate and rank all pages loaded so far.
     final deduped = <PolymarketEvent>[];
     final seen = <String>{};
     for (final e in events) {
@@ -437,11 +414,8 @@ final globalMarketResultsProvider =
     final sorted =
         rankPredictionResults(deduped, (e) => e, query: query, isLive: isLive);
 
-    final cap = category == SearchCategory.predictions
-        ? kMaxPredictionsFilterResults
-        : kMaxGlobalMarketResults;
     return [
-      for (final e in sorted.take(cap))
+      for (final e in sorted)
         GlobalMarketSearchResult(e,
             matchedOutcome: predictionMatchedOutcome(query, e)),
     ];
@@ -479,12 +453,8 @@ List<PolymarketEvent> _browsedMarketsMatching(Ref ref, String query) {
   return out;
 }
 
-/// Remote Hyperliquid-markets leg. Wraps the debounced
-/// [hyperliquidMarketSearchProvider] (backend-first, client-side fallback)
-/// exactly the way [globalMarketResultsProvider] wraps the Polymarket
-/// search, and caps the projection at [kMaxHyperliquidResults] so the
-/// Perpetuals result group stays compact. The UI watches this provider and
-/// renders each hit as an `_HlMarketRow`.
+/// Pass the full ranked Investing list to the sheet, where each extra page
+/// is displayed in place without rerunning the market search.
 final globalHyperliquidResultsProvider =
     Provider.autoDispose<AsyncValue<List<HlMarketSearchResult>>>((ref) {
   if (!ref.watch(runtimeCapabilitiesProvider).allows('hyperliquid.browse')) {
@@ -497,10 +467,7 @@ final globalHyperliquidResultsProvider =
   }
   final query = ref.watch(searchQueryProvider).trim();
   if (query.isEmpty) return const AsyncValue.data([]);
-  final async = ref.watch(hyperliquidMarketSearchProvider(query));
-  return async.whenData(
-    (list) => list.take(kMaxHyperliquidResults).toList(),
-  );
+  return ref.watch(hyperliquidMarketSearchProvider(query));
 });
 
 /// Live WS update for [e], joined by Gamma slug, then the stable

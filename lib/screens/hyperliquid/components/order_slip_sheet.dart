@@ -214,6 +214,8 @@ import 'package:kute/services/region_freshness.dart';
 import 'package:kute/services/success_feedback.dart'
     show moneyFailureFeedbackAfterBand;
 import 'package:kute/services/runtime_capabilities_service.dart';
+import 'package:kute/services/exposure_example.dart';
+import 'package:kute/services/exposure_availability.dart';
 import 'package:kute/screens/shared/capability_block_note.dart';
 import 'package:kute/screens/shared/capability_unavailable_sheet.dart';
 import 'package:kute/screens/ledger/ledger_investment_gate.dart'
@@ -635,9 +637,13 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
   /// ticket's own.
   final bool columnCard;
 
+  /// A link can illustrate an amount. It cannot start a real order draft.
+  final ExposureExample? example;
+
   const HlOrderSlipSheet({
     super.key,
     required this.market,
+    this.example,
     this.initialIsLong = true,
     this.source,
     this.entrySource,
@@ -719,6 +725,22 @@ class HlOrderSlipSheet extends ConsumerStatefulWidget {
   /// Route name used to pop back down to the host after a fill — see
   /// [popAllSheetsDownToHost] (mirrors BetSlipSheet.routeName).
   static const routeName = 'hyperliquid-order-slip';
+
+  static Future<void> showExample(
+    BuildContext context, {
+    required HlMarket market,
+    required ExposureExample example,
+  }) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    return _present(
+      context,
+      HlOrderSlipSheet(
+        key: ValueKey(example.location),
+        market: market,
+        example: example,
+      ),
+    );
+  }
 
   static Future<void> show(
     BuildContext context,
@@ -1460,6 +1482,10 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
 
   void _onRegionAnswers() {
     if (!mounted || _openGateMessage == null) return;
+    if (widget.example != null) {
+      if (!_exampleChecking) unawaited(_checkExample());
+      return;
+    }
     unawaited(_resolveOpenGate());
   }
 
@@ -1698,7 +1724,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     // Opens empty, typed from zero; the button offers the minimum this
     // order needs ([_orderMinimumUsd], [_placeMinimum]). A carried-in
     // amount (a claimed pick) is written as if typed.
-    final carried = widget.initialUsd;
+    final example = widget.example;
+    final carried =
+        example == null ? widget.initialUsd : example.marginCents / 100;
     final prefilled = carried != null && carried > 0;
     _marginUsd = prefilled ? carried : 0;
     // Reopened from Sal's placing toast: locked on the order the left
@@ -1740,8 +1768,13 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _livePrices = ref.read(hyperliquidLivePricesProvider.notifier);
     _livePrices!.acquire();
 
-    if (widget.embedded) HardwareKeyboard.instance.addHandler(_onHardwareKey);
-    if (!_isLedger) {
+    if (example != null) {
+      unawaited(_checkExample());
+      RegionFreshness.answers.addListener(_onRegionAnswers);
+    } else if (widget.embedded) {
+      HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    }
+    if (example == null && !_isLedger) {
       unawaited(_resolveOpenGate());
       // A refusal worked out at open belongs to the network it was asked
       // on: after a resume, a network or VPN change, or a venue answer
@@ -1761,11 +1794,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   void dispose() {
     _maxChoiceAmounts.dispose();
     _streamSettle?.cancel();
-    if (widget.embedded) {
+    if (widget.embedded && widget.example == null) {
       HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     }
     if (!_isLedger) RegionFreshness.answers.removeListener(_onRegionAnswers);
-    if (!_submitted) {
+    if (widget.example == null && !_submitted) {
       try {
         TrackingService.track('hyperliquid_order_slip_abandoned', params: {
           ..._slipInputs(),
@@ -1797,11 +1830,11 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
     _ownSparkWarm?.close();
     _ownSparkWarm = null;
     _fundPlanTimer?.cancel();
-    TrackingService.clearFlowContext('hl_order');
-    // A market order still waiting for its answer keeps its staged
-    // settings for its placed / failed event ([_answerPending]).
-    if (!_answerPending) VenueAnalytics.unstage('hl', market.coin);
-    VenueAnalytics.resetSettings(_settingsScope);
+    if (widget.example == null) {
+      TrackingService.clearFlowContext('hl_order');
+      if (!_answerPending) VenueAnalytics.unstage('hl', market.coin);
+      VenueAnalytics.resetSettings(_settingsScope);
+    }
     // Release the live-feed hold exactly once (nulled to guard a double
     // dispose from decrementing another surface's hold).
     _livePrices?.unfocus(market.coin);
@@ -2269,7 +2302,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// with a small buffer for the price moving before it is sent. One
   /// figure for the available line, the minimum buttons and the check
   /// before submit. [px] defaults to the live mid.
-  double _orderMinimumUsd({double? px, double baseSize = 0}) {
+  double _orderMinimumUsd({double? px, double baseSize = 0, int? previewLeverage}) {
     final ref = px ?? _lastMid ?? (market.midPx > 0 ? market.midPx : market.markPx);
     final checkPx = hlMinCheckPx(
       referencePx: ref,
@@ -2282,7 +2315,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       referencePx: ref,
       checkPx: checkPx,
       szDecimals: market.szDecimals,
-      leverage: isSpot ? 1 : _leverage,
+      leverage: isSpot ? 1 : (previewLeverage ?? _leverage),
       baseSize: baseSize,
     );
   }
@@ -2453,6 +2486,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   }
 
   Future<void> _openAdvanced() async {
+    if (widget.example != null) return;
     if (_advancedRouteOpen ||
         _isPlacing ||
         _orderInFlight ||
@@ -2789,6 +2823,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       _slippagePct != 1.0;
 
   Future<void> _handleConfirm() async {
+    if (widget.example != null) return;
     if (_isLedger) {
       await _confirmLedger();
       return;
@@ -6277,6 +6312,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         }
       }
     }
+    if (widget.example case final example?) return _buildExample(example);
     if (_advancedSettingLive) _settleLeverageChoice();
     // An order tapped on the Advanced page that ended (failed, declined)
     // after the person went Back: the page's every setting goes now, so
@@ -6335,6 +6371,145 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       });
     }
     return _buildTicket(context, ref);
+  }
+
+  // A read-only illustration uses the slip's presentation but never builds
+  // its funding plan, confirmation controls, order listeners or Advanced page.
+  bool _exampleChecking = true;
+  bool _exampleCheckFailed = false;
+
+  Future<void> _checkExample() async {
+    if (!_exampleChecking) setState(() => _exampleChecking = true);
+    String? blocked;
+    var failed = false;
+    try {
+      await ref.read(runtimeCapabilitiesProvider)
+          .ensureAllAllowed(hlOpenCapabilities(market));
+    } on ProviderAvailabilityException catch (error) {
+      blocked = error.availability.message;
+    } on CapabilityUnavailableException catch (error) {
+      // The observed policy also supplies translated, market-specific reasons.
+      blocked = error.decision.message;
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _exampleChecking = false;
+      _exampleCheckFailed = failed;
+      _openGateMessage = blocked;
+    });
+  }
+
+  String? _exampleRestriction(ExposureAvailability policy, int requested) {
+    final l = _strings;
+    if (_exampleChecking) return l.hlLeverageSettingChecking;
+    if (!policy.allowed) return policy.message(l);
+    if (_exampleCheckFailed) return l.capabilityPolicyUnavailable;
+    if (_openGateMessage != null) return _openGateMessage;
+    if (ref.watch(hyperliquidOiCappedProvider(market.dex))
+        .valueOrNull?.contains(market.wireCoin) == true) {
+      return l.hlSlipOiCapWarning(market.coin);
+    }
+    final held = _heldPositionNow();
+    if (!held.known) return l.hlExpoPositionUnknown;
+    ref.watch(hyperliquidPerpPositionsProvider);
+    final lock = _leverageLock;
+    if (lock != null) {
+      if (lock.why == _LeverageLock.outsidePosition) return l.hlExpoAboveOffer;
+      if (lock.leverage != requested || lock.isCross) {
+        final setting = hlLeverageSettingLabel(l, lock.leverage, isCross: lock.isCross);
+        return lock.why == _LeverageLock.position
+            ? l.hlLeverageSetByPosition(setting)
+            : l.hlLeverageSetByOrders(setting);
+      }
+    } else if (_hasRestingOpeningOrders) {
+      return _leverageSettingBlock(opening: true);
+    }
+    return null;
+  }
+
+  Widget _buildExample(ExposureExample example) {
+    final policy = ExposureAvailability.resolve(
+      policy: ref.watch(runtimeCapabilitiesProvider),
+      market: market,
+      leverage: example.leverage,
+    );
+    final restriction = _exampleRestriction(policy, example.leverage);
+    final mid = _referenceMid(ref);
+    final block = restriction ?? (mid > 0 ? null : _strings.slipWaitingForPrice);
+    final account = ref.watch(hyperliquidAccountProvider);
+    final available = ref.watch(hyperliquidWithdrawableProvider) +
+        ref.watch(hyperliquidSpotBalancesProvider)
+            .where((b) => b.coin == 'USDC')
+            .fold<double>(0, (sum, b) => sum + b.available);
+    final shown = slipAvailableUsd(
+      venueUsd: available,
+      otherSpendableUsd: ref.watch(investmentsSpendableExcludingProvider(
+          OneBalanceVenue.investing)).maxUsd,
+    );
+    final color = _isLong ? greenColor : redColor;
+    final c = sideTintPalette(context.colors, color);
+    final amount = _marginUsd;
+    // Do not quote a size or fee with a refused or unverified multiplier.
+    // In particular, never silently change a requested 5× to a 1× order.
+    final notional = block == null ? amount * example.leverage : 0.0;
+    final minimum = block == null
+        ? _orderMinimumUsd(px: mid, previewLeverage: example.leverage)
+        : null;
+    final form = Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildSideToggle(),
+          SlipGap(16.h),
+          _buildAmountField(c, available,
+              shownAvailableUsd: shown,
+              balanceKnown: account.hasValue,
+              keypad: true,
+              minAmountUsd: minimum,
+              belowMinimum: minimum != null && amount > 0 && amount < minimum,
+              previewChip: AmountActionChip(
+                key: const ValueKey('hl-example-leverage'),
+                label: '${example.leverage}×',
+                semanticLabel: '${_strings.chartLeverage} ${example.leverage}×',
+                icon: restriction == null
+                    ? Icons.tune_rounded
+                    : Icons.lock_outline_rounded,
+                onTap: null,
+              )),
+          SlipGap(20.h),
+          if (block != null)
+            CapabilityBlockNote(block, key: const ValueKey('hl-example-block'))
+          else
+            _buildCompactSummary(
+              c, notional, 0,
+              hasFunds: available > 0,
+              size: sizeFromUsd(
+                  usd: notional, px: mid, szDecimals: market.szDecimals),
+            ),
+        ],
+      ),
+    );
+    final theme = Theme.of(context);
+    return _compactTicket(
+      form: form,
+      sideColor: color,
+      c: c,
+      tintedTheme: theme.copyWith(extensions: [c]),
+      expandForMessage: block != null,
+      action: _barOrInPlace(
+        advanced: false,
+        theme: theme,
+        barContext: KuteBarContext.primary(
+          label: _strings.done,
+          source: 'exposure_preview',
+          onPrimary: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+    );
   }
 
   Widget _buildTicket(BuildContext context, WidgetRef ref,
@@ -7819,14 +7994,35 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         ),
       );
     }
+    return _compactTicket(
+      form: form,
+      sideColor: sideColor,
+      c: c,
+      tintedTheme: tintedTheme,
+      ledgerLocked: ledgerLocked,
+      lockedShown: lockedShown,
+      expandForMessage: _errorText != null || (funded?.failed ?? false),
+      action: action,
+    );
+  }
+
+  Widget _compactTicket({
+    required Widget form,
+    required Color sideColor,
+    required AppColorsExtension c,
+    required ThemeData tintedTheme,
+    required bool expandForMessage,
+    required Widget action,
+    bool ledgerLocked = false,
+    bool lockedShown = false,
+  }) {
     final ticket = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeader(c),
               Flexible(
                 child: SlipFormBody(
-                  expandForMessage:
-                      _errorText != null || (funded?.failed ?? false),
+                  expandForMessage: expandForMessage,
                   form: IgnorePointer(ignoring: ledgerLocked, child: form),
                   // While a funded order's steps run under the button the
                   // amount cannot change: the keypad folds away and the
@@ -7858,7 +8054,7 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       // The ticket's own lock is the tap-outside's (see the file header);
       // this only hears it go.
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _onLeave();
+        if (didPop && widget.example == null) _onLeave();
       },
       child: KeyboardDismissOnTap(
       child: Theme(
@@ -9100,7 +9296,8 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
   /// the line says the balance is updating (the account, or the route Max
   /// is sized on, not read yet).
   Widget _buildAmountField(AppColorsExtension c, double available,
-      {double? shownAvailableUsd,
+      {Widget? previewChip,
+      double? shownAvailableUsd,
       bool balanceKnown = true,
       double? maxUsdOverride,
       bool keypad = false,
@@ -9170,14 +9367,14 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
         // Max, then the Advanced pill (inert while the order goes out,
         // its dot when Advanced is not the default).
         trailing: SlipAmountPills(
-          max: maxUsd > 0
+          max: previewChip == null && maxUsd > 0
               ? AmountMaxChip(
                   label: context.l10n.max,
                   semanticLabel: context.l10n.amountUseMaximum,
                   onTap: _maxBusy ? null : () => _onMaxTapped(maxUsd),
                 )
               : null,
-          advanced: SlipAdvancedButton(
+          advanced: previewChip ?? SlipAdvancedButton(
             onTap: _openAdvanced,
             modified: _hasAdvancedConfiguration,
             enabled: !(_isPlacing || _preparing || _ledgerBusy),
@@ -9234,7 +9431,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
       upLabel: isSpot ? l10n.buy : l10n.longLabel,
       downLabel: isSpot ? l10n.sell : l10n.shortLabel,
       onChanged: (long) {
-        if (_isLong != long) _settingChanged('side', long ? 'long' : 'short');
+        if (widget.example == null && _isLong != long) {
+          _settingChanged('side', long ? 'long' : 'short');
+        }
         _updateDraft(() => _isLong = long);
       },
     );
@@ -9755,7 +9954,9 @@ class _HlOrderSlipSheetState extends ConsumerState<HlOrderSlipSheet>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_sideWord()} ${market.coin}',
+                  widget.example == null
+                      ? '${_sideWord()} ${market.coin}'
+                      : '${_sideWord()} ${market.coin} · ${_strings.localeName.startsWith('pt') ? 'Simulação' : 'Preview'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

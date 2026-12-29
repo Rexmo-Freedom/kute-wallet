@@ -11236,7 +11236,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get connectOwnAiSubtitle =>
-      'Άφησε το Claude, το ChatGPT ή το Grok να διαχειρίζεται το πορτοφόλι σου';
+      'Επίλεξε τι θα μοιραστείς με τον βοηθό σου';
 
   @override
   String get financialHubAndSettings => 'Οικονομικό κέντρο και ρυθμίσεις';

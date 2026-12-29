@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:hive_ce/hive.dart';
 import 'package:kute/helpers/accessibility.dart';
 import 'package:kute/providers/auth_provider.dart';
@@ -80,9 +79,7 @@ class StackedWalletDeck extends StatefulWidget {
   // this to update selectedWalletCardProvider so ambient chrome (tints,
   // send routing, etc.) can react to which asset is foregrounded.
   final ValueChanged<int>? onFrontChanged;
-  // Optional per-card accent colors (parallel to [cards]). The front
-  // card gets a border + outer glow in its accent so the selection
-  // reads clearly on the card itself, not just behind it.
+  // Optional per-card accents. A thin line marks the selected card.
   final List<Color>? accentColors;
 
   const StackedWalletDeck({
@@ -303,32 +300,12 @@ class _StackedWalletDeckState extends State<StackedWalletDeck>
       lift = _liftAmplitude * math.sin(math.pi * shifted);
     }
 
-    // Front card gets an accent-colored outer glow so the selection is
-    // unmistakable on the card itself (the ambient tint behind is a
-    // secondary cue). Back cards stay neutral — they live under a peek
-    // so extra chrome would read as noise.
-    //
-    // IMPORTANT: the AnimatedContainer MUST always be present (not
-    // conditionally wrapped), because its child holds a GlobalKey
-    // (SizeChangedLayoutNotifier below). Adding/removing the
-    // AnimatedContainer between rebuilds reparents the GlobalKey's
-    // element — when that reparent collides with an ancestor
-    // LayoutBuilder performing layout (e.g. returning from a pushed
-    // screen), Flutter asserts "_RenderSizeChangedWithCallback was
-    // mutated in _RenderLayoutBuilder.performLayout". Keeping the
-    // wrapper stable and toggling the shadow via the decoration keeps
-    // the tree shape constant.
-    final List<BoxShadow> shadows =
-        (isFront && widget.accentColors != null)
-            ? [
-                BoxShadow(
-                  color: widget.accentColors![cardIdx].withValues(alpha: 0.18),
-                  blurRadius: 18,
-                  spreadRadius: -6,
-                  offset: const Offset(0, 22),
-                ),
-              ]
-            : const <BoxShadow>[];
+    // Keep the keyed card under the same wrapper during a shuffle.
+    // The foreground stroke preserves the selection without changing
+    // the measured height or overlapping adjacent cards.
+    final accent = isFront && widget.accentColors != null
+        ? widget.accentColors![cardIdx]
+        : null;
 
     // SizeChangedLayoutNotifier posts a SizeChangedLayoutNotification
     // every time its subtree's size changes (including every frame while
@@ -337,9 +314,11 @@ class _StackedWalletDeckState extends State<StackedWalletDeck>
     final Widget contents = AnimatedContainer(
       duration: _reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20.r),
-        boxShadow: shadows,
+        border: accent == null
+            ? null
+            : Border.all(color: accent.withValues(alpha: 0.5)),
       ),
       child: SizeChangedLayoutNotifier(
         key: _cardKeys[cardIdx],

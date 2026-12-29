@@ -21,9 +21,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:kute/models/settings_model.dart';
 import 'package:kute/platform/kute_layout.dart';
-import 'package:kute/providers/wallet_backup_provider.dart';
 import 'package:kute/screens/home/components/kute_dock_host.dart';
-import 'package:kute/screens/home/home_wallet_switcher.dart';
 import 'package:kute/screens/search/unified_search_screen.dart';
 import 'package:kute/screens/shared/wallet_bitcoin_body.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -40,13 +38,6 @@ class ShellWalletScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final expanded = KuteLayout.isExpanded(context);
-    final banner = needsWalletBackup(wallet,
-            pendingLabels: ref.watch(passkeyPendingLabelsProvider))
-        ? Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-            child: SecurityActionCard(walletId: wallet.id),
-          )
-        : null;
     return Container(
       decoration: AppDecorations.screenGradient(context),
       // Home's dock mount: frost band + floating dock, bound to the wallet
@@ -69,12 +60,11 @@ class ShellWalletScreen extends ConsumerWidget {
           // room itself; MEDIUM is a centred column (main_screen.dart), a
           // phone as it was.
           child: expanded
-              ? WalletBitcoinBody(wallet: wallet, wide: true, banner: banner)
+              ? WalletBitcoinBody(wallet: wallet, wide: true)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(height: kShellTopBarSpacing.h),
-                    if (banner != null) banner,
                     Expanded(child: WalletBitcoinBody(wallet: wallet)),
                   ],
                 ),

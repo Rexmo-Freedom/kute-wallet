@@ -42,6 +42,7 @@ import 'package:kute/screens/shared/kute_back_button.dart'
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/open_once.dart';
 import 'package:kute/services/advisor/advisor_input_guard.dart';
+import 'package:kute/services/connector/connector_invite.dart';
 import 'package:kute/theme/app_theme.dart';
 
 class _Advisor extends AdvisorSessionNotifier {
@@ -131,6 +132,7 @@ Future<void> _pump(
   OpenOnce.reset();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      connectorInviteProvider.overrideWith((_) async => true),
       aiEnabledProvider.overrideWith((_) async => true),
       advisorSessionProvider.overrideWith(_Advisor.new),
       sportsLiveProvider.overrideWith(_Sports.new),
@@ -347,12 +349,8 @@ void main() {
         findsOneWidget);
     expect(find.descendant(of: _typed, matching: _words), findsNothing);
     expect(_twoColumns, findsOneWidget);
-    // The scope chip and the send arrow have joined, inside the field.
-    final chip = tester.getRect(find.byKey(const ValueKey('search-scope-chip')));
-    expect(chip.left, greaterThan(rest.left));
-    expect(chip.right, lessThan(rest.right));
-    expect(chip.top, greaterThanOrEqualTo(rest.top));
-    expect(chip.bottom, lessThanOrEqualTo(rest.bottom));
+    // The send arrow fits without a scope selector.
+    expect(find.byKey(const ValueKey('search-scope-chip')), findsNothing);
     expect(find.descendant(of: _typed, matching: _sal), findsOneWidget);
 
     // Escape closes it; the bar's field is as it was.

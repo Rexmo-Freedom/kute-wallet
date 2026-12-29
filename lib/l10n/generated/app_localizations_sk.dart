@@ -11164,8 +11164,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get connectOwnAiTitle => 'Pripoj vlastnú AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Nechaj Claude, ChatGPT alebo Grok spravovať tvoju peňaženku';
+  String get connectOwnAiSubtitle => 'Vyber, čo chceš zdieľať s asistentom';
 
   @override
   String get financialHubAndSettings => 'Finančné centrum a nastavenia';

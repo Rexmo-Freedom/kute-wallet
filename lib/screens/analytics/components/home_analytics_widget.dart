@@ -101,6 +101,9 @@ class HomeAnalyticsWidget extends ConsumerStatefulWidget {
   /// modes never see it (their tab lists are hardcoded).
   final Widget? activityChild;
 
+  /// Optional action below the activity list, hidden on chart tabs.
+  final Widget? activityFooter;
+
   /// When non-null, the Balance tab renders this instead of the shared
   /// bitcoin balance chart. Same shape as [activityChild]: the caller
   /// owns the content, the strip owns the pills. The Dollars tab passes
@@ -165,6 +168,7 @@ class HomeAnalyticsWidget extends ConsumerStatefulWidget {
     this.onlySplit = false,
     this.includeFees = false,
     this.activityChild,
+    this.activityFooter,
     this.valuationChild,
     this.showPrice = true,
     this.activityAndBalanceOnly = false,
@@ -362,9 +366,10 @@ class _HomeAnalyticsWidgetState extends ConsumerState<HomeAnalyticsWidget> {
               padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
               child: _buildTypeSelector(tabs),
             ),
-          if (showingActivity)
-            widget.activityChild!
-          else
+          if (showingActivity) ...[
+            widget.activityChild!,
+            if (widget.activityFooter != null) widget.activityFooter!,
+          ] else
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: showingValuationChild

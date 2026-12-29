@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/kute_glass.dart';
@@ -62,13 +61,11 @@ class KuteComposer extends StatelessWidget {
         child: Row(
           children: [
             if (aiEnabled)
-              // The 3D Sal searching (the pill's clip); the SVG until the
-              // sheets exist.
+              // The search clip and its matching first frame.
               SalSprite(
                 clip: 'search',
                 size: 24.sp,
-                fallback: SvgPicture.asset(kuteDogAsset(context),
-                    width: 24.sp, height: 24.sp),
+                fallback: SalStill.search(size: 24.sp),
               )
             else
               Icon(Icons.search_rounded, size: 22.sp, color: c.textTertiary),

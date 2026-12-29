@@ -31,9 +31,6 @@ import 'package:kute/screens/hyperliquid/components/hl_format.dart'
     show hlFriendlyName;
 import 'package:kute/services/polymarket/search_aliases.dart';
 
-/// Rows a section shows under the All filter before its "See all".
-const int kSearchSectionCap = 3;
-
 String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// 0: the query is the whole ticker or name; 1: a ticker, name or word

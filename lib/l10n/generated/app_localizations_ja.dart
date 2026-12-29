@@ -10727,7 +10727,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connectOwnAiTitle => '自分のAIを接続';
 
   @override
-  String get connectOwnAiSubtitle => 'Claude、ChatGPT、Grokにウォレットを管理させましょう';
+  String get connectOwnAiSubtitle => 'アシスタントと共有する情報を選択';
 
   @override
   String get financialHubAndSettings => '資金管理と設定';

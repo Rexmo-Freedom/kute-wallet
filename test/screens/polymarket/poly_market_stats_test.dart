@@ -258,7 +258,8 @@ void main() {
       expect(chevron.left, greaterThan(title.right));
       expect(gavel.center.dy, moreOrLessEquals(rect.center.dy, epsilon: 1));
       expect(chevron.center.dy, moreOrLessEquals(rect.center.dy, epsilon: 1));
-      expect(rect.height, lessThan(kKuteOptionCardMinHeight));
+      expect(rect.height, inInclusiveRange(kMinInteractiveDimension, 72));
+      expect(inCard(find.byType(DecoratedBox)), findsNothing);
       await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(PolyRulesSheet), findsOneWidget);

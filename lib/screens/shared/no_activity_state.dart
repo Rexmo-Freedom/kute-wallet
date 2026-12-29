@@ -6,10 +6,8 @@
 // Sal is the 3D hero here (founder, 31 October 2026), calm (12 November
 // 2026; [SalIdleDirector], sal_sprite.dart): still in the hero pose, one
 // beat (a blink, a look around, a stretch) every 8–15 s while on screen,
-// asleep after a minute without a touch, awake on the next one. Until that
-// sheet exists he sits down and sits (`body_sit_down` → `body_sit`), and
-// the painted rig idles until any sheet exists. Quiet under Reduce
-// Motion.
+// asleep after a minute without a touch, awake on the next one. The static
+// Blender render covers loading and offline use. Quiet under Reduce Motion.
 //
 // The Portfolio screen's three sections (Portfolio, P&L Charts, Activity)
 // all draw it the same way (founder, 1 November 2026: "empty states must
@@ -24,7 +22,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:kute/screens/shared/kute_dog_rig.dart';
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:kute/screens/shared/kute_taglines.dart';
 import 'package:kute/theme/app_theme.dart';
@@ -42,8 +40,7 @@ class NoActivityState extends StatefulWidget {
   /// compact sizes), for a state that sits under other content.
   final bool compact;
 
-  /// See [KuteDogLoop.cycles]: null idles forever (Home); a tab a person
-  /// may leave open settles on a calm frame.
+  /// Kept for callers that configured the previous idle animation.
   final int? cycles;
 
   /// Sal's size and the headline's, in design units, when a surface wants
@@ -172,22 +169,9 @@ class _NoActivityStateState extends State<NoActivityState>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // The 3D Sal (founder, 31 October 2026): the hero loop with
-            // its one-shots, sleep and wake; until that sheet lands he
-            // sits down and sits (`body_sit`), and the rig idles until any
-            // sheet exists.
             SalIdleDirector(
               size: salSize,
-              fallback: SalSprite.sequence(
-                first: 'body_sit_down',
-                then: 'body_sit',
-                size: salSize,
-                fallback: KuteDogIdle(
-                  size: salSize,
-                  shadowColor: c.textPrimary.withValues(alpha: 0.10),
-                  cycles: widget.cycles,
-                ),
-              ),
+              fallback: SalStill.body(size: salSize),
             ),
             SizedBox(height: compact ? 12.h : 18.h),
             Text(

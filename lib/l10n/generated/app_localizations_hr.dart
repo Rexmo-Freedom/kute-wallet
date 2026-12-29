@@ -11177,7 +11177,7 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get connectOwnAiSubtitle =>
-      'Neka Claude, ChatGPT ili Grok upravljaju tvojim novčanikom';
+      'Odaberi što želiš podijeliti s asistentom';
 
   @override
   String get financialHubAndSettings => 'Financijsko središte i postavke';

@@ -1,24 +1,7 @@
 // lib/screens/shared/kute_action_cards.dart
 //
-// BIG SQUARES, NOT LISTS (founder, 1 November 2026: "on these sheets when
-// possible, instead of a list, big squares like modern fintech apps"). A
-// sheet whose content is two to four actions or choices shows them as
-// cards, in the style the Sal sheet's send cards set (commit 6dcf960f):
-// THE APP'S ONE CARD (founder, 7 November 2026, the position page's grey
-// bordered cards beside its soft tiles: "dofferent cards than this"): the
-// soft card the Goals squares, the Dollars position squares and the
-// activity squares wear ([PremiumGroupContainer.decorationOf]: the card
-// surface, radius 20, the soft shadow under it, no visible border), on a
-// screen and on a sheet alike, light and dark; 16 padding; a large
-// visual at the top left (a logo, Sal, an icon), the
-// title (16, w600), the lines under it (13, textSecondary) and,
-// optionally, the foot (13, w600, two lines); the press spring. The title
-// and its lines are never cut (founder, 5 November 2026: "this is cut"):
-// they wrap to the lines they need, and the cards of a row grow together.
-// A card is as tall as what it holds, never padded to a floor (5 November
-// 2026: the Dollars Send's squares stood half empty under the old 170
-// floor): the tallest card of a row sets the row, and a visual, a title
-// and two lines under it make a square-ish card at a phone's width.
+// Market and position options are flat rows. Action and fact cards
+// retain their adaptive grid and share the app's standard surface.
 //
 // [KuteActionCardGrid] lays them out:
 //   1 card:  the lone card, full width and compact (founder, 5 November
@@ -58,35 +41,6 @@
 // "here should be the squares"): there two squares are wanted even with
 // "A prediction or investment" on two lines.
 //
-// OPTION CARDS, THE SAME SQUARES, SMALLER (founder, 4 November 2026: the
-// rows under a market's or a position's chart, "Add margin", "Rules and
-// resolution", "should be like big squares"; "little cards, square-ish"):
-// [KuteActionCard.option] is the card for a screen rather than a sheet,
-// the options under the chart of the Investing and Predictions market
-// and position screens, alike on both venues. The same soft card and
-// press spring; 14 padding, at least 112 tall; an icon (22,
-// primary text) at the top left, the title under it (15, w600, two lines)
-// and, when the option has one, its value on one line (13, textSecondary:
-// "Stop loss", "Ends Nov 5"). The text sits at the top, so the titles of
-// a row sit level whether or not a card has a value. A tap gives the
-// selection click the rows gave.
-//
-// The same grid lays them out in two columns and never leaves a card
-// alone in half the width (founder, 5 November 2026: "adapt the cards to
-// when there are fewer elements, like 1 or 3"):
-//   1 card:  the lone card, full width, one compact row;
-//   2 cards: two squares side by side;
-//   3 cards: two squares over one full-width row;
-//   4 cards: a 2 x 2 grid; 5: 2 x 2 over one full-width row; and so on, an
-//            odd last card full width.
-// A FULL-WIDTH OPTION IS ONE ROW (founder, 7 November 2026, the market
-// page's lone "Rules and resolution" card with its gavel on top and the
-// rules' first lines under its date: "way too much"): the lone card and an
-// odd last one alike, at the squares' sizes (icon 22, title 15, value 13
-// on one line), the icon at its left, the title over its value beside it,
-// the chevron at its right; as tall as a list row ([KuteListRow]), never
-// a preview of what the option opens. A square never shows a chevron.
-//
 // A CARD THAT STATES (founder, 7 November 2026, the Bitcoin Send's Review:
 // "make this more with the square cards we have now"): the Review's From
 // and To are two of these squares side by side ([KuteActionCard.fact]),
@@ -120,11 +74,8 @@ const double kKuteActionCardVisualSlot = 40;
 /// The size the converted sheets draw their visuals at.
 const double kKuteActionCardVisualSize = 40;
 
-/// The least height of an option card ([KuteActionCard.option]).
-const double kKuteOptionCardMinHeight = 112;
-
-/// An option card's inner padding.
-const double kKuteOptionCardPadding = 14;
+/// Vertical spacing for a market option. The screen owns both side insets.
+const double kKuteOptionCardPadding = 12;
 
 /// The height of an option card's icon box; its icon is drawn at
 /// [kKuteOptionCardIconSize].
@@ -171,9 +122,7 @@ class KuteActionCard extends StatelessWidget {
         label = null,
         oneLineTitle = null;
 
-  /// An option card (see the file header): [icon] at the top left, the
-  /// [title] and, when the option has one, its value ([subtitle]) on one
-  /// line; full width, one compact row.
+  /// A full-width market or position row with an optional secondary line.
   KuteActionCard.option({
     super.key,
     required IconData icon,
@@ -246,8 +195,7 @@ class KuteActionCard extends StatelessWidget {
   /// Null: disabled.
   final VoidCallback? onTap;
 
-  /// An option card ([KuteActionCard.option]): smaller, the text at the
-  /// top, the value on one line.
+  /// Whether this is a flat market or position option.
   final bool compact;
 
   /// A card that states ([KuteActionCard.fact]): without a tap it is
@@ -294,15 +242,7 @@ class KuteActionCard extends StatelessWidget {
         height: 1.2,
       );
 
-  /// This card's title style.
-  TextStyle titleStyleOf(AppColorsExtension c) =>
-      compact ? optionTitleStyle(c) : titleStyle(c);
-
-  /// How many lines this card's [subtitle] takes at most.
-  int get subtitleMaxLines => compact ? 1 : 2;
-
-  /// The card's surface: the app's one soft card (see the file header),
-  /// the Goals and position squares' own, never a surface of its own.
+  /// Shared surface for action and fact cards.
   static BoxDecoration surfaceOf(BuildContext context) =>
       PremiumGroupContainer.decorationOf(context);
 
@@ -317,39 +257,27 @@ class KuteActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    if (compact) return _optionRow(c);
     final surface = surfaceOf(context);
     final span = _KuteCardSpan.of(context);
     final badgeText = badge;
     final factLabel = label;
     if (span != _CardSpan.square) {
-      if (!compact) {
-        return _interactive(
-          _wideCard(context, c, surface, lead: span == _CardSpan.lead),
-          semanticsLabel ??
-              [
-                if (factLabel != null) factLabel,
-                title,
-                if (subtitle != null) subtitle!,
-                if (footer != null && footer!.isNotEmpty) footer!,
-                if (badgeText != null) badgeText,
-              ].join(', '),
-        );
-      }
       return _interactive(
-        _wideOption(c, surface),
+        _wideCard(context, c, surface, lead: span == _CardSpan.lead),
         semanticsLabel ??
-            [title, if (subtitle != null) subtitle!].join(', '),
+            [
+              if (factLabel != null) factLabel,
+              title,
+              if (subtitle != null) subtitle!,
+              if (footer != null && footer!.isNotEmpty) footer!,
+              if (badgeText != null) badgeText,
+            ].join(', '),
       );
     }
     final foot = footer;
     final card = Container(
-      // An option card keeps its floor; a big card is as tall as what it
-      // holds (the row's tallest sets the row; see the file header).
-      constraints: compact
-          ? const BoxConstraints(minHeight: kKuteOptionCardMinHeight)
-          : null,
-      padding: paddingIn(surface,
-          compact ? kKuteOptionCardPadding : kKuteActionCardPadding),
+      padding: paddingIn(surface, kKuteActionCardPadding),
       decoration: surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -370,37 +298,17 @@ class KuteActionCard extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: compact ? 10 : 12),
+          const SizedBox(height: 12),
           if (factLabel != null) ...[
             Text(factLabel, style: labelStyle(c)),
             const SizedBox(height: 2),
           ],
-          // A big card's title wraps whole too (French "Un autre
-          // portefeuille ou une plateforme" took three lines at 375 pt); an
-          // option card's keeps its two.
-          _title(
-            context,
-            titleStyleOf(c),
-            maxLines: compact ? 2 : null,
-            overflow: compact ? TextOverflow.ellipsis : null,
-          ),
+          _title(context, titleStyle(c)),
           if (subtitle != null) ...[
-            SizedBox(height: compact ? 2 : 4),
-            Text(
-              subtitle!,
-              // A big card's lines are never cut (founder, 5 November 2026:
-              // "this is cut", the Add money card's "Get an address to send
-              // dollars to"): they wrap to the lines they need and the
-              // cards of the row grow together (the grid's IntrinsicHeight).
-              // An option card's value stays on its one line.
-              maxLines: compact ? subtitleMaxLines : null,
-              overflow: compact ? TextOverflow.ellipsis : null,
-              style: subtitleStyle(c),
-            ),
+            const SizedBox(height: 4),
+            Text(subtitle!, style: subtitleStyle(c)),
           ],
-          // An option card's text stays at the top; a big card's foot sits
-          // at its bottom.
-          if (!compact) const Spacer(),
+          const Spacer(),
           if (foot != null && foot.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
@@ -434,11 +342,10 @@ class KuteActionCard extends StatelessWidget {
   /// The title in [style]: the text, or, for [oneLineTitle], the line it
   /// shapes itself, its height fixed from the style so a grid row can
   /// ask the card its height (IntrinsicHeight) without laying it out.
-  Widget _title(BuildContext context, TextStyle style,
-      {int? maxLines, TextOverflow? overflow}) {
+  Widget _title(BuildContext context, TextStyle style) {
     final shaped = oneLineTitle;
     if (shaped == null) {
-      return Text(title, maxLines: maxLines, overflow: overflow, style: style);
+      return Text(title, style: style);
     }
     final line = TextPainter(
       text: TextSpan(
@@ -496,8 +403,8 @@ class KuteActionCard extends StatelessWidget {
     final foot = footer;
     final factLabel = label;
     return Container(
-      padding: paddingIn(surface,
-          lead ? kKuteActionCardLeadPadding : kKuteActionCardPadding),
+      padding: paddingIn(
+          surface, lead ? kKuteActionCardLeadPadding : kKuteActionCardPadding),
       decoration: surface,
       child: Row(
         children: [
@@ -523,8 +430,7 @@ class KuteActionCard extends StatelessWidget {
                 if (subtitle != null) ...[
                   SizedBox(height: lead ? 3 : 2),
                   Text(subtitle!,
-                      style:
-                          lead ? leadSubtitleStyle(c) : subtitleStyle(c)),
+                      style: lead ? leadSubtitleStyle(c) : subtitleStyle(c)),
                 ],
                 if (foot != null && foot.isNotEmpty) ...[
                   const SizedBox(height: 6),
@@ -557,53 +463,67 @@ class KuteActionCard extends StatelessWidget {
     );
   }
 
-  /// A full-width option card, the grid's only card or an odd last one
-  /// (see the file header): one row, the icon at its left, the title over
-  /// its value beside it, the chevron at its right; as tall as a list row.
-  Widget _wideOption(AppColorsExtension c, BoxDecoration surface) {
-    return Container(
-      padding: paddingIn(surface, kKuteOptionCardPadding),
-      decoration: surface,
-      child: Row(
-        children: [
-          SizedBox(
-            width: visualSlot,
-            child: Align(alignment: Alignment.centerLeft, child: visual),
-          ),
-          const SizedBox(width: kKuteOptionCardRowGap),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: optionTitleStyle(c),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: subtitleStyle(c),
+  // Keep the entire row tappable, including the space around the text.
+  // Localized labels and prices can wrap at larger accessibility sizes.
+  Widget _optionRow(AppColorsExtension c) {
+    final tap = onTap;
+    void activate() {
+      HapticFeedback.selectionClick();
+      tap!();
+    }
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label:
+          semanticsLabel ?? [title, if (subtitle != null) subtitle!].join(', '),
+      onTap: enabled ? activate : null,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.6,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: enabled ? activate : null,
+            enableFeedback: false,
+            splashFactory: NoSplash.splashFactory,
+            child: Container(
+              constraints:
+                  const BoxConstraints(minHeight: kMinInteractiveDimension),
+              padding:
+                  const EdgeInsets.symmetric(vertical: kKuteOptionCardPadding),
+              child: Row(
+                children: [
+                  SizedBox(width: visualSlot, child: Center(child: visual)),
+                  const SizedBox(width: kKuteOptionCardRowGap),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: optionTitleStyle(c)),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(subtitle!, style: subtitleStyle(c)),
+                        ],
+                      ],
+                    ),
                   ),
+                  if (enabled) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.chevron_right_rounded,
+                        size: 20, color: c.textTertiary),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Icon(Icons.chevron_right_rounded, size: 22, color: c.textTertiary),
-        ],
+        ),
       ),
     );
   }
 
-  /// [card] as a button: [readOut] read out, the press spring, a
-  /// disabled card at 0.6 opacity; an option card's tap gives the
-  /// selection click. A plain fact is read out and nothing more.
+  /// A plain fact is read out and nothing more.
   Widget _interactive(Widget card, String readOut) {
     if (_plain) {
       return Semantics(
@@ -624,12 +544,7 @@ class KuteActionCard extends StatelessWidget {
           enabled: enabled,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: compact && onTap != null
-                ? () {
-                    HapticFeedback.selectionClick();
-                    onTap!();
-                  }
-                : onTap,
+            onTap: onTap,
             child: enabled ? _KuteCardHover(child: card) : card,
           ),
         ),
@@ -775,9 +690,7 @@ class KuteActionCardGrid extends StatelessWidget {
     int titleLines = 2,
   }) {
     final c = context.colors;
-    final padding = cards.any((card) => !card.compact)
-        ? kKuteActionCardPadding
-        : kKuteOptionCardPadding;
+    const padding = kKuteActionCardPadding;
     // The surface's hairline sits inside the card too (a Container adds
     // its border to its padding), so the text has that much less.
     final inner = cardWidth - 2 * (padding + _kCardHairline);
@@ -819,13 +732,12 @@ class KuteActionCardGrid extends StatelessWidget {
       }
       // A title that shapes itself to its one line always fits it.
       if (card.oneLineTitle == null &&
-          !fits(card.title, card.titleStyleOf(c), maxLines: titleLines)) {
+          !fits(card.title, KuteActionCard.titleStyle(c),
+              maxLines: titleLines)) {
         return false;
       }
       final sub = card.subtitle;
-      if (sub != null &&
-          !fits(sub, KuteActionCard.subtitleStyle(c),
-              maxLines: card.subtitleMaxLines)) {
+      if (sub != null && !fits(sub, KuteActionCard.subtitleStyle(c))) {
         return false;
       }
     }
@@ -873,6 +785,25 @@ class KuteActionCardGrid extends StatelessWidget {
       );
     }
     if (cards.isEmpty) return const SizedBox.shrink();
+    // Option groups use the same order and text inset on every screen.
+    if (cards.any((card) => card.compact)) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 0.5,
+                indent: kKuteOptionCardVisualSlot + kKuteOptionCardRowGap,
+                color: context.colors.borderSubtle,
+              ),
+            full(cards[i]),
+          ],
+        ],
+      );
+    }
     final most = across;
     if (most != null && cards.length > 1 && cards.length <= most) {
       return LayoutBuilder(builder: (context, constraints) {
@@ -885,9 +816,7 @@ class KuteActionCardGrid extends StatelessWidget {
             cards: cards, gap: gap, oneLineTitles: oneLineTitles);
       });
     }
-    if (oneLineTitles &&
-        cards.length == 2 &&
-        !cards.every((card) => card.compact)) {
+    if (oneLineTitles && cards.length == 2) {
       // Two squares where both titles read on one line at half the width,
       // else two compact full-width cards (see the file header).
       return LayoutBuilder(builder: (context, constraints) {
@@ -907,13 +836,13 @@ class KuteActionCardGrid extends StatelessWidget {
         );
       });
     }
-    if (cards.length == 3 && !cards.every((card) => card.compact)) {
+    if (cards.length == 3) {
       // Three big cards: three across where every label fits a third,
       // else two squares over one full-width card.
       return LayoutBuilder(builder: (context, constraints) {
         final third = (constraints.maxWidth - 2 * g) / 3;
-        final across = constraints.hasBoundedWidth &&
-            labelsFit(context, cards, third);
+        final across =
+            constraints.hasBoundedWidth && labelsFit(context, cards, third);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -932,9 +861,8 @@ class KuteActionCardGrid extends StatelessWidget {
     final children = <Widget>[];
     for (var i = 0; i < cards.length; i += 2) {
       if (i > 0) children.add(space);
-      children.add(i + 1 < cards.length
-          ? row(cards.sublist(i, i + 2))
-          : full(cards[i]));
+      children.add(
+          i + 1 < cards.length ? row(cards.sublist(i, i + 2)) : full(cards[i]));
     }
     return Column(
       mainAxisSize: MainAxisSize.min,

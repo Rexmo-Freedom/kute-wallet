@@ -3266,7 +3266,7 @@
   "searchInvestmentsOrManageAi": "Keress befektetést, vagy kezeld AI-jal",
   "searchOrManageAi": "Keress, vagy kezeld AI-jal",
   "connectOwnAiTitle": "Kapcsold be a saját AI-odat",
-  "connectOwnAiSubtitle": "Hagyd, hogy a Claude, a ChatGPT vagy a Grok kezelje a tárcádat",
+  "connectOwnAiSubtitle": "Válaszd ki, mit osztasz meg az asszisztenseddel",
   "chartPeriodPastDay": "Elmúlt nap",
   "chartPeriodPastWeek": "Elmúlt hét",
   "chartPeriodPastMonth": "Elmúlt hónap",

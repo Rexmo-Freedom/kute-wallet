@@ -144,13 +144,8 @@ void main() {
           (tester) async {
         final probe =
             await _openSearch(tester, product: product, aiEnabled: aiEnabled);
-        // With Sal on, the field names both jobs in the bar's words,
-        // narrowed to the venue; search-only keeps the market hint.
-        final hint = !aiEnabled
-            ? 'Search markets'
-            : product == InvestmentsProduct.trading
-                ? 'Search investments or Manage with AI'
-                : 'Search predictions or Manage with AI';
+        final hint =
+            aiEnabled ? 'Search or Manage with AI' : 'Search your wallet';
         expect(
             tester
                 .widget<TextField>(find.byType(TextField))
@@ -162,13 +157,10 @@ void main() {
         expect(find.byIcon(Icons.qr_code_scanner_rounded), findsNothing);
         expect(tester.widget<TextField>(find.byType(TextField)).textInputAction,
             aiEnabled ? TextInputAction.send : TextInputAction.search);
-        expect(
-            probe.container.read(selectedSearchCategoryProvider),
-            product == InvestmentsProduct.trading
-                ? SearchCategory.perpetuals
-                : SearchCategory.predictions);
+        expect(probe.container.read(selectedSearchCategoryProvider),
+            SearchCategory.all);
 
-        // Typing searches the initial venue without asking Sal.
+        // Typing searches all eligible sources without asking Sal.
         await tester.enterText(find.byType(TextField), 'bitcoin');
         await tester.pump(const Duration(milliseconds: 200));
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));

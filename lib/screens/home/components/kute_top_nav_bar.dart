@@ -20,6 +20,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -539,7 +540,7 @@ class _KuteMark extends StatelessWidget {
         key: ValueKey('kute-top-bar-lockup'),
         clip: 'idle',
         size: 34,
-        fallback: SizedBox.square(dimension: 34),
+        fallback: SalStill.face(size: 34),
       );
 }
 
@@ -634,7 +635,7 @@ class _KuteLockup extends StatelessWidget {
         SalSprite(
           clip: 'blink',
           size: 36,
-          fallback: SizedBox(width: 36, height: 36),
+          fallback: SalStill.face(size: 36),
         ),
         SizedBox(width: 8),
         KuteWordmark(size: 24),

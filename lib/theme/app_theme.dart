@@ -34,6 +34,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color gradientTop;
   final Color gradientBottom;
 
+  /// Reserved for floating controls over other content.
   final Color cardShadow;
 
   final Color dragHandle;
@@ -122,12 +123,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
         error: AppColors.marketDown,
         warning: const Color(0xFFD4800E),
         info: const Color(0xFF1A6FD4),
-        // Pure white background; card surface is a near-imperceptible
-        // off-white so every card differentiates from the background even
-        // without a shadow. Reads visually as "white card on white bg"
-        // but guarantees a clean delineation — belt-and-braces safety
-        // net for the ~25 hand-built card decorations across the app
-        // that don't all carry explicit light-mode shadows.
+        // A quiet fill groups related items on the white page.
         background: const Color(0xFFFFFFFF),
         surface: const Color(0xFFF8FAFC),
         // SurfaceLight is the input/inset tone used for filled fields,
@@ -148,8 +144,6 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
         // white is the canvas.
         gradientTop: const Color(0xFFFFFFFF),
         gradientBottom: const Color(0xFFFFFFFF),
-        // Slightly stronger card shadow than before (0x0A → 0x14) so
-        // cards still pop against the now-equal-white background.
         cardShadow: const Color(0x14000000),
         dragHandle: Colors.black.withValues(alpha: 0.10),
         modalBarrier: Colors.black.withValues(alpha: 0.20),
@@ -401,71 +395,18 @@ class PlatformSafeArea extends StatelessWidget {
 class AppDecorations {
   AppDecorations._();
 
+  /// Shared flat fill for wallet groups, tiles and slivers. An outline is
+  /// reserved for an explicit state such as a selected option.
   static BoxDecoration card(BuildContext context,
-      {Color? color, Color? borderColor}) {
-    final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return BoxDecoration(
-      color: color ?? c.surface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      // Light mode drops the border entirely — cards lift from the
-      // white background via layered shadows instead of a hairline
-      // outline (the fintech "floating card" look). Dark mode is
-      // unchanged and keeps the 1px outline.
-      border:
-          isLight ? null : Border.all(color: borderColor ?? c.border, width: 1),
-      boxShadow: isLight
-          ? [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 4)),
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1)),
-            ]
-          : null,
-    );
-  }
+          {Color? color, Color? borderColor, double? radius}) =>
+      BoxDecoration(
+        color: color ?? context.colors.surface,
+        borderRadius: BorderRadius.circular(radius ?? AppRadius.lg),
+        border: borderColor == null ? null : Border.all(color: borderColor),
+      );
 
-  static BoxDecoration fintechCard(BuildContext context, {Color? accentColor}) {
-    final c = context.colors;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return BoxDecoration(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      // Same rule as `card`: light mode = no border, just shadow.
-      // Dark mode keeps the existing 1px outline.
-      border: isLight ? null : Border.all(color: c.border, width: 1),
-      boxShadow: isLight
-          ? [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 6)),
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2)),
-            ]
-          : [
-              BoxShadow(
-                  color: c.cardShadow,
-                  blurRadius: 20,
-                  offset: const Offset(0, 4))
-            ],
-    );
-  }
-
-  static BoxDecoration innerCard(BuildContext context, {Color? borderColor}) {
-    final c = context.colors;
-    return BoxDecoration(
-      color: c.surfaceLight,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      border: Border.all(color: borderColor ?? c.border),
-    );
-  }
+  static BoxDecoration innerCard(BuildContext context, {Color? borderColor}) =>
+      card(context, color: context.colors.surfaceLight, borderColor: borderColor);
 
   static BoxDecoration bottomSheet(BuildContext context) {
     final c = context.colors;
@@ -635,6 +576,11 @@ ThemeData buildDarkTheme() {
     brightness: Brightness.dark,
     fontFamily: GoogleFonts.inter().fontFamily,
     scaffoldBackgroundColor: ext.background,
+    cardTheme: CardThemeData(
+      color: ext.surface,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: ext.background,
       elevation: 0,
@@ -671,6 +617,11 @@ ThemeData buildLightTheme() {
     brightness: Brightness.light,
     fontFamily: GoogleFonts.inter().fontFamily,
     scaffoldBackgroundColor: ext.background,
+    cardTheme: CardThemeData(
+      color: ext.surface,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
     canvasColor: ext.surface,
     cardColor: ext.surface,
     dividerColor: ext.border,

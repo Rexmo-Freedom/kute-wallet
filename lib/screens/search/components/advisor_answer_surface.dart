@@ -17,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:kute/helpers/kute_dog_asset.dart';
 import 'package:kute/screens/shared/sal_sprite.dart';
@@ -1111,7 +1110,6 @@ class SalDogGlyph extends StatelessWidget {
   Widget build(BuildContext context) => SalSprite(
         clip: 'idle',
         size: 24.sp,
-        fallback: SvgPicture.asset(kuteDogAsset(context),
-            width: 24.sp, height: 24.sp),
+        fallback: SalStill.face(size: 24.sp),
       );
 }

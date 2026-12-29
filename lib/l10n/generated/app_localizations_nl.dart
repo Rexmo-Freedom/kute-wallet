@@ -11192,8 +11192,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get connectOwnAiTitle => 'Koppel je eigen AI';
 
   @override
-  String get connectOwnAiSubtitle =>
-      'Laat Claude, ChatGPT of Grok je wallet beheren';
+  String get connectOwnAiSubtitle => 'Kies wat je met je assistent deelt';
 
   @override
   String get financialHubAndSettings => 'Financiële hub en instellingen';

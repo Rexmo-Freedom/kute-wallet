@@ -183,9 +183,7 @@ void main() {
           'sports connects ${probe.sportsConnects}');
 
       expect(find.byType(UnifiedSearchSurface), findsOneWidget);
-      // The first frame is already scoped to the venue's own category.
-      expect(firstTab,
-          predictions ? SearchCategory.predictions : SearchCategory.perpetuals);
+      expect(firstTab, SearchCategory.all);
       // Built once to open and once as Sal's availability resolves; the
       // keyboard's frames do not rebuild it.
       expect(probe.surfaceBuilds, lessThanOrEqualTo(3));

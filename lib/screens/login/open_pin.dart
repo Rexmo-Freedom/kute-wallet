@@ -19,6 +19,8 @@ import 'package:kute/screens/shared/custom_alert_dialog.dart';
 import 'package:kute/screens/shared/custom_button.dart';
 import 'package:kute/screens/shared/custom_keypad.dart';
 import 'package:kute/screens/shared/kute_pin_scaffold.dart';
+import 'package:kute/screens/settings/connector_prompt.dart'
+    show connectorPairPendingProvider;
 import 'package:kute/screens/shared/kute_bar_context.dart';
 import 'package:kute/screens/shared/kute_password_field.dart';
 import 'package:kute/screens/shared/password_copy.dart';
@@ -596,6 +598,11 @@ class _OpenPinState extends ConsumerState<OpenPin>
     // acknowledged it. Same treatment either way, so the moment after
     // the sixth digit looks deliberate.
     final padInert = _isLocked || _verifying;
+    final pairingHint = ref.watch(connectorPairPendingProvider)
+        ? (Localizations.localeOf(context).languageCode == 'pt'
+            ? 'Desbloqueie para ligar um assistente'
+            : 'Unlock to connect an assistant')
+        : null;
 
     return PopScope(
       canPop: false,
@@ -603,12 +610,9 @@ class _OpenPinState extends ConsumerState<OpenPin>
         form: _password,
         title: context.l10n.welcomeBack,
         salMood: salMoodFor(_password ? _field.text.length : pin.length),
-        // Nothing under the title unless something is wrong. Six dots
-        // over a number pad do not need a sentence explaining that a
-        // PIN goes in them, and the line was only ever taking up the
-        // space where the attempts warning has to appear.
-        subtitle: (_isLocked || _attempts > 0) ? attemptsMessage : null,
-        subtitleIsError: true,
+        // A lockout or remaining-attempt warning always takes priority.
+        subtitle: (_isLocked || _attempts > 0) ? attemptsMessage : pairingHint,
+        subtitleIsError: _isLocked || _attempts > 0,
         dots: AnimatedBuilder(
           animation: _animation,
           builder: (context, child) {

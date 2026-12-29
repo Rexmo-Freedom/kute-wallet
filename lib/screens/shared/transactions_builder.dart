@@ -6761,11 +6761,7 @@ Widget buildNoTransactionsFound([BuildContext? context]) {
           SalSprite(
             clip: 'idle',
             size: 48.sp,
-            fallback: SvgPicture.asset(
-              context != null ? kuteDogAsset(context) : kuteDogLightAsset,
-              width: 48.sp,
-              height: 48.sp,
-            ),
+            fallback: SalStill.face(size: 48.sp),
           ),
           SizedBox(height: 12.h),
           Text(

@@ -31,6 +31,7 @@ import 'package:kute/providers/currency_conversions_provider.dart';
 import 'package:kute/providers/settings_provider.dart';
 import 'package:kute/screens/analytics/components/home_analytics_widget.dart';
 import 'package:kute/screens/home/components/kute_bottom_action_bar.dart';
+import 'package:kute/screens/home/home_wallet_switcher.dart';
 import 'package:kute/screens/shared/animated_balance.dart';
 import 'package:kute/screens/shared/btc_amount_text.dart';
 import 'package:kute/screens/shared/kute_skeleton.dart';
@@ -48,12 +49,8 @@ class WalletBitcoinBody extends ConsumerWidget {
   /// False: the body exactly as it is.
   final bool wide;
 
-  /// [wide] only: the backup banner at the top of the activity, when the
-  /// tab shows one.
-  final Widget? banner;
-
   const WalletBitcoinBody(
-      {super.key, required this.wallet, this.wide = false, this.banner});
+      {super.key, required this.wallet, this.wide = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -117,8 +114,9 @@ class WalletBitcoinBody extends ConsumerWidget {
             btcFormat: btcFormat,
           );
 
-    if (wide)
-      return _WideWallet(wallet: wallet, banner: banner, onRefresh: refresh);
+    if (wide) {
+      return _WideWallet(wallet: wallet, onRefresh: refresh);
+    }
 
     return KuteRefreshIndicator(
       // Accent spinner so the pull-to-refresh matches the
@@ -166,6 +164,7 @@ class WalletBitcoinBody extends ConsumerWidget {
                   walletIdOverride: wallet.id,
                   title: wallet.name,
                 ),
+                activityFooter: SecurityActionCard.inline(walletId: wallet.id),
                 activityChild: TransactionList(
                   walletIdOverride: wallet.id,
                   showAll: true,
@@ -181,15 +180,14 @@ class WalletBitcoinBody extends ConsumerWidget {
 
 /// The wide tab ([WalletBitcoinBody.wide]; bitcoin_home_panes.dart): the
 /// wallet's balance and actions are the desktop top bar's, so the page is
-/// its activity on the left (the backup banner at the top of its list)
+/// its activity on the left (including the backup link below it)
 /// and, once it has a history, its charts on the right (the phone strip's
 /// Balance / Price / UTXOs). No history: one empty state, centred.
 class _WideWallet extends ConsumerWidget {
   const _WideWallet(
-      {required this.wallet, required this.banner, required this.onRefresh});
+      {required this.wallet, required this.onRefresh});
 
   final WalletConfig wallet;
-  final Widget? banner;
   final RefreshCallback onRefresh;
 
   @override
@@ -199,7 +197,7 @@ class _WideWallet extends ConsumerWidget {
     return BitcoinPanesFrame(
       left: BitcoinActivityPane(
         onRefresh: onRefresh,
-        banners: [if (banner != null) banner!],
+        activityFooter: SecurityActionCard.inline(walletId: wallet.id),
         empty: empty,
         list: (_, columns) => SliverToBoxAdapter(
           child: TransactionList(
